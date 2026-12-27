@@ -9,8 +9,8 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 1. **Derleme yok.** Vite, Webpack, npm paketi veya TypeScript ekleme. Saf HTML, CSS ve `type="module"`.
    Tek dış bağımlılık, `js/cloud.js`'in çalışma anında `import()` ettiği `@supabase/supabase-js@2` (esm.sh).
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
-3. **Import yönü tek yönlü:** `config, data → state → audio, renderer → game → cloud, account, admin → ui`.
-   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindCloud` / `initAccount` / `initAdmin` ile alır.
+3. **Import yönü tek yönlü:** `config, update, data → state → audio, renderer → game → cloud, account, admin → ui`.
+   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindCloud` / `initAccount` / `initAdmin` / `initUpdate` ile alır.
 4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir.
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma.
 6. Kod ve yorumlar mevcut üsluba uyar: Türkçe, kısa, "ne" değil "neden".
@@ -18,8 +18,12 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## `sw.js`: her sürümde
 
 - Yeni yerel dosya eklediysen `ASSETS` listesine yaz. Listede olmayan dosya çevrimdışı oyunu bozar.
-- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v6` → `v7`).
+- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v7` → `v8`).
   Artırmazsan oyuncular eski sürümde kalır.
+- Oyuncunun gördüğü sürümün tek kaynağı `js/config.js` → `APP_VERSION`'dır; arayüze elle sürüm yazma.
+- Yeni sürüm iner ve **bekler**: `install` içinde koşulsuz `skipWaiting()` çağırma. Oyuncu güncelleyince `js/update.js`
+  `SKIP_WAITING` mesajını yollar ve sayfayı yeniler. Tek istisna, güncelleme düğmesi olmayan v6 ve öncesidir.
+- Güncelleme yolu `localStorage`, IndexedDB ve bulut kaydına dokunmaz.
 - Yalnızca oyunun kendi dosyaları önbellekten sunulur. `supabase.co`, `esm.sh`, Google ve tüm dış kökenler
   service worker'dan geçmez; çalışma anında önbelleğe hiçbir yanıt yazılmaz.
 - `ignoreSearch: true` kalmalı: Google dönüşündeki `?code=…` aynı sayfayı bulmalı.
@@ -49,6 +53,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 
 - Yetkinin tek kaynağı sunucudaki `profiles.role`'dür. Rol hiçbir yere kaydedilmez; URL, `localStorage` veya
   dışa aktarılan bir fonksiyonla verilemez. Panel DOM'u yetki yokken hiç kurulmaz.
+- Panel gizlidir: admin hesabında da lobi, HUD ve duraklatma ekranı normal oyuncununkiyle birebir aynıdır; bu ekranlara
+  admin düğmesi veya yazısı ekleme. Panel yalnızca `js/admin.js` sonundaki kısayollarla açılır, kapanınca DOM'dan kalkar.
+  Gizlilik güvenlik değildir; kısayol `isAdmin()` denetiminin yerine geçmez.
+- Kalıcı Hesap Düzenleyici taslak üzerinde çalışır; gerçek kayda yalnızca "Değişiklikleri Kaydet" yazar. Değişiklik öncesi
+  yedek bellekte tutulur ve ilk kayıttan sonra kendiliğinden yenilenmez.
 - İstemci kodu değiştirilebilir. Bu yüzden tarayıcıdaki denetim yalnızca arayüzdür; **sunucuda korunması gereken
   her şey RLS veya veritabanı fonksiyonuyla korunur.** Oyuncu kendi kaydındaki altını değiştirebilir: çevrimiçi
   yarışma eklenirse sonuçlar sunucuda doğrulanmalı.
@@ -61,7 +70,8 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## Yasal sayfalar
 
 Toplanan veri, hizmet sağlayıcı, reklam veya ödeme değişirse `privacy.html` ve `terms.html` **aynı PR'da** güncellenir.
-Geliştiriciler (Hüseyin Kadıoğlu ve Samet Kadıoğlu) ve `privacy.html#veri-silme` adresi korunur.
+Geliştirici ve veri sorumlusu yalnızca Hüseyin Kadıoğlu'dur; metinler tekil yazılır ("geliştirici", "biz" değil).
+`privacy.html#veri-silme` adresi korunur.
 
 ## Test yaklaşımı
 
@@ -71,8 +81,9 @@ Tarayıcı otomasyonu kullanırsan Supabase ve esm.sh isteklerini taklit et: tes
 
 Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 
-- Çevrimdışı açılış ve bir bölümün oynanması; eski sürümden yeni `VERSION`'a geçiş; `?code=…` ile açılış.
+- Çevrimdışı açılış ve bir bölümün oynanması; eski sürümden yeni `VERSION`'a geçiş (düğmeyle, bildirimle, kayıt bayt bayt
+  aynı); `?code=…` ile açılış.
 - Eski ve bozuk kayıtla açılış; yenileme sonrası ilerlemenin durması; iki sekme.
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
-- `player` rolünde admin panelinin DOM'da olmaması; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
+- `player` rolünde kısayolların hiçbir şey yapmaması ve panelin DOM'da olmaması; admin'de ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
 - 320×568'den 1920×1080'e dikey, yatay ve çentikli ekranlarda taşma, çakışma veya basılamayan düğme olmaması.

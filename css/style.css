@@ -35,7 +35,7 @@ html, body {
 .tool-btn {
   background: linear-gradient(180deg, rgba(48,36,58,0.94), rgba(20,15,25,0.95));
   color: var(--gold-hi); border: 1px solid rgba(245,196,81,0.52);
-  border-radius: 11px; width: 40px; padding: 7px 0; text-align: center; font-size: 14px; font-weight: 700;
+  border-radius: 11px; width: 40px; min-height: 40px; padding: 7px 0; text-align: center; font-size: 14px; font-weight: 700;
   cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,0.45); touch-action: manipulation;
 }
 .tool-btn:active { transform: scale(0.93); }
@@ -44,7 +44,8 @@ html, body {
 #toast {
   position: fixed; bottom: calc(18px + var(--sab)); left: 50%; transform: translateX(-50%) translateY(20px);
   z-index: 95; background: rgba(20, 16, 28, 0.95); color: var(--gold-hi);
-  border: 1px solid var(--gold); border-radius: 999px;
+  border: 1px solid var(--gold); border-radius: 20px;
+  width: max-content; max-width: calc(100vw - 24px - var(--sal) - var(--sar)); text-align: center;
   padding: 8px 16px; font-size: 12px; font-weight: 800;
   opacity: 0; pointer-events: none; transition: opacity .22s, transform .22s;
   box-shadow: 0 6px 20px rgba(0,0,0,0.6);
@@ -96,7 +97,7 @@ html, body {
   pointer-events: auto; position: absolute; top: calc(10px + var(--sat)); right: calc(192px + var(--sar));
   background: linear-gradient(180deg, rgba(48,36,58,0.94), rgba(20,15,25,0.95));
   color: var(--gold-hi); border: 1px solid rgba(245,196,81,0.52);
-  border-radius: 11px; padding: 7px 12px; font-size: 14px; font-weight: 800;
+  border-radius: 11px; min-width: 40px; min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 800;
   cursor: pointer; touch-action: manipulation;
 }
 #comboBadge {
@@ -209,6 +210,7 @@ html, body {
   border-radius: 50%; background: #ff4757; box-shadow: 0 0 8px #ff4757; display: none;
 }
 .dot.on { display: block; }
+.dot.update { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
 
 .hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .hdr h2 { margin: 0; font-size: 20px; color: var(--gold); }
@@ -289,6 +291,14 @@ html, body {
 .legal-links.centered { justify-content: center; margin-top: 4px; }
 .legal-links a { padding: 10px 0; color: var(--gold); text-underline-offset: 3px; touch-action: manipulation; }
 .legal-links a:hover { color: var(--gold-hi); }
+/* Sürüm satırı ve yeni sürüm bildirimi */
+.app-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; font-size: 12px; color: var(--dim); }
+.update-pill {
+  min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--emerald);
+  background: rgba(60,208,112,0.16); color: #9effbf; font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+}
+.update-pill:disabled { opacity: 0.45; }
+.app-version { display: inline-block; padding: 4px 2px; color: var(--gold-hi); }
 .daily-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .day-box {
   background: rgba(255,255,255,0.05); border: 1px solid rgba(245,196,81,0.28);
@@ -402,7 +412,6 @@ textarea.save-box {
 .newer.off { color: var(--dim); font-weight: 600; }
 
 /* Admin paneli */
-.admin-btn { border-color: #b06cff; }
 .adm-tabs { margin: 0 0 12px; }
 .adm-full { grid-column: 1 / -1; }
 .adm-warn { border-color: #ff8c42; }
@@ -417,8 +426,16 @@ textarea.save-box {
 .adm-row .adm-select { flex: 1 1 120px; width: auto; }
 .adm-select option { background: #1c1526; color: var(--text); }
 .adm-label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
-.adm-forge { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, auto); gap: 5px; align-items: center; font-size: 12px; }
+/* Dar kartta dört düğme birlikte alt satıra iner; uzun yükseltme adı düğmelerin üstüne taşmasın. */
+.adm-forge { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; font-size: 12px; }
+.adm-forge > span { flex: 1 1 104px; }
 .adm-forge .adm-chip { min-width: 32px; padding: 6px 7px; }
+.adm-quest { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; }
+.adm-quest span { flex: 1 1 120px; }
+.adm-dna { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 6px; align-items: center; font-size: 12px; }
+.adm-undo { border-style: dashed; }
+.card > .adm-row:has(> .adm-undo) { margin-top: auto; padding-top: 4px; }
+.adm-restore { border-color: #ff9f43; color: #ffc078; }
 .adm-mirror { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; }
 .adm-mirror b { min-width: 30px; color: var(--gold-hi); }
 .adm-mirror .adm-chip { min-width: 34px; }
@@ -426,7 +443,7 @@ textarea.save-box {
 .adm-changes { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.5; color: #ffd996; overflow-wrap: anywhere; }
 .adm-save {
   grid-column: 1 / -1; position: sticky; bottom: calc(-60px - var(--sab)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
-  padding: 10px; border-radius: 13px; background: rgba(20,15,26,0.96); border: 1px solid var(--border);
+  padding: 10px; border-radius: 13px; background: #140f1a; border: 1px solid var(--border);
 }
 .adm-save .btn-play { margin: 0; flex: 1 1 240px; font-size: 14px; padding: 12px; }
 
@@ -446,7 +463,22 @@ textarea.save-box {
   flex-direction: column; align-items: stretch; gap: 4px; width: 132px; padding: 5px; text-align: center; background: rgba(58,28,6,0.8);
 }
 .in-battle .adm-exit { padding: 7px 6px; font-size: 10px; }
+/* Savaşta yer dar: panele, duraklatınca alta inen çubuktan dönülür. */
+.in-battle .adm-open { display: none; }
 
+/* Tablet: başparmak ekranın kenarından daha uzağa uzanır, tuşlar büyür. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+  .action-pad { right: calc(26px + var(--sar)); bottom: calc(30px + var(--sab)); gap: 14px; }
+  .action-row { gap: 14px; }
+  #btnAttack { width: 108px; height: 108px; font-size: 16px; }
+  #btnDash { width: 82px; height: 82px; font-size: 13px; }
+  #btnSpin, #btnUlt { width: 84px; height: 84px; font-size: 13px; }
+}
+/* Dokunmatikte küçük düğmeler parmağa göre büyür. */
+@media (pointer: coarse) {
+  .tab, .card .tier-btn, .seg-btn, .adm-chip, .adm-exit, .btn-buy, .btn-eq, .btn-back { min-height: 40px; }
+  .adm-chip { min-width: 40px; }
+}
 /* Dikey telefon: 1. satır dalga + duraklat + araçlar, 2. satır can paneli (üst üste binmesin). */
 @media (max-width: 600px) {
   .hud-tc { left: calc(10px + var(--sal)); transform: none; padding: 5px 11px; }
