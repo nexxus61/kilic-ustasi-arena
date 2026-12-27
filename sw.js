@@ -1,10 +1,13 @@
 /* ============================================================================
  * sw.js — Cache-first service worker.
  * Herhangi bir dosya değiştiğinde VERSION'ın sonundaki sayıyı bir artır:
- * yeni önbellek kurulur, eskisi silinir.
+ * yeni önbellek kurulur, eskisi silinir. Yeni sürüm arka planda iner ve bekler;
+ * oyuncu güncelleyince (js/update.js) ya da oyun tamamen kapanınca devreye girer.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v6';
+const VERSION = 'kilic-ustasi-v7';
+/* v6 ve öncesinin arayüzünde güncelleme düğmesi yoktur: o oyuncular beklemede kalmasın. */
+const WITHOUT_UPDATE_BUTTON = /^kilic-ustasi-v[1-6]$/;
 
 const ASSETS = [
   './',
@@ -15,6 +18,7 @@ const ASSETS = [
   './css/style.css',
   './css/legal.css',
   './js/config.js',
+  './js/update.js',
   './js/data.js',
   './js/state.js',
   './js/audio.js',
@@ -33,8 +37,12 @@ self.addEventListener('install', event => {
     const cache = await caches.open(VERSION);
     /* cache: 'reload' → GitHub Pages'in 10 dakikalık HTTP önbelleğini atla. */
     await cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })));
-    await self.skipWaiting();
+    if ((await caches.keys()).some(name => WITHOUT_UPDATE_BUTTON.test(name))) await self.skipWaiting();
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {

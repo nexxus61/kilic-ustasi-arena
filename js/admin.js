@@ -1,20 +1,27 @@
 /* ============================================================================
  * admin.js — Admin paneli: geçici Sandbox ve kalıcı Hesap Düzenleyici.
- * Panelin DOM'u yalnızca cloud.js'teki isAdmin() doğrulanınca kurulur ve yetki
- * düştüğü anda kaldırılır. Yetkiyi veren tek yer sunucudaki profiles.role'dür.
+ * Panel gizlidir: admin hesabında da oyun normal oyuncununkiyle aynı görünür, DOM'u
+ * yalnızca kısayol kullanılınca ve cloud.js'teki isAdmin() doğruyken kurulur, kapanınca
+ * kaldırılır. Gizlilik görünüm içindir; yetkiyi veren tek yer sunucudaki profiles.role'dür.
  * ui.js'i import etmez, gerekenleri initAdmin() ile alır.
  * ==========================================================================*/
 import {
   MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES,
-  MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, mirrorKey
+  MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey
 } from './data.js';
-import { save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox } from './state.js';
 import {
-  startStage, startMirror, leaveBattle, goToLobby, refreshPlayerStats, addRunCard, clearRunCards, springTrap
+  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, isActive, todayStr
+} from './state.js';
+import {
+  startStage, startMirror, leaveBattle, goToLobby, pauseForMenu, resumeBattle, refreshPlayerStats, addRunCard,
+  clearRunCards, springTrap
 } from './game.js';
 import { isAdmin, syncNow, requestCloudSave } from './cloud.js';
 
 const GOLD_LIMIT = 999999999999;
+const DNA_LIMIT = 999999999;
+const STREAK_LIMIT = 9999;
+const SECRET_TAPS = 5, SECRET_WINDOW_MS = 2000;
 const TRUE_KEY = mirrorKey(TRUE_MIRROR.level, TRUE_MIRROR.tier);
 const ALL_MIRRORS = [
   ...MIRROR_LEVELS.map(level => ({ level, tiers: MIRROR_TIERS.map((name, tier) => ({ name, tier })) })),
@@ -22,16 +29,17 @@ const ALL_MIRRORS = [
 ];
 const BOSSES = ENEMIES.filter(e => e.ai === 'boss');
 const CHEATS = [['god', '🛡️ Ölümsüzlük'], ['oneHit', '💀 Tek Vuruş'], ['noCd', '⚡ Bekleme Yok']];
+const DNA_FIELDS = [['attacks', '⚔️ Saldırı'], ['dashes', '💨 Atılma'], ['spins', '🌀 Kasırga']];
 
 const fmt = n => n.toLocaleString('tr-TR');
 const clampInt = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : null; };
 
-let app = null;       // { showScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced }
-let nodes = null;     // { screen, body, tabs, bar, buttons }: panel kuruluyken dolu
+let app = null;       // { showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps }
+let nodes = null;     // { screen, body, tabs, bar }: panel kuruluyken dolu
 let tab = 'sandbox';  // 'sandbox' | 'editor'
-let returnTo = null;  // panel hangi ekrandan açıldı (null: lobi)
+let returnTo = null;  // panel nereden açıldı: 'battle', ekran kimliği veya null (lobi)
 let saving = false;
-const pick = { stage: 1, wave: 1, mirror: MIRROR_LEVELS[0], tier: 0 };
+const pick = { stage: 1, wave: 1, mirror: MIRROR_LEVELS[0], tier: 0, gold: 10000 };
 
 /* ==================== DOM YARDIMCILARI ==================== */
 function el(tag, props = {}, ...children) {
@@ -62,49 +70,135 @@ function select(options, value, onchange, label) {
 }
 
 /* ==================== ORTAK KAYIT ALANLARI ==================== */
-/* Sandbox'ta canlı `save`, düzenleyicide taslak üzerinde çalışır. Her değişiklikten sonra changed() çağrılır. */
+const clone = v => JSON.parse(JSON.stringify(v));
+/* Karşılaştırma metni: listede sıra, nesnede anahtar sırası fark sayılmaz (kaldırıp geri eklenen rün değişiklik değildir). */
+const canon = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v && typeof v === 'object' ? Object.entries(v).sort() : v);
+
 function toggleItem(list, id) {
   const i = list.indexOf(id);
   if (i < 0) list.push(id); else list.splice(i, 1);
 }
 function takeSnapshot(t, level) { t.snapshots[level] = { dmgLv: t.forge.dmg, hpLv: t.forge.hp, skinId: t.skinId }; }
-
-function listCard(title, items, list, set, changed, locked = () => false) {
-  return card(`${title} (${list.length}/${items.length})`,
-    row(...items.map(it => toggle(it.name, list.includes(it.id), () => { toggleItem(list, it.id); changed(); }, locked(it)))),
-    row(button('Tümünü Aç', () => { set(items.map(it => it.id)); changed(); }), button('Tümünü Kaldır', () => { set([]); changed(); })));
+function setClear(t, key, on) {
+  if (on) t.mirrorCleared[key] = true; else delete t.mirrorCleared[key];
+  if (on && key === TRUE_KEY) t.pvpUnlocked = true; // oyundaki kuralla aynı
 }
 
-function saveCards(t, changed) {
-  const gold = numberInput(10000, 0, GOLD_LIMIT, 'Altın miktarı');
-  const setGold = fn => () => {
-    const amount = clampInt(gold.value, 0, GOLD_LIMIT);
-    if (amount === null) return;
-    t.gold = clampInt(fn(amount), 0, GOLD_LIMIT);
-    changed();
-  };
-  const stage = numberInput(t.maxStage, 1, MAX_STAGE, 'En yüksek bölüm');
-  const setStage = v => { const n = clampInt(v, 1, MAX_STAGE); if (n !== null) { t.maxStage = n; changed(); } };
+let mirrorsOpen = false;
+
+/* Sandbox'ta canlı `save`, düzenleyicide taslak üzerinde çalışır. changed(): paneli yeniden çizer;
+ * typed(): yazılmakta olan kutuyu bozmadan yalnızca özetleri tazeler. `ref` verilirse (düzenleyici)
+ * her kart, kendi alanlarını o kopyaya döndüren bir "Geri Al" düğmesi alır. */
+function saveCards(t, changed, typed, ref = null) {
+  const live = []; // kutuya yazıldıkça tazelenecek başlık ve düğmeler
+  const onType = () => { for (const refresh of live) refresh(); typed(); };
+
+  function section(title, keys, body, undo = () => { for (const k of keys) t[k] = clone(ref[k]); }) {
+    const node = card(title(), ...body);
+    live.push(() => { node.firstChild.textContent = title(); });
+    if (ref) {
+      const back = button('↩ Geri Al', () => { undo(); changed(); }, 'adm-chip adm-undo');
+      const refresh = () => { back.disabled = keys.every(k => canon(t[k]) === canon(ref[k])); };
+      live.push(refresh); refresh();
+      node.append(row(back));
+    }
+    return node;
+  }
+  /* Yazıldıkça işlenen sayı kutusu ve adım düğmeleri. Boş veya geçersiz metin son geçerli değeri bozmaz. */
+  function stepper(label, get, set, min, max, steps, presets) {
+    const input = numberInput(get(), min, max, label);
+    input.oninput = () => { const n = input.value === '' ? null : clampInt(input.value, min, max); if (n !== null) { set(n); onType(); } };
+    const to = n => () => { set(clampInt(n, min, max)); changed(); };
+    return [input, row(
+      ...steps.map(d => button(d > 0 ? `+${d}` : `−${-d}`, () => to(get() + d)())),
+      ...presets.map(([name, n]) => button(name, to(n))))];
+  }
+  function listSection(title, items, key, set, after = changed, { locked = () => false, clear = 'Tümünü Kaldır', extra = [], keys = [key] } = {}) {
+    return section(() => `${title} (${t[key].length}/${items.length})`, keys, [
+      row(...items.map(it => toggle(it.name, t[key].includes(it.id), () => { toggleItem(t[key], it.id); after(); }, locked(it)))),
+      row(button('Tümünü Aç', () => { set(items.map(it => it.id)); after(); }), button(clear, () => { set([]); after(); })),
+      ...extra
+    ]);
+  }
+
+  const gold = numberInput(pick.gold, 0, GOLD_LIMIT, 'Altın miktarı');
+  gold.oninput = () => { pick.gold = clampInt(gold.value, 0, GOLD_LIMIT) ?? 0; };
+  const setGold = fn => () => { t.gold = clampInt(fn(pick.gold), 0, GOLD_LIMIT); changed(); };
+
   const setForge = (key, lv, max) => { t.forge[key] = Math.max(0, Math.min(max, lv)); changed(); };
   const allForge = fn => () => { for (const it of FORGE_ITEMS) t.forge[it.key] = fn(it); changed(); };
 
-  const skins = listCard('✨ Kostümler', SKINS, t.ownedSkins, ids => {
-    t.ownedSkins = [...new Set([0, ...ids])];
-  }, () => {
-    if (!t.ownedSkins.includes(t.skinId)) t.skinId = 0;
-    changed();
-  }, sk => sk.id === 0);
-  skins.append(el('label', { className: 'adm-label' }, 'Kuşanılan', select(
-    SKINS.filter(sk => t.ownedSkins.includes(sk.id)).map(sk => [sk.id, sk.name]), t.skinId,
-    v => { t.skinId = Number(v); changed(); }, 'Kuşanılan kostüm')));
+  const eachClear = on => () => { for (const m of ALL_MIRRORS) for (const x of m.tiers) setClear(t, mirrorKey(m.level, x.tier), on); changed(); };
+  const today = todayStr();
+  const nextDay = () => t.dailyStreak % DAILY_REWARDS.length;
 
-  const clears = Object.keys(t.mirrorCleared).filter(k => t.mirrorCleared[k]).length;
-  const setClear = (key, on) => {
-    if (on) t.mirrorCleared[key] = true; else delete t.mirrorCleared[key];
-    if (on && key === TRUE_KEY) t.pvpUnlocked = true; // oyundaki kuralla aynı
-  };
-  const eachClear = on => () => { for (const m of ALL_MIRRORS) for (const x of m.tiers) setClear(mirrorKey(m.level, x.tier), on); changed(); };
-  const mirrors = card(`🪞 Ayna Kayıtları (${clears} zafer, ${Object.keys(t.snapshots).length} anlık görüntü)`,
+  const cards = [
+    section(() => `🪙 Altın: ${fmt(t.gold)}`, ['gold'], [gold,
+      row(button('➕ Ekle', setGold(n => t.gold + n)), button('➖ Çıkar', setGold(n => t.gold - n)),
+        button('= Belirle', setGold(n => n)), button('0 Yap', setGold(() => 0)))]),
+
+    section(() => `🏛️ En Yüksek Bölüm: ${t.maxStage}`, ['maxStage'],
+      stepper('En yüksek bölüm', () => t.maxStage, n => { t.maxStage = n; }, 1, MAX_STAGE, [-10, -1, 1, 10],
+        [1, 50, 100, MAX_STAGE].map(n => [String(n), n]))),
+
+    section(() => '⚒️ Demirci', ['forge'], [...FORGE_ITEMS.map(it => {
+      const lv = t.forge[it.key];
+      return el('div', { className: 'adm-forge' }, el('span', { textContent: `${it.name} ${lv}/${it.max}` }), row(
+        button('−1', () => setForge(it.key, lv - 1, it.max), 'adm-chip', lv <= 0), button('+1', () => setForge(it.key, lv + 1, it.max), 'adm-chip', lv >= it.max),
+        button('0', () => setForge(it.key, 0, it.max)), button('Max', () => setForge(it.key, it.max, it.max))));
+    }), row(button('Tümü Max', allForge(it => it.max)), button('Tümünü Sıfırla', allForge(() => 0)))]),
+
+    listSection('✨ Kostümler', SKINS, 'ownedSkins', ids => { t.ownedSkins = [...new Set([0, ...ids])]; }, () => {
+      if (!t.ownedSkins.includes(t.skinId)) t.skinId = 0; // kuşanılan kaldırıldı: temel kostüme dön
+      changed();
+    }, {
+      locked: sk => sk.id === 0, clear: 'Temele Dön', keys: ['ownedSkins', 'skinId'],
+      extra: [el('label', { className: 'adm-label' }, 'Kuşanılan', select(
+        SKINS.filter(sk => t.ownedSkins.includes(sk.id)).map(sk => [sk.id, sk.name]), t.skinId,
+        v => { t.skinId = Number(v); changed(); }, 'Kuşanılan kostüm'))]
+    }),
+    listSection('💍 Rünler', RUNES, 'runes', ids => { t.runes = ids; }),
+    listSection('🌟 Ustalıklar', MASTERY_POOL, 'masteries', ids => { t.masteries = ids; }),
+
+    section(() => '⚡ Ulti', ['ultId'], [row(toggle('Yok', !t.ultId, () => { t.ultId = null; changed(); }),
+      ...ULTS.map(u => toggle(u.name, t.ultId === u.id, () => { t.ultId = u.id; changed(); })))]),
+
+    section(() => '⚔️ Online PvP Kilidi', ['pvpUnlocked'], [
+      text('Kapatınca Gerçek Ayna zaferi de kaldırılır; o zafer kilidi her açılışta yeniden açar.'),
+      row(toggle(t.pvpUnlocked ? '🔓 Açık' : '🔒 Kapalı', t.pvpUnlocked, () => {
+        t.pvpUnlocked = !t.pvpUnlocked;
+        if (!t.pvpUnlocked) setClear(t, TRUE_KEY, false);
+        changed();
+      }))
+    ], () => { setClear(t, TRUE_KEY, !!ref.mirrorCleared[TRUE_KEY]); t.pvpUnlocked = ref.pvpUnlocked; }),
+
+    section(() => `🎁 Günlük Ödül: ${t.dailyStreak} alındı • sırada Gün ${nextDay() + 1} (+${DAILY_REWARDS[nextDay()]} 🪙)`,
+      ['dailyStreak', 'lastDailyDate', 'quests', 'questsClaimed'], [
+        ...stepper('Toplam alınan günlük ödül', () => t.dailyStreak, n => { t.dailyStreak = n; }, 0, STREAK_LIMIT, [-1, 1], [['0', 0]]),
+        row(toggle('Bugünkü ödül alındı', t.lastDailyDate === today, () => { t.lastDailyDate = t.lastDailyDate === today ? '' : today; changed(); })),
+        ...QUEST_DEFS.map(q => {
+          const full = (t.quests[q.id] || 0) >= q.target;
+          return el('div', { className: 'adm-quest' }, el('span', { textContent: `${q.name} ${Math.min(q.target, t.quests[q.id] || 0)}/${q.target}` }),
+            toggle('Tamam', full, () => { t.quests[q.id] = full ? 0 : q.target; changed(); }),
+            toggle('Ödül alındı', !!t.questsClaimed[q.id], () => {
+              if (t.questsClaimed[q.id]) delete t.questsClaimed[q.id]; else t.questsClaimed[q.id] = true;
+              changed();
+            }));
+        })
+      ]),
+
+    section(() => `🧬 Savaş DNA: ${fmt(t.dna.attacks + t.dna.dashes + t.dna.spins)}`, ['dna'], [
+      ...DNA_FIELDS.map(([key, name]) => {
+        const input = numberInput(t.dna[key], 0, DNA_LIMIT, `${name} sayısı`);
+        input.oninput = () => { const n = input.value === '' ? null : clampInt(input.value, 0, DNA_LIMIT); if (n !== null) { t.dna[key] = n; onType(); } };
+        return el('div', { className: 'adm-dna' }, el('span', { textContent: name }), input, button('0', () => { t.dna[key] = 0; changed(); }));
+      }),
+      row(button('DNA\'yı Sıfırla', () => { for (const [key] of DNA_FIELDS) t.dna[key] = 0; changed(); }))
+    ])
+  ];
+
+  const mirrorTitle = () => `🪞 Ayna Kayıtları (${Object.keys(t.mirrorCleared).filter(k => t.mirrorCleared[k]).length} zafer, ${Object.keys(t.snapshots).length} anlık görüntü)`;
+  const mirrors = section(mirrorTitle, ['snapshots', 'mirrorCleared'], [
     text('📸: o bölümün kayıtlı kılıç/zırh gücü (açınca şu anki demirci seviyesi yazılır). Harfler: geçilen zorluk kademeleri.'),
     row(button('Tüm Zaferleri Aç', eachClear(true)), button('Tüm Zaferleri Kaldır', eachClear(false)),
       button('📸 Tümünü Oluştur', () => { for (const lv of MIRROR_LEVELS) takeSnapshot(t, lv); changed(); }),
@@ -118,38 +212,18 @@ function saveCards(t, changed) {
         }),
         ...m.tiers.map(x => {
           const key = mirrorKey(m.level, x.tier), on = !!t.mirrorCleared[key];
-          const b = toggle(m.tiers.length > 1 ? x.name[0] : x.name, on, () => { setClear(key, !on); changed(); });
+          const b = toggle(m.tiers.length > 1 ? x.name[0] : x.name, on, () => { setClear(t, key, !on); changed(); });
           b.title = `${m.level}. bölüm aynası — ${x.name}`;
           return b;
-        })))));
+        }))))
+  ], () => {
+    /* Gerçek Ayna zaferi PvP kilidini de açmıştı: ikisi birlikte döner. */
+    if (!!t.mirrorCleared[TRUE_KEY] !== !!ref.mirrorCleared[TRUE_KEY]) t.pvpUnlocked = ref.pvpUnlocked;
+    t.snapshots = clone(ref.snapshots); t.mirrorCleared = clone(ref.mirrorCleared);
+  });
   mirrors.classList.add('adm-full');
-
-  return [
-    card(`🪙 Altın: ${fmt(t.gold)}`, gold,
-      row(button('➕ Ekle', setGold(n => t.gold + n)), button('➖ Çıkar', setGold(n => t.gold - n)), button('= Belirle', setGold(n => n)))),
-    card(`🏛️ En Yüksek Bölüm: ${t.maxStage}`, stage,
-      row(button('= Belirle', () => setStage(stage.value)), ...[1, 50, 100, MAX_STAGE].map(n => button(String(n), () => setStage(n))))),
-    card('⚒️ Demirci', ...FORGE_ITEMS.map(it => {
-      const lv = t.forge[it.key];
-      return el('div', { className: 'adm-forge' }, el('span', { textContent: `${it.name} ${lv}/${it.max}` }),
-        button('−', () => setForge(it.key, lv - 1, it.max), 'adm-chip', lv <= 0), button('+', () => setForge(it.key, lv + 1, it.max), 'adm-chip', lv >= it.max),
-        button('0', () => setForge(it.key, 0, it.max)), button('Max', () => setForge(it.key, it.max, it.max)));
-    }), row(button('Tümü Max', allForge(it => it.max)), button('Tümünü Sıfırla', allForge(() => 0)))),
-    skins,
-    listCard('💍 Rünler', RUNES, t.runes, ids => { t.runes = ids; }, changed),
-    listCard('🌟 Ustalıklar', MASTERY_POOL, t.masteries, ids => { t.masteries = ids; }, changed),
-    card('⚡ Ulti', row(toggle('Yok', !t.ultId, () => { t.ultId = null; changed(); }),
-      ...ULTS.map(u => toggle(u.name, t.ultId === u.id, () => { t.ultId = u.id; changed(); })))),
-    card('⚔️ Online PvP Kilidi', text('Kapatınca Gerçek Ayna zaferi de kaldırılır; o zafer kilidi her açılışta yeniden açar.'),
-      row(toggle(t.pvpUnlocked ? '🔓 Açık' : '🔒 Kapalı', t.pvpUnlocked, () => {
-        t.pvpUnlocked = !t.pvpUnlocked;
-        if (!t.pvpUnlocked) setClear(TRUE_KEY, false);
-        changed();
-      }))),
-    mirrors
-  ];
+  return [...cards, mirrors];
 }
-let mirrorsOpen = false;
 
 /* ==================== SANDBOX ==================== */
 function startSandbox() {
@@ -161,7 +235,7 @@ function startSandbox() {
   app.showToast('🧪 Sandbox açık: gerçek kaydın kilitlendi.');
   renderAdmin();
 }
-/* Deneme savaşı biter, gerçek kayıt bellekteki yedekten olduğu gibi döner. */
+/* Deneme savaşı biter, gerçek kayıt bellekteki yedekten olduğu gibi döner. Panelden çıkıldıysa panel açık kalır. */
 function stopSandbox() {
   if (!isSandbox()) return;
   clearRunCards();
@@ -169,8 +243,10 @@ function stopSandbox() {
   exitSandbox();
   document.body.classList.remove('sandbox-on');
   if (nodes) nodes.bar.hidden = true;
+  returnTo = null;
   app.afterSaveReplaced();
-  goToLobby();
+  if (nodes && app.activeScreenId() === 'scrAdmin') { renderAdmin(); nodes.screen.scrollTop = 0; }
+  else { goToLobby(); removePanel(); }
   app.showToast('✅ Gerçek kaydına döndün.');
   requestCloudSave();
 }
@@ -186,8 +262,14 @@ function sandboxCards() {
 
   const stage = numberInput(pick.stage, 1, MAX_STAGE, 'Başlatılacak bölüm');
   const wave = select([[1, '1. Dalga'], [2, '2. Dalga / Boss']], pick.wave, v => { pick.wave = Number(v); }, 'Dalga');
-  stage.onchange = () => { pick.stage = clampInt(stage.value, 1, MAX_STAGE) ?? pick.stage; renderAdmin(); };
-  const boss = BOSSES.find(b => b.stage === pick.stage);
+  const bossInfo = text('');
+  const showBoss = () => {
+    const boss = BOSSES.find(b => b.stage === pick.stage);
+    bossInfo.textContent = boss ? `👑 2. dalgada boss: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.';
+  };
+  /* Yazıldıkça okunur; kutudan çıkınca yeniden çizilseydi basılan düğme parmağın altından değişirdi. */
+  stage.oninput = () => { if (stage.value !== '') { pick.stage = clampInt(stage.value, 1, MAX_STAGE) ?? pick.stage; showBoss(); } };
+  showBoss();
   const tiers = ALL_MIRRORS.find(m => m.level === pick.mirror).tiers;
   if (!tiers.some(x => x.tier === pick.tier)) pick.tier = tiers[0].tier;
 
@@ -196,12 +278,9 @@ function sandboxCards() {
       text('Buradaki hiçbir değişiklik kaydedilmez.' + (paused ? ' Duraklatılan savaş artık deneme savaşıdır.' : '')),
       row(button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'btn-buy'))),
     card('⚔️ Bölüm Başlat', row(stage, wave),
-      text(boss ? `👑 2. dalgada boss: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.'),
+      bossInfo,
       row(...BOSSES.map(b => button(`👑 ${b.stage}`, () => { pick.stage = b.stage; pick.wave = 2; renderAdmin(); }))),
-      button('▶ Bölümü Başlat', () => {
-        pick.stage = clampInt(stage.value, 1, MAX_STAGE) ?? pick.stage;
-        startStage(pick.stage, false, pick.wave); // eklenen koşu kartları korunur
-      }, 'btn-play')),
+      button('▶ Bölümü Başlat', () => startStage(pick.stage, false, pick.wave), 'btn-play')), // eklenen koşu kartları korunur
     card('🪞 Ayna Düellosu Başlat', row(
       select(ALL_MIRRORS.map(m => [m.level, m.level === TRUE_MIRROR.level ? '200 — Gerçek Ayna' : `${m.level}. bölüm`]), pick.mirror,
         v => { pick.mirror = Number(v); renderAdmin(); }, 'Ayna bölümü'),
@@ -217,18 +296,33 @@ function sandboxCards() {
       row(...TRAPS.map(t => button(t.tag, () => {
         if (springTrap(t.id)) app.showToast(`⚠️ ${t.name} eklendi (${game.hazards.length} etkin).`);
       }, 'adm-chip', !paused)))),
-    ...saveCards(save, changed)
+    ...saveCards(save, changed, app.refreshLobby)
   ];
 }
 
-/* ==================== HESAP DÜZENLEYİCİ ==================== */
+/* ==================== KALICI HESAP DÜZENLEYİCİ ==================== */
 /* Düzenlenen alanlar. Ses/grafik gibi ayarlar taslağa girmez, kaydederken güncel hâlleri korunur. */
-const EDIT_KEYS = ['gold', 'maxStage', 'skinId', 'ownedSkins', 'forge', 'runes', 'masteries', 'ultId', 'snapshots', 'mirrorCleared', 'pvpUnlocked'];
-const editable = s => JSON.parse(JSON.stringify(Object.fromEntries(EDIT_KEYS.map(k => [k, s[k]]))));
-const signature = s => JSON.stringify(EDIT_KEYS.map(k => s[k]));
+const EDIT_KEYS = [
+  'gold', 'maxStage', 'skinId', 'ownedSkins', 'forge', 'runes', 'masteries', 'ultId', 'snapshots', 'mirrorCleared', 'pvpUnlocked',
+  'dna', 'dailyStreak', 'lastDailyDate', 'questDate', 'quests', 'questsClaimed' // questDate: dünkü görevler bugüne sayılmasın
+];
+const editable = s => clone(Object.fromEntries(EDIT_KEYS.map(k => [k, s[k]])));
+const sameSave = (a, b) => EDIT_KEYS.every(k => canon(a[k]) === canon(b[k]));
 let base = null, draft = null; // base: taslağın dayandığı gerçek kayıt
+/* { at, data, used }: ilk kalıcı kayıttan önceki hâl. Yalnızca bellekte durur; used: bu yedekten sonra kayıt yapıldı. */
+let backup = null;
 function loadDraft() { base = editable(save); draft = editable(save); }
-const saveMoved = () => signature(save) !== signature(base); // başka sekme veya bulut kaydı değiştirdi
+function takeBackup() { backup = { at: Date.now(), data: editable(save), used: false }; }
+function forgetEdits() { base = draft = backup = null; }
+
+/* Kayıt bu sırada başka yerden değiştiyse (başka sekme, bulut, gün dönümü) dokunulmamış alanlar yenisini alır. */
+function rebaseDraft() {
+  if (!draft) { loadDraft(); return false; }
+  if (sameSave(save, base)) return false;
+  for (const k of EDIT_KEYS) if (canon(draft[k]) === canon(base[k])) draft[k] = clone(save[k]);
+  base = editable(save);
+  return true;
+}
 
 function describeChanges(from, to) {
   const out = [];
@@ -251,25 +345,45 @@ function describeChanges(from, to) {
   const shots = s => Object.entries(s.snapshots).map(([lv, x]) => `${lv}: ⚔️${x.dmgLv} 🛡️${x.hpLv} ${SKINS[x.skinId].name}`);
   list('📸 Ayna görüntüsü', shots(from), shots(to), x => x);
   value('⚔️ Online PvP', from.pvpUnlocked ? 'Açık' : 'Kapalı', to.pvpUnlocked ? 'Açık' : 'Kapalı');
+  const daily = s => (s.lastDailyDate === todayStr() ? 'alındı' : 'alınmadı');
+  value('🎁 Alınan günlük ödül', from.dailyStreak, to.dailyStreak);
+  value('🎁 Bugünkü ödül', daily(from), daily(to));
+  for (const q of QUEST_DEFS) {
+    const claimed = s => (s.questsClaimed[q.id] ? 'ödül alındı' : 'ödül alınmadı');
+    value(q.name, from.quests[q.id], to.quests[q.id]);
+    value(q.name, claimed(from), claimed(to));
+  }
+  for (const [key, name] of DNA_FIELDS) value(`🧬 DNA ${name}`, fmt(from.dna[key]), fmt(to.dna[key]));
   return out;
 }
 
 async function commitDraft() {
   if (!isAdmin() || isSandbox() || saving || !draft) return;
-  if (saveMoved()) {
-    loadDraft(); renderAdmin();
-    app.showToast('Kayıt bu sırada değişti; düzenleyici yenilendi.');
+  if (rebaseDraft()) {
+    renderAdmin();
+    app.showToast('Kayıt bu sırada değişti. Değişiklik listesine bakıp yeniden kaydet.');
     return;
   }
   saving = true;
+  if (!backup) takeBackup();
   adoptSave({ ...save, ...draft });
   loadDraft();
-  if (game.mode !== 'lobby') refreshPlayerStats();
+  backup.used = describeChanges(backup.data, base).length > 0;
+  /* Duraklatılan bölüm artık kilitliyse o savaş sürdürülemez. */
+  const needed = Math.min(MAX_STAGE, game.stage + (game.mode === 'upgrade' ? 1 : 0));
+  if (game.mode !== 'lobby' && !game.isMirror && needed > save.maxStage) { app.afterSaveReplaced(); returnTo = null; }
+  else if (game.mode !== 'lobby') refreshPlayerStats();
   app.refreshLobby(); renderAdmin();
-  const result = await syncNow();
-  saving = false;
+  let result;
+  try { result = await syncNow(); } finally { saving = false; }
   app.showToast(result.ok ? '✅ Kaydedildi: yerel + bulut' : `💾 Yerelde kaydedildi. ${result.text}`);
   renderAdmin();
+}
+
+function restoreBackup() {
+  draft = clone(backup.data);
+  renderAdmin();
+  app.showToast('⏪ Yedek taslağa yüklendi. İşlenmesi için “Değişiklikleri Kaydet”e bas.');
 }
 
 function editorCards() {
@@ -278,23 +392,43 @@ function editorCards() {
       text('Kalıcı düzenleme gerçek kayıt üzerinde yapılır; sandbox açıkken kapalıdır.'),
       row(button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'btn-buy')))];
   }
-  if (!draft || (saveMoved() && describeChanges(base, draft).length === 0)) loadDraft();
-  const changes = describeChanges(base, draft);
+  rebaseDraft();
+  /* Henüz kalıcı bir şey yapılmadıysa yedek hep şu anki gerçek kayıttır. */
+  if (!backup || (!backup.used && !sameSave(backup.data, save))) takeBackup();
+
+  const restore = () => button('⏪ Değişiklik Öncesi Yedeğe Dön', restoreBackup, 'btn-back adm-restore', saving);
+  const restoreTop = restore();
+  const refreshBackup = button('📌 Şu Anki Kaydı Yedek Yap', () => { takeBackup(); renderAdmin(); }, 'btn-back', saving || !backup.used);
+  const list = el('ul', { className: 'adm-changes' }), note = text(''), bar = el('div', { className: 'adm-save' });
+  const saveButton = button('', commitDraft, 'btn-play');
+
+  /* Sayı yazılırken de çağrılır; kartlara dokunmaz. Liste en altta durur: uzadıkça basılan düğmeler kaymaz. */
+  const summarize = () => {
+    const changes = describeChanges(base, draft), differs = describeChanges(backup.data, draft).length > 0;
+    note.textContent = changes.length ? 'Kaydetmeden hiçbiri işlenmez:' : 'Bekleyen değişiklik yok.';
+    list.replaceChildren(...changes.map(c => el('li', { textContent: c })));
+    saveButton.textContent = saving ? '⏳ Kaydediliyor…' : `💾 Değişiklikleri Kaydet (Yerel + Bulut)${changes.length ? ` • ${changes.length}` : ''}`;
+    saveButton.disabled = saving || !changes.length;
+    restoreTop.disabled = saving || !differs;
+    bar.replaceChildren(saveButton, ...(changes.length
+      ? [button('Vazgeç', () => { loadDraft(); renderAdmin(); }, 'btn-back', saving)] : differs ? [restore()] : []));
+  };
+  summarize();
   return [
     el('div', { className: 'card adm-full adm-warn' }, el('h3', { textContent: '⚠️ Değişiklikler kendi admin hesabına kalıcı olarak işlenir' }),
-      text(changes.length ? 'Kaydedilmeyi bekleyen değişiklikler:' : 'Aşağıdan düzenle; kaydet düğmesine basana kadar hiçbir şey değişmez.'),
-      el('ul', { className: 'adm-changes' }, ...changes.map(c => el('li', { textContent: c })))),
-    ...saveCards(draft, renderAdmin),
-    el('div', { className: 'adm-save' },
-      button(saving ? '⏳ Kaydediliyor…' : `💾 Değişiklikleri Kaydet (Yerel + Bulut)${changes.length ? ` • ${changes.length}` : ''}`, commitDraft, 'btn-play', saving || !changes.length),
-      changes.length ? button('Vazgeç', () => { loadDraft(); renderAdmin(); }, 'btn-back', saving) : null)
+      text('Aşağıdan ekle, azalt veya kaldır; “Değişiklikleri Kaydet”e basana kadar gerçek kayda hiçbir şey yazılmaz.'),
+      text(`🛟 Değişiklik öncesi yedek (${new Date(backup.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}): Bölüm ${backup.data.maxStage} • ${fmt(backup.data.gold)} 🪙 • ${backup.data.ownedSkins.length} kostüm. Sayfa yenilenene kadar bellekte durur.`, 'val'),
+      row(restoreTop, refreshBackup)),
+    ...saveCards(draft, renderAdmin, summarize, base),
+    el('div', { className: 'card adm-full' }, el('h3', { textContent: '📝 Bekleyen Değişiklikler' }), note, list),
+    bar
   ];
 }
 
 /* ==================== PANEL ==================== */
 export function renderAdmin() {
   if (!nodes) return;
-  nodes.tabs.replaceChildren(...[['sandbox', '🧪 Sandbox (Geçici)'], ['editor', '⚙️ Hesap Düzenleyici (Kalıcı)']].map(([id, label]) => {
+  nodes.tabs.replaceChildren(...[['sandbox', '🧪 Sandbox (Geçici)'], ['editor', '💾 Kalıcı Hesap Düzenleyici']].map(([id, label]) => {
     const b = button(label, () => { tab = id; renderAdmin(); }, 'seg-btn' + (tab === id ? ' active' : ''));
     b.dataset.tab = id;
     return b;
@@ -302,42 +436,81 @@ export function renderAdmin() {
   nodes.body.replaceChildren(...(tab === 'sandbox' ? sandboxCards() : editorCards()));
 }
 
+/* Tek giriş noktası. Yetki yoksa sessizce hiçbir şey yapmaz; savaş sürüyorsa önce duraklatır. */
 function openPanel() {
-  if (!isAdmin()) return;
+  if (!isAdmin() || game.adRunning || document.querySelector('#conflictModal.active')) return false;
   const from = app.activeScreenId();
-  returnTo = from === 'scrLobby' ? null : from;
+  if (from === 'scrAdmin') return true;
+  if (isActive()) { returnTo = 'battle'; pauseForMenu(); }
+  else returnTo = from === 'scrLobby' ? null : from;
+  if (!nodes) mount();
   renderAdmin();
   app.showScreen('scrAdmin');
+  app.guardTaps(); // fazladan dokunuş paneldeki bir düğmeye basmasın
+  return true;
 }
 function closePanel() {
-  if (returnTo && game.mode !== 'lobby') app.showScreen(returnTo); else goToLobby();
+  const target = returnTo;
+  returnTo = null;
+  /* Bölüm sonu ve duraklatma ekranları ancak o savaş hâlâ sürüyorsa anlamlıdır. */
+  const gone = game.mode === 'lobby' && (target === 'battle' || target === 'scrEnd' || target === 'scrUpgrade');
+  if (!target || gone) goToLobby();
+  else if (target === 'battle') resumeBattle();
+  else app.openScreen(target);
+  if (!isSandbox()) removePanel();
 }
 
 function mount() {
   const body = el('div', { className: 'grid' }), tabs = el('div', { className: 'seg-row adm-tabs' });
   const screen = el('div', { id: 'scrAdmin', className: 'screen' }, el('div', { className: 'container' },
     el('div', { className: 'hdr' }, el('h2', { textContent: '🛠️ Admin Paneli' }), button('← Geri Dön', closePanel, 'btn-back')), tabs, body));
+  /* Yalnızca sandbox açıkken görünür; panele kısayolsuz dönüş de buradandır. */
   const bar = el('div', { id: 'sandboxBar', hidden: true }, el('b', { textContent: '🧪 SANDBOX' }),
-    button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'adm-exit'));
-  const inLobby = button('🛠️ Admin Paneli', openPanel, 'm-btn admin-btn');
-  const inPause = button('🛠️ Admin Paneli', openPanel, 'm-btn wide admin-btn');
-  inLobby.id = 'btnAdmin'; inPause.id = 'btnAdminPause';
-  document.querySelector('#scrLobby .menu-grid').append(inLobby);
-  document.getElementById('btnEndLobby').before(inPause);
+    button('🛠️ Panel', openPanel, 'adm-exit adm-open'), button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'adm-exit'));
   document.body.append(screen, bar);
-  nodes = { screen, body, tabs, bar, buttons: [inLobby, inPause] };
+  nodes = { screen, body, tabs, bar };
 }
-function unmount() {
-  const { screen, bar, buttons } = nodes;
-  nodes = null; draft = null; tab = 'sandbox'; // önce: aşağıdakiler bulut kancasını yeniden tetikleyebilir
-  stopSandbox();
-  if (app.activeScreenId() === 'scrAdmin') closePanel();
-  for (const node of [screen, bar, ...buttons]) node.remove();
+function removePanel() {
+  if (!nodes) return;
+  nodes.screen.remove(); nodes.bar.remove();
+  nodes = null;
 }
 
-/* Bulut durumu her değiştiğinde çağrılır: panel yalnızca yetki doğrulanmışken vardır. */
+/* Bulut durumu her değiştiğinde çağrılır: yetki düştüyse panel, sandbox ve taslak aynı anda kapanır. */
 export function refreshAdmin() {
-  if (isAdmin() === (nodes !== null)) return;
-  if (nodes) unmount(); else mount();
+  if (isAdmin()) return;
+  forgetEdits();
+  tab = 'sandbox';
+  if (!nodes) return;
+  stopSandbox();
+  if (app.activeScreenId() === 'scrAdmin') closePanel();
+  removePanel();
 }
-export function initAdmin(hooks) { app = hooks; refreshAdmin(); }
+
+/* ==================== GİZLİ KISAYOL ==================== */
+/* Oyun başlığına veya sürüm yazısına art arda dokunma. Normal oyuncuda openPanel() hiçbir şey yapmaz. */
+function listenSecretTaps(node) {
+  let taps = [];
+  node?.addEventListener('click', () => { // v6'dan geçiş anında sürüm yazısı olmayan eski sayfaya denk gelebilir
+    const now = performance.now();
+    taps = [...taps.filter(at => now - at <= SECRET_WINDOW_MS), now];
+    if (taps.length < SECRET_TAPS) return;
+    taps = [];
+    openPanel();
+  });
+}
+/* Ctrl/Cmd + Shift + A. Yetki yokken tarayıcının kendi kısayoluna da dokunulmaz. */
+function onSecretKey(e) {
+  if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || (e.code !== 'KeyA' && e.key?.toLowerCase() !== 'a')) return;
+  if (!isAdmin()) return;
+  e.preventDefault();
+  e.stopImmediatePropagation(); // savaşta aynı basış "sola yürü" sayılmasın
+  if (!e.repeat) openPanel();
+}
+
+export function initAdmin(hooks) {
+  app = hooks;
+  listenSecretTaps(document.querySelector('#scrLobby .hero h1'));
+  listenSecretTaps(document.getElementById('setVersion'));
+  window.addEventListener('keydown', onSecretKey, { capture: true });
+}

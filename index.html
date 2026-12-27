@@ -17,6 +17,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 
 <link rel="stylesheet" href="./css/style.css">
+<script>
+  /* Yeni sürüm tam bu sayfa yüklenirken devreye girerse eski sayfa yeni kodla karışır: oyun başlamadan yeniden yükle. */
+  (() => {
+    const sw = navigator.serviceWorker;
+    if (!sw || !sw.controller) return;
+    const restart = () => window.location.reload();
+    sw.addEventListener('controllerchange', restart);
+    window.addEventListener('load', () => sw.removeEventListener('controllerchange', restart));
+  })();
+</script>
 <script type="module" src="./js/ui.js"></script>
 </head>
 <body>
@@ -99,7 +109,7 @@
       <button class="m-btn locked" id="btnPvp">⚔️ Online PvP (Kilitli)</button>
       <button class="m-btn" data-open="scrShop">💎 Paket Vitrini</button>
       <button class="m-btn" data-open="scrGuide">👹 Rakipler & Tuzaklar</button>
-      <button class="m-btn" data-open="scrSettings">⚙️ Ayarlar & Yedek</button>
+      <button class="m-btn" data-open="scrSettings">⚙️ Ayarlar & Yedek <span class="dot update" id="dotUpdate" title="Yeni sürüm hazır"></span></button>
     </div>
     <div class="note">
       💾 İlerlemen otomatik olarak cihazına kaydedilir, internet varsa buluta da yedeklenir; Ayarlar'dan yedek kod da alabilirsin.<br>
@@ -109,6 +119,10 @@
       <a href="./privacy.html">Gizlilik Politikası</a>
       <a href="./terms.html">Kullanım Koşulları</a>
     </nav>
+    <div class="app-foot">
+      <span id="lbVersion"></span>
+      <button id="btnUpdateReady" class="update-pill" type="button" hidden>✨ Yeni sürüm hazır • Güncelle</button>
+    </div>
   </div>
 </div>
 
@@ -281,6 +295,14 @@
       </div>
     </div>
     <div class="card spaced">
+      <h3>🚀 Sürüm & Güncelleme</h3>
+      <p>Kılıç Ustası: Arena <b id="setVersion" class="app-version"></b><br>Geliştirici: Hüseyin Kadıoğlu</p>
+      <p id="updateStatus" class="update-status" role="status">Yeni sürümler arka planda indirilir. Güncelleme ilerlemene dokunmaz.</p>
+      <div class="foot left">
+        <button class="btn-eq" id="btnCheckUpdate" type="button">🔄 Güncellemeleri Kontrol Et</button>
+      </div>
+    </div>
+    <div class="card spaced">
       <h3>📜 Gizlilik & Koşullar</h3>
       <p>Kişisel bilgi vermeden oynayabilirsin. İlerlemen cihazında saklanır; internet varken anonim misafir hesabınla veya bağladığın hesapla buluta da yedeklenir. Oyunda reklam ağı veya izleme çerezi kullanılmaz.</p>
       <nav class="legal-links" aria-label="Yasal bilgiler">
@@ -334,7 +356,7 @@
 </div>
 
 <script>
-  if ('serviceWorker' in navigator) {
+  if (navigator.serviceWorker) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { scope: './' })
         .catch(err => console.warn('Service worker kaydedilemedi:', err));

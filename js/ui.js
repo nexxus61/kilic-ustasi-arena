@@ -3,6 +3,8 @@
  * uygulama yaşam döngüsü (arka plan / geri dönüş). En üst katmandır; hiçbir
  * modül ui.js'i import etmez.
  * ==========================================================================*/
+import { APP_VERSION } from './config.js';
+import { initUpdate, isUpdateReady, checkForUpdate, checkQuietly, applyUpdate } from './update.js';
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
   QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
@@ -169,6 +171,7 @@ function renderStaticCounts() {
   $('menuForge').textContent = `⚒️ Demirci (${FORGE_ITEMS.length})`;
   $('menuSkins').textContent = `✨ Kostümler (${SKINS.length})`;
   $('guideTitle').textContent = `👹 Rakipler (${ENEMIES.length}) & ⚠️ Tuzaklar (${TRAPS.length})`;
+  $('lbVersion').textContent = $('setVersion').textContent = `v${APP_VERSION}`;
 }
 
 function refreshLobby() {
@@ -430,6 +433,58 @@ const SCREEN_RENDERERS = {
   scrGuide: renderGuide, scrSettings: renderSettings, scrAccount: renderAccount, scrAdmin: renderAdmin
 };
 
+function openScreen(id) { SCREEN_RENDERERS[id]?.(); showScreen(id); }
+
+/* ==================== GÜNCELLEME ==================== */
+const UPDATE_TEXT = {
+  current: `✅ Oyun güncel (v${APP_VERSION})`,
+  offline: '📴 İnternet bağlantısı yok, güncelleme kontrol edilemedi',
+  unreachable: '⚠️ Sunucuya ulaşılamadı, güncelleme kontrol edilemedi. Biraz sonra tekrar dene.',
+  failed: '⚠️ Yeni sürüm indirilemedi. Biraz sonra tekrar dene.',
+  unsupported: `Bu tarayıcıda oyun her açılışta internetten yüklenir; sayfayı yenilemen yeterli (v${APP_VERSION})`,
+  ready: '✨ Yeni sürüm hazır. İlerlemen aynen kalır.',
+  applying: '🚀 Yeni sürüm hazır! Oyun yenileniyor, ilerlemen aynen kalır…',
+  stuck: '⚠️ Güncelleme uygulanamadı. Oyunu tamamen kapatıp yeniden aç.'
+};
+const UPDATE_NOTICE_MS = 1100; // yenilenmeden önce mesaj okunabilsin
+let updateBusy = false;
+function updateMessage(key) {
+  $('updateStatus').textContent = UPDATE_TEXT[key];
+  showToast(UPDATE_TEXT[key]);
+}
+function refreshUpdateNotice() {
+  const ready = isUpdateReady();
+  $('dotUpdate').classList.toggle('on', ready);
+  $('btnUpdateReady').hidden = !ready;
+  if (updateBusy) return;
+  $('btnCheckUpdate').textContent = ready ? '✨ Yeni Sürüm Hazır • Şimdi Güncelle' : '🔄 Güncellemeleri Kontrol Et';
+  if (ready) $('updateStatus').textContent = UPDATE_TEXT.ready;
+}
+/* Ayarlar'daki düğme ve lobideki bildirim aynı işi yapar: gerekirse denetler, yeni sürüm varsa kurar. */
+async function runUpdate() {
+  if (updateBusy) return;
+  const screen = activeScreenId();
+  updateBusy = true;
+  $('btnCheckUpdate').disabled = $('btnUpdateReady').disabled = true;
+  if (!isUpdateReady()) $('btnCheckUpdate').textContent = '⏳ Kontrol ediliyor…';
+  const state = await checkForUpdate();
+  /* İndirme sürerken oyuncu başka ekrana veya savaşa geçtiyse oyunu altından çekme: bildirim noktası kalır. */
+  const here = () => activeScreenId() === screen;
+  /* Sayfa yenilenince yarım kalan savaş kaybolur; Ayarlar savaş içinden açıldıysa önce sor. */
+  if (state === 'ready' && here() && (game.mode === 'lobby'
+    || confirm('Yeni sürüm hazır. Güncellersen devam eden savaşın yarıda kalır; kazandığın altın korunur. Şimdi güncellensin mi?'))) {
+    updateMessage('applying');
+    await new Promise(r => setTimeout(r, UPDATE_NOTICE_MS));
+    if (here()) {
+      if (await applyUpdate()) return; // sayfa yenileniyor
+      updateMessage('stuck');
+    }
+  } else if (!isActive()) updateMessage(state);
+  updateBusy = false;
+  $('btnCheckUpdate').disabled = $('btnUpdateReady').disabled = false;
+  refreshUpdateNotice();
+}
+
 /* ==================== AYARLAR ==================== */
 /* Ayarlar her yerden açılabilir; "Geri Dön" açıldığı yere döner:
  * 'battle' → savaşa devam, ekran kimliği → o ekran, null → lobi. */
@@ -445,7 +500,7 @@ function closeSettings() {
   const target = settingsReturn;
   settingsReturn = null;
   if (target === 'battle') resumeBattle();
-  else if (target && $(target)) { SCREEN_RENDERERS[target]?.(); showScreen(target); }
+  else if (target) openScreen(target);
   else goToLobby();
 }
 /* Kayıt oyuncunun isteği dışında değiştiyse (IndexedDB, başka sekme) veya gün döndüyse açık ekranı tazeler. */
@@ -545,6 +600,9 @@ function wireButtons() {
     showToast('✅ Kayıt başarıyla geri yüklendi!');
   };
 
+  $('btnCheckUpdate').onclick = runUpdate;
+  $('btnUpdateReady').onclick = runUpdate;
+
   /* Sayfa değişince yarım kalan savaş kaybolur; Ayarlar savaş içinden açıldıysa önce sor. */
   document.querySelectorAll('#scrSettings .legal-links a').forEach(a => {
     a.onclick = () => game.mode === 'lobby' || confirm('Bu sayfaya geçersen devam eden savaşın yarıda kalır. Yine de açılsın mı?');
@@ -568,6 +626,7 @@ function wireLifecycle() {
       refreshOpenScreen();
       resumeAudio();
       cloudResumed();
+      checkQuietly();
     }
   });
   /* Oyun iki pencerede yan yana açıksa diğerinin kaydını anında devral. */
@@ -587,31 +646,39 @@ function wireLifecycle() {
 }
 
 /* ==================== BAŞLANGIÇ ==================== */
-bindUi({
-  showBattle, hideBattle, showStageClear, showEnd,
-  showLobby() { showScreen('scrLobby'); refreshLobby(); requestCloudSave(); },
-  ftueDone() { setDisplay('ftueBanner', 'none'); },
-  frame: updateHud
-});
-setSaveNotifier(showToast);
-setSafePointListener(requestCloudSave);
-bindCloud({
-  onChange() { refreshAccount(); refreshAdmin(); },
-  onAdopted() {
-    const inRun = game.mode !== 'lobby';
-    afterSaveReplaced();
-    if (inRun) goToLobby(); else refreshOpenScreen();
-    showToast('☁️ Buluttaki kaydın yüklendi');
-  }
-});
-initAccount({ showScreen, activeScreenId, showToast });
-initAdmin({ showScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced });
-resize();
-renderStaticCounts();
-wireButtons();
-wireLifecycle();
-initInput();
-refreshLobby();
-startLoop();
-/* Bulut, yerel kayıt kesinleşince arka planda bağlanır; oyun onu beklemez. IndexedDB takılırsa 3 sn sonra yine başlar. */
-Promise.race([hydrateFromIDB(refreshOpenScreen), new Promise(r => setTimeout(r, 3000))]).then(startCloud);
+function start() {
+  bindUi({
+    showBattle, hideBattle, showStageClear, showEnd,
+    showLobby() { showScreen('scrLobby'); refreshLobby(); requestCloudSave(); },
+    ftueDone() { setDisplay('ftueBanner', 'none'); },
+    frame: updateHud
+  });
+  setSaveNotifier(showToast);
+  setSafePointListener(requestCloudSave);
+  bindCloud({
+    onChange() { refreshAccount(); refreshAdmin(); },
+    onAdopted() {
+      const inRun = game.mode !== 'lobby';
+      afterSaveReplaced();
+      if (inRun) goToLobby(); else refreshOpenScreen();
+      showToast('☁️ Buluttaki kaydın yüklendi');
+    }
+  });
+  initAccount({ showScreen, activeScreenId, showToast });
+  initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });
+  initUpdate(refreshUpdateNotice);
+  resize();
+  renderStaticCounts();
+  wireButtons();
+  wireLifecycle();
+  initInput();
+  refreshLobby();
+  startLoop();
+  /* Bulut, yerel kayıt kesinleşince arka planda bağlanır; oyun onu beklemez. IndexedDB takılırsa 3 sn sonra yine başlar. */
+  Promise.race([hydrateFromIDB(refreshOpenScreen), new Promise(r => setTimeout(r, 3000))]).then(startCloud);
+}
+
+/* v6'nın service worker'ı sayfayı verip kodu yeni sürüme bıraktıysa düğmeler eksiktir: bir kez yenilemek düzeltir.
+ * (Sonraki sürümlerde aynı işi index.html'deki denetim yapar.) */
+if ($('btnCheckUpdate') || window.history.state?.reloaded) start();
+else { window.history.replaceState({ ...window.history.state, reloaded: true }, ''); window.location.reload(); }

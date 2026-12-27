@@ -5,13 +5,11 @@
 | 0 | Modüler PWA | ✅ Tamamlandı |
 | 0.5 | Denetim ve hata düzeltmeleri | ✅ Tamamlandı |
 | 1 | Yasal sayfalar | ✅ Tamamlandı |
-| 2 | Hesap, bulut kayıt, admin modu | 🔎 İncelemede |
-| 3 | Online PvP | 📝 Taslak |
-| 4 | Mağaza ve gelir | 📝 Taslak |
-| 5 | Yayın sonrası işletim | 📝 Taslak |
-
-> Faz 3–5'in kapsamı henüz kararlaştırılmadı. Aşağıdakiler oyunda görünen "Yakında / Önizleme" işaretlerinden
-> çıkarılmış taslaktır; başlamadan önce geliştiricilerce onaylanmalı.
+| 2 | Hesap, bulut kayıt, admin modu | ✅ Tamamlandı |
+| 2.5 | v1.0.0 cilası: güncelleme düğmesi, gizli admin, platform uyumu | 🔎 İncelemede |
+| 3 | Denge, dövüş hissiyatı, Akıllı Ayna, mobil performans | 📋 Planlandı |
+| 4 | Liderlik tablosu ve Online PvP mimarisi | 📋 Planlandı |
+| 5 | Google Play sürümü | 📋 Planlandı |
 
 ## Faz 0 — Modüler PWA ✅
 - Tek dosyalık oyun ES modüllerine ayrıldı; GitHub Pages, ana ekrana ekleme, çevrimdışı oynama.
@@ -22,7 +20,7 @@
 ## Faz 1 — Yasal sayfalar ✅
 - Gizlilik Politikası, Kullanım Koşulları ve veri silme adresi (`privacy.html#veri-silme`).
 
-## Faz 2 — Hesap, bulut kayıt, admin modu 🔎
+## Faz 2 — Hesap, bulut kayıt, admin modu ✅
 - Misafir, e-posta ve Google hesabı; misafirden kalıcı hesaba geçiş; hesap silme.
 - Offline-first bulut kayıt ve çakışma penceresi.
 - Rol tabanlı admin paneli: Sandbox ve Hesap Düzenleyici.
@@ -30,17 +28,33 @@
 
 Açık kalanlar:
 - [ ] `supabase/001_initial_schema.sql` dosyasını canlı şemayla karşılaştır (sorgular dosyanın sonunda).
-- [ ] "Şifremi unuttum" akışı. E-posta doğrulaması kapalı olduğu için yanlış yazılan adres şu an fark edilmez.
 - [ ] Uzun süredir kullanılmayan misafir hesaplarının sunucuda temizlenmesi.
 - [ ] Gerçek iOS ve Android cihazda, Safari ve Firefox'ta, gerçek Google hesabıyla deneme.
 
-## Faz 3 — Online PvP 📝
-- Gerçek Ayna zaferiyle açılan `Online PvP` düğmesinin arkasındaki mod.
-- Ön koşul: kayıt istemcide değiştirilebilir. Eşleşme, sonuç ve ödül sunucuda doğrulanmalı.
+## Faz 2.5 — v1.0.0 cilası 🔎
+- Resmî sürüm `1.0.0`; lobide ve Ayarlar'da görünür. Ayarlar'da "Güncellemeleri Kontrol Et", arka planda inen sürüm için bildirim.
+- Admin paneli gizlendi; yalnızca sunucuda admin olan hesapta kısayolla açılır.
+- Kalıcı Hesap Düzenleyici: her alanda ekleme ve geri alma, değişiklik öncesi yedeğe dönme.
+- Telefon, tablet, iPad ve masaüstü ekran denetimi; dokunma alanları büyütüldü.
 
-## Faz 4 — Mağaza ve gelir 📝
-- Google Play sürümü, gerçek ödeme (`Paket Vitrini`) ve gerçek ödüllü reklam.
-- Ön koşul: satın alınanlar sunucuda tutulmalı; yasal sayfalar özellikten önce güncellenmeli.
+## Faz 3 — Denge, dövüş hissiyatı, Akıllı Ayna, performans 📋
+- [ ] 200 bölümün ekonomi ve zorluk dengesi: altın kazancı, demirci maliyeti, rakip gücü eğrisi.
+- [ ] Dövüş hissiyatı: vuruşta kısa duraklama (hit-stop), Ayarlar'dan kapatılabilen titreşim, daha okunur boss ve tuzak uyarıları.
+- [ ] Akıllı Ayna: Savaş DNA'sı (saldırı, atılma, kasırga alışkanlığı) aynanın gerçek davranışını belirlesin. Bugün yalnızca hızını etkiliyor.
+- [ ] Mobilde sabit 60 FPS: düşük segment Android'de ölçüm ve iyileştirme.
 
-## Faz 5 — Yayın sonrası işletim 📝
-- Hata izleme, yedekleme, denge güncellemeleri ve yeni içerik.
+## Faz 4 — Liderlik tablosu ve Online PvP 📋
+- [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.
+- [ ] Online PvP mimari kararı. Öncelikli aday: asenkron **"Gölge Arena"** — oyuncu, Supabase profilinden okunan başka bir
+  oyuncunun gölgesiyle (donanım + Savaş DNA'sı) dövüşür; gerçek zamanlı sunucu gerekmez.
+- Ön koşul: kayıt istemcide değiştirilebilir. Sıralama, eşleşme, sonuç ve ödül sunucuda doğrulanmalı (RLS ve veritabanı fonksiyonu).
+- Ön koşul: başka oyunculara görünecek veriler (görünen ad, sonuç) yayından önce Gizlilik Politikası'na eklenmeli.
+
+## Faz 5 — Google Play sürümü 📋
+- [ ] Capacitor ile oyun dosyalarını içinde taşıyan, çevrimdışı çalışan `.aab` paketi. Web sürümü derlemesiz kalır; paketleme ayrı
+  bir klasörde veya depoda durur.
+- [ ] Play Store politika uyumu:
+  - Paket Vitrini kararı: Play Billing ile gerçek satış ya da vitrinin mağaza sürümünden çıkarılması.
+  - Android geri tuşu, native Google girişi.
+  - E-posta doğrulaması ve "Şifremi unuttum" akışı. Doğrulama kapalı olduğu için yanlış yazılan adres şu an fark edilmez.
+- [ ] 14 günlük kapalı test, ardından yayın.
