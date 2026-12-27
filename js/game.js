@@ -1061,8 +1061,8 @@ function updateProjectiles(dt) {
   const bot = game.mirrorBot;
   for (let i = game.projectiles.length - 1; i >= 0; i--) {
     const p = game.projectiles[i];
-    const pdt = (!p.fromPlayer && game.freezeTimer > 0) ? 0 : dt;
-    p.x += p.vx * pdt; p.y += p.vy * pdt; p.life -= pdt;
+    if (!p.fromPlayer && game.freezeTimer > 0) continue; // donmuş mermi durur ve değince zarar vermez
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.fromPlayer) {
       for (const en of game.enemies) {
         if (p.hitSet.has(en) || dist(en, p) >= en.r + p.r) continue;

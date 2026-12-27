@@ -5,7 +5,7 @@ import { ARENA_W, ARENA_H, SKINS, AI_TUNING, lungeLength } from './data.js';
 import { game, player, camera, embers, skin, gfxProfile } from './state.js';
 
 const TAU = Math.PI * 2;
-const FROZEN_COL = '#74efff'; // Zaman Dondurma sürerken düşman ve tuzakların rengi
+const FROZEN_COL = '#74efff'; // Zaman Dondurma sürerken düşman, mermi ve tuzakların rengi
 
 export const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -273,7 +273,8 @@ export function render() {
 
   drawSlashes(gp);
   drawBolts(gp);
-  for (const p of game.projectiles) { ctx.fillStyle = p.col; circle(p.x, p.y, p.r); ctx.fill(); }
+  const frozen = game.freezeTimer > 0;
+  for (const p of game.projectiles) { ctx.fillStyle = frozen && !p.fromPlayer ? FROZEN_COL : p.col; circle(p.x, p.y, p.r); ctx.fill(); }
   for (const p of game.particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.col; circle(p.x, p.y, p.r); ctx.fill();
