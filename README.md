@@ -12,15 +12,22 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `index.html` | DOM iskeleti, PWA meta etiketleri, `sw.js` kaydı | `js/ui.js` |
 | `css/style.css` | Oyunun tüm stilleri, güvenli alan (çentik) payları | – |
 | `privacy.html`, `terms.html` | Gizlilik Politikası ve Kullanım Koşulları (statik) | `css/legal.css` |
+| `js/config.js` | Supabase adresi ve herkese açık (publishable) anahtar; boş bırakılırsa bulut kapanır | – |
 | `js/data.js` | Değişmeyen veri: kostüm, demirci, rün, düşman, tuzak, paket | – |
-| `js/state.js` | Kayıt/yükleme ve anlık oyun durumu | data |
+| `js/state.js` | Kayıt/yükleme, sandbox kilidi ve anlık oyun durumu | data |
 | `js/audio.js` | Web Audio müzik ve efektler | state |
 | `js/renderer.js` | Canvas çizimleri | data, state |
 | `js/game.js` | Oyun döngüsü, dövüş, yapay zekâ, tuzaklar, kontroller | data, state, audio, renderer |
+| `js/cloud.js` | Supabase oturumu ve offline-first bulut kayıt; DOM'a dokunmaz | config, state |
+| `js/account.js` | Hesap penceresi, lobideki bulut durumu, kayıt çakışması penceresi | state, cloud |
+| `js/admin.js` | Admin paneli: Sandbox ve Hesap Düzenleyici | data, state, game, cloud |
 | `js/ui.js` | Giriş noktası: lobi, alt ekranlar, HUD, yaşam döngüsü | hepsi |
-| `sw.js` | Cache-first çevrimdışı önbellek | – |
+| `sw.js` | Yerel dosyalar için cache-first çevrimdışı önbellek; dış istekler hep ağdan | – |
+| `supabase/001_initial_schema.sql` | Veritabanı şeması (referans doküman) | – |
 
-`game.js` arayüzü import etmez; `ui.js` geri çağrılarını `bindUi()` ile kaydeder. Döngüsel bağımlılık böyle önlenir.
+Hiçbir modül `ui.js`'i import etmez; `ui.js` geri çağrılarını `bindUi()`, `bindCloud()`, `initAccount()` ve `initAdmin()` ile kaydeder. Döngüsel bağımlılık böyle önlenir.
+
+Geliştirme kuralları [CLAUDE.md](CLAUDE.md), yol haritası [ROADMAP.md](ROADMAP.md) dosyasındadır.
 
 ## Yerelde çalıştırma
 
@@ -30,6 +37,8 @@ ES modülleri `file://` üzerinden açılmaz, bir yerel sunucu gerekir:
 python3 -m http.server 8000
 # http://localhost:8000
 ```
+
+Bulut kayıt yerelde de canlı Supabase projesine bağlanır ve bir misafir hesabı açar. İstemiyorsan `js/config.js` içindeki değerleri geçici olarak boşalt; commit etme.
 
 ## Yeni sürüm yayınlama
 
