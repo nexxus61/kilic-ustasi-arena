@@ -4,7 +4,7 @@
  * yeni önbellek kurulur, eskisi silinir.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v2';
+const VERSION = 'kilic-ustasi-v3';
 
 const ASSETS = [
   './',

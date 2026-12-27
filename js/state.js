@@ -3,8 +3,8 @@
  * anlık oyun durumu. Yalnızca data.js'i import eder; DOM'a dokunmaz.
  * ==========================================================================*/
 import {
-  ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, TRUE_MIRROR,
-  GUARD_ORB_SHIELD, IRON_WILL_SHIELD, forgeDmg, forgeSpd, mirrorKey
+  ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
+  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, CRIT_CAP, forgeDmg, forgeSpd, mirrorKey
 } from './data.js';
 
 /* ==================== KAYIT ANAHTARLARI ==================== */
@@ -54,7 +54,7 @@ function defaultSave() {
     gfx: 'high',
     musicOn: true,
     sfxOn: true,
-    dailyStreak: 0,
+    dailyStreak: 0, // toplam alınan günlük ödül; gün kaçırılınca sıfırlanmaz
     lastDailyDate: '',
     questDate: todayStr(),
     quests: { kills: 0, stages: 0, combo: 0 },
@@ -253,9 +253,31 @@ export function importSaveCode(code) {
   replaceSave(normalizeSave(parsed));
 }
 
+/* ==================== KALICI SEÇİMLER ==================== */
+/* Bölüm sonu ekranı ve Ustalık ekranı aynı hakları kullanır: seçmeden çıkan oyuncu hakkını kaybetmez. */
+export function pendingMasteries() {
+  const earned = MASTERY_MILESTONES.filter(m => m < save.maxStage).length;
+  return Math.max(0, earned - save.masteries.length);
+}
+export function masteryChoices() {
+  return MASTERY_POOL.filter(m => !save.masteries.includes(m.id)).slice(0, 3);
+}
+export function pickMastery(id) {
+  if (pendingMasteries() < 1 || save.masteries.includes(id)) return;
+  save.masteries.push(id);
+  persist(true);
+}
+export function isUltPending() { return !save.ultId && save.maxStage > ULT_STAGE; }
+export function pickUlt(id) {
+  if (!isUltPending()) return;
+  save.ultId = id;
+  persist(true);
+}
+
 /* ==================== ANLIK OYUN DURUMU ==================== */
+/* picks: kart kimliği → alınan kademe. restStage: 2. dalgasına tam canla girilecek bölüm (Şifa Molası). */
 export function freshRunBuffs() {
-  return { dmg: 1, spd: 1, wide: 1, crit: 0, bonusHp: 0, bonusShield: 0 };
+  return { dmg: 1, spd: 1, wide: 1, crit: 0, bonusHp: 0, bonusShield: 0, picks: {}, restStage: 0 };
 }
 
 export const game = {
@@ -300,14 +322,14 @@ export function spd() {
   return forgeSpd(save.forge.spd) * game.runBuffs.spd * (player.slowT > 0 ? 0.62 : 1);
 }
 export function critChance() {
-  return Math.min(0.85, 0.08 + save.forge.crit * 0.03 + game.runBuffs.crit);
+  return Math.min(CRIT_CAP, 0.08 + save.forge.crit * 0.03 + game.runBuffs.crit);
 }
 export function goldMult() {
   return 1 + save.forge.gold * 0.12
     + (save.runes.includes('midas_seal') ? 0.25 : 0)
     + (save.masteries.includes('double_gold') ? 0.25 : 0);
 }
-/* Her dalga başında yenilenen kalkan (Kalkan Küresi + Demir İrade). */
+/* Her dalga ve Ayna Düellosu başında yenilenen kalkan (Kalkan Küresi + Demir İrade). */
 export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)
     + (save.masteries.includes('iron_will') ? IRON_WILL_SHIELD : 0);

@@ -6,11 +6,12 @@
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, WAVES_PER_STAGE, ENEMIES, ULTS, CRIT_ARC, AI_TUNING,
-  GUARD_ORB_SHIELD, MASTERY_MILESTONES, MASTERY_POOL, MIRROR_LEVELS, TRUE_MIRROR, SPIN_RADIUS,
-  FREEZE_ATK_SPEED, lungeLength, mirrorKey, mirrorReward, trapsAt
+  MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, TRUE_MIRROR, SPIN_RADIUS, SLOW_FACTOR, FREEZE_ATK_SPEED,
+  RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, lungeLength, mirrorKey, mirrorReward, trapsAt
 } from './data.js';
 import {
   save, persist, persistThrottled, ensureDailyReset, game, player, camera, embers, isActive,
+  pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
   freshRunBuffs, skin, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile
 } from './state.js';
 import { ensureAudio, tone } from './audio.js';
@@ -162,13 +163,14 @@ function addFloat(x, y, txt, col = '#fff') {
   if (game.floats.length >= 28) game.floats.shift();
   game.floats.push({ x, y, txt, col, life: 0.75 });
 }
-function addSlash(x, y, angle, arc, reach, life, col, glow) {
-  game.slashes.push({ x, y, angle, arc, reach, life, maxLife: life, col, glow });
+/* col2: kesiğin ortasındaki ikinci renk (kostümün fx2 rengi); verilmezse tek renk çizilir. */
+function addSlash(x, y, angle, arc, reach, life, col, glow, col2 = null) {
+  game.slashes.push({ x, y, angle, arc, reach, life, maxLife: life, col, glow, col2 });
 }
 function shake(t, mag) { game.shakeT = t; game.shakeMag = mag; }
 
 /* İki nokta arasında kırıklı şimşek çizgisi üretir. */
-function addBolt(a, b) {
+function addBolt(a, b, col = '#48d1ff') {
   if (game.bolts.length >= 24) game.bolts.shift();
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
   const segs = Math.max(4, Math.round(len / 26)), nx = -dy / len, ny = dx / len;
@@ -178,7 +180,7 @@ function addBolt(a, b) {
     pts.push([a.x + dx * t + nx * off, a.y + dy * t + ny * off]);
   }
   pts.push([b.x, b.y]);
-  game.bolts.push({ pts, life: 0.26, maxLife: 0.26 });
+  game.bolts.push({ pts, col, life: 0.26, maxLife: 0.26 });
 }
 
 /* ==================== DÖVÜŞ ==================== */
@@ -229,8 +231,9 @@ function chainLightning(source, raw) {
   if (visited.size > 1) tone(980, 0.12, 'sawtooth', 0.035, -620);
 }
 
+/* Vuruş işlediyse true döner. */
 function hitEnemy(en, raw) {
-  if (en.hp <= 0) return; // aynı karede zincir veya başka bir vuruşla ölmüş olabilir
+  if (en.hp <= 0) return false; // aynı karede zincir veya başka bir vuruşla ölmüş olabilir
   const isCrit = Math.random() < critChance();
   const full = raw * (isCrit ? 2 : 1);
   const val = damageEnemy(en, full);
@@ -242,20 +245,24 @@ function hitEnemy(en, raw) {
   addFloat(en.x, en.y - en.r - 6, isCrit ? `💥${val}` : `${val}`, isCrit ? '#ffe89e' : '#fff');
   tone(isCrit ? 430 : 180, 0.1, 'triangle', 0.06, -70);
   bumpCombo();
+  return true;
 }
 
+/* Vuruş işlediyse true döner. */
 function hitMirrorBot(raw) {
   const bot = game.mirrorBot;
-  if (!bot || bot.hp <= 0) return;
+  if (!bot || bot.hp <= 0) return false;
   const isCrit = Math.random() < critChance();
   const val = Math.max(1, Math.round(raw * (isCrit ? 2 : 1)));
   bot.hp -= val; bot.flash = 0.14;
+  if (save.runes.includes('frost_ring')) bot.slow = 2.0;
   if (save.runes.includes('flame_edge')) bot.hp -= Math.round(val * 0.15);
   lifestealOnCrit(isCrit);
   addFx(bot.x, bot.y, isCrit ? '#ffe89e' : skin().fx, isCrit ? 12 : 8, 190);
   addFloat(bot.x, bot.y - 26, isCrit ? `💥${val}` : `-${val}`, isCrit ? '#ffe89e' : '#fff');
   tone(isCrit ? 430 : 190, 0.1, 'triangle', 0.06, -70);
   bumpCombo();
+  return true;
 }
 
 /* Vuruş gerçekten işlediyse true döner (dokunulmazlıkta false). */
@@ -302,16 +309,13 @@ function doAttack() {
 
   const sk = skin();
   const reach = (finisher ? 115 : 96) * game.runBuffs.wide;
-  addSlash(player.x, player.y, player.angle, arc, reach, 0.22, sk.fx, sk.glow);
+  addSlash(player.x, player.y, player.angle, arc, reach, 0.22, sk.fx, sk.glow, sk.fx2);
+  if (finisher && sk.finisherBolt) addFinisherBolt(near, reach, sk);
   tone(220 + player.combo * 60, 0.12, 'triangle', 0.08, -90);
-  save.dna.attacks++; game.hitCount++;
+  save.dna.attacks++;
   checkFtueProgress();
 
-  if (save.runes.includes('vamp_gem') && game.hitCount % 8 === 0) {
-    player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.06));
-    addFloat(player.x, player.y - 28, '+Can', '#3cd070');
-  }
-
+  let landed = false;
   const base = dmg() * (finisher ? 1.55 : 1.0);
   for (const en of game.enemies) {
     const d = dist(en, player);
@@ -319,9 +323,14 @@ function doAttack() {
     let diff = Math.atan2(en.y - player.y, en.x - player.x) - player.angle;
     while (diff > Math.PI) diff -= TAU;
     while (diff < -Math.PI) diff += TAU;
-    if (Math.abs(diff) <= arc * 0.6 || d < en.r + 24) hitEnemy(en, base);
+    if ((Math.abs(diff) <= arc * 0.6 || d < en.r + 24) && hitEnemy(en, base)) landed = true;
   }
-  if (bot && dist(bot, player) <= reach + bot.r) hitMirrorBot(base);
+  if (bot && dist(bot, player) <= reach + bot.r && hitMirrorBot(base)) landed = true;
+  /* Kan Yakutu: boşa sallanan kılıç sayılmaz; aynı savuruşta kaç rakip vurulursa vurulsun 1 sayılır. */
+  if (landed && ++game.hitCount % 8 === 0 && save.runes.includes('vamp_gem')) {
+    player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.06));
+    addFloat(player.x, player.y - 28, '+Can', '#3cd070');
+  }
   if (finisher && save.masteries.includes('sword_wave')) {
     game.projectiles.push({
       fromPlayer: true, x: player.x, y: player.y,
@@ -329,6 +338,15 @@ function doAttack() {
       r: 17, dmg: base * 0.75, life: 0.85, col: sk.fx, hitSet: new Set() // delici: her hedefe bir kez vurur
     });
   }
+}
+
+/* Fırtına Şövalyesi'nin 3. darbesi: menzildeki hedefe, yoksa kesiğin ucuna inen şimşek. Hasar vermez. */
+function addFinisherBolt(target, reach, sk) {
+  const hit = target && dist(target, player) <= reach + target.r ? target : {
+    x: player.x + Math.cos(player.angle) * reach * 0.8, y: player.y + Math.sin(player.angle) * reach * 0.8
+  };
+  addBolt({ x: hit.x + (Math.random() - 0.5) * 120, y: hit.y - 320 }, hit, sk.fx2);
+  addFx(hit.x, hit.y, sk.fx2, 10, 220);
 }
 
 function doDash() {
@@ -342,6 +360,13 @@ function doDash() {
   tone(340, 0.13, 'sine', 0.07, 150);
 }
 
+/* Çekim Kasırgası: hedefi, oyuncuyla arasındaki mesafenin bir kısmı kadar çeker. */
+function pullToPlayer(target) {
+  const f = target.ai === 'tank' ? AI_TUNING.tank.pullFactor : 0.35;
+  target.x = clampX(target.x + (player.x - target.x) * f);
+  target.y = clampY(target.y + (player.y - target.y) * f);
+}
+
 function doSpin() {
   if (!isActive() || player.spinCd > 0) return;
   player.spinCd = 6.2 * cdr(); player.spinT = 0.42;
@@ -349,22 +374,21 @@ function doSpin() {
   const hasPull = save.masteries.includes('spin_pull');
   const r = (hasPull ? SPIN_RADIUS.pull : SPIN_RADIUS.base) * game.runBuffs.wide;
   const d = dmg() * 2.1;
-  addSlash(player.x, player.y, 0, TAU, r, 0.35, sk.fx, sk.glow + 1);
+  addSlash(player.x, player.y, 0, TAU, r, 0.35, sk.fx, sk.glow + 1, sk.fx2);
   addFx(player.x, player.y, sk.fx2, 18, 260);
   shake(0.18, 6);
   tone(260, 0.28, 'triangle', 0.08, 180);
   save.dna.spins++;
   for (const en of game.enemies) {
     if (dist(en, player) > r + en.r) continue;
-    if (hasPull) {
-      const f = en.ai === 'tank' ? AI_TUNING.tank.pullFactor : 0.35;
-      en.x = clampX(en.x + (player.x - en.x) * f);
-      en.y = clampY(en.y + (player.y - en.y) * f);
-    }
+    if (hasPull) pullToPlayer(en);
     hitEnemy(en, d);
   }
   const bot = game.mirrorBot;
-  if (bot && dist(bot, player) <= r + bot.r) hitMirrorBot(d);
+  if (bot && dist(bot, player) <= r + bot.r) {
+    if (hasPull) pullToPlayer(bot);
+    hitMirrorBot(d);
+  }
 }
 
 function doUlt() {
@@ -404,7 +428,7 @@ function triggerTrap(tr) {
       break;
     case 'saw': {
       const a = Math.random() * TAU;
-      game.hazards.push({ ...base, kind: 'saw', x: tx, y: ty, vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, r: 30, warn: 0.85, active: 4.2 });
+      game.hazards.push({ ...base, kind: 'saw', x: tx, y: ty, rot: 0, vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, r: 30, warn: 0.85, active: 4.2 });
       break;
     }
     case 'storm':
@@ -436,6 +460,7 @@ function triggerTrap(tr) {
 }
 
 function updateTraps(dt) {
+  if (game.freezeTimer > 0) return; // Zaman Dondurma: sayaçlar durur, donmuş tuzak zarar vermez ve çekmez
   if (!game.isMirror) {
     game.activeTraps.forEach((tr, i) => {
       game.trapTimers[i] -= dt;
@@ -444,6 +469,7 @@ function updateTraps(dt) {
   }
   for (let i = game.hazards.length - 1; i >= 0; i--) {
     const h = game.hazards[i];
+    if (h.kind === 'saw') h.rot += dt * 12;
     if (h.warn > 0) { h.warn -= dt; continue; }
     h.active -= dt;
     if (h.kind === 'flame' || h.kind === 'laser') {
@@ -604,11 +630,11 @@ function updateEnemies(dt) {
     if (en.hp <= 0) { killEnemy(i); continue; }
 
     const dx = player.x - en.x, dy = player.y - en.y, d = Math.hypot(dx, dy) || 1;
-    const slow = en.slow > 0 ? (en.ai === 'tank' ? AI_TUNING.tank.slowFactor : 0.55) : 1;
+    const slow = en.slow > 0 ? (en.ai === 'tank' ? AI_TUNING.tank.slowFactor : SLOW_FACTOR) : 1;
     if (edt > 0) BEHAVIORS[en.ai](en, dx / d, dy / d, d, en.spd * slow, edt); // donukken karar da almaz
     en.x = clampX(en.x); en.y = clampY(en.y);
 
-    if (isActive() && dist(en, player) < en.r + player.r - 2) {
+    if (edt > 0 && isActive() && dist(en, player) < en.r + player.r - 2) { // donmuş düşmana değmek zararsız
       const landed = hurtPlayer(en.dmg);
       if (landed && en.ai === 'tank') {
         player.kbT = 0.14;
@@ -644,7 +670,7 @@ function createMirrorBot(level, tierIdx) {
     dmg: Math.round((11 + level * 0.45 + dmgBonus) * mult),
     spd: isTrue ? 295 : (195 + tierIdx * 24),
     skinId: snap ? snap.skinId : 6,
-    cd: 0.9, spinCd: 4.5, flash: 0
+    cd: 0.9, spinCd: 4.5, flash: 0, slow: 0
   };
 }
 
@@ -653,13 +679,15 @@ function updateMirrorBot(dt) {
   if (!m) return;
   const tier = game.mirrorTierIdx;
   if (m.flash > 0) m.flash -= dt;
+  if (m.slow > 0) m.slow -= dt;
   if (m.hp <= 0) { winMirror(); return; }
   if (game.freezeTimer > 0) return;
 
   const dx = player.x - m.x, dy = player.y - m.y, d = Math.hypot(dx, dy) || 1;
   const dodgeBias = save.dna.dashes > save.dna.attacks * 0.25 ? 1.18 : 1.0;
   m.angle = Math.atan2(dy, dx);
-  if (d > 66) { moveAlong(m, dx / d, dy / d, m.spd * dodgeBias, dt); m.walk += dt * 12; }
+  const slow = m.slow > 0 ? SLOW_FACTOR : 1;
+  if (d > 66) { moveAlong(m, dx / d, dy / d, m.spd * dodgeBias * slow, dt); m.walk += dt * 12; }
   m.x = clampX(m.x); m.y = clampY(m.y);
   m.cd -= dt; m.spinCd -= dt;
   if (m.spinCd <= 0 && d < 145 && tier >= 2) {
@@ -738,9 +766,11 @@ function beginWave() {
   }
 }
 
+const WAVE_HEAL = 0.2; // dalga arasında yenilenen can oranı
 function startNextWave() {
   game.wave++;
-  player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.2);
+  const rested = game.runBuffs.restStage === game.stage; // Şifa Molası kartı
+  player.hp = rested ? player.maxHp : Math.min(player.maxHp, player.hp + player.maxHp * WAVE_HEAL);
   const shield = waveShield();
   if (shield > player.shield) {
     player.shield = shield;
@@ -757,7 +787,7 @@ export function startMirror(level, tierIdx) {
   game.runBuffs = freshRunBuffs();
   player.x = ARENA_W / 2 - 220; player.y = ARENA_H / 2;
   player.maxHp = maxHp(); player.hp = player.maxHp;
-  player.shield = save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0;
+  player.shield = waveShield();
   camera.x = ARENA_W / 2; camera.y = ARENA_H / 2;
   game.mirrorBot = createMirrorBot(level, tierIdx);
   game.mode = 'mirror';
@@ -784,14 +814,6 @@ function stageClear() {
   ui.showStageClear(clearChoices());
 }
 
-const RUN_CARDS = [
-  { title: '⚔️ Keskin Ağız', desc: 'Bu koşuda hasarın +%20 artar.', apply: b => { b.dmg *= 1.2; } },
-  { title: '💨 Rüzgâr Adımı', desc: 'Bu koşuda hareket hızın +%12 artar.', apply: b => { b.spd *= 1.12; } },
-  { title: '❤️ Yaşam Pınarı', desc: 'Bu koşuda Max Can +30 ve +25 Kalkan.', apply: b => { b.bonusHp += 30; b.bonusShield += 25; } },
-  { title: '🌙 Geniş Yay', desc: 'Bu koşuda kılıç menzilin +%18 büyür.', apply: b => { b.wide *= 1.18; } },
-  { title: '💥 Ölümcül Darbe', desc: 'Bu koşuda kritik şansın +%12 artar.', apply: b => { b.crit += 0.12; } }
-];
-
 function shuffled(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -801,32 +823,67 @@ function shuffled(arr) {
   return a;
 }
 
+/* Bu koşuda üst sınırına ulaşmamış kartlar: `level`, kart seçilince gelinecek kademedir. */
+function openRunCards() {
+  const { picks } = game.runBuffs;
+  return RUN_CARDS.map(card => {
+    const c = { ...card, level: (picks[card.id] || 0) + 1 };
+    if (c.id === 'crit') {
+      const room = CRIT_CAP - critChance();
+      c.max = Math.min(c.max, c.level - 1 + Math.ceil(room / CRIT_CARD_STEP));
+      c.desc = `Bu koşuda kritik şansın +%${Math.round(Math.min(room, CRIT_CARD_STEP) * 100)} artar.`;
+    }
+    return c;
+  }).filter(c => c.level <= c.max);
+}
+
+/* Normal bölüm sonu seçenekleri: 3 koşu kartı; hepsi dolduysa altın veya iyileşme yedeği. */
+function runCardChoices(next) {
+  const buffs = game.runBuffs, open = openRunCards();
+  if (open.length > 0) {
+    return shuffled(open).slice(0, 3).map(c => ({
+      title: c.title, desc: `${c.desc} (Kademe ${c.level}/${c.max})`,
+      pick() { c.apply(buffs); buffs.picks[c.id] = c.level; next(); }
+    }));
+  }
+  const gold = Math.round(game.lastClearBonus * SPARE_GOLD_RATIO);
+  return [
+    {
+      title: '🪙 Ganimet Kesesi', desc: `Hemen +${gold} 🪙 kazanırsın.`,
+      pick() { save.gold += gold; next(); } // startStage kaydeder
+    },
+    {
+      title: '💚 Şifa Molası',
+      desc: `Sonraki bölümün 2. dalgasına tam canla girersin (normalde %${WAVE_HEAL * 100} can yenilenir).`,
+      pick() { buffs.restStage = game.stage + 1; next(); }
+    }
+  ];
+}
+
 /* Bölüm sonu ekranının içeriği: başlık, açıklama ve seçilebilir kartlar. */
 function clearChoices() {
   const { stage, earnedGold } = game;
   const next = () => startStage(stage + 1, false);
   const saved = `Bölüm Altını: +${earnedGold} 🪙 (Kaydedildi).`;
 
-  if (stage === 100 && !save.ultId) {
+  if (stage === ULT_STAGE && isUltPending()) {
     return {
-      title: '🌟 100. BÖLÜM — 4. EFSANEVİ YETENEK SEÇ!',
+      title: `🌟 ${ULT_STAGE}. BÖLÜM — 4. EFSANEVİ YETENEK SEÇ!`,
       sub: `${saved} Kalıcı Ultini seç:`,
       choices: ULTS.map(u => ({
         title: u.name, desc: `${u.desc} (${u.cd}sn)`,
-        pick() { save.ultId = u.id; persist(true); next(); }
+        pick() { pickUlt(u.id); next(); }
       }))
     };
   }
 
-  const owed = MASTERY_MILESTONES.filter(m => m <= stage).length;
-  const available = MASTERY_POOL.filter(m => !save.masteries.includes(m.id));
-  if (MASTERY_MILESTONES.includes(stage) && save.masteries.length < owed && available.length > 0) {
+  if (MASTERY_MILESTONES.includes(stage) && pendingMasteries() > 0) {
     return {
       title: `🌟 ${stage}. BÖLÜM — KALICI USTALIK SEÇ!`,
       sub: `${saved} Kalıcı ustalığını seç:`,
-      choices: available.slice(0, 3).map(m => ({
+      choices: masteryChoices().map(m => ({
         title: m.name, desc: m.desc,
-        pick() { save.masteries.push(m.id); persist(true); next(); }
+        pick() { pickMastery(m.id); next(); }
       }))
     };
   }
@@ -855,10 +912,7 @@ function clearChoices() {
   return {
     title: `🏆 BÖLÜM ${stage} TAMAMLANDI!`,
     sub: `Kazanılan Altın: +${earnedGold} 🪙 (Kaydedildi). Sonraki bölüm için 1 kart seç:`,
-    choices: shuffled(RUN_CARDS).slice(0, 3).map(c => ({
-      title: c.title, desc: c.desc,
-      pick() { c.apply(game.runBuffs); next(); }
-    }))
+    choices: runCardChoices(next)
   };
 }
 

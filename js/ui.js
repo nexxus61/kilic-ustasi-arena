@@ -5,12 +5,13 @@
  * ==========================================================================*/
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
-  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MASTERY_MILESTONES, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
+  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
   TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
   save, persist, setSaveNotifier, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode, importSaveCode,
-  storageDiag, todayStr, ensureDailyReset, game, player, skin, isActive
+  storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
+  game, player, skin, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio } from './audio.js';
 import { resize, drawSkinPreview } from './renderer.js';
@@ -179,6 +180,7 @@ function refreshLobby() {
   $('btnMusic').classList.toggle('off', !save.musicOn);
   $('btnSfx').classList.toggle('off', !save.sfxOn);
   $('dotDaily').classList.toggle('on', hasPendingDailyOrQuest());
+  $('dotMastery').classList.toggle('on', pendingMasteries() > 0 || isUltPending());
 }
 
 /* ==================== ALT EKRANLAR ==================== */
@@ -322,20 +324,42 @@ function renderSkins() {
   }));
 }
 
-function renderMastery() {
-  const u = ULTS.find(x => x.id === save.ultId);
-  const ult = makeCard(`<h3>⚡ 100. Bölüm Efsanevi Ultisi</h3><p>${u
-    ? `<b>${u.name}</b> — ${u.desc} (${u.cd} sn)`
-    : `100. bölümü geçince ${ULTS.map(x => x.name).join(', ')} arasından seçilir. Seçmeden çıktıysan 100. bölümü tekrar bitir.`}</p>`);
-  const how = makeCard(`<h3>🌟 Kalıcı ustalıklar (${save.masteries.length}/${MASTERY_POOL.length})</h3>
-    <p>${MASTERY_MILESTONES.join(', ')}. bölümleri geçince her seferinde 1 ustalık seçersin. Seçmeden çıktıysan geçtiğin son ustalık bölümünü tekrar bitir.</p>`, 'spaced');
+function spacedGrid(cards) {
   const grid = document.createElement('div');
   grid.className = 'grid spaced-grid';
-  grid.append(...MASTERY_POOL.map(m => {
+  grid.append(...cards);
+  return grid;
+}
+/* Ustalık ekranında kaçırılmış seçimi yaptıran kart. */
+function makePickCard(title, desc, pick) {
+  const card = makeCard(`<h3>${title}</h3><p>${desc}</p>
+    <div class="foot"><span>Kalıcı seçim</span><button class="btn-buy">SEÇ</button></div>`);
+  card.querySelector('button').onclick = () => {
+    pick(); renderMastery(); refreshLobby();
+    guardTaps(); // ekran kayar: çift dokunuş altta kalan başka bir seçimi de yapmasın
+  };
+  return card;
+}
+function renderMastery() {
+  const u = ULTS.find(x => x.id === save.ultId), ultPending = isUltPending();
+  const ult = makeCard(`<h3>⚡ ${ULT_STAGE}. Bölüm Efsanevi Ultisi</h3><p>${
+    u ? `<b>${u.name}</b> — ${u.desc} (${u.cd} sn)`
+      : ultPending ? '<b class="pick-note">🎁 Ulti seçim hakkın var!</b> Aşağıdan birini seç:'
+        : `${ULT_STAGE}. bölümü geçince ${ULTS.map(x => x.name).join(', ')} arasından seçilir. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>`);
+  const ultPicks = ultPending
+    ? [spacedGrid(ULTS.map(x => makePickCard(x.name, `${x.desc} (${x.cd} sn)`, () => pickUlt(x.id))))]
+    : [];
+
+  const pending = pendingMasteries(), choices = pending > 0 ? masteryChoices() : [];
+  const how = makeCard(`<h3>🌟 Kalıcı ustalıklar (${save.masteries.length}/${MASTERY_POOL.length})</h3><p>${pending > 0
+    ? `<b class="pick-note">🎁 ${pending} ustalık seçim hakkın var!</b> Aşağıdaki SEÇ düğmelerinden birine bas.`
+    : `${MASTERY_MILESTONES.join(', ')}. bölümleri geçince her seferinde 1 ustalık seçersin. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>`, 'spaced');
+  const grid = spacedGrid(MASTERY_POOL.map(m => {
+    if (choices.includes(m)) return makePickCard(m.name, m.desc, () => pickMastery(m.id));
     const has = save.masteries.includes(m.id);
     return makeCard(`<h3>${m.name} ${has ? '✅' : '🔒'}</h3><p>${m.desc}</p>`, has ? '' : 'dimmed');
   }));
-  fillGrid('masteryBox', [ult, how, grid]);
+  fillGrid('masteryBox', [ult, ...ultPicks, how, grid]);
 }
 
 function renderMirror() {

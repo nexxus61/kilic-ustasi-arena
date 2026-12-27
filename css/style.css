@@ -251,6 +251,7 @@ html, body {
 .card.spaced { margin-top: 12px; }
 .spaced-grid { margin-top: 12px; }
 .card.dimmed { opacity: 0.5; }
+.pick-note { color: var(--gold-hi); }
 .card .tier-btn { padding: 6px 8px; font-size: 11px; margin-top: 4px; }
 .card .btn-play { margin: 8px 0 0; padding: 9px; font-size: 13px; }
 .foot { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
