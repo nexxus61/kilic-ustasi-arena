@@ -284,6 +284,10 @@ html, body {
 .choice p { margin: 0; color: var(--dim); font-size: 12px; }
 .choice:hover { border-color: var(--gold-hi); transform: translateY(-2px); }
 .note { margin-top: 12px; font-size: 12px; color: var(--dim); text-align: center; line-height: 1.5; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 12px; }
+.legal-links.centered { justify-content: center; margin-top: 4px; }
+.legal-links a { padding: 10px 0; color: var(--gold); text-underline-offset: 3px; touch-action: manipulation; }
+.legal-links a:hover { color: var(--gold-hi); }
 .daily-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .day-box {
   background: rgba(255,255,255,0.05); border: 1px solid rgba(245,196,81,0.28);

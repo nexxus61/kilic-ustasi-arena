@@ -4,13 +4,16 @@
  * yeni önbellek kurulur, eskisi silinir.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v3';
+const VERSION = 'kilic-ustasi-v4';
 
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
+  './terms.html',
   './manifest.json',
   './css/style.css',
+  './css/legal.css',
   './js/data.js',
   './js/state.js',
   './js/audio.js',

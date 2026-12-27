@@ -530,6 +530,11 @@ function wireButtons() {
     showToast('✅ Kayıt başarıyla geri yüklendi!');
   };
 
+  /* Sayfa değişince yarım kalan savaş kaybolur; Ayarlar savaş içinden açıldıysa önce sor. */
+  document.querySelectorAll('#scrSettings .legal-links a').forEach(a => {
+    a.onclick = () => game.mode === 'lobby' || confirm('Bu sayfaya geçersen devam eden savaşın yarıda kalır. Yine de açılsın mı?');
+  });
+
   $('btnMusic').onclick = () => { save.musicOn = !save.musicOn; ensureAudio(); persist(false); refreshLobby(); };
   $('btnSfx').onclick = () => { save.sfxOn = !save.sfxOn; ensureAudio(); persist(false); refreshLobby(); };
   $('btnFull').onclick = toggleFullscreen;

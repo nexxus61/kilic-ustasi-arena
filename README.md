@@ -10,7 +10,8 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | Dosya | Görevi | Import ettiği |
 |---|---|---|
 | `index.html` | DOM iskeleti, PWA meta etiketleri, `sw.js` kaydı | `js/ui.js` |
-| `css/style.css` | Tüm stiller, güvenli alan (çentik) payları | – |
+| `css/style.css` | Oyunun tüm stilleri, güvenli alan (çentik) payları | – |
+| `privacy.html`, `terms.html` | Gizlilik Politikası ve Kullanım Koşulları (statik) | `css/legal.css` |
 | `js/data.js` | Değişmeyen veri: kostüm, demirci, rün, düşman, tuzak, paket | – |
 | `js/state.js` | Kayıt/yükleme ve anlık oyun durumu | data |
 | `js/audio.js` | Web Audio müzik ve efektler | state |
