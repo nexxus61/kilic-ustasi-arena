@@ -3,7 +3,7 @@
 
 **Oyna:** https://nexxus61.github.io/kilic-ustasi-arena/
 
-Sürüm **1.0.0** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
+Sürüm **1.0.1** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
 
 ## Yapı
 
@@ -23,7 +23,7 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `js/game.js` | Oyun döngüsü, dövüş, yapay zekâ, tuzaklar, kontroller | data, state, audio, renderer |
 | `js/cloud.js` | Supabase oturumu ve offline-first bulut kayıt; DOM'a dokunmaz | config, state |
 | `js/account.js` | Hesap penceresi, lobideki bulut durumu, kayıt çakışması penceresi | state, cloud |
-| `js/admin.js` | Gizli admin paneli: geçici Sandbox ve Kalıcı Hesap Düzenleyici | data, state, game, cloud |
+| `js/admin.js` | Admin paneli ve giriş düğmeleri: geçici Sandbox ve Kalıcı Hesap Düzenleyici | data, state, game, cloud |
 | `js/ui.js` | Giriş noktası: lobi, alt ekranlar, HUD, yaşam döngüsü | hepsi |
 | `sw.js` | Yerel dosyalar için cache-first çevrimdışı önbellek; dış istekler hep ağdan | – |
 | `supabase/001_initial_schema.sql` | Veritabanı şeması (referans doküman) | – |

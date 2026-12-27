@@ -1,8 +1,8 @@
 /* ============================================================================
  * admin.js — Admin paneli: geçici Sandbox ve kalıcı Hesap Düzenleyici.
- * Panel gizlidir: admin hesabında da oyun normal oyuncununkiyle aynı görünür, DOM'u
- * yalnızca kısayol kullanılınca ve cloud.js'teki isAdmin() doğruyken kurulur, kapanınca
- * kaldırılır. Gizlilik görünüm içindir; yetkiyi veren tek yer sunucudaki profiles.role'dür.
+ * Giriş düğmeleri Ayarlar ve Hesap ekranının altındadır; lobi ve HUD admin hesabında da normal
+ * oyuncununkiyle aynıdır. Düğmeler de panel de yalnızca cloud.js'teki isAdmin() doğruyken kurulur,
+ * yetki düşünce DOM'dan kalkar. Yetkiyi veren tek yer sunucudaki profiles.role'dür.
  * ui.js'i import etmez, gerekenleri initAdmin() ile alır.
  * ==========================================================================*/
 import {
@@ -10,18 +10,17 @@ import {
   MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey
 } from './data.js';
 import {
-  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, isActive, todayStr
+  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, todayStr
 } from './state.js';
 import {
-  startStage, startMirror, leaveBattle, goToLobby, pauseForMenu, resumeBattle, refreshPlayerStats, addRunCard,
-  clearRunCards, springTrap
+  startStage, startMirror, leaveBattle, goToLobby, refreshPlayerStats, addRunCard, clearRunCards, springTrap
 } from './game.js';
 import { isAdmin, syncNow, requestCloudSave } from './cloud.js';
 
 const GOLD_LIMIT = 999999999999;
 const DNA_LIMIT = 999999999;
 const STREAK_LIMIT = 9999;
-const SECRET_TAPS = 5, SECRET_WINDOW_MS = 2000;
+const PAUSE_KEY = 'kilic_ustasi_admin_pause_v1'; // bu cihazın görünüm tercihi: oyun kaydına girmez, yetki vermez
 const TRUE_KEY = mirrorKey(TRUE_MIRROR.level, TRUE_MIRROR.tier);
 const ALL_MIRRORS = [
   ...MIRROR_LEVELS.map(level => ({ level, tiers: MIRROR_TIERS.map((name, tier) => ({ name, tier })) })),
@@ -37,7 +36,7 @@ const clampInt = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number
 let app = null;       // { showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps }
 let nodes = null;     // { screen, body, tabs, bar }: panel kuruluyken dolu
 let tab = 'sandbox';  // 'sandbox' | 'editor'
-let returnTo = null;  // panel nereden açıldı: 'battle', ekran kimliği veya null (lobi)
+let returnTo = null;  // panelin açıldığı ekranın kimliği veya null (lobi)
 let saving = false;
 const pick = { stage: 1, wave: 1, mirror: MIRROR_LEVELS[0], tier: 0, gold: 10000 };
 
@@ -436,26 +435,23 @@ export function renderAdmin() {
   nodes.body.replaceChildren(...(tab === 'sandbox' ? sandboxCards() : editorCards()));
 }
 
-/* Tek giriş noktası. Yetki yoksa sessizce hiçbir şey yapmaz; savaş sürüyorsa önce duraklatır. */
+/* Tek giriş noktası. Yetki yoksa sessizce hiçbir şey yapmaz. */
 function openPanel() {
-  if (!isAdmin() || game.adRunning || document.querySelector('#conflictModal.active')) return false;
+  if (!isAdmin() || game.adRunning || document.querySelector('#conflictModal.active')) return;
   const from = app.activeScreenId();
-  if (from === 'scrAdmin') return true;
-  if (isActive()) { returnTo = 'battle'; pauseForMenu(); }
-  else returnTo = from === 'scrLobby' ? null : from;
+  if (from === 'scrAdmin') return;
+  returnTo = from === 'scrLobby' ? null : from;
   if (!nodes) mount();
   renderAdmin();
   app.showScreen('scrAdmin');
-  app.guardTaps(); // fazladan dokunuş paneldeki bir düğmeye basmasın
-  return true;
+  app.guardTaps(); // çift dokunuşun ikincisi paneldeki bir düğmeye basmasın
 }
-function closePanel() {
+export function closePanel() {
   const target = returnTo;
   returnTo = null;
-  /* Bölüm sonu ve duraklatma ekranları ancak o savaş hâlâ sürüyorsa anlamlıdır. */
-  const gone = game.mode === 'lobby' && (target === 'battle' || target === 'scrEnd' || target === 'scrUpgrade');
-  if (!target || gone) goToLobby();
-  else if (target === 'battle') resumeBattle();
+  /* Bölüm sonu ve duraklatma ekranları ancak o savaş hâlâ sürüyorsa, Hesap ise sandbox kapalıyken anlamlıdır. */
+  const gone = game.mode === 'lobby' && (target === 'scrEnd' || target === 'scrUpgrade');
+  if (!target || gone || (target === 'scrAccount' && isSandbox())) goToLobby();
   else app.openScreen(target);
   if (!isSandbox()) removePanel();
 }
@@ -464,7 +460,7 @@ function mount() {
   const body = el('div', { className: 'grid' }), tabs = el('div', { className: 'seg-row adm-tabs' });
   const screen = el('div', { id: 'scrAdmin', className: 'screen' }, el('div', { className: 'container' },
     el('div', { className: 'hdr' }, el('h2', { textContent: '🛠️ Admin Paneli' }), button('← Geri Dön', closePanel, 'btn-back')), tabs, body));
-  /* Yalnızca sandbox açıkken görünür; panele kısayolsuz dönüş de buradandır. */
+  /* Yalnızca sandbox açıkken görünür; panele her ekrandan dönüş buradandır. */
   const bar = el('div', { id: 'sandboxBar', hidden: true }, el('b', { textContent: '🧪 SANDBOX' }),
     button('🛠️ Panel', openPanel, 'adm-exit adm-open'), button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'adm-exit'));
   document.body.append(screen, bar);
@@ -476,9 +472,41 @@ function removePanel() {
   nodes = null;
 }
 
-/* Bulut durumu her değiştiğinde çağrılır: yetki düştüyse panel, sandbox ve taslak aynı anda kapanır. */
+/* ==================== GİRİŞ DÜĞMELERİ ==================== */
+let pauseEntry = false; // duraklatma menüsünde de düğme olsun mu
+try { pauseEntry = localStorage.getItem(PAUSE_KEY) === '1'; } catch { /* yerel depolama kapalı */ }
+
+function setPauseEntry(on) {
+  pauseEntry = on;
+  try { if (on) localStorage.setItem(PAUSE_KEY, '1'); else localStorage.removeItem(PAUSE_KEY); } catch { /* bu oturumda geçerli */ }
+  syncEntries();
+}
+
+const entryButton = () => button('🛠️ Admin Paneli', openPanel, 'm-btn wide');
+const pauseSwitch = () => el('label', { className: 'adm-switch' },
+  el('input', { type: 'checkbox', role: 'switch', checked: pauseEntry, onchange: e => setPauseEntry(e.target.checked) }),
+  el('span', { textContent: 'Duraklatma menüsünde Admin kısayolunu göster' }));
+
+/* Düğmeler index.html'de yoktur: yetki yokken gizlenmez, hiç kurulmaz. */
+function syncEntries() {
+  const place = (id, wanted, screen, ...build) => {
+    const node = document.getElementById(id);
+    if (!wanted) node?.remove();
+    else if (!node) document.querySelector(`#${screen} .container`).append(el('div', { id, className: 'adm-entry' }, ...build.map(make => make())));
+  };
+  const admin = isAdmin();
+  place('admInSettings', admin, 'scrSettings', entryButton, pauseSwitch);
+  place('admInAccount', admin, 'scrAccount', entryButton);
+  place('admInPause', admin && pauseEntry && game.mode === 'paused', 'scrEnd', entryButton); // yenilgi ekranı aynı sayfadır
+}
+
+/* Bulut durumu veya ekran değiştiğinde çağrılır: yetki düştüyse düğmeler, panel, sandbox ve taslak aynı anda kapanır. */
 export function refreshAdmin() {
-  if (isAdmin()) return;
+  syncEntries();
+  if (isAdmin()) {
+    if (!isSandbox() && app.activeScreenId() !== 'scrAdmin') removePanel(); // panelden Esc ile savaşa dönüldü
+    return;
+  }
   forgetEdits();
   tab = 'sandbox';
   if (!nodes) return;
@@ -487,30 +515,4 @@ export function refreshAdmin() {
   removePanel();
 }
 
-/* ==================== GİZLİ KISAYOL ==================== */
-/* Oyun başlığına veya sürüm yazısına art arda dokunma. Normal oyuncuda openPanel() hiçbir şey yapmaz. */
-function listenSecretTaps(node) {
-  let taps = [];
-  node?.addEventListener('click', () => { // v6'dan geçiş anında sürüm yazısı olmayan eski sayfaya denk gelebilir
-    const now = performance.now();
-    taps = [...taps.filter(at => now - at <= SECRET_WINDOW_MS), now];
-    if (taps.length < SECRET_TAPS) return;
-    taps = [];
-    openPanel();
-  });
-}
-/* Ctrl/Cmd + Shift + A. Yetki yokken tarayıcının kendi kısayoluna da dokunulmaz. */
-function onSecretKey(e) {
-  if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || (e.code !== 'KeyA' && e.key?.toLowerCase() !== 'a')) return;
-  if (!isAdmin()) return;
-  e.preventDefault();
-  e.stopImmediatePropagation(); // savaşta aynı basış "sola yürü" sayılmasın
-  if (!e.repeat) openPanel();
-}
-
-export function initAdmin(hooks) {
-  app = hooks;
-  listenSecretTaps(document.querySelector('#scrLobby .hero h1'));
-  listenSecretTaps(document.getElementById('setVersion'));
-  window.addEventListener('keydown', onSecretKey, { capture: true });
-}
+export function initAdmin(hooks) { app = hooks; }

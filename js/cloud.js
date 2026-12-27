@@ -17,6 +17,7 @@ const SAVES = 'player_saves';
 const DEBOUNCE_MS = 1500;
 const REQUEST_TIMEOUT_MS = 15000;
 const RETRY_MIN_MS = 30000, RETRY_MAX_MS = 300000;
+const ROLE_FRESH_MS = 30000;
 const SIGN_OUT_WAIT_MS = 5000;
 const MAX_STAMP = Date.UTC(9999, 11, 31);  // bozuk bir kayıttaki uçuk damga tarih hatasına yol açmasın
 
@@ -29,6 +30,7 @@ const nativeFetch = window.fetch.bind(window);
 let client = null;
 let user = null;        // Supabase kullanıcısı (misafir dahil)
 let role = null;        // yalnızca sunucudan gelen profil satırıyla dolar; hiçbir yere kaydedilmez
+let roleAt = 0;         // rolün sunucudan en son okunduğu an
 let displayName = '';
 let conflict = null;    // { remote, stamp }: oyuncunun seçimini bekleyen bulut kopyası
 let connecting = false, working = 0, unreachable = false, leaving = false;
@@ -205,7 +207,7 @@ async function loadProfile() {
     if (denied && isNetworkError(denied)) throw denied;
     if (owner?.user?.id !== id) verified = null;
   }
-  role = verified;
+  role = verified; roleAt = performance.now();
   displayName = data?.display_name ?? '';
   emit();
 }
@@ -332,13 +334,22 @@ export function cloudResumed() {
   if (online()) resync();
 }
 
-function resync() {
+/* checkRole: "player" görünen rol de yeniden okunur (yetki oyun açıkken verilmiş olabilir). */
+function resync(checkRole = false) {
   if (!client) { connect(); return Promise.resolve(false); }
   if (!user) return openGuestSession().then(() => user !== null);
   return queue(async () => {
-    if (role !== 'player') await loadProfile(); // admin yetkisi her seferinde yeniden doğrulanır
+    if (checkRole || role !== 'player') await loadProfile(); // admin yetkisi her seferinde yeniden doğrulanır
     await reconcile();
   });
+}
+
+/* Ayarlar ve Hesap açılırken: rol eskidiyse sessizce yeniden okunur. Eşitleme sırasına girer ama durum etiketini
+ * oynatmaz; sunucuya ulaşılamazsa bilinen rol kalır. Misafir admin olamayacağı için ona istek gitmez. */
+export function refreshRole() {
+  if (!client) { connect(); return; } // bağlanınca profil zaten okunur
+  if (isGuest() || !online() || (role !== null && performance.now() - roleAt < ROLE_FRESH_MS)) return;
+  tail = tail.then(loadProfile).catch(() => {});
 }
 
 /* "Şimdi Eşitle" düğmesi ve admin kaydı: sonucu bekler. */
@@ -350,7 +361,7 @@ export async function syncNow() {
   if (!user) await openGuestSession();
   if (!user) return { ok: false, text: 'Bulut kayıt için hesap oluştur veya giriş yap.' };
   cancelPush();
-  const ok = await resync();
+  const ok = await resync(true);
   if (conflict) return { ok: false, conflict: true, text: 'Bulutta farklı bir kayıt var. Hangisini kullanacağını seç.' };
   return ok ? done('Kaydın bulutla eşitlendi.') : { ok: false, text: 'Sunucuya ulaşılamadı. İlerlemen cihazında güvende.' };
 }

@@ -21,9 +21,9 @@ import {
   bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
   pauseBattle, pauseForMenu, leaveBattle, goToLobby, revive, doubleClearGold
 } from './game.js';
-import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed } from './cloud.js';
+import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole } from './cloud.js';
 import { initAccount, refreshAccount, renderAccount } from './account.js';
-import { initAdmin, refreshAdmin, renderAdmin } from './admin.js';
+import { initAdmin, refreshAdmin, renderAdmin, closePanel } from './admin.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');
@@ -31,7 +31,10 @@ const setDisplay = (id, value) => { $(id).style.display = value; };
 
 /* ==================== EKRAN GEÇİŞLERİ ==================== */
 function hideScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); }
-function showScreen(id) { hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0; }
+function showScreen(id) {
+  hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0;
+  if (id === 'scrSettings' || id === 'scrAccount') refreshRole(); // admin düğmesi burada: yetki sunucuda değişmiş olabilir
+}
 function activeScreenId() { const s = document.querySelector('.screen.active'); return s ? s.id : null; }
 
 function makeCard(html, cls = '') {
@@ -95,6 +98,7 @@ function updateHud() {
 /* ==================== SAVAŞ EKRANI KANCALARI ==================== */
 function showBattle() {
   hideScreens();
+  refreshAdmin();
   updateHud();
   document.body.classList.add('in-battle');
   setDisplay('hud', 'block');
@@ -135,6 +139,7 @@ function showEnd({ title, desc, isPause, canRevive }) {
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
   showScreen('scrEnd');
+  refreshAdmin();
   if (!isPause) { guardTaps(); requestCloudSave(); } // yenilgide kazanılan altın
 }
 
@@ -490,7 +495,10 @@ async function runUpdate() {
  * 'battle' → savaşa devam, ekran kimliği → o ekran, null → lobi. */
 let settingsReturn = null;
 function openSettings() {
-  if (game.adRunning || activeScreenId() === 'scrSettings') return;
+  if (game.adRunning) return;
+  /* Panel üstte açıkken ⚙️: önce panel kapanır. İkisi birbirine dönerse Ayarlar'ın asıl dönüş yeri kaybolurdu. */
+  if (activeScreenId() === 'scrAdmin') closePanel();
+  if (activeScreenId() === 'scrSettings') return;
   if (isActive()) { settingsReturn = 'battle'; pauseForMenu(); }
   else settingsReturn = activeScreenId() === 'scrLobby' ? null : activeScreenId();
   renderSettings();
@@ -649,7 +657,7 @@ function wireLifecycle() {
 function start() {
   bindUi({
     showBattle, hideBattle, showStageClear, showEnd,
-    showLobby() { showScreen('scrLobby'); refreshLobby(); requestCloudSave(); },
+    showLobby() { showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
     ftueDone() { setDisplay('ftueBanner', 'none'); },
     frame: updateHud
   });

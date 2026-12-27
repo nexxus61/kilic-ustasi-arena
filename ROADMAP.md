@@ -6,7 +6,7 @@
 | 0.5 | Denetim ve hata düzeltmeleri | ✅ Tamamlandı |
 | 1 | Yasal sayfalar | ✅ Tamamlandı |
 | 2 | Hesap, bulut kayıt, admin modu | ✅ Tamamlandı |
-| 2.5 | v1.0.0 cilası: güncelleme düğmesi, gizli admin, platform uyumu | 🔎 İncelemede |
+| 2.5 | v1.0.x cilası: güncelleme düğmesi, admin girişi, platform uyumu | 🔎 İncelemede |
 | 3 | Denge, dövüş hissiyatı, Akıllı Ayna, mobil performans | 📋 Planlandı |
 | 4 | Liderlik tablosu ve Online PvP mimarisi | 📋 Planlandı |
 | 5 | Google Play sürümü | 📋 Planlandı |
@@ -31,11 +31,11 @@ Açık kalanlar:
 - [ ] Uzun süredir kullanılmayan misafir hesaplarının sunucuda temizlenmesi.
 - [ ] Gerçek iOS ve Android cihazda, Safari ve Firefox'ta, gerçek Google hesabıyla deneme.
 
-## Faz 2.5 — v1.0.0 cilası 🔎
+## Faz 2.5 — v1.0.x cilası 🔎
 - Resmî sürüm `1.0.0`; lobide ve Ayarlar'da görünür. Ayarlar'da "Güncellemeleri Kontrol Et", arka planda inen sürüm için bildirim.
-- Admin paneli gizlendi; yalnızca sunucuda admin olan hesapta kısayolla açılır.
+- Admin paneli lobiden kalktı. `1.0.1`: gizli kısayolların yerine, yalnızca sunucuda admin olan hesapta Ayarlar ve Hesap'ta tek düğme.
 - Kalıcı Hesap Düzenleyici: her alanda ekleme ve geri alma, değişiklik öncesi yedeğe dönme.
-- Telefon, tablet, iPad ve masaüstü ekran denetimi; dokunma alanları büyütüldü.
+- Telefon, tablet, iPad ve masaüstü ekran denetimi; dokunma alanları büyütüldü. `1.0.1`: lobi altındaki sürüm yazısı ve yasal bağlantılar ayrıldı.
 
 ## Faz 3 — Denge, dövüş hissiyatı, Akıllı Ayna, performans 📋
 - [ ] 200 bölümün ekonomi ve zorluk dengesi: altın kazancı, demirci maliyeti, rakip gücü eğrisi.
