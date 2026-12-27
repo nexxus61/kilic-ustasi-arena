@@ -18,7 +18,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## `sw.js`: her sürümde
 
 - Yeni yerel dosya eklediysen `ASSETS` listesine yaz. Listede olmayan dosya çevrimdışı oyunu bozar.
-- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v7` → `v8`).
+- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v8` → `v9`).
   Artırmazsan oyuncular eski sürümde kalır.
 - Oyuncunun gördüğü sürümün tek kaynağı `js/config.js` → `APP_VERSION`'dır; arayüze elle sürüm yazma.
 - Yeni sürüm iner ve **bekler**: `install` içinde koşulsuz `skipWaiting()` çağırma. Oyuncu güncelleyince `js/update.js`
@@ -53,9 +53,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 
 - Yetkinin tek kaynağı sunucudaki `profiles.role`'dür. Rol hiçbir yere kaydedilmez; URL, `localStorage` veya
   dışa aktarılan bir fonksiyonla verilemez. Panel DOM'u yetki yokken hiç kurulmaz.
-- Panel gizlidir: admin hesabında da lobi, HUD ve duraklatma ekranı normal oyuncununkiyle birebir aynıdır; bu ekranlara
-  admin düğmesi veya yazısı ekleme. Panel yalnızca `js/admin.js` sonundaki kısayollarla açılır, kapanınca DOM'dan kalkar.
-  Gizlilik güvenlik değildir; kısayol `isAdmin()` denetiminin yerine geçmez.
+- Panele giriş, Ayarlar ve Hesap ekranlarının altındaki tek **🛠️ Admin Paneli** düğmesidir; gizli dokunuş veya klavye kısayolu ekleme.
+  Düğme, anahtar ve panel `index.html`'de durmaz: yalnızca `isAdmin()` doğruyken `js/admin.js` kurar, yetki düşünce DOM'dan kaldırır.
+- Lobi ve HUD admin hesabında da normal oyuncununkiyle birebir aynıdır. Duraklatma ekranı da öyledir; tek istisna, adminin Ayarlar'daki
+  "Duraklatma menüsünde Admin kısayolunu göster" anahtarını açmasıdır (varsayılan kapalı, cihazda durur, yetki vermez).
+- Rol; Ayarlar veya Hesap açılınca (en çok 30 sn'de bir) ve "Şimdi Eşitle"de sunucudan yeniden okunur.
 - Kalıcı Hesap Düzenleyici taslak üzerinde çalışır; gerçek kayda yalnızca "Değişiklikleri Kaydet" yazar. Değişiklik öncesi
   yedek bellekte tutulur ve ilk kayıttan sonra kendiliğinden yenilenmez.
 - İstemci kodu değiştirilebilir. Bu yüzden tarayıcıdaki denetim yalnızca arayüzdür; **sunucuda korunması gereken
@@ -85,5 +87,6 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
   aynı); `?code=…` ile açılış.
 - Eski ve bozuk kayıtla açılış; yenileme sonrası ilerlemenin durması; iki sekme.
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
-- `player` rolünde kısayolların hiçbir şey yapmaması ve panelin DOM'da olmaması; admin'de ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
+- `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
+  anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
 - 320×568'den 1920×1080'e dikey, yatay ve çentikli ekranlarda taşma, çakışma veya basılamayan düğme olmaması.
