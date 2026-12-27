@@ -73,7 +73,7 @@ export const MASTERY_POOL = [
 export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
 export const ULTS = [
   { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:24, desc:'Tüm arenadaki düşmanların tepesine dev meteorlar yağdırır.' },
-  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`5 sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş düşman ve tuzaklar zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
+  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`5 sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş hiçbir şey zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
   { id:'shadow', name:'👥 Gölge Ordusu',    cd:25, desc:'8 sn boyunca seninle savaşan 3 gölge şövalye çağırır.' }
 ];
 

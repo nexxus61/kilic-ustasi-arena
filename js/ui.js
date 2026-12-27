@@ -9,9 +9,9 @@ import {
   TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
-  save, persist, setSaveNotifier, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode, importSaveCode,
-  storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
-  game, player, skin, isActive
+  save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
+  importSaveCode, storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
+  pickUlt, isSandbox, game, player, skin, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio } from './audio.js';
 import { resize, drawSkinPreview } from './renderer.js';
@@ -19,6 +19,9 @@ import {
   bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
   pauseBattle, pauseForMenu, leaveBattle, goToLobby, revive, doubleClearGold
 } from './game.js';
+import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed } from './cloud.js';
+import { initAccount, refreshAccount, renderAccount } from './account.js';
+import { initAdmin, refreshAdmin, renderAdmin } from './admin.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');
@@ -91,12 +94,14 @@ function updateHud() {
 function showBattle() {
   hideScreens();
   updateHud();
+  document.body.classList.add('in-battle');
   setDisplay('hud', 'block');
   setDisplay('touchControls', 'block');
   setDisplay('btnUlt', save.ultId ? 'flex' : 'none');
   setDisplay('ftueBanner', !save.ftueDone && !game.isMirror && game.stage === 1 ? 'block' : 'none');
 }
 function hideBattle() {
+  document.body.classList.remove('in-battle');
   for (const id of ['hud', 'touchControls', 'ftueBanner']) setDisplay(id, 'none');
 }
 
@@ -128,7 +133,7 @@ function showEnd({ title, desc, isPause, canRevive }) {
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
   showScreen('scrEnd');
-  if (!isPause) guardTaps();
+  if (!isPause) { guardTaps(); requestCloudSave(); } // yenilgide kazanılan altın
 }
 
 /* ==================== ÖDÜLLÜ REKLAM ÖNİZLEMESİ ==================== */
@@ -181,6 +186,7 @@ function refreshLobby() {
   $('btnSfx').classList.toggle('off', !save.sfxOn);
   $('dotDaily').classList.toggle('on', hasPendingDailyOrQuest());
   $('dotMastery').classList.toggle('on', pendingMasteries() > 0 || isUltPending());
+  refreshAccount();
 }
 
 /* ==================== ALT EKRANLAR ==================== */
@@ -421,7 +427,7 @@ function renderSettings() {
 const SCREEN_RENDERERS = {
   scrDaily: renderDaily, scrStages: openStages, scrForge: renderForge, scrRunes: renderRunes,
   scrSkins: renderSkins, scrMastery: renderMastery, scrMirror: renderMirror, scrShop: renderShop,
-  scrGuide: renderGuide, scrSettings: renderSettings
+  scrGuide: renderGuide, scrSettings: renderSettings, scrAccount: renderAccount, scrAdmin: renderAdmin
 };
 
 /* ==================== AYARLAR ==================== */
@@ -439,7 +445,7 @@ function closeSettings() {
   const target = settingsReturn;
   settingsReturn = null;
   if (target === 'battle') resumeBattle();
-  else if (target) { SCREEN_RENDERERS[target]?.(); showScreen(target); }
+  else if (target && $(target)) { SCREEN_RENDERERS[target]?.(); showScreen(target); }
   else goToLobby();
 }
 /* Kayıt oyuncunun isteği dışında değiştiyse (IndexedDB, başka sekme) veya gün döndüyse açık ekranı tazeler. */
@@ -449,7 +455,7 @@ function refreshOpenScreen() {
   if (id === 'scrStages') renderStages(); // openStages seçili sekmeyi değiştirirdi
   else SCREEN_RENDERERS[id]?.();
 }
-/* Kayıt sıfırlandı/yüklendi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
+/* Kayıt sıfırlandı, yüklendi veya buluttan geldi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
 function afterSaveReplaced() {
   leaveBattle();
   settingsReturn = null;
@@ -463,6 +469,12 @@ function toggleFullscreen() {
   if (!enter) { showToast('📲 Tam ekran için: Paylaş → Ana Ekrana Ekle'); return; }
   const inFull = document.fullscreenElement || document.webkitFullscreenElement;
   Promise.resolve(inFull ? exit.call(document) : enter.call(root)).catch(() => {});
+}
+
+/* Sandbox açıkken gerçek kaydı değiştiren veya deneme kaydını dışarı çıkaran işlemler kapalıdır. */
+function blockedBySandbox() {
+  if (isSandbox()) showToast('🧪 Önce Sandbox\'tan çıkıp gerçek kaydına dön.');
+  return isSandbox();
 }
 
 /* ==================== BUTON BAĞLANTILARI ==================== */
@@ -509,10 +521,12 @@ function wireButtons() {
   });
   $('btnForceSave').onclick = () => { persist(true); renderSettings(); };
   $('btnResetSave').onclick = () => {
-    if (!confirm('Tüm ilerlemen sıfırlanacak. Emin misin?')) return;
+    if (blockedBySandbox()) return;
+    if (!confirm(`Tüm ilerlemen${cloudInfo().signedIn ? ' (buluttaki kaydın dahil)' : ''} sıfırlanacak. Emin misin?`)) return;
     resetSave(); afterSaveReplaced();
   };
   $('btnExportSave').onclick = () => {
+    if (blockedBySandbox()) return;
     const box = $('saveCodeBox');
     box.value = exportSaveCode();
     box.select();
@@ -523,6 +537,7 @@ function wireButtons() {
     );
   };
   $('btnImportSave').onclick = () => {
+    if (blockedBySandbox()) return;
     const raw = $('saveCodeBox').value.trim();
     if (!raw) { showToast('Önce kayıt kodunu kutuya yapıştır.'); return; }
     try { importSaveCode(raw); } catch { showToast('❌ Geçersiz kayıt kodu!'); return; }
@@ -547,17 +562,19 @@ function wireLifecycle() {
       pauseBattle();   // aktif savaş varsa 'paused' moduna geçer
       suspendAudio();
       persist(false);
+      flushCloudSave();
     } else {
       adoptNewerLocalSave();
       refreshOpenScreen();
       resumeAudio();
+      cloudResumed();
     }
   });
   /* Oyun iki pencerede yan yana açıksa diğerinin kaydını anında devral. */
   window.addEventListener('storage', () => {
     if (adoptNewerLocalSave()) { refreshOpenScreen(); resumeAudio(); }
   });
-  window.addEventListener('pagehide', () => persist(false));
+  window.addEventListener('pagehide', () => { persist(false); flushCloudSave(); });
   window.addEventListener('resize', resize);
   /* Reklam önizlemesi tüm ekranı kaplar; arkadaki düğmeler klavyeyle de çalışmasın. */
   window.addEventListener('click', e => {
@@ -572,16 +589,29 @@ function wireLifecycle() {
 /* ==================== BAŞLANGIÇ ==================== */
 bindUi({
   showBattle, hideBattle, showStageClear, showEnd,
-  showLobby() { refreshLobby(); showScreen('scrLobby'); },
+  showLobby() { showScreen('scrLobby'); refreshLobby(); requestCloudSave(); },
   ftueDone() { setDisplay('ftueBanner', 'none'); },
   frame: updateHud
 });
 setSaveNotifier(showToast);
+setSafePointListener(requestCloudSave);
+bindCloud({
+  onChange() { refreshAccount(); refreshAdmin(); },
+  onAdopted() {
+    const inRun = game.mode !== 'lobby';
+    afterSaveReplaced();
+    if (inRun) goToLobby(); else refreshOpenScreen();
+    showToast('☁️ Buluttaki kaydın yüklendi');
+  }
+});
+initAccount({ showScreen, activeScreenId, showToast });
+initAdmin({ showScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced });
 resize();
 renderStaticCounts();
 wireButtons();
 wireLifecycle();
 initInput();
 refreshLobby();
-hydrateFromIDB(refreshOpenScreen);
 startLoop();
+/* Bulut, yerel kayıt kesinleşince arka planda bağlanır; oyun onu beklemez. IndexedDB takılırsa 3 sn sonra yine başlar. */
+Promise.race([hydrateFromIDB(refreshOpenScreen), new Promise(r => setTimeout(r, 3000))]).then(startCloud);

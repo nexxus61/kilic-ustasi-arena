@@ -4,7 +4,7 @@
  * yeni önbellek kurulur, eskisi silinir.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v5';
+const VERSION = 'kilic-ustasi-v6';
 
 const ASSETS = [
   './',
@@ -14,11 +14,15 @@ const ASSETS = [
   './manifest.json',
   './css/style.css',
   './css/legal.css',
+  './js/config.js',
   './js/data.js',
   './js/state.js',
   './js/audio.js',
   './js/renderer.js',
   './js/game.js',
+  './js/cloud.js',
+  './js/account.js',
+  './js/admin.js',
   './js/ui.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -44,12 +48,22 @@ self.addEventListener('activate', event => {
   })());
 });
 
+/* Yalnızca oyunun kendi dosyaları önbellekten sunulur. supabase.co, esm.sh, Google ve diğer tüm
+ * dış kökenler ile GET dışı istekler service worker'a hiç uğramadan doğrudan ağa gider. */
+function isGameFile(request) {
+  return request.method === 'GET'
+    && new URL(request.url).origin === self.location.origin
+    && request.url.startsWith(self.registration.scope);
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  if (!isGameFile(request)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
+    /* ignoreSearch: Google dönüşündeki `?code=…` aynı sayfayı bulur ve adres çubuğunda kalır; cloud.js oradan okur.
+     * `#access_token` parçası isteğe hiç girmez. Yanıtlar önbelleğe yazılmaz, kodlar saklanmaz. */
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
     try {

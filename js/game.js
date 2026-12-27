@@ -7,12 +7,12 @@
 import {
   ARENA_W, ARENA_H, MAX_STAGE, WAVES_PER_STAGE, ENEMIES, ULTS, CRIT_ARC, AI_TUNING,
   MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, TRUE_MIRROR, SPIN_RADIUS, SLOW_FACTOR, FREEZE_ATK_SPEED,
-  RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, lungeLength, mirrorKey, mirrorReward, trapsAt
+  RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, TRAPS, lungeLength, mirrorKey, mirrorReward, trapsAt
 } from './data.js';
 import {
   save, persist, persistThrottled, ensureDailyReset, game, player, camera, embers, isActive,
   pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
-  freshRunBuffs, skin, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile
+  freshRunBuffs, skin, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, isSandbox, cheat
 } from './state.js';
 import { ensureAudio, tone } from './audio.js';
 import { canvas, render } from './renderer.js';
@@ -209,7 +209,7 @@ function checkFtueProgress() {
 /* Zırhı uygulayıp hasarı düşer; gerçekleşen hasarı döndürür. */
 function damageEnemy(en, raw) {
   const armor = en.ai === 'tank' ? AI_TUNING.tank.armor : 1;
-  const val = Math.max(1, Math.round(raw * armor));
+  const val = Math.max(1, cheat('oneHit') ? en.hp : Math.round(raw * armor));
   en.hp -= val; en.flash = 0.12;
   return val;
 }
@@ -253,7 +253,7 @@ function hitMirrorBot(raw) {
   const bot = game.mirrorBot;
   if (!bot || bot.hp <= 0) return false;
   const isCrit = Math.random() < critChance();
-  const val = Math.max(1, Math.round(raw * (isCrit ? 2 : 1)));
+  const val = Math.max(1, cheat('oneHit') ? bot.hp : Math.round(raw * (isCrit ? 2 : 1)));
   bot.hp -= val; bot.flash = 0.14;
   if (save.runes.includes('frost_ring')) bot.slow = 2.0;
   if (save.runes.includes('flame_edge')) bot.hp -= Math.round(val * 0.15);
@@ -267,7 +267,7 @@ function hitMirrorBot(raw) {
 
 /* Vuruş gerçekten işlediyse true döner (dokunulmazlıkta false). */
 function hurtPlayer(amt) {
-  if (player.invuln > 0 || !isActive()) return false;
+  if (player.invuln > 0 || !isActive() || cheat('god')) return false;
   let rem = Math.round(amt);
   if (player.shield > 0) {
     const absorbed = Math.min(player.shield, rem);
@@ -727,11 +727,11 @@ function resetCombatState() {
   });
 }
 
-export function startStage(s, resetRun = true) {
+export function startStage(s, resetRun = true, wave = 1) {
   ensureDailyReset();
   resetCombatState();
   game.stage = clamp(s, 1, MAX_STAGE);
-  game.wave = 1; game.earnedGold = 0; game.revivedThisStage = false;
+  game.wave = wave; game.earnedGold = 0; game.revivedThisStage = false;
   if (resetRun) game.runBuffs = freshRunBuffs();
   player.x = ARENA_W / 2; player.y = ARENA_H / 2;
   player.maxHp = maxHp(); player.hp = player.maxHp;
@@ -837,13 +837,18 @@ function openRunCards() {
   }).filter(c => c.level <= c.max);
 }
 
+function takeRunCard(card) {
+  card.apply(game.runBuffs);
+  game.runBuffs.picks[card.id] = card.level;
+}
+
 /* Normal bölüm sonu seçenekleri: 3 koşu kartı; hepsi dolduysa altın veya iyileşme yedeği. */
 function runCardChoices(next) {
   const buffs = game.runBuffs, open = openRunCards();
   if (open.length > 0) {
     return shuffled(open).slice(0, 3).map(c => ({
       title: c.title, desc: `${c.desc} (Kademe ${c.level}/${c.max})`,
-      pick() { c.apply(buffs); buffs.picks[c.id] = c.level; next(); }
+      pick() { takeRunCard(c); next(); }
     }));
   }
   const gold = Math.round(game.lastClearBonus * SPARE_GOLD_RATIO);
@@ -984,10 +989,39 @@ export function doubleClearGold() {
   persist(true);
 }
 
+/* ==================== ADMIN ARAÇLARI ==================== */
+/* Savaş sürerken demirci/kart değişirse can sınırı hemen güncellenir. */
+export function refreshPlayerStats() {
+  const next = maxHp(), gained = Math.max(0, next - player.maxHp);
+  player.maxHp = next;
+  player.hp = Math.min(next, player.hp + gained);
+}
+/* Aşağıdaki üç araç yalnızca sandbox açıkken çalışır; gerçek koşuya karışmaz.
+ * Kart üst sınırına ulaştıysa false döner. */
+export function addRunCard(id) {
+  const card = isSandbox() && openRunCards().find(c => c.id === id);
+  if (!card) return false;
+  const shieldBefore = game.runBuffs.bonusShield;
+  takeRunCard(card);
+  if (game.mode !== 'lobby') {
+    player.shield += game.runBuffs.bonusShield - shieldBefore;
+    refreshPlayerStats();
+  }
+  return true;
+}
+export function clearRunCards() { if (!isSandbox()) return; game.runBuffs = freshRunBuffs(); refreshPlayerStats(); }
+/* Yalnızca duraklatılmış savaşta: tuzak, devam edilince uyarısıyla birlikte başlar. */
+export function springTrap(id) {
+  const trap = TRAPS.find(t => t.id === id);
+  if (!trap || !isSandbox() || game.mode !== 'paused') return false;
+  triggerTrap(trap);
+  return true;
+}
+
 /* ==================== GÜNCELLEME ==================== */
 function tickTimers(dt) {
   for (const k of ['atkTimer', 'swingDur', 'slowT', 'spinT', 'invuln', 'kbT']) if (player[k] > 0) player[k] -= dt;
-  for (const k of ['dashCd', 'spinCd', 'ultCd']) if (player[k] > 0) player[k] = Math.max(0, player[k] - dt);
+  for (const k of ['dashCd', 'spinCd', 'ultCd']) if (player[k] > 0) player[k] = cheat('noCd') ? 0 : Math.max(0, player[k] - dt);
   /* 3'lü kombo: süre içinde yeni vuruş gelmezse zincir baştan başlar. */
   if (player.comboReset > 0) {
     player.comboReset -= dt;
@@ -1061,8 +1095,8 @@ function updateProjectiles(dt) {
   const bot = game.mirrorBot;
   for (let i = game.projectiles.length - 1; i >= 0; i--) {
     const p = game.projectiles[i];
-    const pdt = (!p.fromPlayer && game.freezeTimer > 0) ? 0 : dt;
-    p.x += p.vx * pdt; p.y += p.vy * pdt; p.life -= pdt;
+    if (!p.fromPlayer && game.freezeTimer > 0) continue; // donmuş mermi durur ve değince zarar vermez
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.fromPlayer) {
       for (const en of game.enemies) {
         if (p.hitSet.has(en) || dist(en, p) >= en.r + p.r) continue;
