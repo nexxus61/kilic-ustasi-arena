@@ -33,4 +33,4 @@ python3 -m http.server 8000
 ## Yeni sürüm yayınlama
 
 1. Yeni dosya eklediysen `sw.js` içindeki `ASSETS` listesine yaz.
-2. Herhangi bir dosya değiştiyse `sw.js` içindeki `VERSION` değerini artır (`kilic-ustasi-v2`, ...). Artırmazsan oyuncular eski önbelleği görmeye devam eder.
+2. Herhangi bir dosya değiştiyse `sw.js` içindeki `VERSION` değerinin sonundaki sayıyı bir artır. Artırmazsan oyuncular eski önbelleği görmeye devam eder.

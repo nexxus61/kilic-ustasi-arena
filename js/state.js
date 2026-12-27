@@ -3,12 +3,12 @@
  * anlık oyun durumu. Yalnızca data.js'i import eder; DOM'a dokunmaz.
  * ==========================================================================*/
 import {
-  ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, TRUE_MIRROR,
-  GUARD_ORB_SHIELD, IRON_WILL_SHIELD, mirrorKey
+  ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, TRUE_MIRROR,
+  GUARD_ORB_SHIELD, IRON_WILL_SHIELD, forgeDmg, forgeSpd, mirrorKey
 } from './data.js';
 
 /* ==================== KAYIT ANAHTARLARI ==================== */
-export const SAVE_KEY = 'kilic_ustasi_final_v1';
+const SAVE_KEY = 'kilic_ustasi_final_v1';
 /* Daha önceki tek dosyalık sürümlerin anahtarları: yalnızca okunur, en güncel kayıt seçilir. */
 const OTHER_KEYS = ['kilic_ustasi_arena_save_v2', 'kilic_ustasi_arena_v200'];
 const WIN_PREFIX = 'KUA_SAVE_V2:';
@@ -40,7 +40,6 @@ function defaultSave() {
     updatedAt: 0,
     gold: 0,
     maxStage: 1,
-    lastPlayedStage: 1,
     skinId: 0,
     ownedSkins: [0],
     forge: { dmg: 0, hp: 0, spd: 0, crit: 0, regen: 0, gold: 0, cdr: 0 },
@@ -72,33 +71,46 @@ function resetDailyIfNeeded(obj) {
   }
 }
 
-function toLevel(v) { return Math.max(0, Math.floor(Number(v) || 0)); }
+/* Bozuk/elle değiştirilmiş alanlar oyuna NaN veya var olmayan içerik sokmasın. */
+function toCount(v) { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; }
+const asObject = v => (v && typeof v === 'object' ? v : {});
+const isSkinId = id => Number.isInteger(id) && id >= 0 && id < SKINS.length;
+function uniqueValid(list, isValid) { return Array.isArray(list) ? [...new Set(list.filter(isValid))] : []; }
+function countsOf(shape, raw) {
+  const out = {};
+  for (const key of Object.keys(shape)) out[key] = toCount(asObject(raw)[key]);
+  return out;
+}
 
 function normalizeSave(raw) {
   const def = defaultSave();
   if (!raw || typeof raw !== 'object') return def;
   const merged = Object.assign(defaultSave(), raw);
-  merged.forge = Object.assign(def.forge, raw.forge || {});
-  merged.dna = Object.assign(def.dna, raw.dna || {});
-  merged.quests = Object.assign(def.quests, raw.quests || {});
-  merged.questsClaimed = Object.assign({}, raw.questsClaimed || {});
+  merged.v = def.v;
+  merged.updatedAt = toCount(raw.updatedAt);
+  merged.gold = toCount(raw.gold);
+  merged.maxStage = Math.max(1, Math.min(MAX_STAGE, toCount(raw.maxStage)));
+  merged.dailyStreak = toCount(raw.dailyStreak);
+  merged.forge = countsOf(def.forge, raw.forge);
+  for (const it of FORGE_ITEMS) merged.forge[it.key] = Math.min(it.max, merged.forge[it.key]);
+  merged.dna = countsOf(def.dna, raw.dna);
+  merged.quests = countsOf(def.quests, raw.quests);
+  merged.questsClaimed = { ...asObject(raw.questsClaimed) };
+  merged.mirrorCleared = { ...asObject(raw.mirrorCleared) };
   merged.snapshots = {};
-  for (const [lv, snap] of Object.entries(raw.snapshots || {})) {
+  for (const [lv, snap] of Object.entries(asObject(raw.snapshots))) {
     if (!snap || typeof snap !== 'object') continue;
     merged.snapshots[lv] = {
-      dmgLv: toLevel(snap.dmgLv), hpLv: toLevel(snap.hpLv), skinId: SKINS[snap.skinId] ? snap.skinId : 0
+      dmgLv: toCount(snap.dmgLv), hpLv: toCount(snap.hpLv), skinId: isSkinId(snap.skinId) ? snap.skinId : 0
     };
   }
-  for (const it of FORGE_ITEMS) merged.forge[it.key] = Math.min(it.max, toLevel(merged.forge[it.key]));
-  merged.mirrorCleared = Object.assign({}, raw.mirrorCleared || {});
-  if (!Array.isArray(merged.ownedSkins) || !merged.ownedSkins.includes(0)) merged.ownedSkins = [0];
-  if (!Array.isArray(merged.runes)) merged.runes = [];
-  if (!Array.isArray(merged.masteries)) merged.masteries = [];
-  if (typeof merged.skinId !== 'number' || !SKINS[merged.skinId]) merged.skinId = 0;
-  if (!['low', 'med', 'high'].includes(merged.gfx)) merged.gfx = 'high';
-  merged.maxStage = Math.max(1, Math.min(MAX_STAGE, Math.floor(Number(merged.maxStage) || 1)));
-  merged.gold = Math.max(0, Math.floor(Number(merged.gold) || 0));
-  if (!Number.isFinite(merged.gold)) merged.gold = 0;
+  merged.skinId = isSkinId(raw.skinId) ? raw.skinId : 0;
+  /* Liste eksikse sıfırlanmaz: geçerli kostümler, başlangıç kostümü ve kuşanılan korunur. */
+  merged.ownedSkins = [...new Set([0, ...uniqueValid(raw.ownedSkins, isSkinId), merged.skinId])];
+  merged.runes = uniqueValid(raw.runes, id => RUNES.some(r => r.id === id));
+  merged.masteries = uniqueValid(raw.masteries, id => MASTERY_POOL.some(m => m.id === id));
+  if (!ULTS.some(u => u.id === merged.ultId)) merged.ultId = null;
+  if (!['low', 'med', 'high'].includes(merged.gfx)) merged.gfx = def.gfx;
   /* PvP kilidinin tek koşulu Gerçek Ayna zaferidir. */
   if (merged.mirrorCleared[mirrorKey(TRUE_MIRROR.level, TRUE_MIRROR.tier)]) merged.pvpUnlocked = true;
   resetDailyIfNeeded(merged);
@@ -106,8 +118,9 @@ function normalizeSave(raw) {
 }
 
 /* ==================== KAYIT OKUMA ==================== */
-export const storageDiag = { ls: false, idb: false };
-let idbInstance = null;
+/* idb: null → henüz açılmadı, true/false → sonuç belli */
+export const storageDiag = { ls: false, idb: null };
+let idbInstance = null; // eski kopya okunana kadar boş kalır: okunmadan üzerine yazılmasın
 
 /* En son yazılan kayıt kazanır; zaman damgası eşitse (çok eski sürümler) ileri bölüm kazanır. */
 function newerSave(a, b) {
@@ -125,19 +138,19 @@ function readLocalSync() {
     localStorage.setItem(testKey, '1');
     localStorage.removeItem(testKey);
     storageDiag.ls = true;
-  } catch (e) { storageDiag.ls = false; }
+  } catch { storageDiag.ls = false; }
 
   for (const key of [SAVE_KEY, ...OTHER_KEYS]) {
     try {
       const raw = localStorage.getItem(key);
       if (raw) best = newerSave(best, JSON.parse(raw));
-    } catch (e) { /* bozuk kayıt: diğer anahtarlara devam et */ }
+    } catch { /* bozuk kayıt: diğer anahtarlara devam et */ }
   }
   try {
     if (typeof window.name === 'string' && window.name.startsWith(WIN_PREFIX)) {
       best = newerSave(best, JSON.parse(window.name.slice(WIN_PREFIX.length)));
     }
-  } catch (e) { /* yok say */ }
+  } catch { /* yok say */ }
   return normalizeSave(best);
 }
 
@@ -154,16 +167,19 @@ export function setSaveNotifier(fn) { notify = fn; }
 let lastPersistTime = 0;
 export function persist(showNotice = false) {
   if (!Number.isFinite(save.gold)) save.gold = 0;
-  save.updatedAt = Date.now();
+  /* Cihaz saati geri alınsa bile son yazılan kayıt her zaman en yeni damgayı taşır. */
+  save.updatedAt = Math.max(Date.now(), save.updatedAt + 1);
   const json = JSON.stringify(save);
-  try { localStorage.setItem(SAVE_KEY, json); storageDiag.ls = true; } catch (e) { storageDiag.ls = false; }
-  try { window.name = WIN_PREFIX + json; } catch (e) { /* yok say */ }
+  try { localStorage.setItem(SAVE_KEY, json); storageDiag.ls = true; } catch { storageDiag.ls = false; }
+  try { window.name = WIN_PREFIX + json; } catch { /* yok say */ }
   if (idbInstance) {
-    try { idbInstance.transaction('saves', 'readwrite').objectStore('saves').put(JSON.parse(json), 'main'); }
-    catch (e) { /* yok say */ }
+    try { idbInstance.transaction('saves', 'readwrite').objectStore('saves').put(save, 'main'); }
+    catch { storageDiag.idb = false; }
   }
   lastPersistTime = performance.now();
-  if (showNotice) notify('💾 İlerleme kaydedildi');
+  if (showNotice) {
+    notify(storageDiag.ls || idbInstance ? '💾 İlerleme kaydedildi' : '⚠️ Cihaz kaydı kapalı! Ayarlar’dan kayıt kodu al.');
+  }
 }
 
 export function persistThrottled() {
@@ -179,22 +195,27 @@ function openIDB() {
         const db = req.result;
         if (!db.objectStoreNames.contains('saves')) db.createObjectStore('saves');
       };
-      req.onsuccess = () => { storageDiag.idb = true; idbInstance = req.result; resolve(req.result); };
+      req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
-    } catch (e) { resolve(null); }
+    } catch { resolve(null); }
   });
 }
 
-/* IndexedDB'deki kopya daha ileriyse onu yükler; kayıt değiştiyse onReplaced çağrılır. */
+/* IndexedDB'deki kopya açılışta okunan kayıttan yeniyse onu yükler ve onReplaced çağırır.
+ * Karşılaştırma açılıştaki damgayla yapılır: IndexedDB geç açılıp oyuncu bu arada savaşa
+ * başlamış olsa bile (yerel kayıt silinmişse) asıl ilerleme geri gelir. */
 export async function hydrateFromIDB(onReplaced) {
+  const boot = { updatedAt: save.updatedAt, maxStage: save.maxStage };
   const db = await openIDB();
+  storageDiag.idb = !!db;
   if (!db) return;
   try {
     const req = db.transaction('saves', 'readonly').objectStore('saves').get('main');
+    req.onerror = () => { storageDiag.idb = false; };
     req.onsuccess = () => {
-      if (saveReplaced || game.mode !== 'lobby') return;
+      idbInstance = db;
       const other = req.result;
-      if (other && ((other.updatedAt || 0) > (save.updatedAt || 0) || (other.maxStage || 1) > (save.maxStage || 1))) {
+      if (!saveReplaced && other && newerSave(boot, other) === other) {
         save = normalizeSave(other);
         persist(false);
         onReplaced();
@@ -202,27 +223,39 @@ export async function hydrateFromIDB(onReplaced) {
         persist(false);
       }
     };
-  } catch (e) { /* yok say */ }
+  } catch { storageDiag.idb = false; }
 }
 
-export function resetSave() {
+/* Aynı oyun başka sekmede/pencerede ilerlediyse yeni kaydı devralır; yoksa bu sekmenin eski
+ * kaydı onu ezerdi. Kayıt değiştiyse true döner. */
+export function adoptNewerLocalSave() {
+  try {
+    const other = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!other || toCount(other.updatedAt) <= save.updatedAt) return false;
+    save = normalizeSave(other);
+    return true;
+  } catch { return false; }
+}
+
+/* Oyuncunun isteğiyle değişen kayıt, diğer tüm kopyalardan yeni sayılır. */
+function replaceSave(next) {
   saveReplaced = true;
-  save = defaultSave();
+  next.updatedAt = Math.max(next.updatedAt, save.updatedAt);
+  save = next;
   persist(true);
 }
+export function resetSave() { replaceSave(defaultSave()); }
 export function exportSaveCode() { return toBase64Utf8(JSON.stringify(save)); }
 /* Geçersiz kodda hata fırlatır; mevcut kayda dokunmaz. */
 export function importSaveCode(code) {
   const parsed = JSON.parse(fromBase64Utf8(code));
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Geçersiz kayıt');
-  saveReplaced = true;
-  save = normalizeSave(parsed);
-  persist(true);
+  if (!parsed || !Number.isFinite(Number(parsed.gold)) || toCount(parsed.maxStage) < 1) throw new Error('Geçersiz kayıt');
+  replaceSave(normalizeSave(parsed));
 }
 
 /* ==================== ANLIK OYUN DURUMU ==================== */
 export function freshRunBuffs() {
-  return { dmg: 1, spd: 1, wide: 1, crit: 0, spinDmg: 1, bonusHp: 0, bonusShield: 0 };
+  return { dmg: 1, spd: 1, wide: 1, crit: 0, bonusHp: 0, bonusShield: 0 };
 }
 
 export const game = {
@@ -261,10 +294,10 @@ export function skin() { return SKINS[save.skinId] || SKINS[0]; }
 export function cdr() { return Math.max(0.45, 1 - save.forge.cdr * 0.03); }
 export function maxHp() { return Math.round(115 + save.forge.hp * 24 + game.runBuffs.bonusHp); }
 export function dmg() {
-  return Math.round((22 + save.forge.dmg * 4.2) * (1 + save.forge.dmg * 0.04) * game.runBuffs.dmg);
+  return Math.round(forgeDmg(save.forge.dmg) * game.runBuffs.dmg);
 }
 export function spd() {
-  return (250 + save.forge.spd * 9.5) * game.runBuffs.spd * (player.slowT > 0 ? 0.62 : 1);
+  return forgeSpd(save.forge.spd) * game.runBuffs.spd * (player.slowT > 0 ? 0.62 : 1);
 }
 export function critChance() {
   return Math.min(0.85, 0.08 + save.forge.crit * 0.03 + game.runBuffs.crit);
@@ -279,8 +312,9 @@ export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)
     + (save.masteries.includes('iron_will') ? IRON_WILL_SHIELD : 0);
 }
-export function gfxProfile() {
-  if (save.gfx === 'low') return { maxDpr: 1.0, pMult: 0.35, glow: false, embers: 10, maxParticles: 60 };
-  if (save.gfx === 'med') return { maxDpr: 1.5, pMult: 0.65, glow: true, embers: 22, maxParticles: 100 };
-  return { maxDpr: 2.0, pMult: 1.0, glow: true, embers: 36, maxParticles: 150 };
-}
+const GFX_PROFILES = {
+  low:  { maxDpr: 1.0, pMult: 0.35, glow: false, embers: 10, maxParticles: 60 },
+  med:  { maxDpr: 1.5, pMult: 0.65, glow: true,  embers: 22, maxParticles: 100 },
+  high: { maxDpr: 2.0, pMult: 1.0,  glow: true,  embers: 36, maxParticles: 150 }
+};
+export function gfxProfile() { return GFX_PROFILES[save.gfx]; }

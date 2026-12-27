@@ -9,11 +9,20 @@ const TAU = Math.PI * 2;
 export const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let viewW = 1280, viewH = 720, dpr = 1;
+let sizeDirty = true, screenDpr = 0;
 
-export function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, gfxProfile().maxDpr);
-  viewW = Math.max(window.innerWidth || 800, 320);
-  viewH = Math.max(window.innerHeight || 500, 320);
+/* Boyut bir sonraki çizimin başında uygulanır: tuval boşaldığı kare ekrana yansımaz. */
+export function resize() { sizeDirty = true; }
+/* CSS kutusunu izler: döndürme ve adres çubuğu değişimi 'resize' olayının zamanlamasına bağlı kalmaz. */
+new ResizeObserver(resize).observe(canvas);
+
+function applySize() {
+  sizeDirty = false;
+  screenDpr = window.devicePixelRatio || 1;
+  dpr = Math.min(screenDpr, gfxProfile().maxDpr);
+  /* Pencere değil tuvalin gerçek kutusu ölçülür; aksi hâlde görüntü esner. */
+  viewW = canvas.clientWidth || window.innerWidth || 800;
+  viewH = canvas.clientHeight || window.innerHeight || 500;
   canvas.width = Math.floor(viewW * dpr);
   canvas.height = Math.floor(viewH * dpr);
 }
@@ -218,6 +227,7 @@ function playerSwing() {
 
 /* ==================== ANA ÇİZİM ==================== */
 export function render() {
+  if (sizeDirty || window.devicePixelRatio !== screenDpr) applySize();
   const gp = gfxProfile();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
