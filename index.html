@@ -31,7 +31,7 @@
 </div>
 
 <div id="toast"></div>
-<div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), sağ tuşla <b>3'lü kombo</b> vur (Boşluk/Sol Tık)!</div>
+<div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), ⚔️VUR ile <b>3'lü kombo</b> yap (Boşluk/Sol Tık)!</div>
 
 <!-- HUD -->
 <div id="hud">
@@ -51,7 +51,7 @@
     <div id="waveSub">Kalan: 0</div>
   </div>
   <div id="comboBadge"></div>
-  <button id="pauseBtn" title="Duraklat">⏸</button>
+  <button id="pauseBtn" title="Duraklat (Esc)">⏸</button>
 </div>
 
 <!-- DOKUNMATİK KONTROLLER -->
@@ -90,7 +90,7 @@
       <button class="m-btn" data-open="scrForge" id="menuForge">⚒️ Demirci</button>
       <button class="m-btn" data-open="scrRunes">💍 Tılsımlar & Rünler</button>
       <button class="m-btn" data-open="scrSkins" id="menuSkins">✨ Kostümler</button>
-      <button class="m-btn" data-open="scrMastery">🌟 Ustalık & Ulti</button>
+      <button class="m-btn" data-open="scrMastery">🌟 Ustalık & Ulti <span class="dot" id="dotMastery"></span></button>
       <button class="m-btn" data-open="scrMirror">🪞 Ayna Düellosu</button>
       <button class="m-btn locked" id="btnPvp">⚔️ Online PvP (Kilitli)</button>
       <button class="m-btn" data-open="scrShop">💎 Paket Vitrini</button>
@@ -98,8 +98,8 @@
       <button class="m-btn" data-open="scrSettings">⚙️ Ayarlar & Yedek</button>
     </div>
     <div class="note">
-      💾 İlerlemen otomatik olarak 3 katmanlı hafızaya (LocalStorage + IndexedDB + Yedek Kod) kaydedilir.<br>
-      PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo, <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti.
+      💾 İlerlemen otomatik olarak cihazına (LocalStorage + IndexedDB) kaydedilir; Ayarlar'dan yedek kod da alabilirsin.<br>
+      PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo, <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti, <b>Esc</b> duraklat.
     </div>
   </div>
 </div>
@@ -108,7 +108,7 @@
 <div id="scrDaily" class="screen">
   <div class="container">
     <div class="hdr"><h2>🎁 Günlük Ödüller & Görevler</h2><button class="btn-back" data-back>← Lobi</button></div>
-    <h3 class="sec-title">📅 7 Günlük Giriş Serisi</h3>
+    <h3 class="sec-title">📅 7 Günlük Ödül</h3>
     <div class="daily-strip" id="dailyStrip"></div>
     <button id="btnClaimDaily" class="btn-play">🎁 GÜNLÜK ÖDÜLÜ AL</button>
     <h3 class="sec-title">🎯 Günlük Mini Görevler</h3>

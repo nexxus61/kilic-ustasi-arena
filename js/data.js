@@ -8,42 +8,55 @@ export const ARENA_H = 1400;
 export const MAX_STAGE = 200;
 export const WAVES_PER_STAGE = 2;
 
+/* Oyunun (state.js, game.js) ve kart metinlerinin ORTAK sayıları: metin ile gerçek etki ayrışmasın. */
+export const forgeDmg = lv => (22 + lv * 4.2) * (1 + lv * 0.04);
+export const forgeSpd = lv => 250 + lv * 9.5;
+export const SPIN_RADIUS = { base: 145, pull: 180 };   // pull: Çekim Kasırgası ustalığıyla
+export const FREEZE_ATK_SPEED = 1.3;                   // Zaman Dondurma sürerken saldırı hızı çarpanı
+export const SLOW_FACTOR = 0.55;                       // Kırağı Rünü'nün hız çarpanı (ağır rakipler: AI_TUNING.tank.slowFactor)
+export const CRIT_CAP = 0.85;                          // toplam kritik şansının üst sınırı
+export const CRIT_CARD_STEP = 0.12;                    // Ölümcül Darbe kartının kademe başına kattığı kritik şansı
+
+const pctOver = ratio => Math.round((ratio - 1) * 100);
+const dec1 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+
+/* fx: kesiğin ana rengi, fx2: ortasındaki ikinci renk. finisherBolt: 3. kombo darbesine inen görsel şimşek. */
 export const SKINS = [
-  { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', body:'#7c7268', cape:'#5a4e45', trim:'#a59a8e', blade:'#bfc5cc', fx:'#cfd6de', fx2:'#8f97a1', glow:0, desc:'Sade başlangıç kıyafeti, efektsiz vuruş.' },
-  { id:1, name:'Demir Muhafız', price:600, tier:'Nadir', body:'#5a6b82', cape:'#2c466b', trim:'#c6d8ee', blade:'#e0f0ff', fx:'#7ecbff', fx2:'#ffffff', glow:1, desc:'Çelik zırh ve gümüş-mavi kıvılcımlar.' },
-  { id:2, name:'Kızıl Samuray', price:2400, tier:'Destansı', body:'#8f1d24', cape:'#c92a2a', trim:'#f5c451', blade:'#ffdede', fx:'#ff4b5c', fx2:'#ffb3c1', glow:2, desc:'Kızıl kesik yayları ve sakura izleri.' },
-  { id:3, name:'Zümrüt Avcı', price:6800, tier:'Destansı', body:'#1d6b47', cape:'#144d33', trim:'#8dffb5', blade:'#b8ffda', fx:'#3cd070', fx2:'#a8ff78', glow:3, desc:'Zümrüt rüzgâr bıçakları.' },
-  { id:4, name:'Fırtına Şövalyesi', price:18000, tier:'Efsanevi', body:'#243a73', cape:'#1a2a54', trim:'#70e1ff', blade:'#e0faff', fx:'#48d1ff', fx2:'#fff275', glow:4, desc:'Şimşek indiren 3. darbe ve elektrik aurası.' },
-  { id:5, name:'Cehennem Lordu', price:44000, tier:'Efsanevi', body:'#3d1212', cape:'#9e1b1b', trim:'#ff8c24', blade:'#ffd066', fx:'#ff5500', fx2:'#ffdd33', glow:5, desc:'Volkanik lav kıvılcımları.' },
-  { id:6, name:'Gölge İmparatoru', price:98000, tier:'Mitik', body:'#211238', cape:'#4c1d95', trim:'#d8b4fe', blade:'#f3e8ff', fx:'#b06cff', fx2:'#ff4fd8', glow:6, desc:'Boyut yırtan mor yarıklar.' },
-  { id:7, name:'Kozmik İlah', price:210000, tier:'İlahi', body:'#15193d', cape:'#312e81', trim:'#ffe28a', blade:'#ffffff', fx:'#60f5ff', fx2:'#ff7ae5', glow:7, desc:'Yörünge yıldızları ve galaksi darbesi.' },
-  { id:8, name:'Güneş Ejderi', price:360000, tier:'Ebedi', body:'#5c2808', cape:'#d97706', trim:'#fff3b0', blade:'#ffffff', fx:'#ffbe2e', fx2:'#ff5924', glow:8, desc:'Ejder nefesi halkaları ve altın parıltı.' },
-  { id:9, name:'Hiçlik Hükümdarı', price:550000, tier:'Aşkın', body:'#0d0b18', cape:'#3b0764', trim:'#f0abfc', blade:'#ffffff', fx:'#e879f9', fx2:'#38bdf8', glow:9, desc:'En üst kademe; prizmatik süpernova kesikleri.' }
+  { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', body:'#7c7268', cape:'#5a4e45', trim:'#a59a8e', blade:'#bfc5cc', fx:'#cfd6de', fx2:'#8f97a1', glow:0, desc:'Sade başlangıç kıyafeti; gri, parıltısız kesikler.' },
+  { id:1, name:'Demir Muhafız', price:600, tier:'Nadir', body:'#5a6b82', cape:'#2c466b', trim:'#c6d8ee', blade:'#e0f0ff', fx:'#7ecbff', fx2:'#ffffff', glow:1, desc:'Çelik zırh ve gümüş-mavi kesikler.' },
+  { id:2, name:'Kızıl Samuray', price:2400, tier:'Destansı', body:'#8f1d24', cape:'#c92a2a', trim:'#f5c451', blade:'#ffdede', fx:'#ff4b5c', fx2:'#ffb3c1', glow:2, desc:'Kızıl kesik yayları ve sakura pembesi izler.' },
+  { id:3, name:'Zümrüt Avcı', price:6800, tier:'Destansı', body:'#1d6b47', cape:'#144d33', trim:'#8dffb5', blade:'#b8ffda', fx:'#3cd070', fx2:'#a8ff78', glow:3, desc:'Zümrüt ve açık yeşil rüzgâr kesikleri.' },
+  { id:4, name:'Fırtına Şövalyesi', price:18000, tier:'Efsanevi', body:'#243a73', cape:'#1a2a54', trim:'#70e1ff', blade:'#e0faff', fx:'#48d1ff', fx2:'#fff275', glow:4, finisherBolt:true, desc:'Mavi-sarı kesikler; 3. kombo darbesine şimşek iner (görsel efekt).' },
+  { id:5, name:'Cehennem Lordu', price:44000, tier:'Efsanevi', body:'#3d1212', cape:'#9e1b1b', trim:'#ff8c24', blade:'#ffd066', fx:'#ff5500', fx2:'#ffdd33', glow:5, desc:'Lav turuncusu ve alev sarısı kesikler.' },
+  { id:6, name:'Gölge İmparatoru', price:98000, tier:'Mitik', body:'#211238', cape:'#4c1d95', trim:'#d8b4fe', blade:'#f3e8ff', fx:'#b06cff', fx2:'#ff4fd8', glow:6, desc:'Boyut yırtan mor-pembe yarıklar.' },
+  { id:7, name:'Kozmik İlah', price:210000, tier:'İlahi', body:'#15193d', cape:'#312e81', trim:'#ffe28a', blade:'#ffffff', fx:'#60f5ff', fx2:'#ff7ae5', glow:7, desc:'Yörünge yıldızları ve camgöbeği-pembe galaksi kesikleri.' },
+  { id:8, name:'Güneş Ejderi', price:360000, tier:'Ebedi', body:'#5c2808', cape:'#d97706', trim:'#fff3b0', blade:'#ffffff', fx:'#ffbe2e', fx2:'#ff5924', glow:8, desc:'Yörünge korları ve altın-turuncu ejder ateşi kesikleri.' },
+  { id:9, name:'Hiçlik Hükümdarı', price:550000, tier:'Aşkın', body:'#0d0b18', cape:'#3b0764', trim:'#f0abfc', blade:'#ffffff', fx:'#e879f9', fx2:'#38bdf8', glow:9, desc:'En üst kademe; fuşya-mavi prizmatik süpernova kesikleri.' }
 ];
 
 export const FORGE_ITEMS = [
-  { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.40, max:30, val:lv=>`+${lv*14}% Hasar` },
+  { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.40, max:30, val:lv=>`+%${pctOver(forgeDmg(lv)/forgeDmg(0))} Hasar` },
   { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.38, max:30, val:lv=>`+${lv*24} Can` },
-  { key:'spd',  name:'🥾 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+${lv*4}% Hız` },
+  { key:'spd',  name:'🥾 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
   { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.46, max:20, val:lv=>`%${8+lv*3} Kritik` },
-  { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${(lv*0.6).toFixed(1)}/sn` },
-  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.46, max:25, val:lv=>`+${lv*12}% Altın` },
+  { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${dec1(lv*0.6)}/sn` },
+  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.46, max:25, val:lv=>`+%${lv*12} Altın` },
   { key:'cdr',  name:'🌀 Odaklanma',         desc:'Atılma, Kasırga ve Ulti beklemesini azaltır.', base:135, mult:1.48, max:15, val:lv=>`-%${lv*3} Bekleme` }
 ];
 
 export const RUNES = [
   { id:'flame_edge', name:'🔥 Kor Tılsımı', price:1600, desc:'Vuruşlarda ekstra yanma hasarı (%15) verir.' },
-  { id:'frost_ring', name:'❄️ Kırağı Rünü', price:3400, desc:'Vurduğun düşmanları 2 sn boyunca %45 yavaşlatır.' },
+  { id:'frost_ring', name:'❄️ Kırağı Rünü', price:3400, desc:`Vurduğun düşmanları ve ayna rakibini 2 sn boyunca %${Math.round((1 - SLOW_FACTOR) * 100)} yavaşlatır.` },
   { id:'crit_arc',   name:'⚡ Yıldırım Mührü', price:7500, desc:'Kritik vuruşlar yakındaki en fazla 3 rakibe zincirleme şimşek sıçratır (%50 → %35 → %25 hasar).' },
-  { id:'vamp_gem',   name:'🩸 Kan Yakutu', price:16000, desc:'Her 8. vuruşta maksimum canının %6’sını yeniler.' },
-  { id:'guard_orb',  name:'🛡️ Kalkan Küresi', price:32000, desc:'Her dalga başında (1. ve 2. dalga) kalkanını 30 puana yeniler.' },
-  { id:'midas_seal', name:'👑 Midas Mührü', price:65000, desc:'Tüm altın kazancını kalıcı +%25 artırır.' }
+  { id:'vamp_gem',   name:'🩸 Kan Yakutu', price:16000, desc:'Rakibe isabet eden her 8. kılıç vuruşunda maksimum canının %6’sını yeniler.' },
+  { id:'guard_orb',  name:'🛡️ Kalkan Küresi', price:32000, desc:'Her dalga ve Ayna Düellosu başında kalkanını 30 puana yeniler.' },
+  { id:'midas_seal', name:'👑 Midas Mührü', price:65000, desc:'Rakip ve bölüm altınlarını kalıcı +%25 artırır.' }
 ];
 
 /* Yıldırım Mührü zinciri: her halka bir önceki hedeften en fazla `range` uzağa sıçrar. */
 export const CRIT_ARC = { range: 230, falloff: [0.50, 0.35, 0.25] };
 
-/* Kalkan kaynakları (dalga başına yenilenir). */
+/* Kalkan kaynakları (her dalga ve Ayna Düellosu başında yenilenir). */
 export const GUARD_ORB_SHIELD = 30;
 export const IRON_WILL_SHIELD = 25;
 
@@ -51,17 +64,31 @@ export const MASTERY_MILESTONES = [25, 50, 75, 125, 150, 175];
 export const MASTERY_POOL = [
   { id:'sword_wave', name:'🌊 Kılıç Şok Dalgası', desc:'3. kombo darbesi ileriye delici enerji dalgası fırlatır.' },
   { id:'dash_nova',  name:'⚡ Atılma Patlaması',  desc:'Atılma bitişinde etrafındaki düşmanlara alan hasarı verir.' },
-  { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:'Kasırga menzili %30 büyür ve düşmanları içine çeker.' },
-  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:'Kritik vuruşlar canının %4’ünü yeniler.' },
-  { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Düşman altınları kalıcı +%25 artar.' },
-  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:'Her dalga başında (1. ve 2. dalga) +25 koruyucu kalkan kazanırsın.' }
+  { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür; düşmanları ve ayna rakibini içine çeker.` },
+  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:'Kritik vuruşlar maksimum canının %4’ünü yeniler.' },
+  { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Rakip ve bölüm altınları kalıcı +%25 artar.' },
+  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:'Her dalga ve Ayna Düellosu başında +25 koruyucu kalkan kazanırsın.' }
 ];
 
+export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
 export const ULTS = [
   { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:24, desc:'Tüm arenadaki düşmanların tepesine dev meteorlar yağdırır.' },
-  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:'5 sn boyunca düşmanları ve mermileri dondurur.' },
+  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`5 sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş düşman ve tuzaklar zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
   { id:'shadow', name:'👥 Gölge Ordusu',    cd:25, desc:'8 sn boyunca seninle savaşan 3 gölge şövalye çağırır.' }
 ];
+
+/* Bölüm sonu koşu kartları. Her seçim bir kademedir; `max` kademeye ulaşan kart o koşuda bir daha
+ * çıkmaz. Üst sınırlar: hasar 2,99x • hız 1,57x • +150 can ve +125 kalkan • menzil 1,94x • +%36 kritik.
+ * Kritik kartı CRIT_CAP'e varınca daha erken dolar; metni bu yüzden game.js'te kalan paya göre yazılır. */
+export const RUN_CARDS = [
+  { id:'dmg',  max:6, title:'⚔️ Keskin Ağız',  desc:'Bu koşuda hasarın +%20 artar.',            apply: b => { b.dmg *= 1.2; } },
+  { id:'spd',  max:4, title:'💨 Rüzgâr Adımı', desc:'Bu koşuda hareket hızın +%12 artar.',      apply: b => { b.spd *= 1.12; } },
+  { id:'hp',   max:5, title:'❤️ Yaşam Pınarı', desc:'Bu koşuda Max Can +30 ve +25 Kalkan.',     apply: b => { b.bonusHp += 30; b.bonusShield += 25; } },
+  { id:'wide', max:4, title:'🌙 Geniş Yay',    desc:'Bu koşuda kılıç menzilin +%18 büyür.',     apply: b => { b.wide *= 1.18; } },
+  { id:'crit', max:3, title:'💥 Ölümcül Darbe', apply: b => { b.crit += CRIT_CARD_STEP; } }
+];
+/* Bütün kartlar dolunca sunulan yedek ödül: bölüm bonusunun bu oranı kadar altın. */
+export const SPARE_GOLD_RATIO = 0.5;
 
 export const SHOP_PACKS = [
   { name:'Tek Seferlik Başlangıç', gold:3500, old:'79 TL', price:'29 TL', badge:'YENİ OYUNCU' },
@@ -148,21 +175,30 @@ export const AI_LABELS = {
   boss:   '👑 Boss: mermi halkası + periyodik yer sarsıntısı (alan saldırısı).'
 };
 
-/* Tuzaklar. */
+/* Tuzaklar. `tag`: HUD'daki kısa ad. */
 export const TRAPS = [
-  { id:0,  stage:5,   cd:10, name:'Yerden Dikenler', col:'#d94848', kind:'spike',  desc:'Oyuncunun yakınında çelik dikenler fışkırır.' },
-  { id:1,  stage:18,  cd:13, name:'Duvar Alevi',     col:'#ff6b2b', kind:'flame',  desc:'Arena boyunca yatay alev hattı püskürür.' },
-  { id:2,  stage:34,  cd:14, name:'Buzul Kırağı',    col:'#48d1ff', kind:'frost',  desc:'Yerde donmuş alan açılır; yavaşlatır ve hasar verir.' },
-  { id:3,  stage:52,  cd:16, name:'Meteor Yağmuru',  col:'#ff922b', kind:'meteor', desc:'Geniş alana dev meteor çarpar.' },
-  { id:4,  stage:70,  cd:15, name:'Testere Çarkı',   col:'#ced4da', kind:'saw',    desc:'Duvarlardan seken keskin testere çarkı.' },
-  { id:5,  stage:88,  cd:17, name:'Fırtına Şimşeği', col:'#ffe066', kind:'storm',  desc:'Arka arkaya 3 noktaya şimşek iner.' },
-  { id:6,  stage:106, cd:15, name:'Zehir Gayzeri',   col:'#51cf66', kind:'poison', desc:'Uzun süre yerde kalan zehirli gaz bulutu.' },
-  { id:7,  stage:124, cd:18, name:'Çekim Girdabı',   col:'#9775fa', kind:'vortex', desc:'Merkeze doğru çeken yerçekimi kuyusu.' },
-  { id:8,  stage:142, cd:16, name:'Lazer Tarayıcı',  col:'#ff3864', kind:'laser',  desc:'Arenayı boydan boya kesen kızıl enerji ışını.' },
-  { id:9,  stage:160, cd:18, name:'Deprem Çatlağı',  col:'#c28e5c', kind:'quake',  desc:'Genişleyen sismik şok halkası.' },
-  { id:10, stage:178, cd:19, name:'Ruh Kapanı',      col:'#38d9a9', kind:'soul',   desc:'Daralan hayalet kapanı; atılarak dışına çık!' },
-  { id:11, stage:192, cd:20, name:'Güneş Patlaması', col:'#ffd43b', kind:'solar',  desc:'3 noktada eşzamanlı güneş patlaması.' }
+  { id:0,  stage:5,   cd:10, name:'Yerden Dikenler', tag:'Diken',    col:'#d94848', kind:'spike',  desc:'Oyuncunun yakınında çelik dikenler fışkırır.' },
+  { id:1,  stage:18,  cd:13, name:'Duvar Alevi',     tag:'Alev',     col:'#ff6b2b', kind:'flame',  desc:'Arena boyunca yatay alev hattı püskürür.' },
+  { id:2,  stage:34,  cd:14, name:'Buzul Kırağı',    tag:'Kırağı',   col:'#48d1ff', kind:'frost',  desc:'Yerde donmuş alan açılır; yavaşlatır ve hasar verir.' },
+  { id:3,  stage:52,  cd:16, name:'Meteor Yağmuru',  tag:'Meteor',   col:'#ff922b', kind:'meteor', desc:'Geniş alana dev meteor çarpar.' },
+  { id:4,  stage:70,  cd:15, name:'Testere Çarkı',   tag:'Testere',  col:'#ced4da', kind:'saw',    desc:'Duvarlardan seken keskin testere çarkı.' },
+  { id:5,  stage:88,  cd:17, name:'Fırtına Şimşeği', tag:'Şimşek',   col:'#ffe066', kind:'storm',  desc:'Arka arkaya 3 noktaya şimşek iner.' },
+  { id:6,  stage:106, cd:15, name:'Zehir Gayzeri',   tag:'Zehir',    col:'#51cf66', kind:'poison', desc:'Uzun süre yerde kalan zehirli gaz bulutu.' },
+  { id:7,  stage:124, cd:18, name:'Çekim Girdabı',   tag:'Girdap',   col:'#9775fa', kind:'vortex', desc:'Merkeze doğru çeken yerçekimi kuyusu.' },
+  { id:8,  stage:142, cd:16, name:'Lazer Tarayıcı',  tag:'Lazer',    col:'#ff3864', kind:'laser',  desc:'Arenayı boydan boya kesen kızıl enerji ışını.' },
+  { id:9,  stage:160, cd:18, name:'Deprem Çatlağı',  tag:'Deprem',   col:'#c28e5c', kind:'quake',  desc:'Genişleyen sismik şok halkası.' },
+  { id:10, stage:178, cd:19, name:'Ruh Kapanı',      tag:'Kapan',    col:'#38d9a9', kind:'soul',   desc:'Daralan hayalet kapanı; atılarak dışına çık!' },
+  { id:11, stage:192, cd:20, name:'Güneş Patlaması', tag:'Güneş',    col:'#ffd43b', kind:'solar',  desc:'3 noktada eşzamanlı güneş patlaması.' }
 ];
+
+/* Bir bölümde açılmış tuzakların yalnızca en yeni MAX_ACTIVE_TRAPS tanesi çalışır. */
+const MAX_ACTIVE_TRAPS = 3;
+export function trapsAt(stage) { return TRAPS.filter(t => t.stage <= stage).slice(-MAX_ACTIVE_TRAPS); }
+/* Tuzağın görüldüğü son bölüm: kendisinden sonraki 3. tuzak açılınca devreden çıkar. */
+export function trapLastStage(trap) {
+  const next = TRAPS[TRAPS.indexOf(trap) + MAX_ACTIVE_TRAPS];
+  return next ? next.stage - 1 : MAX_STAGE;
+}
 
 export const MIRROR_LEVELS = [10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180];
 export const MIRROR_UNLOCK_OFFSET = 15; // N. bölüm aynası, N+15. bölüme ulaşınca açılır

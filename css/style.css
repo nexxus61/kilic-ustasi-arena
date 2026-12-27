@@ -4,10 +4,7 @@
   --border: rgba(245, 196, 81, 0.44);
   --gold: #f5c451;
   --gold-hi: #ffe89e;
-  --crimson: #e04848;
   --emerald: #3cd070;
-  --cyan: #48d1ff;
-  --violet: #b06cff;
   --text: #f7f1e8;
   --dim: #c3b7a8;
 
@@ -29,6 +26,7 @@ html, body {
   position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
   display: block; z-index: 1; touch-action: none;
 }
+/* Düğme genişliği sabittir: emoji yazı tipi cihazdan cihaza değişse de #pauseBtn payı (192px) tutar. */
 #topRightTools {
   position: fixed; top: calc(10px + var(--sat)); right: calc(10px + var(--sar)); z-index: 70;
   display: flex; gap: 6px;
@@ -36,7 +34,7 @@ html, body {
 .tool-btn {
   background: linear-gradient(180deg, rgba(48,36,58,0.94), rgba(20,15,25,0.95));
   color: var(--gold-hi); border: 1px solid rgba(245,196,81,0.52);
-  border-radius: 11px; padding: 7px 11px; font-size: 14px; font-weight: 700;
+  border-radius: 11px; width: 40px; padding: 7px 0; text-align: center; font-size: 14px; font-weight: 700;
   cursor: pointer; box-shadow: 0 3px 12px rgba(0,0,0,0.45); touch-action: manipulation;
 }
 .tool-btn:active { transform: scale(0.93); }
@@ -67,8 +65,9 @@ html, body {
   position: absolute; top: calc(10px + var(--sat)); left: calc(10px + var(--sal));
   background: rgba(20,15,26,0.84); border: 1px solid rgba(245,196,81,0.38);
   border-radius: 13px; padding: 8px 12px; min-width: 215px; backdrop-filter: blur(6px);
+  max-width: calc(50vw - 90px - var(--sal)); /* ortadaki dalga paneline taşma */
 }
-.hud-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; gap: 10px; }
+.hud-row { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 12px; font-weight: 800; gap: 0 10px; }
 .hp-wrap {
   width: 100%; height: 14px; background: rgba(255,255,255,0.12);
   border-radius: 7px; overflow: hidden; margin-top: 5px; position: relative;
@@ -150,6 +149,7 @@ html, body {
   position: fixed; inset: 0; z-index: 45;
   background: radial-gradient(circle at 50% 25%, rgba(28,20,36,0.32), rgba(10,7,13,0.76));
   overflow-y: auto; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y; /* iOS user-scalable=no'yu yok sayar: menüde yakınlaşıp savaşta takılı kalmasın */
   display: none; pointer-events: auto;
   padding: calc(56px + var(--sat)) calc(14px + var(--sar)) calc(76px + var(--sab)) calc(14px + var(--sal));
 }
@@ -251,6 +251,7 @@ html, body {
 .card.spaced { margin-top: 12px; }
 .spaced-grid { margin-top: 12px; }
 .card.dimmed { opacity: 0.5; }
+.pick-note { color: var(--gold-hi); }
 .card .tier-btn { padding: 6px 8px; font-size: 11px; margin-top: 4px; }
 .card .btn-play { margin: 8px 0 0; padding: 9px; font-size: 13px; }
 .foot { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -335,13 +336,24 @@ textarea.save-box {
 /* Dikey telefon: 1. satır dalga + duraklat + araçlar, 2. satır can paneli (üst üste binmesin). */
 @media (max-width: 600px) {
   .hud-tc { left: calc(10px + var(--sal)); transform: none; padding: 5px 11px; }
-  .hud-tl { top: calc(64px + var(--sat)); }
+  .hud-tl { top: calc(64px + var(--sat)); max-width: calc(100vw - 20px - var(--sal) - var(--sar)); }
   #comboBadge { top: calc(156px + var(--sat)); }
   #ftueBanner { bottom: calc(212px + var(--sab)); width: max-content; }
 }
 @media (max-width: 350px) {
   #topRightTools { gap: 3px; }
-  .tool-btn { padding: 7px 8px; }
+  .tool-btn { width: 34px; }
   #pauseBtn { right: calc(158px + var(--sar)); padding: 7px 9px; }
   .hud-tc { padding: 5px 8px; }
+}
+/* Yatay telefon: kısa ekranda öğretici bant ve kombo yazısı ortadaki oyuncunun üstüne gelmesin. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #ftueBanner {
+    bottom: calc(10px + var(--sab)); width: max-content;
+    max-width: calc(100vw - 360px - var(--sal) - var(--sar)); /* sağdaki tuşlara taşma */
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
+  .hud-tl { max-width: 250px; }
+  #comboBadge { top: calc(18px + var(--sat)); left: calc(160px + var(--sal)); transform: none; }
 }

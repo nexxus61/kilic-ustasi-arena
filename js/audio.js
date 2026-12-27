@@ -9,31 +9,46 @@ let audioCtx = null;
 let musicTimer = null;
 let step = 0;
 
-/* Kullanıcı dokunuşunda çağrılır: bağlamı oluşturur veya askıdaysa sürdürür.
+const isRunning = () => audioCtx !== null && audioCtx.state === 'running';
+const wanted = () => !document.hidden && (save.musicOn || save.sfxOn);
+
+/* Kullanıcı dokunuşunda ve ses ayarı değişince çağrılır: bağlamı gerekiyorsa oluşturur,
+ * askıdaysa sürdürür; müzik ve efekt kapalıysa hiç oluşturmaz, varsa askıya alır.
  * iOS, telefon araması/kilit sonrası 'suspended' yerine 'interrupted' bildirir. */
 export function ensureAudio() {
-  if (document.hidden) return;
+  if (!wanted()) { suspendAudio(); return; }
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (!AC) return;
+      audioCtx = new AC();
+      audioCtx.onstatechange = syncAudio;
     }
-    resumeAudio();
-  } catch (e) { /* ses desteklenmiyor */ }
+    if (!isRunning() && audioCtx.state !== 'closed') audioCtx.resume().catch(() => {});
+  } catch { /* ses desteklenmiyor */ }
+  syncAudio();
 }
 
 export function suspendAudio() {
-  if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+  if (isRunning()) audioCtx.suspend().catch(() => {});
+  syncAudio();
 }
 
-export function resumeAudio() {
-  if (audioCtx && audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
-    audioCtx.resume().catch(() => {});
-  }
+/* Arka plandan dönüş: bağlam henüz yoksa oluşturmaz (kullanıcı dokunuşu gerekir). */
+export function resumeAudio() { if (audioCtx) ensureAudio(); }
+
+/* Müzik zamanlayıcısı yalnızca ses gerçekten çalabiliyorken yaşar. */
+function syncAudio() {
+  /* resume() tamamlanmadan arka plana geçildiyse bağlam sonradan açılabilir: geri kapat. */
+  if (isRunning() && !wanted()) audioCtx.suspend().catch(() => {});
+  const play = isRunning() && wanted() && save.musicOn;
+  if (play && musicTimer === null) musicTimer = setInterval(playNote, 580);
+  else if (!play && musicTimer !== null) { clearInterval(musicTimer); musicTimer = null; }
 }
 
+/* Bağlam çalışmıyorken node oluşturulmaz: saat durduğu için hepsi birikip dönüşte aynı anda çalardı. */
 export function tone(freq, dur, type = 'sine', vol = 0.07, slide = 0) {
-  if (!save.sfxOn || !audioCtx) return;
+  if (!save.sfxOn || !isRunning()) return;
   try {
     const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type;
@@ -44,23 +59,19 @@ export function tone(freq, dur, type = 'sine', vol = 0.07, slide = 0) {
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     o.connect(g); g.connect(audioCtx.destination);
     o.start(t); o.stop(t + dur + 0.02);
-  } catch (e) { /* yok say */ }
+  } catch { /* yok say */ }
 }
 
-export function startMusic() {
-  if (musicTimer) return;
-  musicTimer = setInterval(() => {
-    if (!save.musicOn || !audioCtx || audioCtx.state !== 'running') return;
-    try {
-      const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(NOTES[step % NOTES.length], t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.026, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.72);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(t); o.stop(t + 0.75);
-      step++;
-    } catch (e) { /* yok say */ }
-  }, 580);
+function playNote() {
+  try {
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(NOTES[step % NOTES.length], t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.026, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.72);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.75);
+    step++;
+  } catch { /* yok say */ }
 }

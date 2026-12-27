@@ -5,14 +5,15 @@
  * ==========================================================================*/
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
-  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
-  TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward
+  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
+  TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
-  save, persist, setSaveNotifier, hydrateFromIDB, resetSave, exportSaveCode, importSaveCode,
-  storageDiag, todayStr, ensureDailyReset, game, player, skin, isActive
+  save, persist, setSaveNotifier, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode, importSaveCode,
+  storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
+  game, player, skin, isActive
 } from './state.js';
-import { ensureAudio, startMusic, suspendAudio, resumeAudio } from './audio.js';
+import { ensureAudio, suspendAudio, resumeAudio } from './audio.js';
 import { resize, drawSkinPreview } from './renderer.js';
 import {
   bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
@@ -77,7 +78,7 @@ function updateHud() {
     ? `Rakip Can: ${Math.max(0, Math.ceil(bot.hp))}`
     : `Kalan: ${game.enemies.length + game.spawnQueue.length}`);
   hudWrite('hudTraps', 'html', game.activeTraps
-    .map((t, i) => `<span class="trap-pill">⚠️ ${t.name.split(' ')[0]} ${Math.max(0, Math.ceil(game.trapTimers[i]))}s</span>`)
+    .map((t, i) => `<span class="trap-pill">⚠️ ${t.tag} ${Math.max(0, Math.ceil(game.trapTimers[i]))}s</span>`)
     .join(''));
   if (game.combo >= 3) hudWrite('comboBadge', 'text', `${game.combo}x KOMBO!`);
   hudWrite('comboBadge', 'opacity', game.combo >= 3 ? '1' : '0');
@@ -99,6 +100,11 @@ function hideBattle() {
   for (const id of ['hud', 'touchControls', 'ftueBanner']) setDisplay(id, 'none');
 }
 
+/* Savaş biter bitmez açılan ekranda, hâlâ vuruş yapan parmak/fare yanlışlıkla kart veya düğme seçmesin. */
+const TAP_GUARD_MS = 450;
+let tapGuardUntil = 0;
+function guardTaps() { tapGuardUntil = performance.now() + TAP_GUARD_MS; }
+
 function showStageClear({ title, sub, choices }) {
   $('upgTitle').textContent = title;
   $('upgSub').textContent = sub;
@@ -109,10 +115,11 @@ function showStageClear({ title, sub, choices }) {
     const b = document.createElement('button');
     b.className = 'choice';
     b.innerHTML = `<h3>${c.title}</h3><p>${c.desc}</p>`;
-    b.onclick = () => { ensureAudio(); c.pick(); };
+    b.onclick = () => { if (game.mode === 'upgrade') c.pick(); };
     return b;
   }));
   showScreen('scrUpgrade');
+  guardTaps();
 }
 
 function showEnd({ title, desc, isPause, canRevive }) {
@@ -121,6 +128,7 @@ function showEnd({ title, desc, isPause, canRevive }) {
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
   showScreen('scrEnd');
+  if (!isPause) guardTaps();
 }
 
 /* ==================== ÖDÜLLÜ REKLAM ÖNİZLEMESİ ==================== */
@@ -166,12 +174,13 @@ function refreshLobby() {
   $('lbDna').textContent = save.dna.attacks + save.dna.dashes + save.dna.spins;
   $('btnPlay').textContent = save.maxStage === 1 && !save.ftueDone
     ? '⚔️ HEMEN İLK SAVAŞA BAŞLA'
-    : `⚔️ BÖLÜM ${save.maxStage}'DEN DEVAM ET`;
+    : `⚔️ DEVAM ET: BÖLÜM ${save.maxStage}`;
   $('btnPvp').classList.toggle('locked', !save.pvpUnlocked);
   $('btnPvp').textContent = save.pvpUnlocked ? '⚔️ Online PvP (Açık • Yakında)' : '⚔️ Online PvP (Kilitli)';
   $('btnMusic').classList.toggle('off', !save.musicOn);
   $('btnSfx').classList.toggle('off', !save.sfxOn);
   $('dotDaily').classList.toggle('on', hasPendingDailyOrQuest());
+  $('dotMastery').classList.toggle('on', pendingMasteries() > 0 || isUltPending());
 }
 
 /* ==================== ALT EKRANLAR ==================== */
@@ -245,7 +254,7 @@ function renderStages() {
     c.className = 'st-cell' + (locked ? ' locked' : '') + (s === save.maxStage ? ' current' : '') + (boss ? ' boss' : '');
     c.innerHTML = `${s}<div>${boss ? '👑 BOSS' : locked ? '🔒' : '⚔️'}</div>`;
     c.disabled = locked;
-    c.onclick = () => { ensureAudio(); startMusic(); startStage(s, true); };
+    c.onclick = () => startStage(s, true);
     cells.push(c);
   }
   fillGrid('stageGrid', cells);
@@ -315,18 +324,42 @@ function renderSkins() {
   }));
 }
 
-function renderMastery() {
-  const u = ULTS.find(x => x.id === save.ultId);
-  const ult = makeCard(`<h3>⚡ 100. Bölüm Efsanevi Ultisi</h3><p>${u
-    ? `<b>${u.name}</b> — ${u.desc} (${u.cd} sn)`
-    : '100. Bölümü geçtiğinde Kıyamet Meteoru, Zaman Dondurma veya Gölge Ordusu seçilir.'}</p>`);
+function spacedGrid(cards) {
   const grid = document.createElement('div');
   grid.className = 'grid spaced-grid';
-  grid.append(...MASTERY_POOL.map(m => {
+  grid.append(...cards);
+  return grid;
+}
+/* Ustalık ekranında kaçırılmış seçimi yaptıran kart. */
+function makePickCard(title, desc, pick) {
+  const card = makeCard(`<h3>${title}</h3><p>${desc}</p>
+    <div class="foot"><span>Kalıcı seçim</span><button class="btn-buy">SEÇ</button></div>`);
+  card.querySelector('button').onclick = () => {
+    pick(); renderMastery(); refreshLobby();
+    guardTaps(); // ekran kayar: çift dokunuş altta kalan başka bir seçimi de yapmasın
+  };
+  return card;
+}
+function renderMastery() {
+  const u = ULTS.find(x => x.id === save.ultId), ultPending = isUltPending();
+  const ult = makeCard(`<h3>⚡ ${ULT_STAGE}. Bölüm Efsanevi Ultisi</h3><p>${
+    u ? `<b>${u.name}</b> — ${u.desc} (${u.cd} sn)`
+      : ultPending ? '<b class="pick-note">🎁 Ulti seçim hakkın var!</b> Aşağıdan birini seç:'
+        : `${ULT_STAGE}. bölümü geçince ${ULTS.map(x => x.name).join(', ')} arasından seçilir. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>`);
+  const ultPicks = ultPending
+    ? [spacedGrid(ULTS.map(x => makePickCard(x.name, `${x.desc} (${x.cd} sn)`, () => pickUlt(x.id))))]
+    : [];
+
+  const pending = pendingMasteries(), choices = pending > 0 ? masteryChoices() : [];
+  const how = makeCard(`<h3>🌟 Kalıcı ustalıklar (${save.masteries.length}/${MASTERY_POOL.length})</h3><p>${pending > 0
+    ? `<b class="pick-note">🎁 ${pending} ustalık seçim hakkın var!</b> Aşağıdaki SEÇ düğmelerinden birine bas.`
+    : `${MASTERY_MILESTONES.join(', ')}. bölümleri geçince her seferinde 1 ustalık seçersin. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>`, 'spaced');
+  const grid = spacedGrid(MASTERY_POOL.map(m => {
+    if (choices.includes(m)) return makePickCard(m.name, m.desc, () => pickMastery(m.id));
     const has = save.masteries.includes(m.id);
     return makeCard(`<h3>${m.name} ${has ? '✅' : '🔒'}</h3><p>${m.desc}</p>`, has ? '' : 'dimmed');
   }));
-  fillGrid('masteryBox', [ult, grid]);
+  fillGrid('masteryBox', [ult, ...ultPicks, how, grid]);
 }
 
 function renderMirror() {
@@ -336,7 +369,6 @@ function renderMirror() {
     + `${first + MIRROR_UNLOCK_OFFSET}. bölüme ulaşınca ${first}. bölüm hâlinle başlar, her +10 bölümde ${MIRROR_TIERS.length} zorluk kademeli yeni bir düello açılır. `
     + `Son düello, güncel hâlinin kopyası olan ${TRUE_MIRROR.level}. bölüm <b>Gerçek Ayna</b>'dır. <b>${PVP_UNLOCK_TEXT}</b>`;
 
-  const fight = (level, tier) => { ensureAudio(); startMusic(); startMirror(level, tier); };
   const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
 
   const cards = MIRROR_LEVELS.map(lv => {
@@ -344,22 +376,22 @@ function renderMirror() {
     const rows = MIRROR_TIERS.map((name, idx) => {
       const done = !!save.mirrorCleared[mirrorKey(lv, idx)];
       const open = unlocked && (idx === 0 || !!save.mirrorCleared[mirrorKey(lv, idx - 1)]);
-      return `<button class="m-btn tier-btn" ${open ? '' : 'disabled'}>${name} (+${mirrorReward(lv, idx)}🪙) ${done ? '✅' : open ? '' : '🔒'}</button>`;
+      return `<button class="m-btn tier-btn" ${open ? '' : 'disabled'}>${name} ${done ? '✅' : `(+${fmt(mirrorReward(lv, idx))}🪙)${open ? '' : ' 🔒'}`}</button>`;
     }).join('');
     const card = makeCard(`<h3>🪞 ${lv}. Bölüm Hâlin</h3>
-      <p>${unlocked ? `Açık — kademeli ${MIRROR_TIERS.length} zorluk` : `Bölüm ${lv + MIRROR_UNLOCK_OFFSET}’de açılır`}</p>${stats(mirrorSnapshot(lv))}${rows}`);
-    card.querySelectorAll('button').forEach((btn, idx) => { btn.onclick = () => fight(lv, idx); });
+      <p>${unlocked ? `Açık — kademeli ${MIRROR_TIERS.length} zorluk` : `${lv + MIRROR_UNLOCK_OFFSET}. bölümde açılır`}</p>${stats(mirrorSnapshot(lv))}${rows}`);
+    card.querySelectorAll('button').forEach((btn, idx) => { btn.onclick = () => startMirror(lv, idx); });
     return card;
   });
 
   const { level, tier } = TRUE_MIRROR;
   const open = save.maxStage >= level, done = !!save.mirrorCleared[mirrorKey(level, tier)];
   const card = makeCard(`<h3>🌌 ${level}. Bölüm: Gerçek Ayna ${done ? '✅' : ''}</h3>
-    <p>${open ? 'Tek kademe! Güncel hâlinin kopyası, seni okuyup taktiklerinle savaşır.' : `Bölüm ${level}’de açılır.`}</p>
+    <p>${open ? 'Tek kademe! Güncel hâlinin kopyası, seni okuyup taktiklerinle savaşır.' : `${level}. bölümde açılır.`}</p>
     ${open ? stats(mirrorSnapshot(level)) : ''}
     <p>${save.pvpUnlocked ? '✅ Online PvP kilidi açıldı.' : `🔒 ${PVP_UNLOCK_TEXT}`}</p>
-    <button class="btn-play" ${open ? '' : 'disabled'}>🪞 GERÇEK AYNA İLE SAVAŞ (+${fmt(mirrorReward(level, tier))}🪙)</button>`);
-  card.querySelector('button').onclick = () => fight(level, tier);
+    <button class="btn-play" ${open ? '' : 'disabled'}>🪞 GERÇEK AYNA İLE SAVAŞ${done ? '' : ` (+${fmt(mirrorReward(level, tier))}🪙)`}</button>`);
+  card.querySelector('button').onclick = () => startMirror(level, tier);
   fillGrid('mirrorGrid', [...cards, card]);
 }
 
@@ -372,9 +404,9 @@ function renderShop() {
 function renderGuide() {
   fillGrid('guideGrid', [
     ...ENEMIES.map(e => save.maxStage >= e.stage
-      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage} • Can ${e.hp} • Hasar ${e.dmg}</p><p class="val small">${AI_LABELS[e.ai]}</p>`)
+      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage}${e.ai === 'boss' ? '' : '+'} • Taban Can ${e.hp} • Taban Hasar ${e.dmg}</p><p class="val small">${AI_LABELS[e.ai]}</p>`)
       : makeCard(`<h3>👹 ??? (Bölüm ${e.stage})</h3><p>Henüz keşfedilmedi.</p>`)),
-    ...TRAPS.map(t => makeCard(`<h3 style="color:${t.col}">⚠️ ${t.name}</h3><p>${t.desc}</p><p class="val small">Bölüm ${t.stage}+ • Her ${t.cd} sn</p>`))
+    ...TRAPS.map(t => makeCard(`<h3 style="color:${t.col}">⚠️ ${t.name}</h3><p>${t.desc}</p><p class="val small">Bölüm ${t.stage}-${trapLastStage(t)} • Her ${t.cd} sn</p>`))
   ]);
 }
 
@@ -382,7 +414,7 @@ function renderSettings() {
   document.querySelectorAll('#gfxRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gfx === save.gfx));
   $('storageStatus').innerHTML =
     `LocalStorage: <b>${storageDiag.ls ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
-    + `IndexedDB: <b>${storageDiag.idb ? '✅ Aktif' : '⏳ Beklemede'}</b><br>`
+    + `IndexedDB: <b>${storageDiag.idb === null ? '⏳ Açılıyor' : storageDiag.idb ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
     + `En Yüksek Bölüm: <b>${save.maxStage}</b> • Altın: <b>${fmt(save.gold)}</b>`;
 }
 
@@ -398,25 +430,30 @@ const SCREEN_RENDERERS = {
 let settingsReturn = null;
 function openSettings() {
   if (game.adRunning || activeScreenId() === 'scrSettings') return;
-  ensureAudio();
   if (isActive()) { settingsReturn = 'battle'; pauseForMenu(); }
-  else settingsReturn = game.mode === 'lobby' ? null : activeScreenId();
+  else settingsReturn = activeScreenId() === 'scrLobby' ? null : activeScreenId();
   renderSettings();
   showScreen('scrSettings');
 }
 function closeSettings() {
   const target = settingsReturn;
   settingsReturn = null;
-  ensureAudio();
   if (target === 'battle') resumeBattle();
-  else if (target) showScreen(target);
+  else if (target) { SCREEN_RENDERERS[target]?.(); showScreen(target); }
   else goToLobby();
+}
+/* Kayıt oyuncunun isteği dışında değiştiyse (IndexedDB, başka sekme) veya gün döndüyse açık ekranı tazeler. */
+function refreshOpenScreen() {
+  refreshLobby();
+  const id = activeScreenId();
+  if (id === 'scrStages') renderStages(); // openStages seçili sekmeyi değiştirirdi
+  else SCREEN_RENDERERS[id]?.();
 }
 /* Kayıt sıfırlandı/yüklendi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
 function afterSaveReplaced() {
   leaveBattle();
   settingsReturn = null;
-  resize(); refreshLobby(); renderSettings();
+  resize(); resumeAudio(); refreshLobby(); renderSettings();
 }
 
 function toggleFullscreen() {
@@ -430,13 +467,12 @@ function toggleFullscreen() {
 
 /* ==================== BUTON BAĞLANTILARI ==================== */
 function wireButtons() {
-  $('btnPlay').onclick = () => { ensureAudio(); startMusic(); startStage(save.maxStage, true); };
+  $('btnPlay').onclick = () => startStage(save.maxStage, true);
   $('btnSettingsTop').onclick = openSettings;
   $('btnSettingsBack').onclick = closeSettings;
 
   document.querySelectorAll('[data-open]').forEach(b => {
     b.onclick = () => {
-      ensureAudio(); startMusic();
       settingsReturn = null;
       SCREEN_RENDERERS[b.dataset.open]();
       showScreen(b.dataset.open);
@@ -450,7 +486,7 @@ function wireButtons() {
 
   $('btnUpgLobby').onclick = goToLobby;
   $('btnEndLobby').onclick = goToLobby;
-  $('btnRetry').onclick = () => { ensureAudio(); retry(); };
+  $('btnRetry').onclick = retry;
   $('btnEndForge').onclick = () => { leaveBattle(); refreshLobby(); renderForge(); showScreen('scrForge'); };
 
   $('btnAdRevive').onclick = () => {
@@ -464,7 +500,7 @@ function wireButtons() {
       const b = $('btnAdDoubleGold');
       b.disabled = true;
       b.textContent = `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`;
-      $('upgSub').textContent = `Toplam Altın: +${game.earnedGold} 🪙 (2x Uygulandı & Kaydedildi). Kartını seç:`;
+      $('upgSub').textContent = `Toplam Altın: +${game.earnedGold} 🪙 (bölüm bonusu 2x, kaydedildi). Seçimini yap:`;
     });
   };
 
@@ -489,13 +525,13 @@ function wireButtons() {
   $('btnImportSave').onclick = () => {
     const raw = $('saveCodeBox').value.trim();
     if (!raw) { showToast('Önce kayıt kodunu kutuya yapıştır.'); return; }
-    try { importSaveCode(raw); } catch (e) { showToast('❌ Geçersiz kayıt kodu!'); return; }
+    try { importSaveCode(raw); } catch { showToast('❌ Geçersiz kayıt kodu!'); return; }
     afterSaveReplaced();
     showToast('✅ Kayıt başarıyla geri yüklendi!');
   };
 
-  $('btnMusic').onclick = () => { ensureAudio(); startMusic(); save.musicOn = !save.musicOn; persist(false); refreshLobby(); };
-  $('btnSfx').onclick = () => { ensureAudio(); save.sfxOn = !save.sfxOn; persist(false); refreshLobby(); };
+  $('btnMusic').onclick = () => { save.musicOn = !save.musicOn; ensureAudio(); persist(false); refreshLobby(); };
+  $('btnSfx').onclick = () => { save.sfxOn = !save.sfxOn; ensureAudio(); persist(false); refreshLobby(); };
   $('btnFull').onclick = toggleFullscreen;
 }
 
@@ -507,12 +543,22 @@ function wireLifecycle() {
       suspendAudio();
       persist(false);
     } else {
+      adoptNewerLocalSave();
+      refreshOpenScreen();
       resumeAudio();
     }
   });
+  /* Oyun iki pencerede yan yana açıksa diğerinin kaydını anında devral. */
+  window.addEventListener('storage', () => {
+    if (adoptNewerLocalSave()) { refreshOpenScreen(); resumeAudio(); }
+  });
   window.addEventListener('pagehide', () => persist(false));
   window.addEventListener('resize', resize);
-  /* iOS sesi yalnızca kullanıcı hareketinde (touchend/click) yeniden açar. */
+  /* Reklam önizlemesi tüm ekranı kaplar; arkadaki düğmeler klavyeyle de çalışmasın. */
+  window.addEventListener('click', e => {
+    if (game.adRunning || performance.now() < tapGuardUntil) { e.preventDefault(); e.stopPropagation(); }
+  }, { capture: true });
+  /* Sesin tek açılış noktası. iOS sesi yalnızca kullanıcı hareketinde (touchend/click) açar. */
   for (const type of ['touchend', 'click']) {
     document.addEventListener(type, ensureAudio, { capture: true, passive: true });
   }
@@ -532,5 +578,5 @@ wireButtons();
 wireLifecycle();
 initInput();
 refreshLobby();
-hydrateFromIDB(refreshLobby);
+hydrateFromIDB(refreshOpenScreen);
 startLoop();

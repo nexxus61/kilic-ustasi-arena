@@ -5,15 +5,25 @@ import { ARENA_W, ARENA_H, SKINS, AI_TUNING, lungeLength } from './data.js';
 import { game, player, camera, embers, skin, gfxProfile } from './state.js';
 
 const TAU = Math.PI * 2;
+const FROZEN_COL = '#74efff'; // Zaman Dondurma sürerken düşman ve tuzakların rengi
 
 export const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let viewW = 1280, viewH = 720, dpr = 1;
+let sizeDirty = true, screenDpr = 0;
 
-export function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, gfxProfile().maxDpr);
-  viewW = Math.max(window.innerWidth || 800, 320);
-  viewH = Math.max(window.innerHeight || 500, 320);
+/* Boyut bir sonraki çizimin başında uygulanır: tuval boşaldığı kare ekrana yansımaz. */
+export function resize() { sizeDirty = true; }
+/* CSS kutusunu izler: döndürme ve adres çubuğu değişimi 'resize' olayının zamanlamasına bağlı kalmaz. */
+new ResizeObserver(resize).observe(canvas);
+
+function applySize() {
+  sizeDirty = false;
+  screenDpr = window.devicePixelRatio || 1;
+  dpr = Math.min(screenDpr, gfxProfile().maxDpr);
+  /* Pencere değil tuvalin gerçek kutusu ölçülür; aksi hâlde görüntü esner. */
+  viewW = canvas.clientWidth || window.innerWidth || 800;
+  viewH = canvas.clientHeight || window.innerHeight || 500;
   canvas.width = Math.floor(viewW * dpr);
   canvas.height = Math.floor(viewH * dpr);
 }
@@ -68,23 +78,25 @@ function drawArena(gp) {
 
 /* ==================== TUZAKLAR ==================== */
 function drawHazards() {
+  const frozen = game.freezeTimer > 0; // donmuş tuzak zararsızdır, buz rengi çizilir
   for (const h of game.hazards) {
+    const col = frozen ? FROZEN_COL : h.col;
     if (h.kind === 'flame' || h.kind === 'laser') {
-      ctx.fillStyle = h.warn > 0 ? 'rgba(255,70,70,0.18)' : h.col;
-      ctx.globalAlpha = h.warn > 0 ? 1 : 0.68;
+      ctx.fillStyle = h.warn > 0 && !frozen ? '#ff4646' : col;
+      ctx.globalAlpha = h.warn > 0 ? 0.18 : 0.68;
       ctx.fillRect(54, h.y - 26, ARENA_W - 108, 52);
       ctx.globalAlpha = 1;
     } else if (h.kind === 'saw') {
       ctx.save();
-      ctx.translate(h.x, h.y); ctx.rotate(game.ambient * 12);
-      ctx.fillStyle = '#d0d7de'; ctx.strokeStyle = '#ff4b4b'; ctx.lineWidth = 3;
+      ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+      ctx.fillStyle = '#d0d7de'; ctx.strokeStyle = frozen ? FROZEN_COL : '#ff4b4b'; ctx.lineWidth = 3;
       circle(0, 0, h.r); ctx.fill(); ctx.stroke();
       ctx.restore();
     } else {
-      ctx.strokeStyle = h.col; ctx.lineWidth = h.kind === 'quake' ? 6 : 3;
+      ctx.strokeStyle = col; ctx.lineWidth = h.kind === 'quake' ? 6 : 3;
       circle(h.x, h.y, h.r); ctx.stroke();
       if (h.warn <= 0 && h.kind !== 'quake') {
-        ctx.fillStyle = h.col; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.fillStyle = col; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
       }
     }
   }
@@ -159,7 +171,7 @@ function drawEnemy(en) {
     ctx.globalAlpha = 1;
   }
   if (en.ai === 'dasher' && en.phase === 'recover') ctx.globalAlpha = 0.72;
-  ctx.fillStyle = en.flash > 0 ? '#fff' : (game.freezeTimer > 0 ? '#74efff' : en.col);
+  ctx.fillStyle = en.flash > 0 ? '#fff' : (game.freezeTimer > 0 ? FROZEN_COL : en.col);
   circle(en.x, en.y, en.r); ctx.fill();
   ctx.strokeStyle = en.ai === 'boss' ? '#ffe89e' : 'rgba(0,0,0,0.5)';
   ctx.lineWidth = en.ai === 'boss' ? 4 : 2;
@@ -187,12 +199,21 @@ function drawBolts(gp) {
     ctx.beginPath();
     ctx.moveTo(b.pts[0][0], b.pts[0][1]);
     for (let i = 1; i < b.pts.length; i++) ctx.lineTo(b.pts[i][0], b.pts[i][1]);
-    if (gp.glow) { ctx.shadowColor = '#74efff'; ctx.shadowBlur = 14; }
-    ctx.strokeStyle = '#48d1ff'; ctx.lineWidth = 6; ctx.stroke();
+    if (gp.glow) { ctx.shadowColor = b.col; ctx.shadowBlur = 14; }
+    ctx.strokeStyle = b.col; ctx.lineWidth = 6; ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
   }
   ctx.restore();
+}
+
+/* Kılıç kesiği: ana renkte kalın yay, ortasında kostümün ikinci renginde ince yay. */
+function strokeSlash(c, x, y, r, from, to, width, col, col2) {
+  c.beginPath(); c.arc(x, y, r, from, to);
+  c.strokeStyle = col; c.lineWidth = width; c.stroke();
+  if (!col2) return;
+  c.shadowBlur = 0;
+  c.strokeStyle = col2; c.lineWidth = width * 0.38; c.stroke();
 }
 
 function drawSlashes(gp) {
@@ -200,9 +221,8 @@ function drawSlashes(gp) {
     ctx.save();
     ctx.translate(s.x, s.y);
     if (gp.glow && s.glow >= 2) { ctx.shadowColor = s.col; ctx.shadowBlur = 10 + s.glow * 2; }
-    ctx.strokeStyle = s.col; ctx.globalAlpha = (s.life / s.maxLife) * 0.88;
-    ctx.lineWidth = 10 + s.glow * 1.5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(0, 0, s.reach * 0.82, s.angle - s.arc / 2, s.angle + s.arc / 2); ctx.stroke();
+    ctx.globalAlpha = (s.life / s.maxLife) * 0.88; ctx.lineCap = 'round';
+    strokeSlash(ctx, 0, 0, s.reach * 0.82, s.angle - s.arc / 2, s.angle + s.arc / 2, 10 + s.glow * 1.5, s.col, s.col2);
     ctx.restore();
   }
 }
@@ -218,6 +238,7 @@ function playerSwing() {
 
 /* ==================== ANA ÇİZİM ==================== */
 export function render() {
+  if (sizeDirty || window.devicePixelRatio !== screenDpr) applySize();
   const gp = gfxProfile();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
@@ -271,6 +292,5 @@ export function drawSkinPreview(cvs, sk) {
   cvs.width = 240; cvs.height = 86;
   const c = cvs.getContext('2d');
   c.fillStyle = '#140e1c'; c.fillRect(0, 0, 240, 86);
-  c.strokeStyle = sk.fx; c.lineWidth = 6 + sk.glow * 0.5;
-  c.beginPath(); c.arc(120, 46, 32, -1.1, 1.1); c.stroke();
+  strokeSlash(c, 120, 46, 32, -1.1, 1.1, 6 + sk.glow * 0.5, sk.fx, sk.fx2);
 }

@@ -1,10 +1,10 @@
 /* ============================================================================
  * sw.js — Cache-first service worker.
- * Herhangi bir dosya değiştiğinde VERSION'ı artır (kilic-ustasi-v2, v3, ...):
+ * Herhangi bir dosya değiştiğinde VERSION'ın sonundaki sayıyı bir artır:
  * yeni önbellek kurulur, eskisi silinir.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v1';
+const VERSION = 'kilic-ustasi-v3';
 
 const ASSETS = [
   './',
