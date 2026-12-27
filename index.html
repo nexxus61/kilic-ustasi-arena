@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Kılıç Ustası: Arena</title>
+<meta name="description" content="200 bölümlük, çevrimdışı oynanabilen 2D arena aksiyon oyunu.">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#120d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kılıç Ustası">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+<link rel="stylesheet" href="./css/style.css">
+<script type="module" src="./js/ui.js"></script>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="topRightTools">
+  <button id="btnSettingsTop" class="tool-btn" title="Ayarlar & Yedek">⚙️</button>
+  <button id="btnMusic" class="tool-btn" title="Müzik">🎵</button>
+  <button id="btnSfx" class="tool-btn" title="Ses Efektleri">🔊</button>
+  <button id="btnFull" class="tool-btn" title="Tam Ekran">⛶</button>
+</div>
+
+<div id="toast"></div>
+<div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), sağ tuşla <b>3'lü kombo</b> vur (Boşluk/Sol Tık)!</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="hud-row">
+      <span id="hudMode">Bölüm 1</span>
+      <span id="hudGold">🪙 0</span>
+    </div>
+    <div class="hp-wrap">
+      <div class="hp-fill" id="hpFill"></div>
+      <div class="hp-txt" id="hpTxt">100 / 100</div>
+    </div>
+    <div class="hud-traps" id="hudTraps"></div>
+  </div>
+  <div class="hud-tc">
+    <div id="waveTitle">Dalga 1 / 2</div>
+    <div id="waveSub">Kalan: 0</div>
+  </div>
+  <div id="comboBadge"></div>
+  <button id="pauseBtn" title="Duraklat">⏸</button>
+</div>
+
+<!-- DOKUNMATİK KONTROLLER -->
+<div id="touchControls">
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <div class="action-pad">
+    <div class="action-row">
+      <button id="btnUlt" class="act-btn"><span>⚡ULTİ</span><div class="cd-ov" id="cdUlt"></div></button>
+      <button id="btnSpin" class="act-btn"><span>🌀DÖN</span><div class="cd-ov" id="cdSpin"></div></button>
+    </div>
+    <div class="action-row">
+      <button id="btnDash" class="act-btn"><span>💨ATIL</span><div class="cd-ov" id="cdDash"></div></button>
+      <button id="btnAttack" class="act-btn"><span>⚔️VUR</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- LOBİ -->
+<div id="scrLobby" class="screen active">
+  <div class="container">
+    <div class="hero">
+      <h1>⚔️ KILIÇ USTASI: ARENA</h1>
+      <div id="heroSub" class="hero-sub"></div>
+    </div>
+    <div class="stats-strip">
+      <div class="chip">🪙 Altın: <span id="lbGold">0</span></div>
+      <div class="chip">🏛️ Bölüm: <span id="lbStage">1</span></div>
+      <div class="chip">✨ Kostüm: <span id="lbSkin">Acemi Gezgin</span></div>
+      <div class="chip">🌟 Ustalık: <span id="lbMastery">0</span></div>
+      <div class="chip">🧬 DNA: <span id="lbDna">0</span></div>
+    </div>
+    <button id="btnPlay" class="btn-play">⚔️ BÖLÜM 1'E BAŞLA</button>
+    <div class="menu-grid">
+      <button class="m-btn" data-open="scrDaily">🎁 Günlük & Görevler <span class="dot" id="dotDaily"></span></button>
+      <button class="m-btn" data-open="scrStages" id="menuStages">🗺️ Bölümler</button>
+      <button class="m-btn" data-open="scrForge" id="menuForge">⚒️ Demirci</button>
+      <button class="m-btn" data-open="scrRunes">💍 Tılsımlar & Rünler</button>
+      <button class="m-btn" data-open="scrSkins" id="menuSkins">✨ Kostümler</button>
+      <button class="m-btn" data-open="scrMastery">🌟 Ustalık & Ulti</button>
+      <button class="m-btn" data-open="scrMirror">🪞 Ayna Düellosu</button>
+      <button class="m-btn locked" id="btnPvp">⚔️ Online PvP (Kilitli)</button>
+      <button class="m-btn" data-open="scrShop">💎 Paket Vitrini</button>
+      <button class="m-btn" data-open="scrGuide">👹 Rakipler & Tuzaklar</button>
+      <button class="m-btn" data-open="scrSettings">⚙️ Ayarlar & Yedek</button>
+    </div>
+    <div class="note">
+      💾 İlerlemen otomatik olarak 3 katmanlı hafızaya (LocalStorage + IndexedDB + Yedek Kod) kaydedilir.<br>
+      PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo, <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti.
+    </div>
+  </div>
+</div>
+
+<!-- GÜNLÜK & GÖREVLER -->
+<div id="scrDaily" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>🎁 Günlük Ödüller & Görevler</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <h3 class="sec-title">📅 7 Günlük Giriş Serisi</h3>
+    <div class="daily-strip" id="dailyStrip"></div>
+    <button id="btnClaimDaily" class="btn-play">🎁 GÜNLÜK ÖDÜLÜ AL</button>
+    <h3 class="sec-title">🎯 Günlük Mini Görevler</h3>
+    <div class="grid" id="questGrid"></div>
+  </div>
+</div>
+
+<!-- BÖLÜMLER -->
+<div id="scrStages" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>🗺️ Bölüm Seçimi (1 - 200)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="tabs" id="stageTabs"></div>
+    <div class="stage-grid" id="stageGrid"></div>
+  </div>
+</div>
+
+<!-- DEMİRCİ -->
+<div id="scrForge" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>⚒️ Demirci (🪙 <span id="forgeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="grid" id="forgeGrid"></div>
+  </div>
+</div>
+
+<!-- RÜNLER -->
+<div id="scrRunes" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>💍 Tılsımlar & Rünler (🪙 <span id="runeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="grid" id="runeGrid"></div>
+  </div>
+</div>
+
+<!-- KOSTÜMLER -->
+<div id="scrSkins" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>✨ Efsanevi Kostümler (🪙 <span id="skinGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="grid" id="skinGrid"></div>
+  </div>
+</div>
+
+<!-- USTALIK -->
+<div id="scrMastery" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>🌟 Kalıcı Ustalıklar & 100. Bölüm Ultisi</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div id="masteryBox"></div>
+  </div>
+</div>
+
+<!-- AYNA -->
+<div id="scrMirror" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>🪞 Ayna Düellosu (1v1)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <p class="intro" id="mirrorIntro"></p>
+    <div class="grid" id="mirrorGrid"></div>
+  </div>
+</div>
+
+<!-- MAĞAZA -->
+<div id="scrShop" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>💎 Mağaza Vitrini (Play Billing Önizleme)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <p class="intro">
+      Play Store içi satın alma (Google Play Billing) entegrasyonu için hazırlanmış vitrin alanıdır; şu an gerçek tahsilat yapılmaz.
+    </p>
+    <div class="grid" id="shopGrid"></div>
+  </div>
+</div>
+
+<!-- REHBER -->
+<div id="scrGuide" class="screen">
+  <div class="container">
+    <div class="hdr"><h2 id="guideTitle">👹 Rakipler & ⚠️ Tuzaklar</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="grid" id="guideGrid"></div>
+  </div>
+</div>
+
+<!-- AYARLAR & YEDEK -->
+<div id="scrSettings" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>⚙️ Ayarlar, Performans & Kayıt Yedeği</h2><button class="btn-back" id="btnSettingsBack">← Geri Dön</button></div>
+    <div class="grid">
+      <div class="card">
+        <h3>⚡ Grafik & Efekt Kalitesi</h3>
+        <p>Düşük segment telefonlarda kasmayı önlemek için efekt yoğunluğunu ayarlayabilirsin.</p>
+        <div class="seg-row" id="gfxRow">
+          <button class="seg-btn" data-gfx="low">Düşük</button>
+          <button class="seg-btn" data-gfx="med">Orta</button>
+          <button class="seg-btn" data-gfx="high">Yüksek</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>💾 Kayıt Durumu</h3>
+        <p id="storageStatus">Kontrol ediliyor...</p>
+        <div class="foot">
+          <button class="btn-eq" id="btnForceSave">💾 Şimdi Kaydet</button>
+          <button class="btn-back danger" id="btnResetSave">Sıfırla</button>
+        </div>
+      </div>
+    </div>
+    <div class="card spaced">
+      <h3>🔑 Kayıt Kodu (Cihazlar Arası İçe / Dışa Aktar)</h3>
+      <p>Telefon değiştirirsen veya tarayıcı önbelleğini temizlersen ilerlemeni kaybetmemek için bu kodu kopyalayıp sakla.</p>
+      <textarea id="saveCodeBox" class="save-box" placeholder="Kayıt kodu burada görünür veya geri yüklemek için kodunu buraya yapıştır..."></textarea>
+      <div class="foot left">
+        <button class="btn-buy" id="btnExportSave">📤 Kodu Oluştur & Kopyala</button>
+        <button class="btn-eq" id="btnImportSave">📥 Kodu Yükle</button>
+      </div>
+    </div>
+    <div class="card spaced">
+      <h3>📜 Gizlilik Politikası & Veri Güvenliği (Play Store)</h3>
+      <p>
+        <b>Kılıç Ustası: Arena</b> tamamen çevrimdışı çalışan tek kişilik bir oyundur. Ad, e-posta, konum, rehber veya cihaz kimliği gibi hiçbir kişisel veri toplamaz ve üçüncü taraflara aktarmaz. Oyun ilerlemesi yalnızca kullanıcının kendi cihazında yerel depolama (LocalStorage / IndexedDB) içinde tutulur. İleride Google Play Billing veya ödüllü reklam (AdMob) eklendiğinde gizlilik politikası güncellenerek Play Console üzerinden paylaşılacaktır.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- BÖLÜM SONU -->
+<div id="scrUpgrade" class="screen">
+  <div class="container centered">
+    <h2 id="upgTitle">BÖLÜM TAMAMLANDI!</h2>
+    <p id="upgSub"></p>
+    <button id="btnAdDoubleGold" class="btn-ad">📺 Ödüllü Reklam İzle — Bölüm Altınını 2x Yap (Önizleme)</button>
+    <div class="choice-grid" id="upgGrid"></div>
+    <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Kaydedildi)</button>
+  </div>
+</div>
+
+<!-- DURAKLATMA / YENİLGİ -->
+<div id="scrEnd" class="screen">
+  <div class="container centered narrow">
+    <h2 id="endTitle">DURAKLATILDI</h2>
+    <p id="endDesc"></p>
+    <button id="btnAdRevive" class="btn-ad">📺 Ödüllü Reklam İzle — %65 Canla Devam Et (1 Kez)</button>
+    <button id="btnRetry" class="btn-play">▶ DEVAM ET</button>
+    <button id="btnEndForge" class="m-btn wide">⚒️ Demirciye Git</button>
+    <button id="btnEndLobby" class="btn-back wide">🏛️ Lobiye Dön</button>
+  </div>
+</div>
+
+<!-- ÖDÜLLÜ REKLAM ÖNİZLEMESİ -->
+<div id="adModal">
+  <div class="ad-box">
+    <h3>📺 Ödüllü Reklam (AdMob Önizleme)</h3>
+    <p id="adText">Ödül hazırlanıyor...</p>
+    <div id="adCount">3</div>
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .catch(err => console.warn('Service worker kaydedilemedi:', err));
+    });
+  }
+</script>
+</body>
+</html>

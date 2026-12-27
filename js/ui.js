@@ -1,0 +1,536 @@
+/* ============================================================================
+ * ui.js — Giriş noktası: lobi, alt ekranlar, HUD, buton bağlantıları ve
+ * uygulama yaşam döngüsü (arka plan / geri dönüş). En üst katmandır; hiçbir
+ * modül ui.js'i import etmez.
+ * ==========================================================================*/
+import {
+  MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
+  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
+  TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward
+} from './data.js';
+import {
+  save, persist, setSaveNotifier, hydrateFromIDB, resetSave, exportSaveCode, importSaveCode,
+  storageDiag, todayStr, ensureDailyReset, game, player, skin, isActive
+} from './state.js';
+import { ensureAudio, startMusic, suspendAudio, resumeAudio } from './audio.js';
+import { resize, drawSkinPreview } from './renderer.js';
+import {
+  bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
+  pauseBattle, pauseForMenu, leaveBattle, goToLobby, revive, doubleClearGold
+} from './game.js';
+
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('tr-TR');
+const setDisplay = (id, value) => { $(id).style.display = value; };
+
+/* ==================== EKRAN GEÇİŞLERİ ==================== */
+function hideScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); }
+function showScreen(id) { hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0; }
+function activeScreenId() { const s = document.querySelector('.screen.active'); return s ? s.id : null; }
+
+function makeCard(html, cls = '') {
+  const d = document.createElement('div');
+  d.className = `card ${cls}`.trim();
+  d.innerHTML = html;
+  return d;
+}
+function fillGrid(id, nodes) { $(id).replaceChildren(...nodes); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* ==================== HUD ==================== */
+/* Her karede çağrılır; DOM'a yalnızca değer değiştiğinde yazar. */
+const hudCache = new Map();
+function hudWrite(id, prop, value) {
+  const key = `${id}.${prop}`;
+  if (hudCache.get(key) === value) return;
+  hudCache.set(key, value);
+  const el = $(id);
+  if (prop === 'text') el.textContent = value;
+  else if (prop === 'html') el.innerHTML = value;
+  else el.style[prop] = value;
+}
+function hudCooldown(id, v) {
+  hudWrite(id, 'display', v > 0.05 ? 'flex' : 'none');
+  if (v > 0.05) hudWrite(id, 'text', v.toFixed(1));
+}
+function mirrorTitle() {
+  return game.mirrorLvl === TRUE_MIRROR.level
+    ? 'Gerçek Ayna'
+    : `Ayna Sv.${game.mirrorLvl} (${MIRROR_TIERS[game.mirrorTierIdx]})`;
+}
+function updateHud() {
+  const bot = game.mirrorBot;
+  hudWrite('hudMode', 'text', game.isMirror ? mirrorTitle() : `Bölüm ${game.stage}`);
+  hudWrite('hudGold', 'text', `🪙 ${fmt(save.gold)}`);
+  hudWrite('hpFill', 'width', `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100)).toFixed(1)}%`);
+  hudWrite('hpTxt', 'text', `${Math.ceil(player.hp)} / ${player.maxHp}` + (player.shield > 0 ? ` (+${Math.ceil(player.shield)}🛡️)` : ''));
+  hudWrite('waveTitle', 'text', game.isMirror ? '1v1 DÜELLO' : `Dalga ${game.wave} / ${WAVES_PER_STAGE}`);
+  hudWrite('waveSub', 'text', bot
+    ? `Rakip Can: ${Math.max(0, Math.ceil(bot.hp))}`
+    : `Kalan: ${game.enemies.length + game.spawnQueue.length}`);
+  hudWrite('hudTraps', 'html', game.activeTraps
+    .map((t, i) => `<span class="trap-pill">⚠️ ${t.name.split(' ')[0]} ${Math.max(0, Math.ceil(game.trapTimers[i]))}s</span>`)
+    .join(''));
+  if (game.combo >= 3) hudWrite('comboBadge', 'text', `${game.combo}x KOMBO!`);
+  hudWrite('comboBadge', 'opacity', game.combo >= 3 ? '1' : '0');
+  hudCooldown('cdDash', player.dashCd);
+  hudCooldown('cdSpin', player.spinCd);
+  hudCooldown('cdUlt', player.ultCd);
+}
+
+/* ==================== SAVAŞ EKRANI KANCALARI ==================== */
+function showBattle() {
+  hideScreens();
+  updateHud();
+  setDisplay('hud', 'block');
+  setDisplay('touchControls', 'block');
+  setDisplay('btnUlt', save.ultId ? 'flex' : 'none');
+  setDisplay('ftueBanner', !save.ftueDone && !game.isMirror && game.stage === 1 ? 'block' : 'none');
+}
+function hideBattle() {
+  for (const id of ['hud', 'touchControls', 'ftueBanner']) setDisplay(id, 'none');
+}
+
+function showStageClear({ title, sub, choices }) {
+  $('upgTitle').textContent = title;
+  $('upgSub').textContent = sub;
+  const ad = $('btnAdDoubleGold');
+  ad.disabled = false;
+  ad.textContent = `📺 Ödüllü Reklam İzle — +${game.lastClearBonus} 🪙 Ekstra Altın Al (Önizleme)`;
+  fillGrid('upgGrid', choices.map(c => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = `<h3>${c.title}</h3><p>${c.desc}</p>`;
+    b.onclick = () => { ensureAudio(); c.pick(); };
+    return b;
+  }));
+  showScreen('scrUpgrade');
+}
+
+function showEnd({ title, desc, isPause, canRevive }) {
+  $('endTitle').textContent = title;
+  $('endDesc').textContent = desc;
+  $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
+  setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
+  showScreen('scrEnd');
+}
+
+/* ==================== ÖDÜLLÜ REKLAM ÖNİZLEMESİ ==================== */
+function runAdPreview(desc, onReward) {
+  if (game.adRunning) return;
+  game.adRunning = true;
+  $('adText').textContent = desc;
+  let left = 3;
+  $('adCount').textContent = left;
+  $('adModal').classList.add('active');
+  const iv = setInterval(() => {
+    if (document.hidden) return; // arka planda sayma: oyun kullanıcı yokken başlamasın
+    left--;
+    if (left > 0) { $('adCount').textContent = left; return; }
+    clearInterval(iv);
+    $('adModal').classList.remove('active');
+    game.adRunning = false;
+    onReward();
+  }, 800);
+}
+
+/* ==================== LOBİ ==================== */
+function hasPendingDailyOrQuest() {
+  ensureDailyReset();
+  return save.lastDailyDate !== todayStr()
+    || QUEST_DEFS.some(q => !save.questsClaimed[q.id] && (save.quests[q.id] || 0) >= q.target);
+}
+
+/* Sayılar veri dizilerinden okunur; içerik eklenince metinler kendiliğinden güncellenir. */
+function renderStaticCounts() {
+  $('heroSub').textContent = `${MAX_STAGE} Bölüm • ${ENEMIES.length} Rakip • ${TRAPS.length} Tuzak • ${SKINS.length} Kostüm • Ayna Düellosu`;
+  $('menuStages').textContent = `🗺️ Bölümler (${MAX_STAGE})`;
+  $('menuForge').textContent = `⚒️ Demirci (${FORGE_ITEMS.length})`;
+  $('menuSkins').textContent = `✨ Kostümler (${SKINS.length})`;
+  $('guideTitle').textContent = `👹 Rakipler (${ENEMIES.length}) & ⚠️ Tuzaklar (${TRAPS.length})`;
+}
+
+function refreshLobby() {
+  $('lbGold').textContent = fmt(save.gold);
+  $('lbStage').textContent = `${save.maxStage}/${MAX_STAGE}`;
+  $('lbSkin').textContent = skin().name;
+  $('lbMastery').textContent = save.masteries.length + (save.ultId ? '+Ulti' : '');
+  $('lbDna').textContent = save.dna.attacks + save.dna.dashes + save.dna.spins;
+  $('btnPlay').textContent = save.maxStage === 1 && !save.ftueDone
+    ? '⚔️ HEMEN İLK SAVAŞA BAŞLA'
+    : `⚔️ BÖLÜM ${save.maxStage}'DEN DEVAM ET`;
+  $('btnPvp').classList.toggle('locked', !save.pvpUnlocked);
+  $('btnPvp').textContent = save.pvpUnlocked ? '⚔️ Online PvP (Açık • Yakında)' : '⚔️ Online PvP (Kilitli)';
+  $('btnMusic').classList.toggle('off', !save.musicOn);
+  $('btnSfx').classList.toggle('off', !save.sfxOn);
+  $('dotDaily').classList.toggle('on', hasPendingDailyOrQuest());
+}
+
+/* ==================== ALT EKRANLAR ==================== */
+function renderDaily() {
+  ensureDailyReset();
+  const claimedToday = save.lastDailyDate === todayStr();
+  const week = DAILY_REWARDS.length;
+  const curIdx = save.dailyStreak % week;
+  const completed = claimedToday && save.dailyStreak > 0 ? ((save.dailyStreak - 1) % week) + 1 : curIdx;
+
+  fillGrid('dailyStrip', DAILY_REWARDS.map((rew, i) => {
+    const done = i < completed, isToday = !claimedToday && i === curIdx;
+    const box = document.createElement('div');
+    box.className = 'day-box' + (done ? ' done' : '') + (isToday ? ' today' : '');
+    box.innerHTML = `<b>Gün ${i + 1}</b><div class="rew">🪙 ${rew}</div><div class="state">${done ? '✅ Alındı' : isToday ? 'Bugün!' : '🔒'}</div>`;
+    return box;
+  }));
+
+  const btn = $('btnClaimDaily');
+  btn.disabled = claimedToday;
+  btn.textContent = claimedToday
+    ? '✅ BUGÜNKÜ GİRİŞ ÖDÜLÜ ALINDI'
+    : `🎁 GÜN ${curIdx + 1} ÖDÜLÜNÜ AL (+${DAILY_REWARDS[curIdx]} 🪙)`;
+  btn.onclick = () => {
+    if (save.lastDailyDate === todayStr()) return;
+    save.gold += DAILY_REWARDS[curIdx];
+    save.dailyStreak = (save.dailyStreak || 0) + 1;
+    save.lastDailyDate = todayStr();
+    persist(true); renderDaily(); refreshLobby();
+  };
+
+  fillGrid('questGrid', QUEST_DEFS.map(q => {
+    const cur = Math.min(q.target, save.quests[q.id] || 0);
+    const claimed = !!save.questsClaimed[q.id];
+    const ready = cur >= q.target && !claimed;
+    const card = makeCard(`<h3>${q.name}</h3><p>${q.desc}</p>
+      <div class="prog-track"><div class="prog-fill" style="width:${Math.round((cur / q.target) * 100)}%"></div></div>
+      <div class="foot"><span>${cur}/${q.target} • 🪙 ${q.reward}</span>${claimed
+        ? '<button class="btn-eq" disabled>✅ ALINDI</button>'
+        : `<button class="btn-buy" ${ready ? '' : 'disabled'}>ÖDÜLÜ AL</button>`}</div>`);
+    if (ready) {
+      card.querySelector('button').onclick = () => {
+        if (save.questsClaimed[q.id]) return;
+        save.questsClaimed[q.id] = true;
+        save.gold += q.reward;
+        persist(true); renderDaily(); refreshLobby();
+      };
+    }
+    return card;
+  }));
+}
+
+const STAGES_PER_TAB = 20;
+let stageTab = 0;
+function openStages() { stageTab = Math.floor((save.maxStage - 1) / STAGES_PER_TAB); renderStages(); }
+function renderStages() {
+  const tabs = [];
+  for (let e = 0; e < MAX_STAGE / STAGES_PER_TAB; e++) {
+    const b = document.createElement('button');
+    b.className = 'tab' + (e === stageTab ? ' active' : '');
+    b.textContent = `${e * STAGES_PER_TAB + 1}-${(e + 1) * STAGES_PER_TAB}`;
+    b.onclick = () => { stageTab = e; renderStages(); };
+    tabs.push(b);
+  }
+  fillGrid('stageTabs', tabs);
+
+  const cells = [];
+  for (let s = stageTab * STAGES_PER_TAB + 1; s <= (stageTab + 1) * STAGES_PER_TAB; s++) {
+    const locked = s > save.maxStage, boss = ENEMIES.some(x => x.stage === s && x.ai === 'boss');
+    const c = document.createElement('button');
+    c.className = 'st-cell' + (locked ? ' locked' : '') + (s === save.maxStage ? ' current' : '') + (boss ? ' boss' : '');
+    c.innerHTML = `${s}<div>${boss ? '👑 BOSS' : locked ? '🔒' : '⚔️'}</div>`;
+    c.disabled = locked;
+    c.onclick = () => { ensureAudio(); startMusic(); startStage(s, true); };
+    cells.push(c);
+  }
+  fillGrid('stageGrid', cells);
+}
+
+function renderForge() {
+  $('forgeGold').textContent = fmt(save.gold);
+  fillGrid('forgeGrid', FORGE_ITEMS.map(it => {
+    const lv = save.forge[it.key], max = lv >= it.max;
+    const cost = Math.round(it.base * Math.pow(it.mult, lv));
+    const card = makeCard(`<h3>${it.name} (Sv.${lv}/${it.max})</h3><p>${it.desc}</p>
+      <p class="val">Mevcut: ${it.val(lv)}</p>
+      <div class="foot"><span>🪙 ${max ? 'MAX' : fmt(cost)}</span><button class="btn-buy" ${max || save.gold < cost ? 'disabled' : ''}>YÜKSELT</button></div>`);
+    card.querySelector('button').onclick = () => {
+      if (max || save.gold < cost) return;
+      save.gold -= cost;
+      save.forge[it.key] = lv + 1;
+      persist(true); renderForge(); refreshLobby();
+    };
+    return card;
+  }));
+}
+
+function renderRunes() {
+  $('runeGold').textContent = fmt(save.gold);
+  fillGrid('runeGrid', RUNES.map(r => {
+    const own = save.runes.includes(r.id);
+    const card = makeCard(`<h3>${r.name}</h3><p>${r.desc}</p>
+      <div class="foot"><span>🪙 ${fmt(r.price)}</span>${own
+        ? '<button class="btn-eq" disabled>✓ AKTİF</button>'
+        : `<button class="btn-buy" ${save.gold < r.price ? 'disabled' : ''}>AÇ</button>`}</div>`);
+    if (!own) {
+      card.querySelector('button').onclick = () => {
+        if (save.gold < r.price || save.runes.includes(r.id)) return;
+        save.gold -= r.price;
+        save.runes.push(r.id);
+        persist(true); renderRunes(); refreshLobby();
+      };
+    }
+    return card;
+  }));
+}
+
+function renderSkins() {
+  $('skinGold').textContent = fmt(save.gold);
+  fillGrid('skinGrid', SKINS.map(sk => {
+    const own = save.ownedSkins.includes(sk.id), equipped = save.skinId === sk.id;
+    const action = equipped ? '<button class="btn-eq" disabled>✓ KUŞANILDI</button>'
+      : own ? '<button class="btn-eq">KUŞAN</button>'
+        : `<button class="btn-buy" ${save.gold < sk.price ? 'disabled' : ''}>AL</button>`;
+    const card = makeCard(`<canvas class="prev-cvs"></canvas>
+      <h3>${sk.name} <span style="font-size:11px;color:${sk.fx}">[${sk.tier}]</span></h3><p>${sk.desc}</p>
+      <div class="foot"><span>${own ? 'SAHİPSİN' : '🪙 ' + fmt(sk.price)}</span>${action}</div>`);
+    drawSkinPreview(card.querySelector('canvas'), sk);
+    if (!equipped) {
+      card.querySelector('button').onclick = () => {
+        if (!save.ownedSkins.includes(sk.id)) {
+          if (save.gold < sk.price) return;
+          save.gold -= sk.price;
+          save.ownedSkins.push(sk.id);
+        }
+        save.skinId = sk.id;
+        persist(true); renderSkins(); refreshLobby();
+      };
+    }
+    return card;
+  }));
+}
+
+function renderMastery() {
+  const u = ULTS.find(x => x.id === save.ultId);
+  const ult = makeCard(`<h3>⚡ 100. Bölüm Efsanevi Ultisi</h3><p>${u
+    ? `<b>${u.name}</b> — ${u.desc} (${u.cd} sn)`
+    : '100. Bölümü geçtiğinde Kıyamet Meteoru, Zaman Dondurma veya Gölge Ordusu seçilir.'}</p>`);
+  const grid = document.createElement('div');
+  grid.className = 'grid spaced-grid';
+  grid.append(...MASTERY_POOL.map(m => {
+    const has = save.masteries.includes(m.id);
+    return makeCard(`<h3>${m.name} ${has ? '✅' : '🔒'}</h3><p>${m.desc}</p>`, has ? '' : 'dimmed');
+  }));
+  fillGrid('masteryBox', [ult, grid]);
+}
+
+function renderMirror() {
+  const first = MIRROR_LEVELS[0], last = MIRROR_LEVELS[MIRROR_LEVELS.length - 1];
+  $('mirrorIntro').innerHTML =
+    `${first}, ${MIRROR_LEVELS[1]}, ${MIRROR_LEVELS[2]}… ${last}. bölümleri <b>ilk kez tamamladığında</b> kılıç ve zırh seviyen kaydedilir; ayna rakibin o seviyelerle güçlenir. `
+    + `${first + MIRROR_UNLOCK_OFFSET}. bölüme ulaşınca ${first}. bölüm hâlinle başlar, her +10 bölümde ${MIRROR_TIERS.length} zorluk kademeli yeni bir düello açılır. `
+    + `Son düello, güncel hâlinin kopyası olan ${TRUE_MIRROR.level}. bölüm <b>Gerçek Ayna</b>'dır. <b>${PVP_UNLOCK_TEXT}</b>`;
+
+  const fight = (level, tier) => { ensureAudio(); startMusic(); startMirror(level, tier); };
+  const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
+
+  const cards = MIRROR_LEVELS.map(lv => {
+    const unlocked = save.maxStage >= lv + MIRROR_UNLOCK_OFFSET;
+    const rows = MIRROR_TIERS.map((name, idx) => {
+      const done = !!save.mirrorCleared[mirrorKey(lv, idx)];
+      const open = unlocked && (idx === 0 || !!save.mirrorCleared[mirrorKey(lv, idx - 1)]);
+      return `<button class="m-btn tier-btn" ${open ? '' : 'disabled'}>${name} (+${mirrorReward(lv, idx)}🪙) ${done ? '✅' : open ? '' : '🔒'}</button>`;
+    }).join('');
+    const card = makeCard(`<h3>🪞 ${lv}. Bölüm Hâlin</h3>
+      <p>${unlocked ? `Açık — kademeli ${MIRROR_TIERS.length} zorluk` : `Bölüm ${lv + MIRROR_UNLOCK_OFFSET}’de açılır`}</p>${stats(mirrorSnapshot(lv))}${rows}`);
+    card.querySelectorAll('button').forEach((btn, idx) => { btn.onclick = () => fight(lv, idx); });
+    return card;
+  });
+
+  const { level, tier } = TRUE_MIRROR;
+  const open = save.maxStage >= level, done = !!save.mirrorCleared[mirrorKey(level, tier)];
+  const card = makeCard(`<h3>🌌 ${level}. Bölüm: Gerçek Ayna ${done ? '✅' : ''}</h3>
+    <p>${open ? 'Tek kademe! Güncel hâlinin kopyası, seni okuyup taktiklerinle savaşır.' : `Bölüm ${level}’de açılır.`}</p>
+    ${open ? stats(mirrorSnapshot(level)) : ''}
+    <p>${save.pvpUnlocked ? '✅ Online PvP kilidi açıldı.' : `🔒 ${PVP_UNLOCK_TEXT}`}</p>
+    <button class="btn-play" ${open ? '' : 'disabled'}>🪞 GERÇEK AYNA İLE SAVAŞ (+${fmt(mirrorReward(level, tier))}🪙)</button>`);
+  card.querySelector('button').onclick = () => fight(level, tier);
+  fillGrid('mirrorGrid', [...cards, card]);
+}
+
+function renderShop() {
+  fillGrid('shopGrid', SHOP_PACKS.map(p => makeCard(`<span class="disc-badge">${p.badge}</span><h3>💎 ${p.name}</h3>
+    <p class="val">+${fmt(p.gold)} Altın</p>
+    <div class="foot"><span><span class="old-price">${p.old}</span><b>${p.price}</b></span><button class="btn-buy" disabled>VİTRİN</button></div>`)));
+}
+
+function renderGuide() {
+  fillGrid('guideGrid', [
+    ...ENEMIES.map(e => save.maxStage >= e.stage
+      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage} • Can ${e.hp} • Hasar ${e.dmg}</p><p class="val small">${AI_LABELS[e.ai]}</p>`)
+      : makeCard(`<h3>👹 ??? (Bölüm ${e.stage})</h3><p>Henüz keşfedilmedi.</p>`)),
+    ...TRAPS.map(t => makeCard(`<h3 style="color:${t.col}">⚠️ ${t.name}</h3><p>${t.desc}</p><p class="val small">Bölüm ${t.stage}+ • Her ${t.cd} sn</p>`))
+  ]);
+}
+
+function renderSettings() {
+  document.querySelectorAll('#gfxRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gfx === save.gfx));
+  $('storageStatus').innerHTML =
+    `LocalStorage: <b>${storageDiag.ls ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
+    + `IndexedDB: <b>${storageDiag.idb ? '✅ Aktif' : '⏳ Beklemede'}</b><br>`
+    + `En Yüksek Bölüm: <b>${save.maxStage}</b> • Altın: <b>${fmt(save.gold)}</b>`;
+}
+
+const SCREEN_RENDERERS = {
+  scrDaily: renderDaily, scrStages: openStages, scrForge: renderForge, scrRunes: renderRunes,
+  scrSkins: renderSkins, scrMastery: renderMastery, scrMirror: renderMirror, scrShop: renderShop,
+  scrGuide: renderGuide, scrSettings: renderSettings
+};
+
+/* ==================== AYARLAR ==================== */
+/* Ayarlar her yerden açılabilir; "Geri Dön" açıldığı yere döner:
+ * 'battle' → savaşa devam, ekran kimliği → o ekran, null → lobi. */
+let settingsReturn = null;
+function openSettings() {
+  if (game.adRunning || activeScreenId() === 'scrSettings') return;
+  ensureAudio();
+  if (isActive()) { settingsReturn = 'battle'; pauseForMenu(); }
+  else settingsReturn = game.mode === 'lobby' ? null : activeScreenId();
+  renderSettings();
+  showScreen('scrSettings');
+}
+function closeSettings() {
+  const target = settingsReturn;
+  settingsReturn = null;
+  ensureAudio();
+  if (target === 'battle') resumeBattle();
+  else if (target) showScreen(target);
+  else goToLobby();
+}
+/* Kayıt sıfırlandı/yüklendi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
+function afterSaveReplaced() {
+  leaveBattle();
+  settingsReturn = null;
+  resize(); refreshLobby(); renderSettings();
+}
+
+function toggleFullscreen() {
+  const root = document.documentElement;
+  const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!enter) { showToast('📲 Tam ekran için: Paylaş → Ana Ekrana Ekle'); return; }
+  const inFull = document.fullscreenElement || document.webkitFullscreenElement;
+  Promise.resolve(inFull ? exit.call(document) : enter.call(root)).catch(() => {});
+}
+
+/* ==================== BUTON BAĞLANTILARI ==================== */
+function wireButtons() {
+  $('btnPlay').onclick = () => { ensureAudio(); startMusic(); startStage(save.maxStage, true); };
+  $('btnSettingsTop').onclick = openSettings;
+  $('btnSettingsBack').onclick = closeSettings;
+
+  document.querySelectorAll('[data-open]').forEach(b => {
+    b.onclick = () => {
+      ensureAudio(); startMusic();
+      settingsReturn = null;
+      SCREEN_RENDERERS[b.dataset.open]();
+      showScreen(b.dataset.open);
+    };
+  });
+  document.querySelectorAll('[data-back]').forEach(b => { b.onclick = goToLobby; });
+
+  $('btnPvp').onclick = () => showToast(save.pvpUnlocked
+    ? '⚔️ Online PvP sunucu entegrasyonu sonraki sürümde aktif olacak!'
+    : `🔒 ${PVP_UNLOCK_TEXT}`);
+
+  $('btnUpgLobby').onclick = goToLobby;
+  $('btnEndLobby').onclick = goToLobby;
+  $('btnRetry').onclick = () => { ensureAudio(); retry(); };
+  $('btnEndForge').onclick = () => { leaveBattle(); refreshLobby(); renderForge(); showScreen('scrForge'); };
+
+  $('btnAdRevive').onclick = () => {
+    if (game.revivedThisStage) return;
+    runAdPreview('Canlanma ödülü hazırlanıyor (%65 Can + Kısa Dokunulmazlık)...', revive);
+  };
+  $('btnAdDoubleGold').onclick = () => {
+    if (game.doubledThisClear) return;
+    runAdPreview(`+${game.lastClearBonus} 🪙 ekstra altın ödülü hazırlanıyor...`, () => {
+      doubleClearGold();
+      const b = $('btnAdDoubleGold');
+      b.disabled = true;
+      b.textContent = `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`;
+      $('upgSub').textContent = `Toplam Altın: +${game.earnedGold} 🪙 (2x Uygulandı & Kaydedildi). Kartını seç:`;
+    });
+  };
+
+  document.querySelectorAll('#gfxRow .seg-btn').forEach(b => {
+    b.onclick = () => { save.gfx = b.dataset.gfx; resize(); persist(true); renderSettings(); };
+  });
+  $('btnForceSave').onclick = () => { persist(true); renderSettings(); };
+  $('btnResetSave').onclick = () => {
+    if (!confirm('Tüm ilerlemen sıfırlanacak. Emin misin?')) return;
+    resetSave(); afterSaveReplaced();
+  };
+  $('btnExportSave').onclick = () => {
+    const box = $('saveCodeBox');
+    box.value = exportSaveCode();
+    box.select();
+    const copied = navigator.clipboard ? navigator.clipboard.writeText(box.value) : Promise.reject();
+    copied.then(
+      () => showToast('📤 Kayıt kodu oluşturuldu ve kopyalandı!'),
+      () => showToast('📤 Kod oluşturuldu — kutudan kopyala.')
+    );
+  };
+  $('btnImportSave').onclick = () => {
+    const raw = $('saveCodeBox').value.trim();
+    if (!raw) { showToast('Önce kayıt kodunu kutuya yapıştır.'); return; }
+    try { importSaveCode(raw); } catch (e) { showToast('❌ Geçersiz kayıt kodu!'); return; }
+    afterSaveReplaced();
+    showToast('✅ Kayıt başarıyla geri yüklendi!');
+  };
+
+  $('btnMusic').onclick = () => { ensureAudio(); startMusic(); save.musicOn = !save.musicOn; persist(false); refreshLobby(); };
+  $('btnSfx').onclick = () => { ensureAudio(); save.sfxOn = !save.sfxOn; persist(false); refreshLobby(); };
+  $('btnFull').onclick = toggleFullscreen;
+}
+
+/* ==================== UYGULAMA YAŞAM DÖNGÜSÜ ==================== */
+function wireLifecycle() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      pauseBattle();   // aktif savaş varsa 'paused' moduna geçer
+      suspendAudio();
+      persist(false);
+    } else {
+      resumeAudio();
+    }
+  });
+  window.addEventListener('pagehide', () => persist(false));
+  window.addEventListener('resize', resize);
+  /* iOS sesi yalnızca kullanıcı hareketinde (touchend/click) yeniden açar. */
+  for (const type of ['touchend', 'click']) {
+    document.addEventListener(type, ensureAudio, { capture: true, passive: true });
+  }
+}
+
+/* ==================== BAŞLANGIÇ ==================== */
+bindUi({
+  showBattle, hideBattle, showStageClear, showEnd,
+  showLobby() { refreshLobby(); showScreen('scrLobby'); },
+  ftueDone() { setDisplay('ftueBanner', 'none'); },
+  frame: updateHud
+});
+setSaveNotifier(showToast);
+resize();
+renderStaticCounts();
+wireButtons();
+wireLifecycle();
+initInput();
+refreshLobby();
+hydrateFromIDB(refreshLobby);
+startLoop();

@@ -1,0 +1,28 @@
+{
+  "name": "Kılıç Ustası: Arena",
+  "short_name": "Kılıç Ustası",
+  "description": "200 bölümlük, çevrimdışı oynanabilen 2D arena aksiyon oyunu.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "theme_color": "#120d16",
+  "background_color": "#120d16",
+  "categories": ["games", "action"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
