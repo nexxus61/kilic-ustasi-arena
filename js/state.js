@@ -82,7 +82,7 @@ function countsOf(shape, raw) {
   return out;
 }
 
-function normalizeSave(raw) {
+export function normalizeSave(raw) {
   const def = defaultSave();
   if (!raw || typeof raw !== 'object') return def;
   const merged = Object.assign(defaultSave(), raw);
@@ -116,6 +116,20 @@ function normalizeSave(raw) {
   resetDailyIfNeeded(merged);
   return merged;
 }
+
+/* Kaydın "ilerleme" kısmı, karşılaştırılabilir metin olarak. İki kopya buna göre aynı ya da farklı sayılır;
+ * ses/grafik ayarı, kuşanılan kostüm ve günlük sayaçlar fark yaratmaz. Normalleştirilmiş kayıt bekler. */
+export function progressOf(s) {
+  return JSON.stringify([
+    s.gold, s.maxStage, FORGE_ITEMS.map(it => s.forge[it.key]),
+    [...s.ownedSkins].sort((a, b) => a - b), [...s.runes].sort(), [...s.masteries].sort(), s.ultId,
+    Object.keys(s.mirrorCleared).filter(k => s.mirrorCleared[k]).sort(),
+    Object.entries(s.snapshots).map(([lv, x]) => [lv, x.dmgLv, x.hpLv, x.skinId]),
+    !!s.pvpUnlocked, s.dailyStreak
+  ]);
+}
+const EMPTY_PROGRESS = progressOf(defaultSave());
+export function hasProgress(s) { return progressOf(s) !== EMPTY_PROGRESS; }
 
 /* ==================== KAYIT OKUMA ==================== */
 /* idb: null → henüz açılmadı, true/false → sonuç belli */
@@ -157,19 +171,31 @@ function readLocalSync() {
 /* Canlı bağ (live binding): diğer modüller her zaman güncel nesneyi görür. */
 export let save = readLocalSync();
 let saveReplaced = false;
+let hydrated = false; // IndexedDB kopyası okundu (veya IndexedDB yok): `save` artık kesin
 
 export function ensureDailyReset() { resetDailyIfNeeded(save); }
 
 /* ==================== KAYIT YAZMA ==================== */
 let notify = () => {};
 export function setSaveNotifier(fn) { notify = fn; }
+/* persist(true) oyuncunun tamamlanmış bir işlemidir (bölüm sonu, demirci, ödül…): bulut eşitlemesi buradan tetiklenir. */
+let onSafePoint = () => {};
+export function setSafePointListener(fn) { onSafePoint = fn; }
 
 let lastPersistTime = 0;
+let lastJson = save.updatedAt > 0 ? JSON.stringify(save) : '';
 export function persist(showNotice = false) {
+  if (sandboxBackup !== null) { // Sandbox: hiçbir kalıcı kopyaya yazılmaz
+    if (showNotice) notify('🧪 Sandbox: kalıcı kayıt kapalı');
+    return;
+  }
   if (!Number.isFinite(save.gold)) save.gold = 0;
-  /* Cihaz saati geri alınsa bile son yazılan kayıt her zaman en yeni damgayı taşır. */
-  save.updatedAt = Math.max(Date.now(), save.updatedAt + 1);
-  const json = JSON.stringify(save);
+  let json = JSON.stringify(save);
+  if (json !== lastJson) { // değişmeyen kayıt "daha yeni" görünmesin
+    /* Cihaz saati geri alınsa bile son yazılan kayıt her zaman en yeni damgayı taşır. */
+    save.updatedAt = Math.max(Date.now(), save.updatedAt + 1);
+    json = lastJson = JSON.stringify(save);
+  }
   try { localStorage.setItem(SAVE_KEY, json); storageDiag.ls = true; } catch { storageDiag.ls = false; }
   try { window.name = WIN_PREFIX + json; } catch { /* yok say */ }
   if (idbInstance) {
@@ -179,6 +205,7 @@ export function persist(showNotice = false) {
   lastPersistTime = performance.now();
   if (showNotice) {
     notify(storageDiag.ls || idbInstance ? '💾 İlerleme kaydedildi' : '⚠️ Cihaz kaydı kapalı! Ayarlar’dan kayıt kodu al.');
+    onSafePoint();
   }
 }
 
@@ -206,44 +233,48 @@ function openIDB() {
  * başlamış olsa bile (yerel kayıt silinmişse) asıl ilerleme geri gelir. */
 export async function hydrateFromIDB(onReplaced) {
   const boot = { updatedAt: save.updatedAt, maxStage: save.maxStage };
-  const db = await openIDB();
-  storageDiag.idb = !!db;
-  if (!db) return;
   try {
-    const req = db.transaction('saves', 'readonly').objectStore('saves').get('main');
-    req.onerror = () => { storageDiag.idb = false; };
-    req.onsuccess = () => {
-      idbInstance = db;
-      const other = req.result;
-      if (!saveReplaced && other && newerSave(boot, other) === other) {
-        save = normalizeSave(other);
-        persist(false);
-        onReplaced();
-      } else if (save.updatedAt > 0) {
-        persist(false);
-      }
-    };
-  } catch { storageDiag.idb = false; }
+    const db = await openIDB();
+    storageDiag.idb = !!db;
+    if (!db) return;
+    const other = await new Promise((resolve, reject) => {
+      const req = db.transaction('saves', 'readonly').objectStore('saves').get('main');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    idbInstance = db;
+    if (!saveReplaced && other && newerSave(boot, other) === other) {
+      save = normalizeSave(other);
+      persist(false);
+      onReplaced();
+    } else if (save.updatedAt > 0) {
+      persist(false);
+    }
+  } catch { storageDiag.idb = false; } finally { hydrated = true; }
 }
 
 /* Aynı oyun başka sekmede/pencerede ilerlediyse yeni kaydı devralır; yoksa bu sekmenin eski
  * kaydı onu ezerdi. Kayıt değiştiyse true döner. */
 export function adoptNewerLocalSave() {
+  if (sandboxBackup !== null) return false; // sandbox'tan çıkarken yeniden bakılır
   try {
     const other = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!other || toCount(other.updatedAt) <= save.updatedAt) return false;
     save = normalizeSave(other);
+    lastJson = JSON.stringify(save); // aynı kopya: yeniden damgalanmasın
     return true;
   } catch { return false; }
 }
 
 /* Oyuncunun isteğiyle değişen kayıt, diğer tüm kopyalardan yeni sayılır. */
-function replaceSave(next) {
+function replaceSave(next, showNotice = true) {
   saveReplaced = true;
   next.updatedAt = Math.max(next.updatedAt, save.updatedAt);
   save = next;
-  persist(true);
+  persist(showNotice);
 }
+/* Seçilen bulut kopyası veya admin düzenlemesi: cihazdaki tüm kopyalara yazılır. */
+export function adoptSave(raw) { replaceSave(normalizeSave(raw), false); }
 export function resetSave() { replaceSave(defaultSave()); }
 export function exportSaveCode() { return toBase64Utf8(JSON.stringify(save)); }
 /* Geçersiz kodda hata fırlatır; mevcut kayda dokunmaz. */
@@ -251,6 +282,33 @@ export function importSaveCode(code) {
   const parsed = JSON.parse(fromBase64Utf8(code));
   if (!parsed || !Number.isFinite(Number(parsed.gold)) || toCount(parsed.maxStage) < 1) throw new Error('Geçersiz kayıt');
   replaceSave(normalizeSave(parsed));
+}
+
+/* ==================== SANDBOX (ADMIN TEST MODU) ==================== */
+/* Açıkken gerçek kayıt JSON metni olarak burada bekler; `save` üzerindeki her şey geçicidir.
+ * Bu değişken dolu olduğu sürece persist(), sekmeler arası devralma ve bulut yazması kapalıdır. */
+let sandboxBackup = null;
+const cheats = { god: false, oneHit: false, noCd: false };
+
+export function isSandbox() { return sandboxBackup !== null; }
+/* Hileler yalnızca sandbox içinde işler; gerçek kayda hiçbir yoldan taşınamaz. */
+export function cheat(name) { return sandboxBackup !== null && cheats[name]; }
+export function toggleCheat(name) { if (sandboxBackup !== null) cheats[name] = !cheats[name]; }
+
+/* Açılamadıysa false döner: asıl kayıt hâlâ IndexedDB'den gelebilir. */
+export function enterSandbox() {
+  if (sandboxBackup !== null) return true;
+  if (!hydrated) return false;
+  persist(false); // savaşta birikip henüz yazılmamış altın da gerçek kayda geçsin
+  sandboxBackup = JSON.stringify(save);
+  return true;
+}
+export function exitSandbox() {
+  if (sandboxBackup === null) return;
+  save = JSON.parse(sandboxBackup);
+  sandboxBackup = null;
+  for (const k in cheats) cheats[k] = false;
+  adoptNewerLocalSave(); // bu sırada başka sekmede ilerlendiyse
 }
 
 /* ==================== KALICI SEÇİMLER ==================== */

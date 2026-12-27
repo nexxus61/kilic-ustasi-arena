@@ -76,6 +76,10 @@
       <h1>⚔️ KILIÇ USTASI: ARENA</h1>
       <div id="heroSub" class="hero-sub"></div>
     </div>
+    <button id="btnAccount" class="account-btn" title="Hesap ve bulut kayıt">
+      <span class="acc-name" id="lbAccount">👤 Hesap</span>
+      <span class="cloud-pill" id="lbCloud" data-state="guest">Misafir</span>
+    </button>
     <div class="stats-strip">
       <div class="chip">🪙 Altın: <span id="lbGold">0</span></div>
       <div class="chip">🏛️ Bölüm: <span id="lbStage">1</span></div>
@@ -98,8 +102,63 @@
       <button class="m-btn" data-open="scrSettings">⚙️ Ayarlar & Yedek</button>
     </div>
     <div class="note">
-      💾 İlerlemen otomatik olarak cihazına (LocalStorage + IndexedDB) kaydedilir; Ayarlar'dan yedek kod da alabilirsin.<br>
+      💾 İlerlemen otomatik olarak cihazına kaydedilir, internet varsa buluta da yedeklenir; Ayarlar'dan yedek kod da alabilirsin.<br>
       PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo, <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti, <b>Esc</b> duraklat.
+    </div>
+    <nav class="legal-links centered" aria-label="Yasal bilgiler">
+      <a href="./privacy.html">Gizlilik Politikası</a>
+      <a href="./terms.html">Kullanım Koşulları</a>
+    </nav>
+  </div>
+</div>
+
+<!-- HESAP & BULUT KAYIT -->
+<div id="scrAccount" class="screen">
+  <div class="container">
+    <div class="hdr"><h2>👤 Hesap & Bulut Kayıt</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <p class="acc-msg" id="accMsg" role="status" hidden></p>
+    <div class="grid">
+      <div class="card">
+        <h3 id="accWho">Misafir</h3>
+        <p><span class="cloud-pill" id="accCloud" data-state="guest">Misafir</span></p>
+        <p id="accInfo"></p>
+        <div class="foot">
+          <button class="btn-eq" id="btnSyncNow">🔄 Şimdi Eşitle</button>
+          <button class="btn-back" id="btnSignOut" hidden>🚪 Çıkış Yap</button>
+        </div>
+      </div>
+      <form class="card" id="nameForm" hidden>
+        <h3>✏️ Görünen Ad</h3>
+        <p>Hesabında görünen adın (2-24 karakter).</p>
+        <input class="acc-input" id="nameInput" type="text" maxlength="24" autocomplete="nickname" aria-label="Görünen ad" required>
+        <div class="foot"><button class="btn-buy" type="submit">Adı Kaydet</button></div>
+      </form>
+    </div>
+
+    <div class="card spaced" id="authCard">
+      <h3 id="authTitle"></h3>
+      <p id="authDesc"></p>
+      <div class="seg-row">
+        <button class="seg-btn" type="button" id="tabRegister"></button>
+        <button class="seg-btn" type="button" id="tabSignIn">🔑 Giriş Yap</button>
+      </div>
+      <form id="authForm" class="acc-form">
+        <input class="acc-input" id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="E-posta" aria-label="E-posta" required>
+        <input class="acc-input" id="authPassword" type="password" minlength="6" placeholder="Şifre (en az 6 karakter)" aria-label="Şifre" required>
+        <label class="acc-check"><input type="checkbox" id="authShow"> Şifreyi göster</label>
+        <button class="btn-buy acc-wide" type="submit" id="btnAuthSubmit"></button>
+      </form>
+      <div class="acc-or">veya</div>
+      <button class="m-btn acc-wide" type="button" id="btnGoogle"></button>
+    </div>
+
+    <div class="card spaced danger-card" id="deleteCard" hidden>
+      <h3>🗑️ Hesabı Kalıcı Sil</h3>
+      <p id="deleteText"></p>
+      <div class="foot left">
+        <button class="btn-back danger" type="button" id="btnDelete"></button>
+        <button class="btn-back" type="button" id="btnDeleteCancel" hidden>Vazgeç</button>
+      </div>
     </div>
     <nav class="legal-links centered" aria-label="Yasal bilgiler">
       <a href="./privacy.html">Gizlilik Politikası</a>
@@ -223,7 +282,7 @@
     </div>
     <div class="card spaced">
       <h3>📜 Gizlilik & Koşullar</h3>
-      <p>Oynamak için hesap gerekmez; ilerlemen ve ayarların cihazında saklanır. Oyunda reklam ağı veya izleme çerezi kullanılmaz.</p>
+      <p>Kişisel bilgi vermeden oynayabilirsin. İlerlemen cihazında saklanır; internet varken anonim misafir hesabınla veya bağladığın hesapla buluta da yedeklenir. Oyunda reklam ağı veya izleme çerezi kullanılmaz.</p>
       <nav class="legal-links" aria-label="Yasal bilgiler">
         <a href="./privacy.html">Gizlilik Politikası</a>
         <a href="./terms.html">Kullanım Koşulları</a>
@@ -252,6 +311,16 @@
     <button id="btnRetry" class="btn-play">▶ DEVAM ET</button>
     <button id="btnEndForge" class="m-btn wide">⚒️ Demirciye Git</button>
     <button id="btnEndLobby" class="btn-back wide">🏛️ Lobiye Dön</button>
+  </div>
+</div>
+
+<!-- KAYIT ÇAKIŞMASI -->
+<div id="conflictModal" role="dialog" aria-modal="true" aria-labelledby="conflictTitle">
+  <div class="conflict-box">
+    <h3 id="conflictTitle">⚖️ İki Farklı Kayıt Bulundu</h3>
+    <p>Bu cihazdaki ilerlemen ile buluttaki ilerlemen farklı. Hangisiyle devam edeceğini seç; seçtiğin kayıt <b>diğerinin yerine geçer</b>.</p>
+    <div class="conflict-pair" id="conflictPair"></div>
+    <button class="btn-back" type="button" id="btnConflictLater">Şimdi değil</button>
   </div>
 </div>
 
