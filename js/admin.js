@@ -6,13 +6,13 @@
  * ui.js'i import etmez, gerekenleri initAdmin() ile alır.
  * ==========================================================================*/
 import {
-  MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES,
-  MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey
+  MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES_BY_STAGE,
+  MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey, resolveCut
 } from './data.js';
 import { MAX_COSTUME_LEVEL, levelsOf, upgradeCost } from './costumes.js';
 import { INTROS, introsFor } from './intros.js';
 import {
-  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, todayStr
+  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, resetLosses, todayStr
 } from './state.js';
 import {
   startStage, startMirror, leaveBattle, goToLobby, refreshPlayerStats, addRunCard, clearRunCards, springTrap
@@ -28,7 +28,7 @@ const ALL_MIRRORS = [
   ...MIRROR_LEVELS.map(level => ({ level, tiers: MIRROR_TIERS.map((name, tier) => ({ name, tier })) })),
   { level: TRUE_MIRROR.level, tiers: [{ name: 'Gerçek Ayna', tier: TRUE_MIRROR.tier }] }
 ];
-const BOSSES = ENEMIES.filter(e => e.ai === 'boss');
+const BOSSES = ENEMIES_BY_STAGE.filter(e => e.ai === 'boss');
 const CHEATS = [['god', '🛡️ Ölümsüzlük'], ['oneHit', '💀 Tek Vuruş'], ['noCd', '⚡ Bekleme Yok']];
 const DNA_FIELDS = [['attacks', '⚔️ Saldırı'], ['dashes', '💨 Atılma'], ['spins', '🌀 Kasırga']];
 
@@ -284,9 +284,20 @@ function sandboxCards() {
   const showBoss = () => {
     const boss = BOSSES.find(b => b.stage === pick.stage);
     const fresh = introsFor(pick.stage, save.seenIntros);
-    bossInfo.textContent = (boss ? `👑 2. dalgada boss: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.')
+    bossInfo.textContent = (boss ? `👑 2. dalgada ${boss.mid ? 'ara boss' : 'boss'}: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.')
       + (fresh.length ? ` 📣 Tanıtım açılacak: ${fresh.map(x => x.name).join(', ')}.` : '');
   };
+  const bossRow = list => row(...list.map(b => {
+    const chip = button(`👑 ${b.stage}`, () => { pick.stage = b.stage; pick.wave = 2; renderAdmin(); });
+    chip.title = b.name;
+    return chip;
+  }));
+  const replayIntro = button('📣 Bu Bölümün Tanıtımını Sıfırla', () => {
+    const ids = INTROS.filter(x => x.stage === pick.stage).map(x => x.id);
+    save.seenIntros = save.seenIntros.filter(id => !ids.includes(id));
+    app.showToast(ids.length ? `📣 Bölüm ${pick.stage} tanıtımı yeniden açılacak.` : 'Bu bölümde ilk kez çıkan bir şey yok.');
+    renderAdmin();
+  });
   /* Yazıldıkça okunur; kutudan çıkınca yeniden çizilseydi basılan düğme parmağın altından değişirdi. */
   stage.oninput = () => { if (stage.value !== '') { pick.stage = clampInt(stage.value, 1, MAX_STAGE) ?? pick.stage; showBoss(); } };
   showBoss();
@@ -299,7 +310,9 @@ function sandboxCards() {
       row(button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'btn-buy'))),
     card('⚔️ Bölüm Başlat', row(stage, wave),
       bossInfo,
-      row(...BOSSES.map(b => button(`👑 ${b.stage}`, () => { pick.stage = b.stage; pick.wave = 2; renderAdmin(); }))),
+      text('Ana bosslar:'), bossRow(BOSSES.filter(b => !b.mid)),
+      text('Ara bosslar:'), bossRow(BOSSES.filter(b => b.mid)),
+      row(replayIntro),
       button('▶ Bölümü Başlat', () => startStage(pick.stage, false, pick.wave), 'btn-play')), // eklenen koşu kartları korunur
     card('🪞 Ayna Düellosu Başlat', row(
       select(ALL_MIRRORS.map(m => [m.level, m.level === TRUE_MIRROR.level ? '200 — Gerçek Ayna' : `${m.level}. bölüm`]), pick.mirror,
@@ -307,6 +320,10 @@ function sandboxCards() {
       select(tiers.map(x => [x.tier, x.name]), pick.tier, v => { pick.tier = Number(v); }, 'Zorluk kademesi')),
     button('▶ Düelloyu Başlat', () => startMirror(pick.mirror, pick.tier), 'btn-play')),
     card('🛡️ Hileler', row(...CHEATS.map(([key, label]) => toggle(label, cheat(key), () => { toggleCheat(key); renderAdmin(); })))),
+    card('🔥 Kararlılık',
+      text(`Bu oturumdaki yenilgi serisi: ${game.losses.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} • gerçek savaşta alınan hasar −%${Math.round(resolveCut(game.losses) * 100)}.`),
+      text('Yalnızca bellekte tutulur. Sandbox\'ta ve Ayna Düellosu\'nda ne sayılır ne uygulanır.'),
+      row(button('Kararlılık Sıfırla', () => { resetLosses(); app.showToast('🔥 Kararlılık sıfırlandı.'); renderAdmin(); }, 'adm-chip', game.losses === 0))),
     card('🃏 Koşu Kartları', text('Sıradaki bölümlerde de geçerli kalır. Ayna Düellosu kartsız başlar; düelloda duraklatıp ekleyebilirsin.'),
       row(...RUN_CARDS.map(c => button(`${c.title} ${game.runBuffs.picks[c.id] || 0}/${c.max}`, () => {
         if (!addRunCard(c.id)) app.showToast('Bu kart üst sınırına ulaştı.');

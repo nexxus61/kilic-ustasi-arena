@@ -7,13 +7,13 @@ import { APP_VERSION } from './config.js';
 import { initUpdate, isUpdateReady, checkForUpdate, checkQuietly, applyUpdate } from './update.js';
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
-  QUEST_DEFS, ENEMIES, AI_LABELS, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
+  QUEST_DEFS, ENEMIES, ENEMIES_BY_STAGE, styleOf, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
   TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
   save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
   importSaveCode, storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
-  pickUlt, isSandbox, game, player, skin, isActive
+  pickUlt, isSandbox, resolveText, game, player, skin, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
@@ -37,6 +37,7 @@ function hideScreens() { document.querySelectorAll('.screen').forEach(s => s.cla
 function showScreen(id) {
   hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0; current = id;
   if (id !== 'scrSkins') closeWardrobe();
+  if (camp) placeCampBar(id);
   if (id === 'scrSettings' || id === 'scrAccount') refreshRole(); // admin düğmesi burada: yetki sunucuda değişmiş olabilir
 }
 const activeScreenId = () => current;
@@ -94,6 +95,9 @@ function updateHud() {
   hudWrite('waveSub', 'text', bot
     ? `Rakip Can: ${Math.max(0, Math.ceil(bot.hp))}`
     : `Kalan: ${game.enemies.length + game.spawnQueue.length}`);
+  const resolve = resolveText();
+  hudWrite('hudResolve', 'text', resolve);
+  hudWrite('hudResolve', 'display', resolve ? '' : 'none');
   hudWrite('hudTraps', 'html', game.activeTraps
     .map((t, i) => `<span class="trap-pill">⚠️ ${t.tag} ${Math.max(0, Math.ceil(game.trapTimers[i]))}s</span>`)
     .join(''));
@@ -106,6 +110,7 @@ function updateHud() {
 
 /* ==================== SAVAŞ EKRANI KANCALARI ==================== */
 function showBattle() {
+  endCamp();
   hideScreens();
   closeWardrobe(); closeEncounter();
   refreshAdmin();
@@ -135,7 +140,8 @@ function showIntro(list) {
   $('btnIntroStart').focus({ preventScroll: true });
 }
 
-function showStageClear({ title, sub, choices }) {
+/* `stop` varsa (bölge finali) kart yalnızca seçilir; yola devam veya Demirci alttaki iki düğmedendir. */
+function showStageClear({ title, sub, choices, stop }) {
   $('upgTitle').textContent = title;
   $('upgSub').textContent = sub;
   const ad = $('btnAdDoubleGold');
@@ -145,11 +151,86 @@ function showStageClear({ title, sub, choices }) {
     const b = document.createElement('button');
     b.className = 'choice';
     b.innerHTML = `<h3>${c.title}</h3><p>${c.desc}</p>`;
-    b.onclick = () => { if (game.mode === 'upgrade') c.pick(); };
+    if (stop) b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      if (game.mode !== 'upgrade') return;
+      if (stop) selectStopCard(b, c); else c.pick();
+    };
     return b;
   }));
+  stopCard = null;
+  $('upgStop').hidden = !stop;
+  if (stop) {
+    $('btnStopGo').textContent = `▶ Bölüm ${stop.stage}'e Devam`;
+    $('btnStopGo').onclick = () => leaveStop(stop.go);
+    $('btnStopForge').onclick = () => leaveStop(() => openCamp(stop));
+    markStopButtons();
+  }
   showScreen('scrUpgrade');
   guardTaps();
+}
+
+/* ==================== DEMİRCİ MOLASI ==================== */
+/* 40/80/120/160. bölümlerin sonunda koşu kartları silinmeden alışveriş yapılır. game.mode 'upgrade' kalır:
+ * koşu bitmemiştir, "Savaşa Dön" sıradaki bölümü aynı kartlarla başlatır. */
+const CAMP_SCREENS = [['scrForge', '⚒️ Demirci'], ['scrRunes', '💍 Rünler'], ['scrSkins', '✨ Kostümler']];
+let stopCard = null; // seçilen ama henüz işlenmeyen kart
+let camp = null;     // mola sürerken { stage, go }
+
+function markStopButtons() {
+  for (const id of ['btnStopGo', 'btnStopForge']) $(id).setAttribute('aria-disabled', String(!stopCard));
+}
+function selectStopCard(node, card) {
+  stopCard = card;
+  for (const b of $('upgGrid').children) b.setAttribute('aria-pressed', String(b === node));
+  markStopButtons();
+}
+function leaveStop(then) {
+  if (game.mode !== 'upgrade') return;
+  if (!stopCard) { showToast('🃏 Önce yukarıdan bir kart seç.'); return; }
+  const card = stopCard;
+  stopCard = null; // çift dokunuş kartı iki kez işlemesin
+  card.pick(); then();
+}
+function openCamp(stop) {
+  camp = stop;
+  $('campText').textContent = `🃏 Koşu kartların korunuyor • Sırada: Bölüm ${stop.stage}`;
+  $('campTabs').replaceChildren(...CAMP_SCREENS.map(([id, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.textContent = label; b.dataset.camp = id;
+    b.onclick = () => openScreen(id);
+    return b;
+  }));
+  $('campBar').hidden = false;
+  labelCampBacks('⚔️ Savaşa Dön');
+  openScreen('scrForge');
+  guardTaps();
+}
+/* Tek çubuk vardır; hangi alışveriş ekranı açıksa onun başlığının altına taşınır. */
+function placeCampBar(id) {
+  if (!CAMP_SCREENS.some(([x]) => x === id)) return;
+  $(id).querySelector('.hdr').after($('campBar'));
+  for (const b of $('campTabs').children) {
+    b.classList.toggle('active', b.dataset.camp === id);
+    b.setAttribute('aria-current', b.dataset.camp === id ? 'page' : 'false');
+  }
+}
+function labelCampBacks(text) {
+  for (const [id] of CAMP_SCREENS) {
+    const back = $(id).querySelector('[data-back]');
+    back.textContent = text; back.classList.toggle('fight', camp !== null);
+  }
+}
+function endCamp() {
+  if (!camp) return;
+  camp = null;
+  $('campBar').hidden = true;
+  labelCampBacks('← Lobi');
+}
+function goBack() {
+  if (!camp) { goToLobby(); return; }
+  const { go } = camp;
+  endCamp(); go();
 }
 
 function showEnd({ title, desc, isPause, canRevive }) {
@@ -410,8 +491,8 @@ function renderShop() {
 
 function renderGuide() {
   fillGrid('guideGrid', [
-    ...ENEMIES.map(e => save.maxStage >= e.stage
-      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage}${e.ai === 'boss' ? '' : '+'} • Taban Can ${e.hp} • Taban Hasar ${e.dmg}</p><p class="val small">${AI_LABELS[e.ai]}</p>`)
+    ...ENEMIES_BY_STAGE.map(e => save.maxStage >= e.stage
+      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage}${e.ai === 'boss' ? '' : '+'} • Taban Can ${e.hp} • Taban Hasar ${e.dmg}</p><p class="val small">${styleOf(e)}</p>`)
       : makeCard(`<h3>👹 ??? (Bölüm ${e.stage})</h3><p>Henüz keşfedilmedi.</p>`)),
     ...TRAPS.map(t => makeCard(`<h3 style="color:${t.col}">⚠️ ${t.name}</h3><p>${t.desc}</p><p class="val small">Bölüm ${t.stage}-${trapLastStage(t)} • Her ${t.cd} sn</p>`))
   ]);
@@ -518,7 +599,7 @@ function refreshOpenScreen() {
 }
 /* Kayıt sıfırlandı, yüklendi veya buluttan geldi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
 function afterSaveReplaced() {
-  leaveBattle();
+  leaveBattle(); endCamp();
   settingsReturn = null;
   resize(); resumeAudio(); refreshLobby(); renderSettings();
 }
@@ -551,7 +632,7 @@ function wireButtons() {
       showScreen(b.dataset.open);
     };
   });
-  document.querySelectorAll('[data-back]').forEach(b => { b.onclick = goToLobby; });
+  document.querySelectorAll('[data-back]').forEach(b => { b.onclick = goBack; });
 
   $('btnPvp').onclick = () => showToast(save.pvpUnlocked
     ? '⚔️ Online PvP sunucu entegrasyonu sonraki sürümde aktif olacak!'
@@ -665,7 +746,7 @@ function wireLifecycle() {
 function start() {
   bindUi({
     showBattle, hideBattle, showStageClear, showEnd, showIntro,
-    showLobby() { showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
+    showLobby() { endCamp(); showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
     ftueDone() { setDisplay('ftueBanner', 'none'); },
     frame: updateHud, idle: idleFrame
   });

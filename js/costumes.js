@@ -25,58 +25,58 @@ export const KITS = [
   {
     passive: 'Çelik Siper', icon: '🛡️', base: 900, every: 5, radius: 125,
     how: 'Her 5. isabetli savuruş kalkanını tazeler ve çevreye çelik bir şok halkası yayar.',
-    v: { shield: [5, 7, 9, 12, 15], cap: [20, 26, 32, 40, 50], wave: [0.35, 0.43, 0.51, 0.60, 0.70] },
+    v: { shield: [6, 8, 11, 15, 20], cap: [25, 35, 45, 60, 80], wave: [0.70, 0.85, 1.00, 1.18, 1.40] },
     rows: [['Kalkan', 'shield', n => `+${n}`], ['Kalkan sınırı', 'cap', int], ['Halka hasarı', 'wave', pct]]
   },
   {
-    passive: 'Kızıl Dalga', icon: '🌸', base: 2400, reach: 1.45,
+    passive: 'Kızıl Dalga', icon: '🌸', base: 2000, reach: 1.45,
     how: '3. kombo darbesi ileriye kızıl bir kan dalgası salar; dalga isabet ederse canını yeniler.',
-    v: { wave: [0.35, 0.43, 0.52, 0.62, 0.75], heal: [0.010, 0.013, 0.016, 0.020, 0.025] },
+    v: { wave: [0.45, 0.55, 0.66, 0.80, 0.95], heal: [0.010, 0.013, 0.016, 0.020, 0.025] },
     rows: [['Dalga hasarı', 'wave', pct], ['Can çalma', 'heal', pct1]]
   },
   {
-    passive: 'Yaprak Bıçaklar', icon: '🍀', base: 6800, every: 4, range: 460,
+    passive: 'Yaprak Bıçaklar', icon: '🍀', base: 5000, every: 4, range: 460,
     how: 'Her 4. isabetli savuruş, en yakın rakipleri kovalayan yaprak bıçaklar fırlatır.',
-    v: { blades: [2, 2, 2, 3, 3], dmg: [0.32, 0.37, 0.42, 0.45, 0.50] },
+    v: { blades: [2, 2, 2, 3, 3], dmg: [0.42, 0.48, 0.55, 0.60, 0.66] },
     rows: [['Bıçak sayısı', 'blades', int], ['Bıçak hasarı', 'dmg', pct]]
   },
   {
-    passive: 'Zincir Şimşek', icon: '⚡', base: 18000, range: 240, falloff: 0.7,
+    passive: 'Zincir Şimşek', icon: '⚡', base: 12000, range: 240, falloff: 0.7,
     how: '3. kombo darbesine gökten şimşek iner ve yakındaki rakiplere sıçrar.',
-    v: { bolt: [0.60, 0.72, 0.85, 1.02, 1.25], jumps: [2, 2, 3, 3, 4] },
+    v: { bolt: [0.72, 0.86, 1.00, 1.18, 1.42], jumps: [2, 2, 3, 3, 4] },
     rows: [['Şimşek hasarı', 'bolt', pct], ['Sıçrama', 'jumps', int]]
   },
   {
-    passive: 'Cehennem Ateşi', icon: '🔥', base: 44000, burnTime: 3,
+    passive: 'Cehennem Ateşi', icon: '🔥', base: 28000, burnTime: 3,
     how: 'Kılıcının değdiği rakip 3 sn yanar; yanarken ölürse kıvılcımlarla patlayıp çevresini kavurur.',
     v: { burn: [1.00, 1.18, 1.36, 1.58, 1.85], blast: [0.80, 1.00, 1.20, 1.50, 1.80], radius: [105, 112, 120, 128, 138] },
     rows: [['Yanma (sn başına)', 'burn', pct], ['Patlama hasarı', 'blast', pct], ['Patlama alanı', 'radius', int]]
   },
   {
-    passive: 'Gölge Adımı', icon: '🌑', base: 98000, window: 2.5, width: 46,
+    passive: 'Gölge Adımı', icon: '🌑', base: 60000, window: 2.5, width: 46,
     how: 'Atılma, içinden geçtiğin rakipleri gölge iziyle keser; 2,5 sn içindeki ilk isabetin garantili ve güçlü kritiktir.',
-    v: { trail: [1.10, 1.30, 1.55, 1.85, 2.20], crit: [0.60, 0.80, 1.00, 1.30, 1.60] },
+    v: { trail: [1.10, 1.30, 1.55, 1.85, 2.20], crit: [0.35, 0.50, 0.65, 0.85, 1.05] },
     rows: [['Gölge izi hasarı', 'trail', pct], ['Ek kritik hasarı', 'crit', extra]]
   },
   {
-    passive: 'Yıldız Çöküşü', icon: '🌌', base: 210000, every: 5, delay: 0.26, pull: 0.45,
+    passive: 'Yıldız Çöküşü', icon: '🌌', base: 110000, every: 5, delay: 0.26, pull: 0.45,
     how: 'Her 5. isabetli savuruş rakipleri bir çekim noktasına toplar, ardından yıldız patlaması vurur.',
-    v: { burst: [1.70, 2.00, 2.35, 2.75, 3.20], radius: [170, 185, 200, 216, 235] },
+    v: { burst: [2.10, 2.45, 2.85, 3.25, 3.70], radius: [170, 185, 200, 216, 235] },
     rows: [['Patlama hasarı', 'burst', pct], ['Çekim alanı', 'radius', int]]
   },
   {
-    passive: 'Ejder Güneşi', icon: '☀️', base: 360000, every: 5,
+    passive: 'Ejder Güneşi', icon: '☀️', base: 180000, every: 5,
     how: 'Her 5. isabetli savuruş güneş patlaması yaratır ve kalkanını tazeler; rakiplerden fazla altın düşer.',
     v: {
-      flare: [2.00, 2.40, 2.80, 3.25, 3.80], radius: [165, 180, 195, 210, 225],
+      flare: [2.60, 3.05, 3.50, 4.00, 4.60], radius: [165, 180, 195, 210, 225],
       shield: [6, 8, 10, 12, 15], cap: [35, 45, 55, 65, 80], gold: [0.06, 0.08, 0.10, 0.12, 0.15]
     },
     rows: [['Patlama hasarı', 'flare', pct], ['Patlama alanı', 'radius', int], ['Kalkan', 'shield', n => `+${n}`], ['Kalkan sınırı', 'cap', int], ['Rakip altını', 'gold', extra]]
   },
   {
-    passive: 'Hiçlik Yankısı', icon: '🌀', base: 550000, every: 8, delay: 0.24, slow: 2,
+    passive: 'Hiçlik Yankısı', icon: '🌀', base: 280000, every: 8, delay: 0.24, slow: 2,
     how: 'Her kılıç isabeti bir an sonra hiçlikten yankılanıp yeniden vurur; her 8. isabetli savuruş süpernovayla çevreyi yavaşlatır.',
-    v: { echo: [0.30, 0.35, 0.40, 0.46, 0.54], nova: [1.40, 1.70, 2.00, 2.40, 2.90], radius: [180, 195, 210, 225, 240] },
+    v: { echo: [0.38, 0.43, 0.48, 0.54, 0.62], nova: [2.00, 2.40, 2.80, 3.30, 3.90], radius: [180, 195, 210, 225, 240] },
     rows: [['Yankı hasarı', 'echo', pct], ['Süpernova hasarı', 'nova', pct], ['Süpernova alanı', 'radius', int]]
   }
 ];
@@ -92,7 +92,7 @@ export function levelsOf(raw) {
 }
 
 /* Sv. n → n+1 bedeli: kostümün değerinin artan bir oranı. Son seviyede null. */
-const STEP_COST = [0.25, 0.40, 0.60, 0.90];
+const STEP_COST = [0.20, 0.30, 0.45, 0.65];
 export function upgradeCost(id, level) {
   return level >= MAX_COSTUME_LEVEL ? null : Math.round(KITS[id].base * STEP_COST[level - 1] / 5) * 5;
 }

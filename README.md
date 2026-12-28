@@ -1,9 +1,9 @@
 # kilic-ustasi-arena
-⚔️ Kılıç Ustası: Arena — 200 bölümlük, çevrimdışı oynanabilen 2D arena aksiyon PWA oyunu. Özel yetenekli ve yükseltilebilir 10 kostüm, 24 rakip, 12 tuzak, rünler, demirci yükseltmeleri ve 1v1 Ayna Düellosu; mobil ve masaüstü uyumlu.
+⚔️ Kılıç Ustası: Arena — 200 bölümlük, çevrimdışı oynanabilen 2D arena aksiyon PWA oyunu. Özel yetenekli ve yükseltilebilir 10 kostüm, 29 rakip ve boss, 12 tuzak, rünler, demirci yükseltmeleri ve 1v1 Ayna Düellosu; mobil ve masaüstü uyumlu.
 
 **Oyna:** https://nexxus61.github.io/kilic-ustasi-arena/
 
-Sürüm **1.1.0** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
+Sürüm **1.2.0** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
 
 ## Yapı
 
@@ -16,7 +16,7 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `privacy.html`, `terms.html` | Gizlilik Politikası ve Kullanım Koşulları (statik) | `css/legal.css` |
 | `js/config.js` | Oyunun sürümü (`APP_VERSION`), Supabase adresi ve herkese açık (publishable) anahtar; bağlantı boş bırakılırsa bulut kapanır | – |
 | `js/update.js` | Yeni sürüm denetimi ve oyuncunun isteğiyle güncelleme; DOM'a ve kayda dokunmaz | – |
-| `js/data.js` | Değişmeyen veri: kostüm, demirci, rün, düşman, tuzak, paket | – |
+| `js/data.js` | Değişmeyen veri: kostüm, demirci, rün, düşman, tuzak, paket; bölüm zorluk eğrileri ve denge sabitleri | – |
 | `js/costumes.js` | Kostüm yetenekleri, Sv. 1–5 değerleri ve yükseltme bedelleri (tek kaynak) | data |
 | `js/intros.js` | Rakip, boss ve tuzak tanıtımları; her birinin ilk çıktığı bölüm | data |
 | `js/hazards.js` | Tuzakların kurulması ve hareketi (savaş ile tanıtım ortak) | data |

@@ -16,31 +16,77 @@ export const FREEZE_ATK_SPEED = 1.3;                   // Zaman Dondurma sürerk
 export const SLOW_FACTOR = 0.55;                       // Kırağı Rünü'nün hız çarpanı (ağır rakipler: AI_TUNING.tank.slowFactor)
 export const CRIT_CAP = 0.85;                          // toplam kritik şansının üst sınırı
 export const CRIT_CARD_STEP = 0.12;                    // Ölümcül Darbe kartının kademe başına kattığı kritik şansı
+export const WIDE_CARD = 1.14;                         // Geniş Yay kartının kademe başına menzil çarpanı
+export const SPIN_DMG = { base: 2.1, pull: 2.7 };      // DÖN hasarı (kılıç hasarının katı)
+export const PULL_GUARD = 0.45;                        // Çekim Kasırgası: rakipler dibine gelirken dokunulmazlık (sn)
+/* Kan Kılıcı: kritik başına can, saniyede geri gelen hak ve birikebilen en çok hak (maksimum canın oranı).
+ * Sınır olmasaydı yüksek kritikle can, alınan hasardan hızlı dolardı. */
+export const LIFESTEAL = { hit: 0.04, perSec: 0.06, pool: 0.09 };
+export const IRON_WILL_CUT = 0.12;                     // Demir İrade: alınan her hasardan düşen oran
+export const FREEZE_TIME = 5;                          // Zaman Dondurma süresi (sn)
+/* Kıyamet Meteoru: her rakibe bir meteor düşer; `radius` içindeki rakip mermileri de yok olur. */
+export const METEOR = { dmg: 8, mirrorDmg: 3, radius: 122, stun: 1.5, bossStun: 0.75 };
 
 const pctOver = ratio => Math.round((ratio - 1) * 100);
 const dec1 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const pct = ratio => Math.round(ratio * 100);
+
+/* ==================== 1–200 DENGE EĞRİSİ ==================== */
+/* Temel formülün üstüne gelen çarpanlar: [bölüm, çarpan]. Aradaki bölümler doğrusal hesaplanır.
+ * Rakip sayısı, altın ve tuzak hasarı bu eğriden etkilenmez. */
+export const STAGE_CURVE = {
+  hp:  [[1, 1], [12, 1], [25, 1.10], [45, 1.40], [70, 1.70], [130, 1.90], [180, 1.75], [200, 1.70]],
+  dmg: [[1, 1], [70, 1], [130, 0.86], [180, 0.74], [200, 0.70]],
+  spd: [[1, 1], [70, 1], [130, 1.12], [180, 1.20], [200, 1.25]]
+};
+export function curveAt(points, stage) {
+  for (let i = 1; i < points.length; i++) {
+    const [a, from] = points[i - 1], [b, to] = points[i];
+    if (stage <= b) return from + (to - from) * Math.max(0, stage - a) / (b - a);
+  }
+  return points[points.length - 1][1];
+}
+export const enemyHpScale = stage =>
+  (1 + (stage - 1) * 0.078 + Math.pow(Math.max(0, stage - 16), 1.22) * 0.026) * curveAt(STAGE_CURVE.hp, stage);
+export const enemyDmgScale = stage => (1 + stage * 0.042) * curveAt(STAGE_CURVE.dmg, stage);
+export const enemySpdScale = stage => curveAt(STAGE_CURVE.spd, stage);
+
+/* Boss canı: bütün bosslarda `base`, ana bosslarda ayrıca bölüm çarpanı. Ara bossların canı doğrudan ENEMIES'tedir. */
+const BOSS_HP = { base: 0.74, main: { 20: 2.2, 80: 2.6, 100: 2.6, 160: 2.6, 200: 2.0 } };
+export const bossHpScale = stage => BOSS_HP.base * (BOSS_HP.main[stage] || 1);
+
+/* Boss öfkesi: can bu oranın altına inince saldırı araları kısalır. */
+export const BOSS_RAGE = { at: 0.5, shotCd: 0.70, slamCd: 0.75 };
+export const isEnraged = en => en.ai === 'boss' && en.hp < en.maxHp * BOSS_RAGE.at;
+
+/* Kararlılık: art arda yenilen oyuncunun aldığı hasar azalır; ilk yenilgi sayılmaz, her zafer sayacı düşürür. */
+export const RESOLVE = { step: 0.07, max: 0.45, win: 0.34, shownAt: 2 };
+export const resolveCut = losses => Math.min(RESOLVE.max, RESOLVE.step * Math.max(0, losses - 1));
+
+/* Bölge finalleri: bölüm sonunda koşu kartlarını kaybetmeden Demirci'ye uğranabilir. */
+export const FORGE_STOPS = [40, 80, 120, 160];
 
 /* fx: kesiğin ana rengi, fx2: ikinci rengi. Görünüm draw-hero.js'te, özel yetenek ve seviyeler costumes.js'tedir. */
 export const SKINS = [
   { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', fx:'#cfd6de', fx2:'#8f97a1', desc:'Yol tozuna bulanmış pelerin, deri başlık ve sade çelik kılıç.' },
   { id:1, name:'Demir Muhafız', price:600, tier:'Nadir', fx:'#7ecbff', fx2:'#ffffff', desc:'Tüylü kapalı miğfer, plaka zırh ve geniş muhafız kılıcı.' },
-  { id:2, name:'Kızıl Samuray', price:2400, tier:'Destansı', fx:'#ff4b5c', fx2:'#ffb3c1', desc:'Hilal boynuzlu kabuto, kızıl zırh ve ince katana.' },
-  { id:3, name:'Zümrüt Avcı', price:6800, tier:'Destansı', fx:'#3cd070', fx2:'#a8ff78', desc:'Yaprak kapüşon, orman pelerini ve yaprak biçimli kılıç.' },
-  { id:4, name:'Fırtına Şövalyesi', price:18000, tier:'Efsanevi', fx:'#48d1ff', fx2:'#fff275', desc:'Kanatlı mavi miğfer ve şimşek gibi kırılan kılıç.' },
-  { id:5, name:'Cehennem Lordu', price:44000, tier:'Efsanevi', fx:'#ff5500', fx2:'#ffdd33', desc:'Alev taçlı boynuzlar, lav çatlaklı zırh ve dalgalı alev kılıcı.' },
-  { id:6, name:'Gölge İmparatoru', price:98000, tier:'Mitik', fx:'#b06cff', fx2:'#ff4fd8', desc:'Dikenli karanlık taç, gölge duman ve çift hilal kılıç.' },
-  { id:7, name:'Kozmik İlah', price:210000, tier:'İlahi', fx:'#60f5ff', fx2:'#ff7ae5', desc:'Gezegen halkası, yıldızlı kaftan ve kristal kılıç.' },
-  { id:8, name:'Güneş Ejderi', price:360000, tier:'Ebedi', fx:'#ffbe2e', fx2:'#ff5924', desc:'Altın ejder miğferi, kanatlar, güneş kursu ve kor kılıcı.' },
-  { id:9, name:'Hiçlik Hükümdarı', price:550000, tier:'Aşkın', fx:'#e879f9', fx2:'#38bdf8', desc:'Prizma halesi, hiçlik gözü ve kırık boyutlardan dövülmüş kılıç.' }
+  { id:2, name:'Kızıl Samuray', price:2000, tier:'Destansı', fx:'#ff4b5c', fx2:'#ffb3c1', desc:'Hilal boynuzlu kabuto, kızıl zırh ve ince katana.' },
+  { id:3, name:'Zümrüt Avcı', price:5000, tier:'Destansı', fx:'#3cd070', fx2:'#a8ff78', desc:'Yaprak kapüşon, orman pelerini ve yaprak biçimli kılıç.' },
+  { id:4, name:'Fırtına Şövalyesi', price:12000, tier:'Efsanevi', fx:'#48d1ff', fx2:'#fff275', desc:'Kanatlı mavi miğfer ve şimşek gibi kırılan kılıç.' },
+  { id:5, name:'Cehennem Lordu', price:28000, tier:'Efsanevi', fx:'#ff5500', fx2:'#ffdd33', desc:'Alev taçlı boynuzlar, lav çatlaklı zırh ve dalgalı alev kılıcı.' },
+  { id:6, name:'Gölge İmparatoru', price:60000, tier:'Mitik', fx:'#b06cff', fx2:'#ff4fd8', desc:'Dikenli karanlık taç, gölge duman ve çift hilal kılıç.' },
+  { id:7, name:'Kozmik İlah', price:110000, tier:'İlahi', fx:'#60f5ff', fx2:'#ff7ae5', desc:'Gezegen halkası, yıldızlı kaftan ve kristal kılıç.' },
+  { id:8, name:'Güneş Ejderi', price:180000, tier:'Ebedi', fx:'#ffbe2e', fx2:'#ff5924', desc:'Altın ejder miğferi, kanatlar, güneş kursu ve kor kılıcı.' },
+  { id:9, name:'Hiçlik Hükümdarı', price:280000, tier:'Aşkın', fx:'#e879f9', fx2:'#38bdf8', desc:'Prizma halesi, hiçlik gözü ve kırık boyutlardan dövülmüş kılıç.' }
 ];
 
 export const FORGE_ITEMS = [
-  { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.40, max:30, val:lv=>`+%${pctOver(forgeDmg(lv)/forgeDmg(0))} Hasar` },
-  { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.38, max:30, val:lv=>`+${lv*24} Can` },
+  { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.33, max:30, val:lv=>`+%${pctOver(forgeDmg(lv)/forgeDmg(0))} Hasar` },
+  { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.32, max:30, val:lv=>`+${lv*24} Can` },
   { key:'spd',  name:'🥾 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
-  { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.46, max:20, val:lv=>`%${8+lv*3} Kritik` },
+  { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.40, max:20, val:lv=>`%${8+lv*3} Kritik` },
   { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${dec1(lv*0.6)}/sn` },
-  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.46, max:25, val:lv=>`+%${lv*12} Altın` },
+  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.38, max:25, val:lv=>`+%${lv*12} Altın` },
   { key:'cdr',  name:'🌀 Odaklanma',         desc:'Atılma, Kasırga ve Ulti beklemesini azaltır.', base:135, mult:1.48, max:15, val:lv=>`-%${lv*3} Bekleme` }
 ];
 
@@ -64,27 +110,27 @@ export const MASTERY_MILESTONES = [25, 50, 75, 125, 150, 175];
 export const MASTERY_POOL = [
   { id:'sword_wave', name:'🌊 Kılıç Şok Dalgası', desc:'3. kombo darbesi ileriye delici enerji dalgası fırlatır.' },
   { id:'dash_nova',  name:'⚡ Atılma Patlaması',  desc:'Atılma bitişinde etrafındaki düşmanlara alan hasarı verir.' },
-  { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür; düşmanları ve ayna rakibini içine çeker.` },
-  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:'Kritik vuruşlar maksimum canının %4’ünü yeniler.' },
+  { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür, ${dec1(SPIN_DMG.pull)} kat hasar vurur ve rakipleri içine çeker; dönerken ${PULL_GUARD.toLocaleString('tr-TR')} sn hasar almazsın.` },
+  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}).` },
   { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Rakip ve bölüm altınları kalıcı +%25 artar.' },
-  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:'Her dalga ve Ayna Düellosu başında +25 koruyucu kalkan kazanırsın.' }
+  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
 ];
 
 export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
 export const ULTS = [
-  { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:24, desc:'Tüm arenadaki düşmanların tepesine dev meteorlar yağdırır.' },
-  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`5 sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş hiçbir şey zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
+  { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:18, desc:`Arenadaki her düşmana ${METEOR.dmg} kat hasarlı dev bir meteor düşer; vurduğu rakibi ${dec1(METEOR.stun)} sn (boss: ${METEOR.bossStun.toLocaleString('tr-TR')} sn) sersemletir, geniş alanındaki rakip mermilerini yok eder.` },
+  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`${FREEZE_TIME} sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş hiçbir şey zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
   { id:'shadow', name:'👥 Gölge Ordusu',    cd:25, desc:'8 sn boyunca seninle savaşan 3 gölge şövalye çağırır.' }
 ];
 
 /* Bölüm sonu koşu kartları. Her seçim bir kademedir; `max` kademeye ulaşan kart o koşuda bir daha
- * çıkmaz. Üst sınırlar: hasar 2,99x • hız 1,57x • +150 can ve +125 kalkan • menzil 1,94x • +%36 kritik.
+ * çıkmaz. Üst sınırlar: hasar 2,99x • hız 1,57x • +150 can ve +125 kalkan • menzil 1,69x • +%36 kritik.
  * Kritik kartı CRIT_CAP'e varınca daha erken dolar; metni bu yüzden game.js'te kalan paya göre yazılır. */
 export const RUN_CARDS = [
   { id:'dmg',  max:6, title:'⚔️ Keskin Ağız',  desc:'Bu koşuda hasarın +%20 artar.',            apply: b => { b.dmg *= 1.2; } },
   { id:'spd',  max:4, title:'💨 Rüzgâr Adımı', desc:'Bu koşuda hareket hızın +%12 artar.',      apply: b => { b.spd *= 1.12; } },
   { id:'hp',   max:5, title:'❤️ Yaşam Pınarı', desc:'Bu koşuda Max Can +30 ve +25 Kalkan.',     apply: b => { b.bonusHp += 30; b.bonusShield += 25; } },
-  { id:'wide', max:4, title:'🌙 Geniş Yay',    desc:'Bu koşuda kılıç menzilin +%18 büyür.',     apply: b => { b.wide *= 1.18; } },
+  { id:'wide', max:4, title:'🌙 Geniş Yay',    desc:`Bu koşuda kılıç menzilin +%${pctOver(WIDE_CARD)} büyür.`, apply: b => { b.wide *= WIDE_CARD; } },
   { id:'crit', max:3, title:'💥 Ölümcül Darbe', apply: b => { b.crit += CRIT_CARD_STEP; } }
 ];
 /* Bütün kartlar dolunca sunulan yedek ödül: bölüm bonusunun bu oranı kadar altın. */
@@ -105,7 +151,8 @@ export const QUEST_DEFS = [
   { id:'combo',  name:'🔥 Kombo Ustası',    desc:'Tek seferde 15x kombo yap.',target:15, reward:350 }
 ];
 
-/* Rakipler. Arayüzdeki tüm sayılar bu dizinin uzunluğundan okunur. */
+/* Rakipler. Kimlik dizideki sıradır ve değişmez (kayıttaki tanıtımlar onu tutar); yeni rakip sona eklenir.
+ * Arayüzdeki tüm sayılar bu dizinin uzunluğundan okunur. `mid`: ara boss. */
 export const ENEMIES = [
   { id:0,  stage:1,   name:'Piyade Haydut',     hp:44,   dmg:8,  spd:106, r:16, col:'#b05a46', ai:'melee'  },
   { id:1,  stage:4,   name:'Kızıl Okçu',        hp:36,   dmg:10, spd:92,  r:15, col:'#d94848', ai:'ranged' },
@@ -130,7 +177,12 @@ export const ENEMIES = [
   { id:20, stage:160, name:'Ejder Şövalyesi',   hp:1120, dmg:42, spd:116, r:32, col:'#c92a2a', ai:'boss'   },
   { id:21, stage:174, name:'Hiçlik Gezgini',    hp:260,  dmg:44, spd:160, r:18, col:'#7950f2', ai:'dasher' },
   { id:22, stage:188, name:'Güneş Muhafızı',    hp:500,  dmg:46, spd:92,  r:25, col:'#f08c00', ai:'tank'   },
-  { id:23, stage:200, name:'Ebedi Kolezyum İlahı',hp:2200,dmg:54,spd:124, r:36, col:'#ffd43b', ai:'boss'   }
+  { id:23, stage:200, name:'Ebedi Kolezyum İlahı',hp:2200,dmg:54,spd:124, r:36, col:'#ffd43b', ai:'boss'   },
+  { id:24, stage:40,  name:'Taş Avlu Muhafızı', hp:1050, dmg:20, spd:104, r:29, col:'#8f97a8', ai:'boss', mid:true },
+  { id:25, stage:60,  name:'Buzul Bekçisi',     hp:1170, dmg:26, spd:110, r:29, col:'#7fdcff', ai:'boss', mid:true },
+  { id:26, stage:120, name:'Kızıl Komutan',     hp:2050, dmg:36, spd:122, r:30, col:'#e0314b', ai:'boss', mid:true },
+  { id:27, stage:140, name:'Mahzen Gölgesi',    hp:2100, dmg:39, spd:124, r:30, col:'#7a5cff', ai:'boss', mid:true },
+  { id:28, stage:180, name:'İlahi Muhafız',     hp:2700, dmg:47, spd:130, r:33, col:'#ffe08a', ai:'boss', mid:true }
 ];
 
 /* Rakip davranış ayarları (game.js içindeki yapay zekâ bunları okur). */
@@ -157,16 +209,39 @@ export const AI_TUNING = {
     slamWindup: 0.95,  // kaçış için uyarı süresi
     slamReach: 150,    // yarıçap = boss.r + slamReach
     slamRange: 430,    // oyuncu bu mesafedeyse saldırır
-    slamDmg: 1.35
-  }
+    slamDmg: 1.35,
+    ringShots: 8
+  },
+  /* Boss hamlesi: atılganınkinden uzun menzilli; bu yüzden uyarısı ve sonrasındaki sersemliği de uzundur. */
+  bossDash: { windup: 0.62, lockAt: 0.16, lunge: 0.30, lungeSpeed: 5.4, recover: 0.90, recoverSpeed: 0.2, cooldown: 3.6 }
 };
-
-/* Atılganın tek hamlede aldığı yol (uyarı çizgisi ve hamle kararı aynı değeri kullanır). */
+/* Hamle yapan rakibin ayarları: atılgan veya ara boss. */
+export const dashTuning = en => (en.ai === 'boss' ? AI_TUNING.bossDash : AI_TUNING.dasher);
+/* Tek hamlede alınan yol (uyarı çizgisi ve hamle kararı aynı değeri kullanır). */
 export function lungeLength(en) {
-  return en.spd * AI_TUNING.dasher.lungeSpeed * AI_TUNING.dasher.lunge;
+  const t = dashTuning(en);
+  return en.spd * t.lungeSpeed * t.lunge;
 }
 
-export const AI_LABELS = {
+/* Boss saldırı düzeni. Yazılmayan alan ana bossların düzenidir: 8'li mermi halkası + yer sarsıntısı.
+ * fan: halka yerine oyuncuya yelpaze atılan mermi sayısı; dashes: art arda hamle sayısı (0: hamle yok);
+ * kite: dibe girmez, geri çekilerek atar; shove: değince geri iter; chill: sarsıntısı kaç saniye yavaşlatır.
+ * slamLead: Kırağı tuzağının açık olduğu bölümlerde ek kaçış süresi. Yavaşlamış, Çeviklik'i 0 olan oyuncu
+ * (saniyede 155 birim) bossun dibinden alanın dışına ancak bununla çıkabilir. */
+const MAIN_BOSS = { fan: 0, spread: 0, slam: true, slamLead: 0, dashes: 0, kite: false, shove: false, chill: 0, label: null };
+const BOSS_KITS = {
+  13: { slamLead: 0.12 },
+  24: { fan: 5, spread: 0.24, slamLead: 0.12, shove: true, label: '👑 Ara Boss: 5’li taş yelpazesi + yer sarsıntısı, çarpınca iter.' },
+  25: { fan: 7, spread: 0.20, kite: true, slamLead: 0.12, chill: 1.2, label: '👑 Ara Boss: 7’li buz yelpazesi + yavaşlatan buz sarsıntısı.' },
+  26: { slam: false, dashes: 1, label: '👑 Ara Boss: nişan çizgili uzun hamle + 8 yönlü mermi halkası.' },
+  27: { fan: 5, spread: 0.30, slam: false, dashes: 2, label: '👑 Ara Boss: art arda iki hamle + 5’li gölge yelpazesi.' },
+  28: { dashes: 1, label: '👑 Ara Boss: mermi halkası + yer sarsıntısı + nişan çizgili hamle.' }
+};
+const KIT_OF = ENEMIES.map(e => (e.ai === 'boss' ? { ...MAIN_BOSS, ...BOSS_KITS[e.id] } : null));
+export const bossKit = id => KIT_OF[id];
+export const slamWindup = id => AI_TUNING.boss.slamWindup + KIT_OF[id].slamLead;
+
+const AI_LABELS = {
   melee:  '⚔️ Yakın dövüş: doğrudan üstüne yürür.',
   ranged: '🏹 Menzilli: mesafesini korur, tek mermi atar.',
   mage:   '🔮 Büyücü: mesafesini korur, üçlü yelpaze atar.',
@@ -174,6 +249,9 @@ export const AI_LABELS = {
   dasher: '💨 Atılgan: nişan alıp kısa hamle yapar, sonra sersemler.',
   boss:   '👑 Boss: mermi halkası + periyodik yer sarsıntısı (alan saldırısı).'
 };
+export const styleOf = e => bossKit(e.id)?.label || AI_LABELS[e.ai];
+/* Rehber ve admin listeleri: çıkış sırasına göre. */
+export const ENEMIES_BY_STAGE = [...ENEMIES].sort((a, b) => a.stage - b.stage || a.id - b.id);
 
 /* Tuzaklar. `tag`: HUD'daki kısa ad. */
 export const TRAPS = [

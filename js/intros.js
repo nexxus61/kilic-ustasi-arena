@@ -30,7 +30,12 @@ const ENEMY_TIPS = [
   'Ejder zırhlı boss yeri sarsar ve 8 yöne ateş saçar. Canı azalınca öfkelenir; acele etme, uyarıları izle.',
   'Boyutlar arasından ışık hızında atılır. Nişan çizgisi belirir belirmez yana kay.',
   'Güneş kalkanı hasarı azaltır, çarpması savurur. Yavaşlığından yararlan, vur ve uzaklaş.',
-  'Son rakibin! Işık halkaları ve dev sarsıntılarla arenayı doldurur. Atılmanı sarsıntıya sakla, boşlukta vur.'
+  'Son rakibin! Işık halkaları ve dev sarsıntılarla arenayı doldurur. Atılmanı sarsıntıya sakla, boşlukta vur.',
+  'Taş kapının bekçisi! Beşli kaya yelpazesi atar, yeri sarsar ve çarpınca iter. Alan belirince çık, sonra yanına gir.',
+  'Yedi buz mızrağını yelpaze gibi savurur; buz sarsıntısı seni yavaşlatır. Yelpazenin yanına geç, alandan erken çık.',
+  'Uzun kırmızı çizgiyle nişan alıp üstüne fırlar, arada 8 yöne ateş saçar. Çizginin yanına kay; hamleden sonra sersemken vur.',
+  'Art arda iki kez atılır; ikinci çizgi hemen ardından gelir. İkisini de atlat, sersemlediği an yüklen.',
+  'Işık halkası, yer sarsıntısı ve uzun hamle kullanır. Uyarıya göre davran: çizgide yana, alanda dışarı, halkada boşluğa geç.'
 ];
 const TRAP_TIPS = [
   'Yakınında kırmızı bir halka belirir, sonra dikenler fışkırır. Halka dolmadan dışına çık.',
@@ -63,3 +68,10 @@ export const isIntroId = id => IDS.has(id);
 export function introsFor(stage, seen) { return INTROS.filter(x => x.stage === stage && !seen.includes(x.id)); }
 /* Tanıtımlardan önceki sürümün kaydı: geride bırakılan bölümlerin unsurları görülmüş sayılır. */
 export function introsBehind(maxStage) { return INTROS.filter(x => x.stage < maxStage).map(x => x.id); }
+/* v1.1.0 kaydı ara bossları bilmez: geçilmiş bölümdeki ara boss da görülmüş sayılır.
+ * Boş liste tanıtımların bilerek sıfırlandığını gösterir; ona dokunulmaz. */
+const MID_BOSSES = ENEMIES.filter(e => e.mid);
+export function withPassedMidBosses(seen, maxStage) {
+  if (seen.length > 0) for (const e of MID_BOSSES) if (e.stage < maxStage && !seen.includes(`enemy:${e.id}`)) seen.push(`enemy:${e.id}`);
+  return seen;
+}

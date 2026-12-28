@@ -3,7 +3,7 @@
  * tuzak tanıtımları. Savaştaki çizim ve efekt fonksiyonlarını kullanır, oyun durumuna dokunmaz.
  * Her sahne { step(dt), draw(), resize() } sunar; döngüyü ui.js'in idle kancası yürütür.
  * ==========================================================================*/
-import { ARENA_W, ARENA_H, ENEMIES, TRAPS, SKINS, AI_TUNING, lungeLength } from './data.js';
+import { ARENA_W, ARENA_H, ENEMIES, TRAPS, SKINS, AI_TUNING, bossKit, dashTuning, lungeLength, slamWindup } from './data.js';
 import { KITS, kitValue } from './costumes.js';
 import { gfxProfile } from './state.js';
 import { TAU, INK, ink, disc, oval, glow, part, stamp } from './draw-kit.js';
@@ -164,7 +164,7 @@ export function heroScene(canvas, id, level, mini = false) {
 /* ==================== RAKİP SAHNESİ ==================== */
 /* Rakip yürür, uyarısını gösterip saldırır; karşısındaki oyuncu uyarıyı görünce kaçar. */
 export function enemyScene(canvas, id, skinId, skinLv) {
-  const e = ENEMIES[id], boss = e.ai === 'boss', shooter = e.ai === 'ranged' || e.ai === 'mage';
+  const e = ENEMIES[id], boss = e.ai === 'boss', kit = bossKit(id), shooter = e.ai === 'ranged' || e.ai === 'mage';
   const stage = createView(canvas, boss ? 470 : 360, boss ? 340 : 190, boss ? 0.56 : 0.64, ['#4a372f', '#17101a']);
   const { c, view } = stage, fx = new FxPool(120), shots = [];
   const homeX = boss ? -70 : -82, heroX = boss ? 150 : 92;
@@ -175,40 +175,58 @@ export function enemyScene(canvas, id, skinId, skinLv) {
   const hero = { x: heroX, y: 0, angle: Math.PI, swing: 0, swinging: false, walk: 0, move: 0, id: skinId, lv: skinLv, alpha: 1, t: 0 };
   let t = 0, clock = 0, slide = 0, round = 0, dodge = 0, slash = null;
   const shoot = (a, r, col, speed) => shots.push({ x: en.x, y: en.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r, col, look: shotLook(id, e.ai), life: 1.6 });
-  const D = AI_TUNING.dasher, B = AI_TUNING.boss;
+  const D = dashTuning(e), B = AI_TUNING.boss, boom = kit?.chill ? '#5cc8ff' : '#ff8c42', pale = kit?.chill ? '#dff6ff' : '#ffe0a8';
 
-  /* Bir tur: yaklaşma → uyarı → saldırı → toparlanma. */
-  const T = { walk: 1.3, warn: e.ai === 'dasher' ? D.windup + 0.35 : boss ? 0.95 : 0.62, after: boss ? 1.5 : 1.2 };
-  let struck = false;
+  /* Bir tur: yaklaşma → uyarı → saldırı → toparlanma. Boss her turda sıradaki saldırısını gösterir. */
+  const moves = boss ? [kit.slam && 'slam', kit.dashes > 0 && 'dash', 'shots'].filter(Boolean) : [e.ai === 'dasher' ? 'dash' : shooter ? 'shots' : 'melee'];
+  const WARN = { slam: boss ? slamWindup(id) : 0, dash: D.windup + 0.35, shots: boss ? 0.95 : 0.62, melee: 0.62 };
+  const again = boss && kit.dashes > 1 ? D.lunge + D.windup : 0; // ikinci hamle, ilkinden bu kadar sonra başlar
+  const T = { walk: 1.3, warn: WARN[moves[0]], after: boss ? 1.5 + again : 1.2 };
+  let move = moves[0], struck = false, flee = 0; // flee: ikinci hamle sahnenin soluna dönsün diye oyuncu geri koşar
+  const lunge = () => { en.phase = 'lunge'; en.phaseT = en.atk = D.lunge; };
   function strike() {
     struck = true; en.atk = STRIKE;
-    if (e.ai === 'dasher') { en.phase = 'lunge'; en.phaseT = D.lunge; en.atk = D.lunge; }
+    if (move === 'dash') { en.dashes = kit?.dashes || 1; lunge(); }
+    else if (move === 'slam') { ring(fx, en.x, 0, en.r, en.r + B.slamReach, 0.3, pale); burst(fx, P.GLOW, en.x, 0, boom, 14, 400, 0.4, 9); slash = { x: en.x, y: 0, angle: 0, arc: TAU, reach: en.r + B.slamReach, dir: 1, life: 0.38, maxLife: 0.38, id: -1, lv: 5, col: boom, col2: pale }; }
+    else if (kit?.fan) { const a = Math.atan2(hero.y - en.y, hero.x - en.x); for (let k = 0; k < kit.fan; k++) shoot(a + (k - (kit.fan - 1) / 2) * kit.spread, 8, e.col, 260); }
+    else if (boss) for (let k = 0; k < B.ringShots; k++) shoot(k / B.ringShots * TAU + t, 8, e.mid ? e.col : '#ffae42', 260);
     else if (shooter) for (const off of e.ai === 'mage' ? [-0.25, 0, 0.25] : [0]) shoot(off, 7, e.col, 310);
-    else if (boss && round % 2 === 0) { ring(fx, en.x, 0, en.r, en.r + B.slamReach, 0.3, '#ffcf8a'); burst(fx, P.GLOW, en.x, 0, '#ff8c42', 14, 400, 0.4, 9); slash = { x: en.x, y: 0, angle: 0, arc: TAU, reach: en.r + B.slamReach, dir: 1, life: 0.38, maxLife: 0.38, id: -1, lv: 5, col: '#ff8c42', col2: '#ffe0a8' }; }
-    else if (boss) for (let k = 0; k < 8; k++) shoot(k / 8 * TAU + t, 8, '#ffae42', 260);
     else burst(fx, P.SMOKE, en.x + en.r * 1.6, 12, '#8d7a68', 5, 90, 0.4, 12);
+  }
+  /* Vuruştan sonraki hamle adımları; ikinci hamle oyuncunun yeni yerine döner. */
+  function dash(dt) {
+    en.phaseT -= dt;
+    if (en.phase === 'lunge') {
+      const v = lungeLength(en) / D.lunge * dt;
+      en.x += Math.cos(en.aim) * v; en.y = Math.max(-34, Math.min(34, en.y + Math.sin(en.aim) * v)); // sahneden taşmasın
+      if (en.phaseT > 0) return;
+      if (--en.dashes > 0) { en.phase = 'windup'; en.phaseT = D.windup; } else { en.phase = 'recover'; en.phaseT = D.recover; }
+    } else if (en.phase === 'windup') {
+      if (en.phaseT > D.lockAt) en.aim = Math.atan2(hero.y - en.y, hero.x - en.x);
+      if (en.phaseT <= 0) lunge();
+    } else if (en.phaseT <= 0) en.phase = 'stalk';
   }
   return {
     resize: stage.resize,
     step(dt) {
       t += dt; clock += dt; view.t = hero.t = t;
-      const slam = boss && round % 2 === 0, warnAt = T.walk, hitAt = T.walk + T.warn, warning = clock >= warnAt && clock < hitAt;
+      const slam = move === 'slam', warnAt = T.walk, hitAt = T.walk + T.warn, warning = clock >= warnAt && clock < hitAt;
       const walking = clock < warnAt && !shooter;
       en.move = approach(en.move, walking ? 1 : 0, dt * 9); en.walk += en.move * dt * 8; slide += en.move * dt * 46;
       if (en.atk > 0) en.atk -= dt;
-      if (e.ai === 'dasher') {
+      if (move === 'dash') {
         if (warning) { en.phase = 'windup'; en.phaseT = Math.min(D.windup, hitAt - clock); en.aim = 0; }
-        else if (en.phase === 'lunge') { en.phaseT -= dt; en.x += lungeLength(en) / D.lunge * dt; if (en.phaseT <= 0) { en.phase = 'recover'; en.phaseT = D.recover; } }
-        else if (en.phase === 'recover') { en.phaseT -= dt; if (en.phaseT <= 0) en.phase = 'stalk'; }
-        if (en.phase === 'stalk') en.x = approach(en.x, homeX, dt * 5);
+        else if (en.phase !== 'stalk') dash(dt);
       } else if (slam) { en.slamT = warning ? hitAt - clock : 0; en.cd = 9; }
       else if (shooter || boss) { en.slamT = 0; en.cd = clock < hitAt ? hitAt - clock : 9; }
       if (clock >= hitAt && !struck) strike();
-      if (clock > hitAt + T.after) { clock = 0; struck = false; round++; }
+      if (en.phase === 'stalk') { en.x = approach(en.x, homeX, dt * 5); en.y = approach(en.y, 0, dt * 5); }
+      if (clock > hitAt + T.after) { clock = 0; struck = false; move = moves[++round % moves.length]; T.warn = WARN[move]; }
       /* Kaçış: sarsıntıda uzağa, diğerlerinde yana. */
-      const away = clock > hitAt - 0.3 && clock < hitAt + 0.75;
-      dodge = approach(dodge, away ? 1 : 0, dt * 9);
-      const hx = heroX + (slam ? dodge * 66 : 0), hy = slam || e.ai === 'melee' || e.ai === 'tank' ? 0 : -dodge * 56, back = e.ai === 'melee' || e.ai === 'tank' ? dodge * 34 : 0;
+      const away = clock > hitAt - 0.3 && clock < hitAt + 0.75, second = again > 0 && move === 'dash' && clock > hitAt + again - 0.12 && clock < hitAt + again + 0.75;
+      dodge = approach(dodge, second ? -1 : away ? 1 : 0, dt * 9);
+      flee = approach(flee, again > 0 && move === 'dash' && clock > hitAt + 0.28 ? -105 : 0, dt * 6);
+      const hx = heroX + flee + (slam ? dodge * 66 : 0), hy = slam || e.ai === 'melee' || e.ai === 'tank' ? 0 : -dodge * 56, back = e.ai === 'melee' || e.ai === 'tank' ? dodge * 34 : 0;
       hero.move = approach(hero.move, Math.hypot(hx + back - hero.x, hy - hero.y) > 0.6 ? 1 : 0, dt * 12); hero.x = hx + back; hero.y = hy; hero.walk += hero.move * dt * 13;
       hero.angle = Math.atan2(en.y - hero.y, en.x - hero.x);
       for (const s of shots) { s.x += s.vx * dt; s.y += s.vy * dt; }
@@ -218,7 +236,7 @@ export function enemyScene(canvas, id, skinId, skinLv) {
       if (!stage.begin(0, 0)) return;
       drawFloor(c, 0, 0, slide);
       const melee = e.ai === 'melee' || e.ai === 'tank'; // yakın dövüşçünün silahını kaldırması için oyuncu yakında sayılır
-      view.px = melee && clock > T.walk ? en.x + en.r + 18 + 62 * (1 - ease(Math.min(1, (clock - T.walk) / T.warn))) * (struck ? 3 : 1) : hero.x; view.py = melee ? 0 : e.ai === 'dasher' ? 0 : hero.y;
+      view.px = melee && clock > T.walk ? en.x + en.r + 18 + 62 * (1 - ease(Math.min(1, (clock - T.walk) / T.warn))) * (struck ? 3 : 1) : hero.x; view.py = melee || e.ai === 'dasher' ? 0 : hero.y;
       drawTelegraph(c, en, view);
       drawHero(c, hero, view.res(1.22), view.rich);
       drawEnemy(c, en, view);

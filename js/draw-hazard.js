@@ -168,7 +168,7 @@ export function drawHazard(c, h, v) {
 
 /* ==================== MERMİLER ==================== */
 const ARROW = 'M-20,-1.6 L6,-1.6 L6,-6 L18,0 L6,6 L6,1.6 L-20,1.6 Z', FLETCH = 'M-20,0 L-27,-6 L-17,-5 L-12,0 L-17,5 L-27,6 Z';
-/* p.look: arrow | flask | orb | star | wave | leaf. Yarıçap p.r isabet alanıdır; kuyruk yalnızca süstür. */
+/* p.look: arrow | flask | orb | star | rock | icicle | wave | leaf. Yarıçap p.r isabet alanıdır; kuyruk yalnızca süstür. */
 export function drawProjectile(c, p, v) {
   const col = v.frozen && !p.fromPlayer ? ICE : p.col, a = Math.atan2(p.vy, p.vx);
   c.save(); c.translate(p.x, p.y);
@@ -177,6 +177,8 @@ export function drawProjectile(c, p, v) {
     case 'arrow': c.rotate(a); ink(c, FLETCH, col, INK, 1.4); ink(c, ARROW, '#ffe9c9', INK, 1.6); ink(c, 'M6,-6 L18,0 L6,6 Z', col, INK, 1.4); break;
     case 'flask': c.rotate(v.t * 9); ink(c, 'M-3,-11 L3,-11 L3,-5 Q10,-2 9,5 Q6,11 0,11 Q-6,11 -9,5 Q-10,-2 -3,-5 Z', '#c8f7d0', INK, 1.8); ink(c, 'M-8,2 L8,2 Q8,10 0,10 Q-8,10 -8,2 Z', col, null); break;
     case 'star': c.rotate(v.t * 7); ink(c, 'M0,-13 L4,-4 L13,0 L4,4 L0,13 L-4,4 L-13,0 L-4,-4 Z', col, INK, 1.8); disc(c, 0, 0, 3.6, '#fffbe0'); break;
+    case 'rock': c.rotate(v.t * 5); ink(c, 'M-11,-3 L-5,-11 L4,-10 L11,-4 L10,5 L3,11 L-7,9 Z', col, INK, 1.8); ink(c, 'M-5,-11 L-1,-2 L10,5 M-1,-2 L-7,9', null, '#565e6e', 1.4); break;
+    case 'icicle': c.rotate(a); ink(c, 'M-16,0 L-6,-6 L20,0 L-6,6 Z', '#dff8ff', INK, 1.6); ink(c, 'M-10,0 L12,0', null, col, 2); break;
     case 'wave': c.rotate(a); c.beginPath(); c.arc(-p.r * 1.5, 0, p.r * 2.3, -0.86, 0.86); c.arc(-p.r * 2.3, 0, p.r * 2.2, 0.72, -0.72, true); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); break;
     case 'leaf': c.rotate(a); ink(c, 'M-15,0 Q-3,-9 17,0 Q-3,9 -15,0 Z', col, INK, 1.7); ink(c, 'M-12,0 L12,0', null, '#eaffd8', 1.6); break;
     default: // büyücü küresi: arkasında sönen iki kopya
@@ -185,4 +187,5 @@ export function drawProjectile(c, p, v) {
   c.restore();
 }
 /* Rakibin mermisinin biçimi. */
-export function shotLook(id, ai) { return ai === 'boss' ? 'star' : ai === 'mage' ? 'orb' : id === 7 ? 'flask' : 'arrow'; }
+const SHOT_OF = { 7: 'flask', 24: 'rock', 25: 'icicle', 27: 'orb' };
+export function shotLook(id, ai) { return SHOT_OF[id] || (ai === 'boss' ? 'star' : ai === 'mage' ? 'orb' : 'arrow'); }

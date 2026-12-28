@@ -41,7 +41,7 @@
 </div>
 
 <div id="toast"></div>
-<div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), ⚔️VUR ile <b>3'lü kombo</b> yap (Boşluk/Sol Tık)!</div>
+<div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), ⚔️VUR'a basılı tutup <b>3'lü kombo</b> yap (Boşluk/Sol Tık)!</div>
 
 <!-- HUD -->
 <div id="hud">
@@ -54,7 +54,7 @@
       <div class="hp-fill" id="hpFill"></div>
       <div class="hp-txt" id="hpTxt">100 / 100</div>
     </div>
-    <div class="hud-traps" id="hudTraps"></div>
+    <div class="hud-traps"><span id="hudResolve" class="resolve-pill" style="display:none"></span><span id="hudTraps"></span></div>
   </div>
   <div class="hud-tc">
     <div id="waveTitle">Dalga 1 / 2</div>
@@ -113,7 +113,7 @@
     </div>
     <div class="note">
       💾 İlerlemen otomatik olarak cihazına kaydedilir, internet varsa buluta da yedeklenir; Ayarlar'dan yedek kod da alabilirsin.<br>
-      PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo, <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti, <b>Esc</b> duraklat.
+      PC: <b>WASD / Oklar</b> hareket, <b>Boşluk / Sol Tık</b> kombo (basılı tutulabilir), <b>Shift</b> atılma, <b>E</b> kasırga, <b>Q</b> ulti, <b>Esc</b> duraklat.
     </div>
     <nav class="legal-links centered" aria-label="Yasal bilgiler">
       <a href="./privacy.html">Gizlilik Politikası</a>
@@ -208,6 +208,12 @@
     <div class="hdr"><h2>⚒️ Demirci (🪙 <span id="forgeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
     <div class="grid" id="forgeGrid"></div>
   </div>
+</div>
+
+<!-- Demirci molası çubuğu: ui.js açık alışveriş ekranına taşır -->
+<div id="campBar" class="camp-bar" hidden>
+  <p id="campText"></p>
+  <div class="tabs" id="campTabs"></div>
 </div>
 
 <!-- RÜNLER -->
@@ -354,6 +360,10 @@
     <p id="upgSub"></p>
     <button id="btnAdDoubleGold" class="btn-ad">📺 Ödüllü Reklam İzle — Bölüm Altınını 2x Yap (Önizleme)</button>
     <div class="choice-grid" id="upgGrid"></div>
+    <div class="stop-row" id="upgStop" hidden>
+      <button id="btnStopGo" class="btn-play" type="button"></button>
+      <button id="btnStopForge" class="btn-play forge" type="button">⚒️ Demirciye Uğra (Kartlar Korunur)</button>
+    </div>
     <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Kaydedildi)</button>
   </div>
 </div>
