@@ -7,7 +7,10 @@
  * farklıysa üzerine yazılmaz; seçim oyuncuya bırakılır (conflict).
  * ==========================================================================*/
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { SCHEMA_VERSION, save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox } from './state.js';
+import {
+  SCHEMA_VERSION, save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox,
+  getServerDay, setServerDay, clearServerDay
+} from './state.js';
 
 const SUPABASE_JS = './vendor/supabase-js-2.121.0.js'; // depodaki tam sürüm: çalışma anında dış siteden kod alınmaz
 const META_KEY = 'kilic_ustasi_cloud_v1';  // bu cihazın son eşitlemesi; oyun kaydının parçası değildir
@@ -18,9 +21,13 @@ const DEBOUNCE_MS = 1500;
 const REQUEST_TIMEOUT_MS = 15000;
 const RETRY_MIN_MS = 30000, RETRY_MAX_MS = 300000;
 const ROLE_FRESH_MS = 30000;
+const SERVER_DAY_TTL_MS = 5 * 60 * 1000;   // sunucu günü önbellek süresi
 const SIGN_OUT_WAIT_MS = 5000;
 const MAX_STAMP = Date.UTC(9999, 11, 31);  // bozuk bir kayıttaki uçuk damga tarih hatasına yol açmasın
 const DEVICE_KEYS = ['gfx', 'shakeOn', 'hapticOn', 'musicOn', 'sfxOn']; // cihazın ayarları: buluttan gelen kayıt bunları değiştirmez
+const DISPLAY_NAME_MIN = 2, DISPLAY_NAME_MAX = 20;
+const FORBIDDEN_NAME_RE = /[\u0000-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202E\u202F\u205F\u2060-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]/;
+const ISO_DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const OUTDATED_TEXT = 'Yeni sürüm mevcut, oyunu güncelle.';
 
 const configured = /^https:\/\/.+/.test(SUPABASE_URL) && !!SUPABASE_PUBLISHABLE_KEY;
@@ -36,12 +43,15 @@ let roleAt = 0;         // rolün sunucudan en son okunduğu an
 let displayName = '';
 let conflict = null;    // { remote, stamp }: oyuncunun seçimini bekleyen bulut kopyası
 let outdated = false;   // buluttaki kaydı oyunun daha yeni bir sürümü yazdı: güncellenene kadar buluta yazılmaz
+let saveError = null;   // boyut (>64 KB) veya sunucu doğrulama hatası metni
+let serverDayAt = -Infinity;
+let serverDayUnsupported = false; // 002_hardening.sql henüz canlıda değilse gereksiz RPC çağrısı tekrarlanmaz
 let connecting = false, working = 0, unreachable = false, leaving = false;
 let syncedAt = null;    // buluttakiyle aynı olduğu bilinen yerel kaydın damgası
 let pushTimer = null;
 let notice = null;      // Google dönüşünün sonucu: { kind, text }
 
-const hooks = { onChange() {}, onAdopted() {}, onOutdated() {} };
+const hooks = { onChange() {}, onAdopted() {}, onOutdated() {}, onSaveError() {}, onServerDay() {} };
 export function bindCloud(handlers) { Object.assign(hooks, handlers); }
 function emit() { hooks.onChange(); }
 
@@ -51,11 +61,12 @@ const online = () => navigator.onLine !== false;
 /* Admin yetkisinin TEK kaynağı. */
 export function isAdmin() { return user !== null && !isGuest() && role === 'admin'; }
 
-/* 'conflict' | 'outdated' | 'syncing' | 'offline' | 'guest' | 'synced' */
+/* 'conflict' | 'outdated' | 'error' | 'syncing' | 'offline' | 'guest' | 'synced' */
 function status() {
   if (!configured) return 'guest';
   if (conflict) return 'conflict';
   if (outdated) return 'outdated';
+  if (saveError) return 'error';
   if (!online() || (unreachable && !working)) return 'offline';
   if (working || connecting || pushTimer !== null) return 'syncing';
   return isGuest() ? 'guest' : 'synced';
@@ -66,7 +77,7 @@ export function cloudInfo() {
     configured, status: status(), ready: client !== null, signedIn: user !== null, guest: isGuest(),
     email: user?.email || '', google: !!user?.identities?.some(i => i.provider === 'google'),
     name: displayName, lastSync: user && meta.userId === user.id ? meta.at || 0 : 0,
-    conflict
+    conflict, saveError
   };
 }
 export function takeNotice() { const n = notice; notice = null; return n; }
@@ -112,10 +123,78 @@ function errorText(err) {
   if (isNetworkError(err)) return 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.';
   return ERROR_TEXT[err?.code] || 'İşlem tamamlanamadı. Biraz sonra tekrar dene.';
 }
+/* Sunucudan dönen görünen ad kısıt/benzersizlik hatalarını anlaşılır Türkçe mesaja çevirir. */
+export function displayNameErrorText(err) {
+  if (isNetworkError(err)) return 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.';
+  const code = err?.code, msg = `${err?.message || ''} ${err?.details || ''} ${err?.hint || ''}`;
+  if (code === '23505' || /profiles_display_name_lower_uniq|duplicate key/i.test(msg)) {
+    return 'Bu görünen ad zaten kullanılıyor. Başka bir ad seç.';
+  }
+  if (code === '42501') return 'Bu alanı güncelleme yetkin yok.';
+  if (code === '23514' || code === '22023' || code === 'P0001' || /profiles_display_name_safe|display_name_/i.test(msg)) {
+    if (/display_name_length|2-20|2–20|between 2 and 20|char_length|uzun/i.test(msg)) {
+      return 'Görünen ad 2-20 karakter olmalı.';
+    }
+    if (/display_name_invalid_chars|bidi|görünmez|kontrol|satır|yasak/i.test(msg)) {
+      return 'Görünen ad satır sonu, kontrol veya görünmez karakter içeremez.';
+    }
+    return 'Görünen ad 2-20 karakter olmalı ve geçersiz karakter içermemeli.';
+  }
+  return errorText(err);
+}
+/* Bulut kaydı yazarken boyut (>64 KB) veya doğrulama hatası gelirse kullanıcıya gösterilecek uyarı metni; ağ hatalarında null. */
+export function saveErrorText(err) {
+  if (!err || isNetworkError(err)) return null;
+  const code = err?.code, msg = `${err?.message || ''} ${err?.details || ''} ${err?.hint || ''}`;
+  if (err?.status === 413 || /player_saves_size_check|pg_column_size|octet_length|65536|64 kb|payload too large|boyut/i.test(msg)) {
+    return 'Bulut kaydı 64 KB boyut sınırını aştı. Kaydın bu cihazda güvende; Ayarlar’dan kayıt kodu yedeği al.';
+  }
+  if (code === '42501') {
+    return 'Bulut kaydına yazma izni reddedildi. Oturumunu yenileyip tekrar dene.';
+  }
+  if (code === '23514' || code === '22023' || code === '22P02' || code === 'P0001') {
+    return 'Bulut kaydı sunucu doğrulamasından geçemedi. Kaydın bu cihazda güvende; gerekirse oyunu güncelle.';
+  }
+  return null;
+}
 /* Arayüze dönen sonuç: { ok, text, taken } */
 const done = (text = '') => ({ ok: true, text });
 const fail = err => ({ ok: false, taken: TAKEN.has(err?.code), text: errorText(err) });
 const NOT_READY = { ok: false, text: 'Sunucuya bağlı değilsin. İnternet gelince tekrar dene.' };
+
+/* ==================== SUNUCU GÜNÜ RPC ==================== */
+/* 002_hardening.sql henüz canlıda değilse RPC bulunamaz: hata sessizce yakalanır, yerel ileri-tarih koruması sürer. */
+export async function fetchServerDay(rpcCall) {
+  try {
+    const { data, error } = await rpcCall('get_server_day');
+    if (error) {
+      const msg = `${error?.message || ''} ${error?.details || ''}`;
+      const unsupported = error?.code === 'PGRST202' || error?.code === '42883' || error?.status === 404
+        || /could not find the function|does not exist/i.test(msg);
+      return { ok: false, day: null, unsupported };
+    }
+    if (typeof data === 'string' && ISO_DAY_RE.test(data)) return { ok: true, day: data, unsupported: false };
+    return { ok: false, day: null, unsupported: false };
+  } catch {
+    return { ok: false, day: null, unsupported: false };
+  }
+}
+export async function syncServerDay(rpcCall, { onDay = hooks.onServerDay } = {}) {
+  const res = await fetchServerDay(rpcCall);
+  if (!res.ok) return res;
+  if (setServerDay(res.day)) onDay?.(res.day);
+  return res;
+}
+export async function refreshServerDay(force = false) {
+  if (!configured || !client || !user || !online() || serverDayUnsupported) return getServerDay();
+  if (!force && performance.now() - serverDayAt < SERVER_DAY_TTL_MS && getServerDay()) return getServerDay();
+  const id = user.id;
+  const res = await syncServerDay(name => client.rpc(name));
+  if (user?.id !== id) return null;
+  if (res.unsupported) { serverDayUnsupported = true; return null; }
+  if (res.ok) { serverDayAt = performance.now(); return res.day; }
+  return getServerDay();
+}
 
 /* ==================== BAĞLANTI ==================== */
 function cloudFetch(input, init = {}) {
@@ -186,13 +265,18 @@ function applySession(session) {
   user = next;
   if (user && !user.is_anonymous) writeMeta({ ...readMeta(), noGuest: true });
   if (switched) {
-    role = null; displayName = ''; conflict = null; outdated = false; syncedAt = null;
+    role = null; displayName = ''; conflict = null; outdated = false; saveError = null; syncedAt = null;
+    serverDayAt = -Infinity; clearServerDay();
     cancelPush();
     if (hadUser) forgetSync();
-    if (user) queue(async () => { await loadProfile(); await reconcile(); });
+    if (user) {
+      queue(async () => { await loadProfile(); await reconcile(); });
+      refreshServerDay(true);
+    }
   } else if (upgraded) {
     role = null;
     queue(async () => { await loadProfile(); await push(); });
+    refreshServerDay();
   }
   emit();
 }
@@ -225,9 +309,18 @@ function queue(job) {
     working++; emit();
     try {
       await job();
-      unreachable = false; retryDelay = RETRY_MIN_MS;
+      unreachable = false; saveError = null; retryDelay = RETRY_MIN_MS;
       return true;
     } catch (err) {
+      const validationMsg = saveErrorText(err);
+      if (validationMsg) {
+        unreachable = false;
+        const changed = saveError !== validationMsg;
+        saveError = validationMsg;
+        if (changed) hooks.onSaveError(validationMsg);
+        console.info('Bulut kaydı sunucu tarafından reddedildi:', err?.message || err);
+        return false;
+      }
       unreachable = true;
       scheduleRetry();
       if (!isNetworkError(err)) console.info('Bulut eşitlemesi ertelendi:', err?.message || err);
@@ -345,7 +438,8 @@ export function flushCloudSave() {
 }
 export function cloudResumed() {
   leaving = false;
-  if (online()) resync();
+  if (online()) { resync(); refreshServerDay(); }
+  else if (performance.now() - serverDayAt >= SERVER_DAY_TTL_MS) clearServerDay();
 }
 
 /* checkRole: "player" görünen rol de yeniden okunur (yetki oyun açıkken verilmiş olabilir). */
@@ -375,9 +469,11 @@ export async function syncNow() {
   if (!user) await openGuestSession();
   if (!user) return { ok: false, text: 'Bulut kayıt için hesap oluştur veya giriş yap.' };
   cancelPush();
+  refreshServerDay(true);
   const ok = await resync(true);
   if (conflict) return { ok: false, conflict: true, text: 'Bulutta farklı bir kayıt var. Hangisini kullanacağını seç.' };
   if (outdated) return { ok: false, text: OUTDATED_TEXT };
+  if (saveError) return { ok: false, text: saveError };
   return ok ? done('Kaydın bulutla eşitlendi.') : { ok: false, text: 'Sunucuya ulaşılamadı. İlerlemen cihazında güvende.' };
 }
 
@@ -393,6 +489,7 @@ export async function resolveConflict(choice) {
   const ok = await queue(push);
   if (conflict) return { ok: false, conflict: true, text: 'Buluttaki kayıt bu sırada yeniden değişti. Tekrar seç.' };
   if (outdated) return { ok: false, text: OUTDATED_TEXT };
+  if (saveError) return { ok: false, text: saveError };
   return ok ? done('Seçtiğin kayıt cihaza ve buluta yazıldı.')
     : { ok: true, text: 'Seçtiğin kayıt cihaza yazıldı; internet gelince buluta da yazılacak.' };
 }
@@ -441,14 +538,27 @@ export function continueWithGoogle(link) {
   });
 }
 
+/* İstemci ön denetimi (NFC + yasak karakter + 2-20 uzunluk). Asıl kural sunucudadır. */
+export function validateDisplayName(raw) {
+  if (typeof raw !== 'string') return { ok: false, text: 'Görünen ad 2-20 karakter olmalı.' };
+  /* NFC: macOS/iOS birleşik Türkçe harfleri tek karakter sayılsın, sunucudaki char_length ile uyuşsun. */
+  const nfc = raw.normalize('NFC');
+  if (FORBIDDEN_NAME_RE.test(nfc)) return { ok: false, text: 'Görünen ad satır sonu, kontrol veya görünmez karakter içeremez.' };
+  const name = nfc.trim().replace(/ {2,}/g, ' ');
+  const len = [...name].length;
+  if (len < DISPLAY_NAME_MIN || len > DISPLAY_NAME_MAX) return { ok: false, text: 'Görünen ad 2-20 karakter olmalı.' };
+  return { ok: true, name };
+}
+
 export function setDisplayName(raw) {
   return attempt(async () => {
-    const name = raw.trim().replace(/\s+/g, ' ');
-    if ([...name].length < 2 || [...name].length > 24) return { ok: false, text: 'Ad 2-24 karakter olmalı.' };
+    const check = validateDisplayName(raw);
+    if (!check.ok) return check;
     if (!user) return { ok: false, text: 'Önce hesap oluştur veya giriş yap.' };
+    /* Yalnızca display_name gönderilir: 002_hardening.sql diğer sütunların güncellemesini kapatır. */
     const { data, error } = await client.from('profiles')
-      .update({ display_name: name }).eq('id', user.id).select('display_name');
-    if (error) return fail(error);
+      .update({ display_name: check.name }).eq('id', user.id).select('display_name');
+    if (error) return { ok: false, taken: error.code === '23505', text: displayNameErrorText(error) };
     if (!data.length) return fail(null);
     displayName = data[0].display_name; emit();
     return done('✏️ Görünen adın güncellendi.');
@@ -524,7 +634,10 @@ function finishRedirect(error, session) {
 export function startCloud() {
   if (!configured) return;
   readRedirectError();
-  window.addEventListener('online', () => { unreachable = false; emit(); if (client) resync(); else connect(true); });
-  window.addEventListener('offline', emit);
+  window.addEventListener('online', () => { unreachable = false; emit(); if (client) { resync(); refreshServerDay(); } else connect(true); });
+  window.addEventListener('offline', () => {
+    if (performance.now() - serverDayAt >= SERVER_DAY_TTL_MS) clearServerDay();
+    emit();
+  });
   connect();
 }

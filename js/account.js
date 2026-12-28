@@ -19,7 +19,7 @@ const when = ms => ms > 0
 const CONFIRM_DELAY_MS = 900;
 const STATUS_TEXT = {
   guest: 'Misafir', synced: '✅ Eşitlendi', offline: '📴 Çevrimdışı', syncing: '🔄 Eşitleniyor', conflict: '⚠️ Seçim Bekliyor',
-  outdated: '🚀 Güncelle'
+  outdated: '🚀 Güncelle', error: '⚠️ Kayıt Hatası'
 };
 
 let app = null;            // { showScreen, showToast, activeScreenId }
@@ -56,6 +56,7 @@ function infoText(c) {
   if (!c.configured) return 'Bulut kayıt bu sürümde kapalı. İlerlemen bu cihazda saklanıyor.';
   if (c.status === 'conflict') return 'Bulutta farklı bir kayıt var. Seçim yapana kadar buluta hiçbir şey yazılmaz.';
   if (c.status === 'outdated') return `${OUTDATED_TEXT} Buluttaki kaydın oyunun daha yeni bir sürümünden; o kayıt değişmesin diye güncelleyene kadar ilerlemen yalnızca bu cihazda saklanır.`;
+  if (c.status === 'error') return c.saveError;
   const last = c.lastSync ? ` Son eşitleme: ${when(c.lastSync)}.` : '';
   if (c.status === 'offline') return `Sunucuya ulaşılamıyor. İlerlemen bu cihazda güvende, bağlantı gelince eşitlenir.${last}`;
   if (!c.signedIn) return 'Giriş yapmadın. İlerlemen yalnızca bu cihazda saklanıyor.';

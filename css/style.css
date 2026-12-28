@@ -404,7 +404,7 @@ textarea.save-box {
 .cloud-pill[data-state="synced"] { color: #9effbf; background: rgba(60,208,112,0.18); border-color: #3cd070; }
 .cloud-pill[data-state="syncing"] { color: #a9dcff; background: rgba(72,160,255,0.16); border-color: rgba(120,190,255,0.6); }
 .cloud-pill[data-state="offline"] { color: var(--dim); background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.28); }
-.cloud-pill[data-state="conflict"] { color: #ffb3b3; background: rgba(224,72,72,0.22); border-color: #e04848; }
+.cloud-pill[data-state="conflict"], .cloud-pill[data-state="error"] { color: #ffb3b3; background: rgba(224,72,72,0.22); border-color: #e04848; }
 .acc-msg {
   margin: 0 0 12px; padding: 10px 14px; border-radius: 11px; font-size: 13px; line-height: 1.45;
   background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.22);

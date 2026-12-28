@@ -15,7 +15,7 @@ import {
 import {
   save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
   readSaveCode, loadSave, backupSave, readBackup, storageDiag, todayStr, dailyClaimed, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
-  resetMasteries, pickUlt, isSandbox, isSpendingSkewed, adsLeft, readRun, clearRun, restampRun, resolveText, game, player, skin, ult, isActive
+  resetMasteries, pickUlt, isSandbox, isSpendingSkewed, adsLeft, readRun, clearRun, restampRun, resolveText, runCardCount, game, player, skin, ult, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
@@ -27,7 +27,7 @@ import {
 import { mirrorSnapshot } from './mirror.js';
 import { initWardrobe, renderWardrobe, openWardrobe, closeWardrobe, stepWardrobe } from './wardrobe.js';
 import { openEncounter, renderEncounter, closeEncounter, stepEncounter } from './encounter.js';
-import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole, OUTDATED_TEXT } from './cloud.js';
+import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole, refreshServerDay, OUTDATED_TEXT } from './cloud.js';
 import { initAccount, refreshAccount, renderAccount, saveFacts } from './account.js';
 import { initAdmin, refreshAdmin, renderAdmin, closePanel } from './admin.js';
 
@@ -199,9 +199,12 @@ function showStageClear({ title, sub, choices, stop }) {
   guardTaps();
 }
 
-/* Kalan hak düğmede yazar; hak yoksa düğme sönük kalır, neden sönük olduğu okunur. */
+/* Kalan hak düğmede yazar; hak yoksa düğme sönük kalır, neden sönük olduğu okunur. Sıralamalı modda kapalıdır. */
 function refreshAdDouble() {
-  const b = $('btnAdDoubleGold'), left = adsLeft('double');
+  const b = $('btnAdDoubleGold');
+  b.hidden = game.rankedMode;
+  if (game.rankedMode) { b.disabled = true; return; }
+  const left = adsLeft('double');
   b.disabled = game.doubledThisClear || left < 1;
   rich(b, game.doubledThisClear ? `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`
     : left < 1 ? '📺 Bugünkü 2× bonus hakların bitti • yarın yenilenir'
@@ -293,8 +296,8 @@ function showEnd({ title, desc, isPause, canRevive, next }) {
 /* Koşu, çıkınca kaydedilir ve lobiden sürdürülür. Yalnızca cihazın deposu kapalıysa kartlar kaybolur: o zaman önce sorulur.
  * Yenilgide sorulmaz, kartlar zaten gitti. Sandbox'ta da sorulmaz: oradaki kartlar sıradaki denemeye taşınır. */
 async function leaveRun(then) {
-  const n = Object.values(game.runBuffs.picks).reduce((sum, level) => sum + level, 0);
-  if (n > 0 && !isSandbox() && !game.isMirror && (game.mode === 'upgrade' || game.mode === 'paused') && !readRun()
+  const n = runCardCount();
+  if (n > 0 && !isSandbox() && !game.isMirror && !game.rankedMode && (game.mode === 'upgrade' || game.mode === 'paused') && !readRun()
     && !await ask({ title: '🃏 Koşu Kartları', body: `Koşu kartların (${n}) bu cihazda saklanamadı ve sıfırlanır. Çıkılsın mı?`, yes: 'Çık', no: 'Koşuda Kal' })) return;
   then();
 }
@@ -383,6 +386,7 @@ function refreshLobby() {
 
 /* ==================== ALT EKRANLAR ==================== */
 function renderDaily() {
+  refreshServerDay(); // 5 dk önbellekli, çevrimdışı/eski şemada sessizce yerel güne düşer
   ensureDailyReset();
   const claimedToday = dailyClaimed();
   const week = DAILY_REWARDS.length;
@@ -820,11 +824,11 @@ function wireButtons() {
   $('btnAskNo').onclick = () => closeAsk(false);
 
   $('btnAdRevive').onclick = () => {
-    if (game.revivedThisStage || adsLeft('revive') < 1) return;
+    if (game.rankedMode || game.revivedThisStage || adsLeft('revive') < 1) return;
     runAdPreview('Canlanma ödülü hazırlanıyor (%65 Can + Kısa Dokunulmazlık)...', revive);
   };
   $('btnAdDoubleGold').onclick = () => {
-    if (game.doubledThisClear || adsLeft('double') < 1) return;
+    if (game.rankedMode || game.doubledThisClear || adsLeft('double') < 1) return;
     runAdPreview(`+${game.lastClearBonus} 🪙 ekstra altın ödülü hazırlanıyor...`, () => {
       doubleClearGold();
       refreshAdDouble();
@@ -937,7 +941,9 @@ function start() {
       if (inRun) goToLobby(); else refreshOpenScreen();
       showToast('☁️ Buluttaki kaydın yüklendi');
     },
-    onOutdated() { showToast(`🚀 ${OUTDATED_TEXT}`); checkQuietly(); }
+    onOutdated() { showToast(`🚀 ${OUTDATED_TEXT}`); checkQuietly(); },
+    onSaveError(text) { showToast(`⚠️ ${text}`); },
+    onServerDay() { refreshOpenScreen(); }
   });
   initAccount({ showScreen, activeScreenId, showToast });
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });
