@@ -44,6 +44,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   mağaza bu yüzden `save.skinId` / `save.ultId` yerine `skin()` ve `ult()` okur.
 - Kayıt şeması eski sürümün bozacağı biçimde değişirse `SCHEMA_VERSION` artırılır: eski sürüm o kaydı buluta geri yazmaz, güncelleme ister.
 - Gün yalnızca ileri gider: ödül ve görev denetimi `dailyClaimed()` / `ensureDailyReset()` ile yapılır, tarih eşitliğiyle değil.
+  Bugünün tek kaynağı `todayStr()`'dir: çevrimiçiyken sunucunun günü (`get_server_day()`), yoksa cihazın günü.
 - Kod yükleme, sıfırlama ve geri alma `ui.js` → `replaceAfterAsk`'tan geçer: önce sorar, eskisini `kilic_ustasi_backup_v1`'e yazar.
 - Süren koşu `kilic_ustasi_run_v1`'dedir (yalnızca bu cihaz; kayda, buluta ve `progressOf()`'a girmez). `game.js` → `checkpoint` bölüm ve dalga başında,
   duraklatınca ve bölüm sonunda yazar; kare başına yazılmaz. Kart çarpanı dosyadan okunmaz, kademelerden hesaplanır. Can da saklanır: çıkıp dönmek savaşı yenilemez.
@@ -82,6 +83,8 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Kararlılık (`game.losses`) yalnızca bellektedir: kayda, buluta veya `progressOf()`'a girmez. Ayna Düellosu ve Sandbox'ta ne sayılır ne uygulanır.
 - Zafer nefesi: son vuruşta ödül hemen işlenip kaydedilir (`settleClear` / `winMirror`), sonuç ekranı `beginVictory` süresi dolunca açılır. `game.mode`
   bu sırada `playing` / `mirror` kalır; savaş eylemi ve hasar `isActive()`'e değil `canAct()`'e bakar. Son rakiple aynı karede ölen oyuncu kazanır (`battleWon`).
+- `game.rankedMode` Faz 4 kancasıdır: yalnızca bellektedir, arayüzde açan düğme yoktur ve `leaveBattle()` kapatır. Açıkken Kararlılık ve reklam yoktur, en çok
+  `RANKED_CARD_CAP` kart birikir; kenarda duran normal koşu kaydına (`kilic_ustasi_run_v1`) yazılmaz ve o kayıt silinmez.
 - Lobiye veya Demirci'ye çıkan yeni bir düğme `leaveRun()`'dan geçer: koşu kayıtlı değilse kartlar sorulmadan silinmez.
 - Demirci molası `FORGE_STOPS` bölümlerinin sonundadır: `game.mode` `'upgrade'` kalır ve `runBuffs` sıfırlanmaz. Moladan tek çıkış
   "Savaşa Dön"dür; lobiye dönülünce koşu kayıtlı kalır, ama oradaki alışveriş onu bitirir.
@@ -151,7 +154,10 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Sandbox açıkken `localStorage`, IndexedDB ve buluta oyun kaydı yazılmaz. Kaydı yazan yeni bir yol
   eklersen `isSandbox()` denetimini de ekle.
 - Oyuncunun yazdığı metin (görünen ad, e-posta) yalnızca `textContent` ile gösterilir, `innerHTML` ile değil.
-- Veritabanı değişikliği yeni bir `supabase/00N_*.sql` dosyasıyla gelir.
+- Veritabanı değişikliği yeni bir `supabase/00N_*.sql` dosyasıyla gelir; art arda çalıştırılabilir olmalı ve oyun, dosya canlıda yokken de çalışmalı.
+  Yeni bir RPC veya tabloyu istemci deneyerek aramaz (404 konsola hata yazar): dosya `profiles.db_version` değerini artırır, `cloud.js` ona bakar.
+- `player_saves` tetikleyicisi (`sanitize_player_save`) `normalizeSave` ile aynı sonucu vermelidir: `GOLD_CAP`, `MAX_STAGE`, demirci `max` değerleri veya
+  Gerçek Ayna anahtarı değişirse yeni bir SQL dosyası da gelir. Yasak ad karakterleri `cloud.js` ve SQL'de aynıdır (birim testi denetler).
 
 ## Yasal sayfalar
 
@@ -161,7 +167,7 @@ Geliştirici ve veri sorumlusu yalnızca Hüseyin Kadıoğlu'dur; metinler tekil
 
 ## Test yaklaşımı
 
-Repoda otomatik test paketi yoktur. Her değişiklikten sonra oyunu tarayıcıda **alt dizinden** sun ve dene
+`node --test`, `tests/` altındaki birim testlerini çalıştırır (paket kurmaz, ağa çıkmaz); oyunun kendisini denemez. Her değişiklikten sonra oyunu tarayıcıda **alt dizinden** sun ve dene
 (repo klasörünün bir üstünde `python3 -m http.server 8000` → `http://localhost:8000/kilic-ustasi-arena/`).
 Tarayıcı otomasyonu kullanırsan Supabase isteklerini taklit et: test, canlı veritabanında hesap açmasın.
 

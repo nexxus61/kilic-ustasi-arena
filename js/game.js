@@ -7,7 +7,7 @@
 import {
   ARENA_W, ARENA_H, MAX_STAGE, WAVES_PER_STAGE, ENEMIES, SKINS, ULTS, CRIT_ARC, AI_TUNING, BOSS_RAGE, LIFESTEAL, METEOR,
   MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, TRUE_MIRROR, SPIN_RADIUS, SPIN_DMG, PULL_GUARD, SLOW_FACTOR, FREEZE_TIME,
-  FREEZE_ATK_SPEED, RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, FORGE_STOPS, TRAPS, MIRROR_TIERS, WARP, CLASH, DUEL,
+  FREEZE_ATK_SPEED, SPARE_GOLD_RATIO, FORGE_STOPS, TRAPS, MIRROR_TIERS, WARP, CLASH, DUEL,
   BOSS_FIRST_CLEAR, EXECUTE, COMBO_FURY, WIND_GUARD, LAST_BREATH,
   bossHpScale, bossKit,
   dashTuning, enemyDmgScale, enemyHpScale, enemySpdScale, isEnraged, lungeLength, mirrorKey, mirrorReward, slamRadius, slamWindup, trapsAt
@@ -15,7 +15,7 @@ import {
 import {
   save, persist, persistThrottled, ensureDailyReset, game, player, camera, embers, isActive,
   pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
-  freshRunBuffs, skin, skinLevel, ult, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, dropGfx, isSandbox, cheat,
+  freshRunBuffs, openRunCards, applyRunCard, runCardCount, skin, skinLevel, ult, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, dropGfx, isSandbox, cheat,
   hurtMult, noteLoss, noteWin, undoLoss, resolveText, saveRun, clearRun, readRun, useAd
 } from './state.js';
 import { introsFor } from './intros.js';
@@ -353,7 +353,7 @@ function fall() {
   if (!game.isMirror && !game.breathUsed && save.masteries.includes('last_breath')) { takeLastBreath(); return; }
   player.hp = 0; persist(false);
   noteLoss();
-  if (!game.isMirror) clearRun(); // yenilgi koşuyu bitirir; canlanırsa yeniden yazılır
+  if (!game.isMirror && !game.rankedMode) clearRun(); // yenilgi koşuyu bitirir; canlanırsa yeniden yazılır
   if (game.isMirror) openEnd('🪞 YENİLDİN!', 'Gölge hâlin seni alt etti. Uyarılarını izle, taktiğini değiştirip tekrar dene.', false);
   else openEnd('💀 YENİLDİN!', `${game.stage}. bölümde düştün. Kazandığın +${game.earnedGold} 🪙 kasana kaydedildi!${resolveNote()}`, false);
 }
@@ -824,7 +824,7 @@ function winMirror() {
 function nextTier() {
   const { mirrorLvl: level, mirrorTierIdx: tier, mirrorLook } = game;
   if (level === TRUE_MIRROR.level || tier + 1 >= MIRROR_TIERS.length) return null;
-  return { name: MIRROR_TIERS[tier + 1], go: () => startMirror(level, tier + 1, mirrorLook) };
+  return { name: MIRROR_TIERS[tier + 1], go: () => startMirror(level, tier + 1, mirrorLook, { ranked: game.rankedMode }) };
 }
 
 /* ==================== BÖLÜM AKIŞI ==================== */
@@ -843,10 +843,11 @@ function resetCombatState() {
   });
 }
 
-/* kept: yarım kalan savaştan dönülüyorsa oradaki { hp, shield, revived, breath }. */
-export function startStage(s, resetRun = true, wave = 1, kept = null) {
+/* kept: yarım kalan savaştan dönülüyorsa oradaki { hp, shield, revived, breath }. opts: { ranked } Faz 4 kancası. */
+export function startStage(s, resetRun = true, wave = 1, kept = null, opts = null) {
   ensureDailyReset();
   resetCombatState();
+  if (opts && typeof opts.ranked === 'boolean') game.rankedMode = opts.ranked;
   game.stage = clamp(s, 1, MAX_STAGE);
   game.wave = wave; game.earnedGold = 0; game.revivedThisStage = false;
   if (resetRun) game.runBuffs = freshRunBuffs();
@@ -925,10 +926,11 @@ function startNextWave() {
 }
 
 /* look: yalnızca Sandbox'ta, aynanın kostümünü ve ultisini seçer. */
-export function startMirror(level, tierIdx, look = null) {
+export function startMirror(level, tierIdx, look = null, opts = null) {
   ensureDailyReset();
   resetCombatState();
-  clearRun(); // düello kartsız başlar: arayüz, süren koşu varsa önce sorar
+  game.rankedMode = Boolean(opts?.ranked);
+  if (!game.rankedMode) clearRun(); // düello kartsız başlar: arayüz, süren koşu varsa önce sorar
   game.mirrorLook = isSandbox() ? look : null;
   game.isMirror = true; game.mirrorLvl = level; game.mirrorTierIdx = tierIdx; game.revivedThisStage = true;
   game.runBuffs = freshRunBuffs();
@@ -1009,35 +1011,16 @@ function shuffled(arr) {
   return a;
 }
 
-/* Bu koşuda üst sınırına ulaşmamış kartlar: `level`, kart seçilince gelinecek kademedir. */
-function openRunCards() {
-  const { picks } = game.runBuffs;
-  return RUN_CARDS.map(card => {
-    const c = { ...card, level: (picks[card.id] || 0) + 1 };
-    if (c.id === 'crit') {
-      const room = CRIT_CAP - critChance();
-      c.max = Math.min(c.max, c.level - 1 + Math.ceil(room / CRIT_CARD_STEP));
-      c.desc = `Bu koşuda kritik şansın +%${Math.round(Math.min(room, CRIT_CARD_STEP) * 100)} artar.`;
-    }
-    return c;
-  }).filter(c => c.level <= c.max);
-}
-
 function drawOffer() { return shuffled(openRunCards()).slice(0, 3).map(c => c.id); }
 
-function takeRunCard(card) {
-  card.apply(game.runBuffs);
-  game.runBuffs.picks[card.id] = card.level;
-}
-
-/* Normal bölüm sonu seçenekleri: 3 koşu kartı; hepsi dolduysa altın veya iyileşme yedeği. */
+/* Normal bölüm sonu seçenekleri: 3 koşu kartı; hepsi dolduysa (veya sıralamalı tavan dolduysa) altın veya iyileşme yedeği. */
 function runCardChoices(next) {
   const buffs = game.runBuffs, open = openRunCards();
   if (open.length > 0) {
     if (!open.some(c => game.offer.includes(c.id))) game.offer = drawOffer();
     return game.offer.map(id => open.find(c => c.id === id)).filter(Boolean).map(c => ({
       title: c.title, desc: `${c.desc} (Kademe ${c.level}/${c.max})`,
-      pick() { takeRunCard(c); next(); }
+      pick() { applyRunCard(c); next(); }
     }));
   }
   const gold = Math.round(game.lastClearBonus * SPARE_GOLD_RATIO);
@@ -1057,10 +1040,9 @@ function runCardChoices(next) {
 /* ==================== KOŞU KAYDI ==================== */
 /* Koşu her dalga başında, duraklatınca ve bölüm sonunda yazılır; savaş içinde kare başına yazılmaz. Can da saklanır:
  * çıkıp dönmek yarım kalan savaşı tam canla baştan başlatmaz. */
-const heldCards = () => Object.values(game.runBuffs.picks).reduce((sum, level) => sum + level, 0);
 export function checkpoint() {
-  if (game.isMirror || isSandbox() || game.victoryT > 0 || player.hp <= 0) return true;
-  if (heldCards() === 0) { clearRun(); return true; }
+  if (game.isMirror || isSandbox() || game.rankedMode || game.victoryT > 0 || player.hp <= 0) return true;
+  if (runCardCount() === 0) { clearRun(); return true; }
   return saveRun({
     stage: game.stage, buffs: game.runBuffs, wave: game.wave, hp: player.hp / player.maxHp, shield: Math.round(player.shield),
     revived: game.revivedThisStage, breath: game.breathUsed
@@ -1068,6 +1050,7 @@ export function checkpoint() {
 }
 /* Bölüm bitti, seçim ekranı bekliyor. offer null: kart değil kalıcı ustalık veya ulti seçilecek. */
 function checkpointClear() {
+  if (game.rankedMode) return false;
   const { stage } = game;
   return saveRun({
     stage: Math.min(MAX_STAGE, stage + 1), buffs: game.runBuffs, open: stage, offer: permanentPick(stage) ? null : game.offer,
@@ -1081,6 +1064,7 @@ export function resumeRun() {
   const run = readRun();
   if (!run) return false;
   resetCombatState();
+  game.rankedMode = false;
   game.runBuffs = run.buffs;
   /* Ustalığını veya ultisini lobide seçtiyse seçim ekranı atlanır; onun yerine fazladan kart gelmez. */
   if (!run.open || (run.offer === null && run.open < MAX_STAGE && !permanentPick(run.open))) {
@@ -1094,7 +1078,7 @@ export function resumeRun() {
 }
 
 /* Bölüm sonu ekranının içeriği: başlık, açıklama ve seçilebilir kartlar. */
-function clearChoices() {
+export function clearChoices() {
   const { stage, earnedGold } = game;
   const next = () => startStage(stage + 1, false);
   const saved = `Bölüm Altını: +${earnedGold} 🪙 (Kaydedildi).`;
@@ -1148,7 +1132,7 @@ function clearChoices() {
   if (FORGE_STOPS.includes(stage)) {
     return {
       title, sub: `${saved} 1 kart seç, sonra yola devam et veya Demirci'ye uğra:`,
-      choices: runCardChoices(() => { persist(true); saveRun({ stage: stage + 1, buffs: game.runBuffs }); }),
+      choices: runCardChoices(() => { persist(true); if (!game.rankedMode) saveRun({ stage: stage + 1, buffs: game.runBuffs }); }),
       stop: { stage: stage + 1, go: next }
     };
   }
@@ -1165,7 +1149,7 @@ function openEnd(title, desc, isPause, next = null) {
   ui.hideBattle();
   ui.showEnd({
     title, desc, isPause, next,
-    canRevive: !isPause && !game.isMirror && !game.revivedThisStage && player.hp <= 0
+    canRevive: !isPause && !game.isMirror && !game.rankedMode && !game.revivedThisStage && player.hp <= 0
   });
 }
 
@@ -1198,19 +1182,20 @@ function togglePause() {
 
 export function retry() {
   if (game.mode === 'paused') resumeBattle();
-  else if (game.isMirror) startMirror(game.mirrorLvl, game.mirrorTierIdx, game.mirrorLook);
+  else if (game.isMirror) startMirror(game.mirrorLvl, game.mirrorTierIdx, game.mirrorLook, { ranked: game.rankedMode });
   else startStage(game.stage, true);
 }
 
 export function leaveBattle() {
   resetCombatState();
+  game.rankedMode = false;
   game.mode = 'lobby';
   ui.hideBattle();
 }
 export function goToLobby() { leaveBattle(); ui.showLobby(); }
 
 export function revive() {
-  if (game.mode !== 'ended' || game.isMirror || game.revivedThisStage || !useAd('revive')) return;
+  if (game.mode !== 'ended' || game.isMirror || game.rankedMode || game.revivedThisStage || !useAd('revive')) return;
   game.revivedThisStage = true;
   undoLoss(); // deneme sürüyor
   player.hp = Math.round(player.maxHp * 0.65);
@@ -1224,7 +1209,7 @@ export function revive() {
 }
 
 export function doubleClearGold() {
-  if (game.mode !== 'upgrade' || game.doubledThisClear || !useAd('double')) return;
+  if (game.mode !== 'upgrade' || game.rankedMode || game.doubledThisClear || !useAd('double')) return;
   game.doubledThisClear = true;
   save.gold += game.lastClearBonus;
   game.earnedGold += game.lastClearBonus;
@@ -1245,7 +1230,7 @@ export function addRunCard(id) {
   const card = isSandbox() && openRunCards().find(c => c.id === id);
   if (!card) return false;
   const shieldBefore = game.runBuffs.bonusShield;
-  takeRunCard(card);
+  if (!applyRunCard(card)) return false;
   if (game.mode !== 'lobby') {
     player.shield += game.runBuffs.bonusShield - shieldBefore;
     refreshPlayerStats();

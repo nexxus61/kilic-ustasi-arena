@@ -3,7 +3,7 @@
 
 **Oyna:** https://nexxus61.github.io/kilic-ustasi-arena/
 
-Sürüm **1.3.2** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
+Sürüm **1.3.3** • Geliştirici: Hüseyin Kadıoğlu • İletişim: sametkadioglu1504@gmail.com
 
 ## Yapı
 
@@ -26,7 +26,7 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `js/draw-hero.js`, `js/draw-enemy.js`, `js/draw-hazard.js` | Kostüm, rakip/boss ve tuzak/mermi çizimleri | data, draw-kit; draw-enemy ayrıca draw-hero |
 | `js/draw-arena.js` | 5 arena teması ve Ayna arenası; bire bir kopyalanan, 32 MB ile sınırlı zemin önbelleği | data, draw-kit |
 | `js/draw-mirror.js` | Ayna rakibinin saldırı uyarıları, gölge işaretleri ve yetenek göstergeleri | data, draw-kit, draw-enemy |
-| `js/state.js` | Kayıt/yükleme ve doğrulama, geri alma yedeği, süren koşunun kaydı, sandbox kilidi ve anlık oyun durumu | data, costumes, intros, fx |
+| `js/state.js` | Kayıt/yükleme ve doğrulama, geri alma yedeği, süren koşunun kaydı, sandbox kilidi, sunucu günü önbelleği ve anlık oyun durumu (`rankedMode` dahil) | data, costumes, intros, fx |
 | `js/audio.js` | Prosedürel Web Audio: müzik, efektler, sınırlayıcı ve 24 seslik havuz; mobil titreşim | state |
 | `js/passives.js` | Kostüm yeteneklerinin savaştaki işleyişi | data, costumes, state, fx |
 | `js/mirror.js` | Ayna rakibinin aklı: mesafe, kombo, ATIL, DÖN, ulti, gölge yeteneği, Savaş DNA'sı ve Kılıç Çarpışması | data, costumes, state, fx |
@@ -35,13 +35,16 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `js/game.js` | Oyun döngüsü, dövüş, yapay zekâ, tuzaklar, zafer nefesi, kontroller | data, intros, hazards, draw-*, fx, state, audio, passives, mirror, renderer |
 | `js/wardrobe.js` | Kostüm mağazası: vitrin, satın alma, yükseltme | data, costumes, icons, draw-kit, state, audio, preview |
 | `js/encounter.js` | Bölüm başı tanıtım ekranı | draw-kit, state, preview |
-| `js/cloud.js` | Supabase oturumu ve offline-first bulut kayıt; DOM'a dokunmaz | config, state; internet varken `js/vendor/` |
+| `js/cloud.js` | Supabase oturumu, sunucu günü RPC'si ve offline-first bulut kayıt; DOM'a dokunmaz | config, state; internet varken `js/vendor/` |
 | `js/account.js` | Hesap penceresi, lobideki bulut durumu, kayıt çakışması penceresi | icons, state, cloud |
 | `js/admin.js` | Admin paneli ve giriş düğmeleri: geçici Sandbox ve Kalıcı Hesap Düzenleyici | data, costumes, intros, icons, state, mirror, game, cloud |
 | `js/ui.js` | Giriş noktası: lobi, alt ekranlar, HUD, onay penceresi, kayıtlı koşu, yaşam döngüsü | hepsi |
 | `js/vendor/supabase-js-2.121.0.js` | `@supabase/supabase-js` 2.121.0'ın tek dosyalık kopyası (MIT); yeniden üretme adımları dosyanın başında | – |
 | `sw.js` | Yerel dosyalar için cache-first çevrimdışı önbellek; dış istekler hep ağdan | – |
-| `supabase/001_initial_schema.sql` | Veritabanı şeması (referans doküman) | – |
+| `supabase/001_initial_schema.sql` | Başlangıç veritabanı şeması (referans doküman) | – |
+| `supabase/002_hardening.sql` | v1.3.3 sunucu sertleştirmesi, `get_server_day()` RPC ve Faz 4 sıralama hazırlık tablosu | – |
+| `supabase/README.md` | Canlı geçiş, doğrulama, Cloudflare Turnstile ve özel alan adı kontrol listesi | – |
+| `tests/` | Sıfır bağımlılıklı birim testleri: `node --test`. Yayınlanan oyunun parçası değildir, `sw.js`'e yazılmaz | – |
 
 Hiçbir modül `ui.js`'i import etmez; `game.js` hasar ve sesi alt modüllere `bindPassives()` ile `bindMirror()`, `ui.js` kendi geri çağrılarını `bindUi()`, `bindCloud()`, `initAccount()`, `initAdmin()`, `initWardrobe()` ve `initUpdate()` ile kaydeder. Döngüsel bağımlılık böyle önlenir.
 

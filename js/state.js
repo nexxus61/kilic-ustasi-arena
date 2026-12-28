@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
-  TRUE_MIRROR, PLAYER_R, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
+  TRUE_MIRROR, PLAYER_R, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, CRIT_CARD_STEP, RESOLVE, LIFESTEAL, WARP, DUEL,
   AD_LIMITS, GOLD_BONUS, RUN_CARDS, SPEND_HINT, WAVES_PER_STAGE,
   forgeCost, forgeCrit, forgeDmg, forgeGold, forgeHp, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
@@ -40,6 +40,7 @@ function fromBase64Utf8(b64) {
 /* ==================== KAYIT ŞEMASI ==================== */
 export const SCHEMA_VERSION = 3;
 export const GOLD_CAP = 999999999999;
+export const RANKED_CARD_CAP = 10; // Faz 4 sıralamalı koşuda birikebilen en fazla koşu kartı
 const DAY_MS = 86400000;
 const EXTRA_BYTES = 4096;  // tanınmayan alanların toplamı bunu aşamaz
 const EXTRA_IDS = 64;      // liste başına saklanan tanınmayan kimlik sayısı
@@ -47,10 +48,21 @@ const EXTRA_IDS = 64;      // liste başına saklanan tanınmayan kimlik sayıs�
 /* Cihazda "hareketi azalt" açıksa oyuncu kendisi seçene kadar ekran sarsılmaz. */
 const calmDevice = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
-export function todayStr() {
+/* Çevrimiçi oturumda get_server_day() sonucu önbelleğe alınır; yoksa yerel ileri-tarih koruması sürer. */
+let serverDay = null;
+export function localTodayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+export function todayStr() { return serverDay || localTodayStr(); }
+export function setServerDay(day) {
+  if (!isDate(day)) return false;
+  const changed = serverDay !== day;
+  serverDay = day;
+  if (changed) resetDailyIfNeeded(save);
+  return changed;
+}
+export function clearServerDay() { serverDay = null; }
 
 function defaultSave() {
   return {
@@ -389,7 +401,7 @@ export function clearRun() {
 }
 /* Demirci molasında yapılan alışveriş koşuyu bozmaz: yeni güç damgalanır. */
 export function restampRun() {
-  if (sandboxBackup !== null) return;
+  if (sandboxBackup !== null || game.rankedMode) return; // sıralamalı koşunun molası, kenarda duran normal koşuya güç katmaz
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY));
     if (run) localStorage.setItem(RUN_KEY, JSON.stringify({ ...run, power: powerOf(save) }));
@@ -476,10 +488,10 @@ export function pickUlt(id) {
 }
 
 /* ==================== REKLAM ÖNİZLEMESİ HAKLARI ==================== */
-/* kind: 'double' (bölüm bonusu 2×) | 'revive'. Gün, görevlerle aynı ileri-tarih kuralıyla yenilenir. */
-export function adsLeft(kind) { ensureDailyReset(); return Math.max(0, AD_LIMITS[kind] - save.adUse[kind]); }
+/* kind: 'double' (bölüm bonusu 2×) | 'revive'. Gün, görevlerle aynı ileri-tarih kuralıyla yenilenir; sıralamalı modda kapalıdır. */
+export function adsLeft(kind) { ensureDailyReset(); return game.rankedMode ? 0 : Math.max(0, AD_LIMITS[kind] - save.adUse[kind]); }
 export function useAd(kind) {
-  if (adsLeft(kind) < 1) return false;
+  if (game.rankedMode || adsLeft(kind) < 1) return false;
   save.adUse[kind]++;
   return true;
 }
@@ -506,7 +518,8 @@ export function freshRunBuffs() {
 const FX_CAPACITY = 260; // havuz bir kez ayrılır; grafik ayarı bunun ne kadarının kullanılacağını belirler
 export const game = {
   mode: 'lobby', // lobby | intro | playing | mirror | paused | upgrade | ended
-  isMirror: false, mirrorLvl: 10, mirrorTierIdx: 0, mirrorBot: null,
+  isMirror: false, rankedMode: false, // rankedMode: Faz 4 sıralamalı koşu kancası (yalnızca bellekte)
+  mirrorLvl: 10, mirrorTierIdx: 0, mirrorBot: null,
   mirrorLook: null, // Sandbox'ta seçilen ayna kostümü ve ultisi: { skinId, ultId } veya null
   stage: save.maxStage, wave: 1,
   earnedGold: 0, lastClearBonus: 0, firstClearGold: 0, // firstClearGold: bu zaferin ilk kesim ödülü
@@ -524,6 +537,31 @@ export const game = {
   activeTraps: [], trapTimers: [],
   runBuffs: freshRunBuffs()
 };
+
+export function runCardCount(buffs = game.runBuffs) {
+  return Object.values(buffs.picks).reduce((sum, level) => sum + level, 0);
+}
+/* Bu koşuda üst sınırına ulaşmamış kartlar: `level`, kart seçilince gelinecek kademedir.
+ * Sıralamalı modda (rankedMode) koşu boyunca en fazla RANKED_CARD_CAP kart birikebilir. */
+export function openRunCards() {
+  if (game.rankedMode && runCardCount() >= RANKED_CARD_CAP) return [];
+  const { picks } = game.runBuffs;
+  return RUN_CARDS.map(card => {
+    const c = { ...card, level: (picks[card.id] || 0) + 1 };
+    if (c.id === 'crit') {
+      const room = CRIT_CAP - critChance();
+      c.max = Math.min(c.max, c.level - 1 + Math.ceil(room / CRIT_CARD_STEP));
+      c.desc = `Bu koşuda kritik şansın +%${Math.round(Math.min(room, CRIT_CARD_STEP) * 100)} artar.`;
+    }
+    return c;
+  }).filter(c => c.level <= c.max);
+}
+export function applyRunCard(card) {
+  if (!card || (game.rankedMode && runCardCount() >= RANKED_CARD_CAP)) return false;
+  card.apply(game.runBuffs);
+  game.runBuffs.picks[card.id] = card.level;
+  return true;
+}
 
 export const player = {
   x: ARENA_W / 2, y: ARENA_H / 2, r: PLAYER_R, vx: 0, vy: 0, angle: 0, walk: 0, move: 0,
@@ -568,8 +606,8 @@ export function goldMult() {
     * (save.runes.includes('midas_seal') ? GOLD_BONUS : 1)
     * (save.masteries.includes('double_gold') ? GOLD_BONUS : 1);
 }
-/* Kararlılık yalnızca gerçek bölümlerde işler: Ayna Düellosu ve Sandbox sayılmaz, hasarı da azalmaz. */
-const resolveCounts = () => !game.isMirror && !isSandbox();
+/* Kararlılık yalnızca gerçek bölümlerde işler: Ayna Düellosu, Sandbox ve sıralamalı modda sayılmaz, hasarı da azalmaz. */
+const resolveCounts = () => !game.isMirror && !isSandbox() && !game.rankedMode;
 export function noteLoss() { if (resolveCounts()) game.losses++; }
 export function undoLoss() { if (resolveCounts()) game.losses = Math.max(0, game.losses - 1); }
 export function noteWin() { if (resolveCounts()) game.losses = Math.max(0, game.losses - RESOLVE.win); }
