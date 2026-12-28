@@ -9,8 +9,8 @@
 | 2.5 | v1.0.x cilası: güncelleme düğmesi, admin girişi, platform uyumu | ✅ Tamamlandı |
 | 3A | v1.1.0: kostüm yetenekleri ve yükseltme, yeni çizimler, tanıtım kartları, vuruş hissi | ✅ Tamamlandı |
 | 3B-1 | v1.2.0: 200 bölüm dengesi, 5 ara boss, Kararlılık, Demirci molası, dokunmatik saldırı | ✅ Tamamlandı |
-| 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ⏭️ Sıradaki |
-| 4 | Liderlik tablosu ve Online PvP mimarisi | 📋 Planlandı |
+| 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ✅ Tamamlandı |
+| 4 | Liderlik Tablosu ve Online/Asenkron PvP | ⏭️ Sıradaki |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
 ## Faz 0 — Modüler PWA ✅
@@ -59,13 +59,20 @@ Açık kalanlar:
 Açık kalanlar:
 - [ ] Denge, gerçek oyuncu verisiyle bir kez daha gözden geçirilsin (şimdilik bot simülasyonuna dayanır).
 
-## Faz 3B-2 — v1.3.0: Akıllı Ayna, Clash, temalar ve ses ⏭️
-- [ ] Akıllı Ayna AI (`js/mirror.js`): Savaş DNA'sı (saldırı, atılma, kasırga alışkanlığı) aynanın gerçek davranışını belirlesin. Bugün yalnızca hızını etkiliyor.
-- [ ] Kılıç Çarpışması (Clash).
-- [ ] 5 Arena Teması: Taş Avlu, Buzul, Kızıl Hisar, Mahzen, Altın Zirve (40'ar bölüm).
-- [ ] Prosedürel ses: Web Audio ile yeni ses motoru, dış ses dosyası olmadan.
+## Faz 3B-2 — v1.3.0: Akıllı Ayna, Clash, temalar ve ses ✅
+- Akıllı Ayna AI (`js/mirror.js`): mesafe koruma ve çevrede dönme, uyarılı kombo, ATIL, DÖN ve ulti; 6 kademe. Savaş DNA'sı uyarı süresini, mesafeyi
+  ve kaçınma sıklığını belirler. Rakip, kuşanılan kostümün gölgesiyle ve zayıflatılmış yeteneğiyle dövüşür.
+- Kılıç Çarpışması: aynanın kesiği inmeden hemen önce vurulursa iki taraf da hasar almaz, ayna sersemler. Zaman Çarpıtma: aynanın kilitlemeyen, yavaşlatan ultisi.
+- Zaferden sonra "Sonraki Kademe"; rakibin ATIL / DÖN / ULTİ göstergeleri can çubuğunun altında, tuvalde.
+- 5 Arena Teması (Taş Avlu, Buzul Tapınak, Kızıl Hisar, Gölge Mahzen, Altın Zirve; 40'ar bölüm) ve Ayna Arenası; her zeminde okunan ortak saldırı uyarısı.
+- Prosedürel ses motoru: sınırlayıcı, 24 ses tavanı; çarpışma, kritik, ulti uyarısı ve 10 kostüme özgü tınılar.
+- Admin Sandbox'ta Ayna Kostümü, Ayna Ultisi ve tek dokunuşluk tema düğmeleri.
 
-## Faz 4 — Liderlik tablosu ve Online PvP 📋
+Açık kalanlar:
+- [ ] Ayna kademelerinin kazanma oranları gerçek oyuncu verisiyle gözden geçirilsin (şimdilik bot simülasyonuna dayanır).
+- [ ] Kılıç Çarpışması penceresinin ve ses dengesinin gerçek telefonda denenmesi.
+
+## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP ⏭️
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.
 - [ ] Online PvP mimari kararı. Öncelikli aday: asenkron **"Gölge Arena"** — oyuncu, Supabase profilinden okunan başka bir
   oyuncunun gölgesiyle (donanım + Savaş DNA'sı) dövüşür; gerçek zamanlı sunucu gerekmez.
