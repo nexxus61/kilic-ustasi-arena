@@ -44,6 +44,7 @@ Derleme adımı yoktur; saf HTML, CSS ve ES modülleri doğrudan GitHub Pages'te
 | `supabase/001_initial_schema.sql` | Başlangıç veritabanı şeması (referans doküman) | – |
 | `supabase/002_hardening.sql` | v1.3.3 sunucu sertleştirmesi, `get_server_day()` RPC ve Faz 4 sıralama hazırlık tablosu | – |
 | `supabase/README.md` | Canlı geçiş, doğrulama, Cloudflare Turnstile ve özel alan adı kontrol listesi | – |
+| `tests/` | Sıfır bağımlılıklı birim testleri: `node --test`. Yayınlanan oyunun parçası değildir, `sw.js`'e yazılmaz | – |
 
 Hiçbir modül `ui.js`'i import etmez; `game.js` hasar ve sesi alt modüllere `bindPassives()` ile `bindMirror()`, `ui.js` kendi geri çağrılarını `bindUi()`, `bindCloud()`, `initAccount()`, `initAdmin()`, `initWardrobe()` ve `initUpdate()` ile kaydeder. Döngüsel bağımlılık böyle önlenir.
 

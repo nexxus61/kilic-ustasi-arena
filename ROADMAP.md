@@ -105,9 +105,9 @@ Açık kalanlar:
 - [ ] Yeni denge gerçek oyuncu verisiyle gözden geçirilsin (bot simülasyonunda kariyer yenilgisi: Ortalama yaklaşık 6, Acemi yaklaşık 300).
 
 ## Faz 3B-5 — v1.3.3: Sunucu sertleştirmesi ve Faz 4 kapısı ✅
-- Veritabanı sertleştirmesi (`supabase/002_hardening.sql`): `profiles` üzerinde sütun bazlı `UPDATE` yetkisi (yalnızca `display_name`), 2–20 karakter + yasak karakter (satır sonu/kontrol/görünmez/BiDi) `CHECK` ve tetikleyici doğrulaması, varsayılan `Savaşçı` hariç büyük/küçük harf duyarsız benzersiz ad indeksi.
+- Veritabanı sertleştirmesi (`supabase/002_hardening.sql`): `profiles` üzerinde sütun bazlı `UPDATE` yetkisi (yalnızca `display_name`), 2–20 karakter + yasak karakter (satır sonu/kontrol/görünmez/BiDi) `CHECK` ve tetikleyici doğrulaması, varsayılan `Savaşçı` hariç Türkçe büyük/küçük harfe duyarsız benzersiz ad (`KILIÇ` = `kılıç`). Kural dışı eski adlar misafir yükseltmeyi veya yeni kaydı kırmaz, onarılır.
 - Bulut kaydı koruması: `player_saves` için 64 KB boyut kısıtı (`pg_column_size` + `octet_length`), `gold`/`max_stage`/`snapshots` (`dmgLv`, `hpLv` ≤ 30) sunucu kırpması, `pvpUnlocked` alanının yalnızca `mirrorCleared['200_4'] = true` koşuluna bağlanması ve sunucu `updated_at = now()`.
-- Sunucu günü RPC'si (`get_server_day()`, `Europe/Istanbul`): çevrimiçi oturumda günlük ödül ve görevler sunucu gününü baz alır; çevrimdışı veya `002` canlıda değilken sessizce v1.3.1 yerel ileri-tarih korumasına düşer.
+- Sunucu günü RPC'si (`get_server_day()`, `Europe/Istanbul`): çevrimiçi oturumda günlük ödül ve görevler sunucu gününü baz alır; çevrimdışıyken veya `002` canlıda değilken yerel ileri-tarih koruması sürer. İstemci bunu profildeki `db_version`'dan okur, olmayan RPC'yi hiç çağırmaz.
 - Faz 4 hazırlık katmanı: istemciye salt okunur `leaderboard_entries` tablosu ve oyun motorunda `rankedMode` kancası (Kararlılık 0, reklam kapalı, koşu kartı tavanı 10).
 - İstemci hata yönetimi ve kılavuz: NFC normalleştirmeli görünen ad doğrulaması, benzersiz/kısıt ve >64 KB kayıt hataları için anlaşılır Türkçe uyarılar; canlı geçiş, Turnstile ve özel alan adı kontrol listesi [supabase/README.md](supabase/README.md) dosyasında.
 
