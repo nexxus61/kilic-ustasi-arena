@@ -100,7 +100,9 @@
       <div class="chip">🌟 Ustalık: <span id="lbMastery">0</span></div>
       <div class="chip">🔬 DNA: <span id="lbDna">0</span></div>
     </div>
+    <button id="btnResume" class="btn-play resume" type="button" hidden></button>
     <button id="btnPlay" class="btn-play">⚔️ BÖLÜM 1'E BAŞLA</button>
+    <p id="runNote" class="run-note" hidden>Lobiden alışveriş yaparsan veya başka bir savaş başlatırsan bu koşu biter (önce sorulur).</p>
     <div class="menu-grid">
       <button class="m-btn" data-open="scrDaily">🎁 Günlük & Görevler <span class="dot" id="dotDaily"></span></button>
       <button class="m-btn" data-open="scrStages" id="menuStages">🗺️ Bölümler</button>
@@ -189,6 +191,7 @@
   <div class="container">
     <div class="hdr"><h2>🎁 Günlük Ödüller & Görevler</h2><button class="btn-back" data-back>← Lobi</button></div>
     <h3 class="sec-title">📅 7 Günlük Ödül</h3>
+    <p class="small-note" id="dailyNote"></p>
     <div class="daily-strip" id="dailyStrip"></div>
     <button id="btnClaimDaily" class="btn-play">🎁 GÜNLÜK ÖDÜLÜ AL</button>
     <h3 class="sec-title">🎯 Günlük Mini Görevler</h3>
@@ -365,13 +368,14 @@
   <div class="container centered">
     <h2 id="upgTitle">BÖLÜM TAMAMLANDI!</h2>
     <p id="upgSub"></p>
+    <p id="upgFirst" class="first-clear" hidden></p>
     <button id="btnAdDoubleGold" class="btn-ad">📺 Ödüllü Reklam İzle — Bölüm Altınını 2x Yap (Önizleme)</button>
     <div class="choice-grid" id="upgGrid"></div>
     <div class="stop-row" id="upgStop" hidden>
       <button id="btnStopGo" class="btn-play" type="button"></button>
       <button id="btnStopForge" class="btn-play forge" type="button">⚒️ Demirciye Uğra (Kartlar Korunur)</button>
     </div>
-    <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Altın kaydedildi, kartlar sıfırlanır)</button>
+    <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Altın ve koşun kaydedildi)</button>
   </div>
 </div>
 
@@ -380,6 +384,7 @@
   <div class="container centered narrow">
     <h2 id="endTitle">DURAKLATILDI</h2>
     <p id="endDesc"></p>
+    <p id="endHint" class="end-hint" hidden>💡 İpucu: Demirci ve kostümleri dengeli yükseltmek en yüksek gücü verir.</p>
     <button id="btnAdRevive" class="btn-ad">📺 Ödüllü Reklam İzle — %65 Canla Devam Et (1 Kez)</button>
     <button id="btnNextTier" class="btn-play next-tier" type="button" hidden></button>
     <button id="btnRetry" class="btn-play">▶ DEVAM ET</button>

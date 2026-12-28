@@ -194,6 +194,8 @@ html, body {
 }
 .btn-play:active { transform: scale(0.97); }
 .btn-play:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-play.resume { color: #06210f; background: linear-gradient(180deg, #a5ffc9, #35c470 55%, #1c8a4a); border-color: #d2ffe3; box-shadow: 0 8px 24px rgba(50,200,110,0.4); }
+.run-note { max-width: 380px; margin: -6px auto 14px; color: var(--dim); font-size: 12px; text-align: center; }
 .btn-ad {
   display: block; width: 100%; max-width: 380px; margin: 0 auto 10px;
   padding: 12px 18px; font-size: 14px; font-weight: 900; color: #fff;
@@ -359,6 +361,12 @@ textarea.save-box {
 .centered h2 { margin-top: 0; }
 #upgTitle { color: var(--gold); }
 #upgSub, #endDesc { color: var(--dim); font-size: 13px; }
+.first-clear {
+  width: fit-content; margin: 0 auto 12px; padding: 8px 16px; font-weight: 900; color: var(--gold-hi);
+  background: rgba(245,196,81,0.16); border: 1px solid var(--gold-hi); border-radius: 12px;
+}
+.end-hint { margin: 0 auto 12px; color: #bfe4ff; font-size: 13px; }
+.small-note { margin: -4px 0 10px; color: var(--dim); font-size: 12px; }
 #btnUpgLobby { margin-top: 14px; }
 #btnAdRevive { display: none; }
 .wide { width: 100%; max-width: 380px; }

@@ -7,7 +7,7 @@
  * ==========================================================================*/
 import {
   MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES_BY_STAGE,
-  MIRROR_LEVELS, MIRROR_TIERS, MIRROR_AI, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, ARENAS, mirrorKey, resolveCut
+  MIRROR_LEVELS, MIRROR_TIERS, MIRROR_AI, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, ARENAS, AD_LIMITS, BOSS_FIRST_CLEAR, dailyScale, mirrorKey, resolveCut
 } from './data.js';
 import { MAX_COSTUME_LEVEL, levelsOf, upgradeCost } from './costumes.js';
 import { INTROS, introsFor } from './intros.js';
@@ -193,8 +193,8 @@ function saveCards(t, changed, typed, ref = null) {
       row(toggle(t.pvpUnlocked ? '🔓 Açık' : '🔒 Kapalı', t.pvpUnlocked, () => { setClear(t, TRUE_KEY, !t.pvpUnlocked); changed(); }))
     ], () => setClear(t, TRUE_KEY, ref.pvpUnlocked)),
 
-    section(() => `🎁 Günlük Ödül: ${t.dailyStreak} alındı • sırada Gün ${nextDay() + 1} (+${DAILY_REWARDS[nextDay()]} 🪙)`,
-      ['dailyStreak', 'lastDailyDate', 'quests', 'questsClaimed'], [
+    section(() => `🎁 Günlük Ödül: ${t.dailyStreak} alındı • sırada Gün ${nextDay() + 1} (+${fmt(DAILY_REWARDS[nextDay()] * dailyScale(t.maxStage))} 🪙)`,
+      ['dailyStreak', 'lastDailyDate', 'quests', 'questsClaimed', 'adUse'], [
         ...stepper('Toplam alınan günlük ödül', () => t.dailyStreak, n => { t.dailyStreak = n; }, 0, STREAK_LIMIT, [-1, 1], [['0', 0]]),
         row(toggle('Bugünkü ödül alındı', dailyClaimed(t), () => { t.lastDailyDate = dailyClaimed(t) ? '' : today; changed(); })),
         ...QUEST_DEFS.map(q => {
@@ -205,8 +205,21 @@ function saveCards(t, changed, typed, ref = null) {
               if (t.questsClaimed[q.id]) delete t.questsClaimed[q.id]; else t.questsClaimed[q.id] = true;
               changed();
             }));
-        })
+        }),
+        row(el('span', { textContent: `📺 Bugün kullanılan önizleme: bonus ${t.adUse.double}/${AD_LIMITS.double}, canlanma ${t.adUse.revive}/${AD_LIMITS.revive}` }),
+          button('Hakları Yenile', () => { t.adUse = { ...t.adUse, double: 0, revive: 0 }; changed(); }, 'adm-chip', !t.adUse.double && !t.adUse.revive))
       ]),
+
+    section(() => `👑 İlk Kesim Ödülleri (${Object.keys(BOSS_FIRST_CLEAR).filter(s => t.bossFirstCleared[s]).length}/${Object.keys(BOSS_FIRST_CLEAR).length} alındı)`, ['bossFirstCleared'], [
+      text('Alındı işareti kalkan boss bir sonraki yenilişinde ödülünü yeniden verir.'),
+      row(...Object.entries(BOSS_FIRST_CLEAR).map(([stage, prize]) => {
+        const chip = toggle(stage, !!t.bossFirstCleared[stage], () => { if (t.bossFirstCleared[stage]) delete t.bossFirstCleared[stage]; else t.bossFirstCleared[stage] = true; changed(); });
+        chip.title = `${fmt(prize)} altın`;
+        return chip;
+      })),
+      row(button('Tümü Alındı', () => { t.bossFirstCleared = Object.fromEntries(Object.keys(BOSS_FIRST_CLEAR).map(s => [s, true])); changed(); }),
+        button('Tümünü Sıfırla', () => { t.bossFirstCleared = {}; changed(); }))
+    ]),
 
     section(() => `🔬 Savaş DNA: ${fmt(t.dna.attacks + t.dna.dashes + t.dna.spins)}`, ['dna'], [
       ...DNA_FIELDS.map(([key, name]) => {
@@ -332,7 +345,7 @@ function sandboxCards() {
     button('▶ Düelloyu Başlat', duel, 'btn-play')),
     card('🛡️ Hileler', row(...CHEATS.map(([key, label]) => toggle(label, cheat(key), () => { toggleCheat(key); renderAdmin(); })))),
     card('🔥 Kararlılık',
-      text(`Bu oturumdaki yenilgi serisi: ${game.losses.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} • gerçek savaşta alınan hasar −%${Math.round(resolveCut(game.losses) * 100)}.`),
+      text(`Bu oturumdaki yenilgi serisi: ${game.losses.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} • gerçek savaşta alınan hasar −%${Math.round(resolveCut(game.losses, game.stage) * 100)} (bölüm ${game.stage}).`),
       text('Yalnızca bellekte tutulur. Sandbox\'ta ve Ayna Düellosu\'nda ne sayılır ne uygulanır.'),
       row(button('Kararlılık Sıfırla', () => { resetLosses(); app.showToast('🔥 Kararlılık sıfırlandı.'); renderAdmin(); }, 'adm-chip', game.losses === 0))),
     card('🃏 Koşu Kartları', text('Sıradaki bölümlerde de geçerli kalır. Ayna Düellosu kartsız başlar; düelloda duraklatıp ekleyebilirsin.'),
@@ -352,7 +365,7 @@ function sandboxCards() {
 /* Düzenlenen alanlar. Ses/grafik gibi ayarlar taslağa girmez, kaydederken güncel hâlleri korunur. */
 const EDIT_KEYS = [
   'gold', 'maxStage', 'skinId', 'ownedSkins', 'costumeLevels', 'seenIntros', 'forge', 'runes', 'masteries', 'ultId', 'snapshots', 'mirrorCleared', 'pvpUnlocked',
-  'dna', 'dailyStreak', 'lastDailyDate', 'questDate', 'quests', 'questsClaimed' // questDate: dünkü görevler bugüne sayılmasın
+  'bossFirstCleared', 'dna', 'dailyStreak', 'lastDailyDate', 'questDate', 'quests', 'questsClaimed', 'adUse' // questDate: dünkü görevler bugüne sayılmasın
 ];
 const editable = s => clone(Object.fromEntries(EDIT_KEYS.map(k => [k, s[k]])));
 const sameSave = (a, b) => EDIT_KEYS.every(k => canon(a[k]) === canon(b[k]));
@@ -392,6 +405,7 @@ function describeChanges(from, to) {
   value('⚡ Ulti', nameIn(ULTS)(from.ultId) ?? 'Yok', nameIn(ULTS)(to.ultId) ?? 'Yok');
   const cleared = s => Object.keys(s.mirrorCleared).filter(k => s.mirrorCleared[k]);
   list('🪞 Ayna zaferi', cleared(from), cleared(to), k => k.replace('_', '. bölüm/'));
+  list('👑 İlk kesim', Object.keys(from.bossFirstCleared), Object.keys(to.bossFirstCleared), s => `${s}. bölüm`);
   const shots = s => Object.entries(s.snapshots).map(([lv, x]) => `${lv}: ⚔️${x.dmgLv} 🛡️${x.hpLv} ${skinName(x.skinId)}`);
   list('📸 Ayna görüntüsü', shots(from), shots(to), x => x);
   value('⚔️ Online PvP', from.pvpUnlocked ? 'Açık' : 'Kapalı', to.pvpUnlocked ? 'Açık' : 'Kapalı');
@@ -403,6 +417,8 @@ function describeChanges(from, to) {
     value(q.name, from.quests[q.id], to.quests[q.id]);
     value(q.name, claimed(from), claimed(to));
   }
+  const used = s => `${s.adUse.double} + ${s.adUse.revive}`;
+  value('📺 Kullanılan önizleme hakkı', used(from), used(to));
   for (const [key, name] of DNA_FIELDS) value(`🔬 DNA ${name}`, fmt(from.dna[key]), fmt(to.dna[key]));
   return out;
 }

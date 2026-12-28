@@ -12,7 +12,7 @@ import { tone, buzz } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');
-let app = null;      // { showToast, refreshLobby }
+let app = null;      // { showToast, refreshLobby, guardBuy }
 let selected = 0;    // vitrindeki kostüm
 let showMax = false; // vitrin Sv. 5 görünümünü mü gösteriyor
 let stage = null;    // vitrin sahnesi
@@ -27,19 +27,25 @@ const statRows = (id, lv) => `<dl class="kit-rows">${kitRows(id, lv).map(r =>
 /* ==================== İŞLEMLER ==================== */
 function buyOrWear(id) {
   if (skin().id === id) return;
-  if (!owns(id)) {
-    const { price } = SKINS[id];
-    if (save.gold < price) return;
+  if (owns(id)) { wear(id); return; }
+  const { price } = SKINS[id];
+  if (save.gold < price) return;
+  app.guardBuy(() => { // kayıtlı koşu varsa önce sorar: bu arada kayıt değişmiş olabilir
+    if (owns(id) || save.gold < price) return;
     save.gold -= price;
     save.ownedSkins.push(id);
     celebrate(520);
-  }
-  save.skinId = id;
-  finish(id);
+    wear(id);
+  });
 }
+function wear(id) { save.skinId = id; finish(id); }
 function upgrade(id) {
   const lv = skinLevel(id), cost = upgradeCost(id, lv);
   if (!owns(id) || cost === null || save.gold < cost) return;
+  app.guardBuy(() => levelUp(id, lv, cost));
+}
+function levelUp(id, lv, cost) {
+  if (skinLevel(id) !== lv || save.gold < cost) return;
   save.gold -= cost;
   save.costumeLevels[id] = lv + 1;
   celebrate(lv + 1 === MAX_COSTUME_LEVEL ? 700 : 600);
