@@ -4,6 +4,7 @@
  * modül ui.js'i import etmez.
  * ==========================================================================*/
 import { APP_VERSION } from './config.js';
+import { ICON, rich, withIcons } from './icons.js';
 import { initUpdate, isUpdateReady, checkForUpdate, checkQuietly, applyUpdate } from './update.js';
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
@@ -12,8 +13,8 @@ import {
 } from './data.js';
 import {
   save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
-  importSaveCode, storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
-  pickUlt, isSandbox, resolveText, game, player, skin, isActive
+  readSaveCode, loadSave, backupSave, readBackup, storageDiag, todayStr, dailyClaimed, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
+  pickUlt, isSandbox, resolveText, game, player, skin, ult, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
@@ -24,8 +25,8 @@ import {
 import { mirrorSnapshot } from './mirror.js';
 import { initWardrobe, renderWardrobe, openWardrobe, closeWardrobe, stepWardrobe } from './wardrobe.js';
 import { openEncounter, renderEncounter, closeEncounter, stepEncounter } from './encounter.js';
-import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole } from './cloud.js';
-import { initAccount, refreshAccount, renderAccount } from './account.js';
+import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole, OUTDATED_TEXT } from './cloud.js';
+import { initAccount, refreshAccount, renderAccount, saveFacts } from './account.js';
 import { initAdmin, refreshAdmin, renderAdmin, closePanel } from './admin.js';
 
 const $ = id => document.getElementById(id);
@@ -51,18 +52,43 @@ function idleFrame(dt) {
 function makeCard(html, cls = '') {
   const d = document.createElement('div');
   d.className = `card ${cls}`.trim();
-  d.innerHTML = html;
+  d.innerHTML = withIcons(html);
   return d;
 }
 function fillGrid(id, nodes) { $(id).replaceChildren(...nodes); }
 
 let toastTimer = null;
 function showToast(msg) {
-  const el = $('toast');
-  el.textContent = msg;
+  const el = rich($('toast'), msg);
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+/* ==================== ONAY PENCERESİ ==================== */
+/* Onaylanırsa true; vazgeçilirse veya soru geçersizleşirse (kayıt değişti) false. pair: yan yana karşılaştırılan kartlar. */
+let settleAsk = null, askedFrom = null;
+function ask({ title, body, yes, no = 'Vazgeç', pair = [] }) {
+  closeAsk(false);
+  askedFrom = document.activeElement;
+  $('askTitle').textContent = title;
+  $('askText').textContent = body;
+  $('btnAskYes').textContent = yes;
+  $('btnAskNo').textContent = no;
+  $('askPair').replaceChildren(...pair);
+  $('askPair').hidden = !pair.length;
+  $('askModal').classList.add('active');
+  $('askModal').scrollTop = 0;
+  $('btnAskNo').focus({ preventScroll: true });
+  return new Promise(resolve => { settleAsk = resolve; });
+}
+function closeAsk(answer) {
+  if (!settleAsk) return;
+  const settle = settleAsk;
+  settleAsk = null;
+  $('askModal').classList.remove('active');
+  askedFrom?.focus({ preventScroll: true });
+  settle(answer);
 }
 
 /* ==================== HUD ==================== */
@@ -89,7 +115,7 @@ function mirrorTitle() {
 function updateHud() {
   const bot = game.mirrorBot;
   hudWrite('hudMode', 'text', game.isMirror ? mirrorTitle() : `Bölüm ${game.stage}`);
-  hudWrite('hudGold', 'text', `🪙 ${fmt(save.gold)}`);
+  hudWrite('hudGoldNum', 'text', fmt(save.gold));
   hudWrite('hpFill', 'width', `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100)).toFixed(1)}%`);
   hudWrite('hpTxt', 'text', `${Math.ceil(player.hp)} / ${player.maxHp}` + (player.shield > 0 ? ` (+${Math.ceil(player.shield)}🛡️)` : ''));
   hudWrite('waveTitle', 'text', game.isMirror ? '1v1 DÜELLO' : `Dalga ${game.wave} / ${WAVES_PER_STAGE}`);
@@ -119,7 +145,7 @@ function showBattle() {
   document.body.classList.add('in-battle');
   setDisplay('hud', 'block');
   setDisplay('touchControls', 'block');
-  setDisplay('btnUlt', save.ultId ? 'flex' : 'none');
+  setDisplay('btnUlt', ult() ? 'flex' : 'none');
   setDisplay('ftueBanner', !save.ftueDone && !game.isMirror && game.stage === 1 ? 'block' : 'none');
 }
 function hideBattle() {
@@ -128,7 +154,7 @@ function hideBattle() {
 }
 
 /* Savaş biter bitmez açılan ekranda, hâlâ vuruş yapan parmak/fare yanlışlıkla kart veya düğme seçmesin. */
-const TAP_GUARD_MS = 450;
+const TAP_GUARD_MS = 600;
 let tapGuardUntil = 0;
 function guardTaps() { tapGuardUntil = performance.now() + TAP_GUARD_MS; }
 
@@ -143,15 +169,15 @@ function showIntro(list) {
 
 /* `stop` varsa (bölge finali) kart yalnızca seçilir; yola devam veya Demirci alttaki iki düğmedendir. */
 function showStageClear({ title, sub, choices, stop }) {
-  $('upgTitle').textContent = title;
-  $('upgSub').textContent = sub;
+  rich($('upgTitle'), title);
+  rich($('upgSub'), sub);
   const ad = $('btnAdDoubleGold');
   ad.disabled = false;
-  ad.textContent = `📺 Ödüllü Reklam İzle — +${game.lastClearBonus} 🪙 Ekstra Altın Al (Önizleme)`;
+  rich(ad, `📺 Ödüllü Reklam İzle — +${game.lastClearBonus} 🪙 Ekstra Altın Al (Önizleme)`);
   fillGrid('upgGrid', choices.map(c => {
     const b = document.createElement('button');
     b.className = 'choice';
-    b.innerHTML = `<h3>${c.title}</h3><p>${c.desc}</p>`;
+    b.innerHTML = withIcons(`<h3>${c.title}</h3><p>${c.desc}</p>`);
     if (stop) b.setAttribute('aria-pressed', 'false');
     b.onclick = () => {
       if (game.mode !== 'upgrade') return;
@@ -235,8 +261,8 @@ function goBack() {
 }
 
 function showEnd({ title, desc, isPause, canRevive, next }) {
-  $('endTitle').textContent = title;
-  $('endDesc').textContent = desc;
+  rich($('endTitle'), title);
+  rich($('endDesc'), desc);
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
   $('btnNextTier').hidden = !next;
@@ -246,11 +272,20 @@ function showEnd({ title, desc, isPause, canRevive, next }) {
   if (!isPause) { guardTaps(); requestCloudSave(); } // yenilgide kazanılan altın
 }
 
+/* Koşu kartları lobiye veya Demirci'ye çıkınca biter: oyuncu bunu bilmeden çıkmasın. Yenilgide sorulmaz, kartlar zaten gitti.
+ * Sandbox'ta da sorulmaz: oradaki kartlar sıradaki denemeye taşınır. */
+async function leaveRun(then) {
+  const n = Object.values(game.runBuffs.picks).reduce((sum, level) => sum + level, 0);
+  if (n > 0 && !isSandbox() && (game.mode === 'upgrade' || game.mode === 'paused')
+    && !await ask({ title: '🃏 Koşu Kartları', body: `Koşu kartların (${n}) sıfırlanır. Çıkılsın mı?`, yes: 'Çık', no: 'Koşuda Kal' })) return;
+  then();
+}
+
 /* ==================== ÖDÜLLÜ REKLAM ÖNİZLEMESİ ==================== */
 function runAdPreview(desc, onReward) {
   if (game.adRunning) return;
   game.adRunning = true;
-  $('adText').textContent = desc;
+  rich($('adText'), desc);
   let left = 3;
   $('adCount').textContent = left;
   $('adModal').classList.add('active');
@@ -268,7 +303,7 @@ function runAdPreview(desc, onReward) {
 /* ==================== LOBİ ==================== */
 function hasPendingDailyOrQuest() {
   ensureDailyReset();
-  return save.lastDailyDate !== todayStr()
+  return !dailyClaimed()
     || QUEST_DEFS.some(q => !save.questsClaimed[q.id] && (save.quests[q.id] || 0) >= q.target);
 }
 
@@ -282,6 +317,15 @@ function renderStaticCounts() {
   $('lbVersion').textContent = $('setVersion').textContent = `v${APP_VERSION}`;
 }
 
+/* Üstteki aç/kapa düğmeleri. Titreşme düğmesi ekran sarsıntısı ile cihaz titreşimini birlikte yönetir; biri açıksa açık görünür. */
+const feelOn = () => save.shakeOn || (canVibrate && save.hapticOn);
+function refreshTools() {
+  for (const [id, on] of [['btnMusic', save.musicOn], ['btnSfx', save.sfxOn], ['btnShake', feelOn()]]) {
+    $(id).classList.toggle('off', !on);
+    $(id).setAttribute('aria-pressed', String(on));
+  }
+}
+
 function refreshLobby() {
   $('lbGold').textContent = fmt(save.gold);
   $('lbStage').textContent = `${save.maxStage}/${MAX_STAGE}`;
@@ -293,8 +337,7 @@ function refreshLobby() {
     : `⚔️ DEVAM ET: BÖLÜM ${save.maxStage}`;
   $('btnPvp').classList.toggle('locked', !save.pvpUnlocked);
   $('btnPvp').textContent = save.pvpUnlocked ? '⚔️ Online PvP (Açık • Yakında)' : '⚔️ Online PvP (Kilitli)';
-  $('btnMusic').classList.toggle('off', !save.musicOn);
-  $('btnSfx').classList.toggle('off', !save.sfxOn);
+  refreshTools();
   $('dotDaily').classList.toggle('on', hasPendingDailyOrQuest());
   $('dotMastery').classList.toggle('on', pendingMasteries() > 0 || isUltPending());
   refreshAccount();
@@ -303,7 +346,7 @@ function refreshLobby() {
 /* ==================== ALT EKRANLAR ==================== */
 function renderDaily() {
   ensureDailyReset();
-  const claimedToday = save.lastDailyDate === todayStr();
+  const claimedToday = dailyClaimed();
   const week = DAILY_REWARDS.length;
   const curIdx = save.dailyStreak % week;
   const completed = claimedToday && save.dailyStreak > 0 ? ((save.dailyStreak - 1) % week) + 1 : curIdx;
@@ -312,17 +355,17 @@ function renderDaily() {
     const done = i < completed, isToday = !claimedToday && i === curIdx;
     const box = document.createElement('div');
     box.className = 'day-box' + (done ? ' done' : '') + (isToday ? ' today' : '');
-    box.innerHTML = `<b>Gün ${i + 1}</b><div class="rew">🪙 ${rew}</div><div class="state">${done ? '✅ Alındı' : isToday ? 'Bugün!' : '🔒'}</div>`;
+    box.innerHTML = withIcons(`<b>Gün ${i + 1}</b><div class="rew">🪙 ${rew}</div><div class="state">${done ? '✅ Alındı' : isToday ? 'Bugün!' : '🔒'}</div>`);
     return box;
   }));
 
   const btn = $('btnClaimDaily');
   btn.disabled = claimedToday;
-  btn.textContent = claimedToday
+  rich(btn, claimedToday
     ? '✅ BUGÜNKÜ GİRİŞ ÖDÜLÜ ALINDI'
-    : `🎁 GÜN ${curIdx + 1} ÖDÜLÜNÜ AL (+${DAILY_REWARDS[curIdx]} 🪙)`;
+    : `🎁 GÜN ${curIdx + 1} ÖDÜLÜNÜ AL (+${DAILY_REWARDS[curIdx]} 🪙)`);
   btn.onclick = () => {
-    if (save.lastDailyDate === todayStr()) return;
+    if (dailyClaimed()) return;
     save.gold += DAILY_REWARDS[curIdx];
     save.dailyStreak = (save.dailyStreak || 0) + 1;
     save.lastDailyDate = todayStr();
@@ -456,14 +499,14 @@ function renderMastery() {
 function renderMirror() {
   const first = MIRROR_LEVELS[0], last = MIRROR_LEVELS[MIRROR_LEVELS.length - 1];
   const pct = v => `%${Math.round(v * 100)}`;
-  $('mirrorIntro').innerHTML =
+  $('mirrorIntro').innerHTML = withIcons(
     `${first}, ${MIRROR_LEVELS[1]}, ${MIRROR_LEVELS[2]}… ${last}. bölümleri <b>ilk kez tamamladığında</b> kılıç ve zırh seviyen kaydedilir; aynanın canı ve hasarı bu kayıttan gelir (güncel gücünün en az ${pct(MIRROR_AI.floor)}'ı). `
     + `${first + MIRROR_UNLOCK_OFFSET}. bölüme ulaşınca ${first}. bölüm hâlinle başlar, her +10 bölümde ${MIRROR_TIERS.length} zorluk kademeli yeni bir düello açılır. `
     + `Son düello, güncel hâlinin kopyası olan ${TRUE_MIRROR.level}. bölüm <b>Gerçek Ayna</b>'dır. <b>${PVP_UNLOCK_TEXT}</b>`
     + `<br><br>🪞 <b>Rakibin:</b> O an kuşandığın kostümün gölgesiyle ve onun zayıflatılmış yeteneğiyle dövüşür. Mesafesini ayarlar, çevrende döner, kombo yapar; ileri kademelerde ATIL, DÖN ve ultini de kullanır. `
-    + `🧬 <b>Savaş DNA'na uyar:</b> Çok atılıyorsan vuruşunu geciktirip peşinden atılır, çok dönüyorsan DÖN hazırken uzak durur, hep saldırıyorsan daha sık kaçıp döner.`
+    + `🔬 <b>Savaş DNA'na uyar:</b> Çok atılıyorsan peşinden atılır, çok dönüyorsan DÖN hazırken uzak durur, hep saldırıyorsan daha sık kaçıp döner.`
     + `<br>⚔️ <b>Kılıç Çarpışması:</b> Kırmızı dilimin kenarı beyazlayınca vur; ikiniz de hasar almazsınız, ayna sersemler. 🔥 Yanarsan ATIL söndürür. `
-    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık ve Demir İrade'nin hasar azaltması işlemez (kalkanı durur).`;
+    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık ve Demir İrade'nin hasar azaltması işlemez (kalkanı durur).`);
 
   const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
 
@@ -516,6 +559,12 @@ function renderSettings() {
     `LocalStorage: <b>${storageDiag.ls ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
     + `IndexedDB: <b>${storageDiag.idb === null ? '⏳ Açılıyor' : storageDiag.idb ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
     + `En Yüksek Bölüm: <b>${save.maxStage}</b> • Altın: <b>${fmt(save.gold)}</b>`;
+  const undo = readBackup();
+  $('undoRow').hidden = !undo;
+  if (undo) {
+    rich($('undoNote'), `Önceki kaydın: Bölüm ${undo.save.maxStage} • ${fmt(undo.save.gold)} 🪙`
+      + (undo.at ? ` (${new Date(undo.at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })} yedeği)` : ''));
+  }
 }
 
 const SCREEN_RENDERERS = {
@@ -607,6 +656,7 @@ function refreshOpenScreen() {
 }
 /* Kayıt sıfırlandı, yüklendi veya buluttan geldi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
 function afterSaveReplaced() {
+  closeAsk(false);
   leaveBattle(); endCamp();
   settingsReturn = null;
   resize(); resumeAudio(); refreshLobby(); renderSettings();
@@ -623,8 +673,57 @@ function toggleFullscreen() {
 
 /* Sandbox açıkken gerçek kaydı değiştiren veya deneme kaydını dışarı çıkaran işlemler kapalıdır. */
 function blockedBySandbox() {
-  if (isSandbox()) showToast('🧪 Önce Sandbox\'tan çıkıp gerçek kaydına dön.');
+  if (isSandbox()) showToast('⚗️ Önce Sandbox\'tan çıkıp gerçek kaydına dön.');
   return isSandbox();
+}
+
+/* ==================== KAYIT DEĞİŞTİRME ==================== */
+/* Kodu yükleme, sıfırlama ve geri alma aynı yoldan geçer: sor, eskisini yedekle, değiştir. */
+function factCard(title, s) {
+  const card = document.createElement('div'), h = document.createElement('h4');
+  card.className = 'conflict-card';
+  card.innerHTML = saveFacts(s);
+  h.textContent = title;
+  card.prepend(h);
+  return card;
+}
+async function replaceAfterAsk(question, change, message) {
+  if (!await ask(question)) return;
+  /* Yedek yazılamadıysa (depolama kapalı veya dolu) geri dönüş yoktur: oyuncu bilerek sürdürür. */
+  if (!backupSave() && !await ask({
+    title: '⚠️ Yedek Alınamadı', body: 'Cihazın deposu kapalı veya dolu. Sürdürürsen şu anki kaydın geri getirilemez.', yes: 'Yine de Sürdür'
+  })) return;
+  change();
+  afterSaveReplaced();
+  showToast(message);
+}
+const cloudNote = () => (cloudInfo().signedIn ? ' Buluttaki kaydın da değişir.' : '');
+const UNDO_NOTE = ' Şu anki kaydın bu cihazda yedeklenir; Ayarlar’daki “Son İşlemi Geri Al” ile dönebilirsin.';
+
+function importCode() {
+  if (blockedBySandbox()) return;
+  const raw = $('saveCodeBox').value.trim();
+  if (!raw) { showToast('Önce kayıt kodunu kutuya yapıştır.'); return; }
+  let next;
+  try { next = readSaveCode(raw); } catch { showToast('❌ Geçersiz kayıt kodu!'); return; }
+  replaceAfterAsk({
+    title: '📥 Koddaki Kayıt Yüklensin mi?', body: `Koddaki kayıt şu anki ilerlemenin yerine geçer.${cloudNote()}${UNDO_NOTE}`, yes: 'Kodu Yükle',
+    pair: [factCard('📱 Şu Anki Kayıt', save), factCard('🔑 Koddaki Kayıt', next)]
+  }, () => loadSave(next), '✅ Kayıt başarıyla geri yüklendi!');
+}
+function resetAll() {
+  if (blockedBySandbox()) return;
+  replaceAfterAsk({ title: '🗑️ İlerleme Sıfırlansın mı?', body: `Tüm ilerlemen baştan başlar.${cloudNote()}${UNDO_NOTE}`, yes: 'Sıfırla' },
+    resetSave, '🗑️ İlerleme sıfırlandı.');
+}
+function undoLast() {
+  if (blockedBySandbox()) return;
+  const old = readBackup();
+  if (!old) { renderSettings(); return; }
+  replaceAfterAsk({
+    title: '↩️ Son İşlem Geri Alınsın mı?', body: `Önceki kaydın geri gelir.${cloudNote()} Şu anki kaydın onun yerine yedeklenir.`, yes: 'Geri Al',
+    pair: [factCard('📱 Şu Anki Kayıt', save), factCard('↩️ Önceki Kayıt', old.save)]
+  }, () => loadSave(old.save), '↩️ Önceki kaydın geri geldi.');
 }
 
 /* ==================== BUTON BAĞLANTILARI ==================== */
@@ -646,10 +745,12 @@ function wireButtons() {
     ? '⚔️ Online PvP sunucu entegrasyonu sonraki sürümde aktif olacak!'
     : `🔒 ${PVP_UNLOCK_TEXT}`);
 
-  $('btnUpgLobby').onclick = goToLobby;
-  $('btnEndLobby').onclick = goToLobby;
+  $('btnUpgLobby').onclick = () => leaveRun(goToLobby);
+  $('btnEndLobby').onclick = () => leaveRun(goToLobby);
   $('btnRetry').onclick = retry;
-  $('btnEndForge').onclick = () => { leaveBattle(); refreshLobby(); renderForge(); showScreen('scrForge'); };
+  $('btnEndForge').onclick = () => leaveRun(() => { leaveBattle(); refreshLobby(); renderForge(); showScreen('scrForge'); });
+  $('btnAskYes').onclick = () => closeAsk(true);
+  $('btnAskNo').onclick = () => closeAsk(false);
 
   $('btnAdRevive').onclick = () => {
     if (game.revivedThisStage) return;
@@ -661,23 +762,20 @@ function wireButtons() {
       doubleClearGold();
       const b = $('btnAdDoubleGold');
       b.disabled = true;
-      b.textContent = `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`;
-      $('upgSub').textContent = `Toplam Altın: +${game.earnedGold} 🪙 (bölüm bonusu 2x, kaydedildi). Seçimini yap:`;
+      rich(b, `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`);
+      rich($('upgSub'), `Toplam Altın: +${game.earnedGold} 🪙 (bölüm bonusu 2x, kaydedildi). Seçimini yap:`);
     });
   };
 
   document.querySelectorAll('#gfxRow .seg-btn').forEach(b => {
     b.onclick = () => { save.gfx = b.dataset.gfx; resetPace(); resize(); persist(true); renderSettings(); };
   });
-  $('setShake').onchange = e => { save.shakeOn = e.target.checked; persist(true); };
-  $('setHaptic').onchange = e => { save.hapticOn = e.target.checked; persist(true); buzz(30); };
+  $('setShake').onchange = e => { save.shakeOn = e.target.checked; persist(true); refreshTools(); };
+  $('setHaptic').onchange = e => { save.hapticOn = e.target.checked; persist(true); refreshTools(); buzz(30); };
   $('btnIntroStart').onclick = beginBattle;
   $('btnForceSave').onclick = () => { persist(true); renderSettings(); };
-  $('btnResetSave').onclick = () => {
-    if (blockedBySandbox()) return;
-    if (!confirm(`Tüm ilerlemen${cloudInfo().signedIn ? ' (buluttaki kaydın dahil)' : ''} sıfırlanacak. Emin misin?`)) return;
-    resetSave(); afterSaveReplaced();
-  };
+  $('btnResetSave').onclick = resetAll;
+  $('btnUndoSave').onclick = undoLast;
   $('btnExportSave').onclick = () => {
     if (blockedBySandbox()) return;
     const box = $('saveCodeBox');
@@ -689,14 +787,7 @@ function wireButtons() {
       () => showToast('📤 Kod oluşturuldu — kutudan kopyala.')
     );
   };
-  $('btnImportSave').onclick = () => {
-    if (blockedBySandbox()) return;
-    const raw = $('saveCodeBox').value.trim();
-    if (!raw) { showToast('Önce kayıt kodunu kutuya yapıştır.'); return; }
-    try { importSaveCode(raw); } catch { showToast('❌ Geçersiz kayıt kodu!'); return; }
-    afterSaveReplaced();
-    showToast('✅ Kayıt başarıyla geri yüklendi!');
-  };
+  $('btnImportSave').onclick = importCode;
 
   $('btnCheckUpdate').onclick = runUpdate;
   $('btnUpdateReady').onclick = runUpdate;
@@ -708,6 +799,11 @@ function wireButtons() {
 
   $('btnMusic').onclick = () => { save.musicOn = !save.musicOn; ensureAudio(); persist(false); refreshLobby(); };
   $('btnSfx').onclick = () => { save.sfxOn = !save.sfxOn; ensureAudio(); persist(false); refreshLobby(); };
+  $('btnShake').onclick = () => {
+    save.shakeOn = save.hapticOn = !feelOn();
+    persist(false); refreshTools(); buzz(30);
+    if (activeScreenId() === 'scrSettings') renderSettings();
+  };
   $('btnFull').onclick = toggleFullscreen;
 }
 
@@ -737,6 +833,13 @@ function wireLifecycle() {
   window.addEventListener('click', e => {
     if (game.adRunning || performance.now() < tapGuardUntil) { e.preventDefault(); e.stopPropagation(); }
   }, { capture: true });
+  /* Onay penceresi açıkken klavye ondan çıkmaz: Esc vazgeçer (arkadaki savaşı başlatmaz), Tab iki düğme arasında gezer. */
+  window.addEventListener('keydown', e => {
+    if (!settleAsk || (e.code !== 'Escape' && e.code !== 'Tab')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'Escape') { if (!e.repeat) closeAsk(false); }
+    else $(document.activeElement === $('btnAskNo') ? 'btnAskYes' : 'btnAskNo').focus();
+  }, { capture: true });
   /* Tanıtım kartında Boşluk/Enter savaşı başlatır. Basılı tutulan saldırı tuşu kartı okunmadan kapatmasın. */
   window.addEventListener('keydown', e => {
     if (current !== 'scrIntro' || game.adRunning || (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter')) return;
@@ -752,6 +855,7 @@ function wireLifecycle() {
 
 /* ==================== BAŞLANGIÇ ==================== */
 function start() {
+  for (const node of document.querySelectorAll('[data-ico]')) node.outerHTML = ICON[node.dataset.ico]; // sabit sayfadaki simgeler
   bindUi({
     showBattle, hideBattle, showStageClear, showEnd, showIntro,
     showLobby() { endCamp(); showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
@@ -767,7 +871,8 @@ function start() {
       afterSaveReplaced();
       if (inRun) goToLobby(); else refreshOpenScreen();
       showToast('☁️ Buluttaki kaydın yüklendi');
-    }
+    },
+    onOutdated() { showToast(`🚀 ${OUTDATED_TEXT}`); checkQuietly(); }
   });
   initAccount({ showScreen, activeScreenId, showToast });
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });

@@ -5,7 +5,7 @@
  * oyuncu güncelleyince (js/update.js) ya da oyun tamamen kapanınca devreye girer.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v11';
+const VERSION = 'kilic-ustasi-v12';
 /* v6 ve öncesinin arayüzünde güncelleme düğmesi yoktur: o oyuncular beklemede kalmasın. */
 const WITHOUT_UPDATE_BUTTON = /^kilic-ustasi-v[1-6]$/;
 
@@ -18,6 +18,7 @@ const ASSETS = [
   './css/style.css',
   './css/legal.css',
   './js/config.js',
+  './js/icons.js',
   './js/update.js',
   './js/data.js',
   './js/costumes.js',
@@ -43,6 +44,7 @@ const ASSETS = [
   './js/account.js',
   './js/admin.js',
   './js/ui.js',
+  './js/vendor/supabase-js-2.121.0.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -71,7 +73,7 @@ self.addEventListener('activate', event => {
   })());
 });
 
-/* Yalnızca oyunun kendi dosyaları önbellekten sunulur. supabase.co, esm.sh, Google ve diğer tüm
+/* Yalnızca oyunun kendi dosyaları önbellekten sunulur. supabase.co, Google ve diğer tüm
  * dış kökenler ile GET dışı istekler service worker'a hiç uğramadan doğrudan ağa gider. */
 function isGameFile(request) {
   return request.method === 'GET'

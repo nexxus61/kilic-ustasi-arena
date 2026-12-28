@@ -4,7 +4,7 @@
  * mirror.js'tekilerle aynıdır. Yalnızca data.js, draw-kit.js ve draw-enemy.js'i import eder.
  * v: { t, px, py, edge, zoom, frozen, rich, clash } — clash: çarpışma penceresi (sn)
  * ==========================================================================*/
-import { MIRROR_AI as AI, WARP, SKINS } from './data.js';
+import { MIRROR_AI as AI, PLAYER_R, WARP, SKINS } from './data.js';
 import { TAU, INK, disc, glow, ink, warnArea, warnDisc } from './draw-kit.js';
 import { bar } from './draw-enemy.js';
 
@@ -13,18 +13,21 @@ const toneOf = id => (id < 0 ? '#c9a2ff' : SKINS[id].fx);
 const alpha = (col, a) => `${col}${Math.round(a * 255).toString(16).padStart(2, '0')}`; // #rrggbb → #rrggbbaa
 
 /* ==================== YERDEKİ UYARILAR ==================== */
-/* Kesik: baktığı yönde dolan dilim. Son anda kenar beyaza döner — kılıcını tam o anda savurursan çarpışır. */
+/* Alanlar hasarın değdiği yere kadar çizilir: kılıcın menzili + oyuncunun gövdesi (PLAYER_R).
+ * Kesik: baktığı yönde dolan dilim, dibinde her yöne değen küçük daire. Merkezi, kesikle ileri atılacağı yerdir.
+ * Son anda kenar beyaza döner — kılıcını tam o anda savurursan çarpışır. */
 function cutWarn(c, m, v, w) {
-  const R = 14 + (m.link === 2 ? 115 : 96), x = Math.cos(m.aim) * R, y = Math.sin(m.aim) * R, ripe = m.t <= v.clash && m.clashCd <= 0;
-  const wedge = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, m.aim - 0.95, m.aim + 0.95); c.closePath(); };
+  const C = AI.cut, R = (m.link === 2 ? C.finisher : C.reach) + PLAYER_R, x = Math.cos(m.aim) * R, y = Math.sin(m.aim) * R, ripe = m.t <= v.clash && m.clashCd <= 0;
+  c.translate(Math.cos(m.aim) * C.step, Math.sin(m.aim) * C.step);
+  const wedge = r => { c.beginPath(); c.arc(0, 0, r, m.aim - C.half, m.aim + C.half); c.arc(0, 0, Math.min(r, C.near), m.aim + C.half, m.aim - C.half + TAU); c.closePath(); };
   wedge(R); warnArea(c, ripe ? 'rgba(255,214,120,0.42)' : RED, v.edge);
   wedge(R * w); c.fillStyle = FILL; c.fill();
   if (!ripe) return;
-  c.strokeStyle = '#ffffff'; c.lineWidth = 5 * v.edge; c.beginPath(); c.arc(0, 0, R, m.aim - 0.95, m.aim + 0.95); c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 5 * v.edge; c.beginPath(); c.arc(0, 0, R, m.aim - C.half, m.aim + C.half); c.stroke();
   c.save(); c.translate(x, y); c.rotate(m.aim); ink(c, 'M0,-17 L4,-4 L17,0 L4,4 L0,17 L-4,4 L-17,0 L-4,-4 Z', '#fff3bd', '#ffffff', 1.4); c.restore();
 }
 function spinWarn(c, m, v, w) {
-  const R = AI.spin.radius;
+  const R = AI.spin.radius + PLAYER_R;
   warnDisc(c, 0, 0, R, RED, v.edge); disc(c, 0, 0, R * w, FILL);
   c.strokeStyle = 'rgba(255,220,190,0.85)'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath();
   for (let i = 0; i < 3; i++) { const a = v.t * (4 + w * 8) + i * TAU / 3; c.moveTo(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8); c.arc(0, 0, R * 0.8, a, a + 1.1); }
@@ -51,16 +54,16 @@ function meteorWarn(c, m, v, w) {
 /* Gölge yeteneğinin yere bıraktığı işaretler. */
 function groundMark(c, e, v) {
   if (e.kind === 'home' || e.t > e.warn) return;
-  const w = 1 - Math.max(0, e.t) / e.warn, col = toneOf(e.id);
+  const w = 1 - Math.max(0, e.t) / e.warn, col = toneOf(e.id), R = e.r + PLAYER_R;
   if (e.kind === 'trail') { // atılmanın geçtiği hat: süresi dolunca kesilir
     const a = Math.atan2(e.y2 - e.y, e.x2 - e.x), len = Math.hypot(e.x2 - e.x, e.y2 - e.y);
     c.save(); c.translate(e.x, e.y); c.rotate(a);
-    c.beginPath(); c.arc(0, 0, e.r, Math.PI / 2, -Math.PI / 2); c.arc(len, 0, e.r, -Math.PI / 2, Math.PI / 2); c.closePath(); warnArea(c, alpha(col, 0.28), v.edge);
-    c.fillStyle = alpha(col, 0.5); c.beginPath(); c.moveTo(-e.r * w, 0); c.lineTo(len / 2, -e.r * w); c.lineTo(len + e.r * w, 0); c.lineTo(len / 2, e.r * w); c.closePath(); c.fill(); c.restore();
+    c.beginPath(); c.arc(0, 0, R, Math.PI / 2, -Math.PI / 2); c.arc(len, 0, R, -Math.PI / 2, Math.PI / 2); c.closePath(); warnArea(c, alpha(col, 0.28), v.edge);
+    c.fillStyle = alpha(col, 0.5); c.beginPath(); c.moveTo(-R * w, 0); c.lineTo(len / 2, -R * w); c.lineTo(len + R * w, 0); c.lineTo(len / 2, R * w); c.closePath(); c.fill(); c.restore();
     return;
   }
-  warnDisc(c, e.x, e.y, e.r, alpha(col, 0.26), v.edge); disc(c, e.x, e.y, e.r * w, alpha(col, 0.36));
-  c.save(); c.translate(e.x, e.y); c.rotate(v.t * 1.6); c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.arc(0, 0, Math.max(1, e.r - 7), 0, TAU); c.stroke(); c.setLineDash([]); c.restore();
+  warnDisc(c, e.x, e.y, R, alpha(col, 0.26), v.edge); disc(c, e.x, e.y, R * w, alpha(col, 0.36));
+  c.save(); c.translate(e.x, e.y); c.rotate(v.t * 1.6); c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.arc(0, 0, R - 7, 0, TAU); c.stroke(); c.setLineDash([]); c.restore();
   if (e.id === 4) { // yıldırımın ineceği yer
     c.save(); c.translate(e.x, e.y); ink(c, 'M3,-26 L-10,3 L-1,3 L-5,25 L11,-5 L2,-5 L8,-26 Z', SKINS[4].fx2, INK, 2); c.restore();
   }

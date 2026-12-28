@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<!-- Satır içi iki betiğin izni SHA-256 özetleriyledir: betikte tek karakter değişirse özet de yenilenir (bkz. CLAUDE.md). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-55wWvURry6yYgdCCsjbHLNU1HLxeiFuFHaZIfoSRx3U=' 'sha256-eAC/JOcUQ6rCDpujS2Xw5TW1yRelExRHniuBnnWtkwk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://skuiralxzxmxgbvtopti.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Kılıç Ustası: Arena</title>
 <meta name="description" content="200 bölümlük, çevrimdışı oynanabilen 2D arena aksiyon oyunu.">
@@ -34,13 +36,14 @@
 <canvas id="gameCanvas"></canvas>
 
 <div id="topRightTools">
-  <button id="btnSettingsTop" class="tool-btn" title="Ayarlar & Yedek">⚙️</button>
-  <button id="btnMusic" class="tool-btn" title="Müzik">🎵</button>
-  <button id="btnSfx" class="tool-btn" title="Ses Efektleri">🔊</button>
-  <button id="btnFull" class="tool-btn" title="Tam Ekran">⛶</button>
+  <button id="btnSettingsTop" class="tool-btn" type="button" title="Ayarlar & Yedek" aria-label="Ayarlar ve yedek">⚙️</button>
+  <button id="btnMusic" class="tool-btn" type="button" title="Müzik" aria-label="Müzik" aria-pressed="true">🎵</button>
+  <button id="btnSfx" class="tool-btn" type="button" title="Ses Efektleri" aria-label="Ses efektleri" aria-pressed="true">🔊</button>
+  <button id="btnShake" class="tool-btn" type="button" title="Titreşme / Sarsıntı" aria-label="Titreşme ve ekran sarsıntısı" aria-pressed="true"><span data-ico="titresim"></span></button>
+  <button id="btnFull" class="tool-btn" type="button" title="Tam Ekran" aria-label="Tam ekran"><span data-ico="tam"></span></button>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="ftueBanner">⚔️ İlk Savaş: Sol tarafla yürü (WASD), ⚔️VUR'a basılı tutup <b>3'lü kombo</b> yap (Boşluk/Sol Tık)!</div>
 
 <!-- HUD -->
@@ -48,7 +51,7 @@
   <div class="hud-tl">
     <div class="hud-row">
       <span id="hudMode">Bölüm 1</span>
-      <span id="hudGold">🪙 0</span>
+      <span id="hudGold"><span data-ico="altin"></span> <span id="hudGoldNum">0</span></span>
     </div>
     <div class="hp-wrap">
       <div class="hp-fill" id="hpFill"></div>
@@ -61,7 +64,7 @@
     <div id="waveSub">Kalan: 0</div>
   </div>
   <div id="comboBadge"></div>
-  <button id="pauseBtn" title="Duraklat (Esc)">⏸</button>
+  <button id="pauseBtn" type="button" title="Duraklat (Esc)" aria-label="Duraklat">⏸</button>
 </div>
 
 <!-- DOKUNMATİK KONTROLLER -->
@@ -91,11 +94,11 @@
       <span class="cloud-pill" id="lbCloud" data-state="guest">Misafir</span>
     </button>
     <div class="stats-strip">
-      <div class="chip">🪙 Altın: <span id="lbGold">0</span></div>
+      <div class="chip"><span data-ico="altin"></span> Altın: <span id="lbGold">0</span></div>
       <div class="chip">🏛️ Bölüm: <span id="lbStage">1</span></div>
       <div class="chip">✨ Kostüm: <span id="lbSkin">Acemi Gezgin</span></div>
       <div class="chip">🌟 Ustalık: <span id="lbMastery">0</span></div>
-      <div class="chip">🧬 DNA: <span id="lbDna">0</span></div>
+      <div class="chip">🔬 DNA: <span id="lbDna">0</span></div>
     </div>
     <button id="btnPlay" class="btn-play">⚔️ BÖLÜM 1'E BAŞLA</button>
     <div class="menu-grid">
@@ -105,7 +108,7 @@
       <button class="m-btn" data-open="scrRunes">💍 Tılsımlar & Rünler</button>
       <button class="m-btn" data-open="scrSkins" id="menuSkins">✨ Kostümler</button>
       <button class="m-btn" data-open="scrMastery">🌟 Ustalık & Ulti <span class="dot" id="dotMastery"></span></button>
-      <button class="m-btn" data-open="scrMirror">🪞 Ayna Düellosu</button>
+      <button class="m-btn" data-open="scrMirror"><span data-ico="ayna"></span> Ayna Düellosu</button>
       <button class="m-btn locked" id="btnPvp">⚔️ Online PvP (Kilitli)</button>
       <button class="m-btn" data-open="scrShop">💎 Paket Vitrini</button>
       <button class="m-btn" data-open="scrGuide">👹 Rakipler & Tuzaklar</button>
@@ -205,7 +208,7 @@
 <!-- DEMİRCİ -->
 <div id="scrForge" class="screen">
   <div class="container">
-    <div class="hdr"><h2>⚒️ Demirci (🪙 <span id="forgeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="hdr"><h2>⚒️ Demirci (<span data-ico="altin"></span> <span id="forgeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
     <div class="grid" id="forgeGrid"></div>
   </div>
 </div>
@@ -219,7 +222,7 @@
 <!-- RÜNLER -->
 <div id="scrRunes" class="screen">
   <div class="container">
-    <div class="hdr"><h2>💍 Tılsımlar & Rünler (🪙 <span id="runeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="hdr"><h2>💍 Tılsımlar & Rünler (<span data-ico="altin"></span> <span id="runeGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
     <div class="grid" id="runeGrid"></div>
   </div>
 </div>
@@ -227,7 +230,7 @@
 <!-- KOSTÜMLER -->
 <div id="scrSkins" class="screen">
   <div class="container">
-    <div class="hdr"><h2>✨ Efsanevi Kostümler (🪙 <span id="skinGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="hdr"><h2>✨ Efsanevi Kostümler (<span data-ico="altin"></span> <span id="skinGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
     <section class="wd-show" aria-label="Kostüm vitrini">
       <div class="wd-stage">
         <canvas id="wdCanvas" role="img" aria-label="Seçili kostümün canlı önizlemesi"></canvas>
@@ -261,7 +264,7 @@
 <!-- AYNA -->
 <div id="scrMirror" class="screen">
   <div class="container">
-    <div class="hdr"><h2>🪞 Ayna Düellosu (1v1)</h2><button class="btn-back" data-back>← Lobi</button></div>
+    <div class="hdr"><h2><span data-ico="ayna"></span> Ayna Düellosu (1v1)</h2><button class="btn-back" data-back>← Lobi</button></div>
     <p class="intro" id="mirrorIntro"></p>
     <div class="grid" id="mirrorGrid"></div>
   </div>
@@ -302,7 +305,7 @@
       </div>
       <div class="card">
         <h3>📳 Vuruş Hissi</h3>
-        <p>Savaştaki sarsıntı ve titreşimi istediğin gibi aç veya kapat.</p>
+        <p>Savaştaki sarsıntı ve titreşimi istediğin gibi aç veya kapat. Sağ üstteki titreşme düğmesi ikisini birlikte değiştirir.</p>
         <label class="switch"><input type="checkbox" role="switch" id="setShake"><span>Ekran Titreşimi</span></label>
         <label class="switch"><input type="checkbox" role="switch" id="setHaptic"><span>Mobil Titreşim (Haptic)<small id="hapticNote" hidden>Bu cihaz veya tarayıcı desteklemiyor</small></span></label>
       </div>
@@ -312,6 +315,10 @@
         <div class="foot">
           <button class="btn-eq" id="btnForceSave">💾 Şimdi Kaydet</button>
           <button class="btn-back danger" id="btnResetSave">Sıfırla</button>
+        </div>
+        <div class="undo-row" id="undoRow" hidden>
+          <button class="btn-back" id="btnUndoSave" type="button">↩️ Son İşlemi Geri Al</button>
+          <p class="small" id="undoNote"></p>
         </div>
       </div>
     </div>
@@ -364,7 +371,7 @@
       <button id="btnStopGo" class="btn-play" type="button"></button>
       <button id="btnStopForge" class="btn-play forge" type="button">⚒️ Demirciye Uğra (Kartlar Korunur)</button>
     </div>
-    <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Kaydedildi)</button>
+    <button class="btn-back" id="btnUpgLobby">🏛️ Lobiye Dön (Altın kaydedildi, kartlar sıfırlanır)</button>
   </div>
 </div>
 
@@ -388,6 +395,19 @@
     <p>Bu cihazdaki ilerlemen ile buluttaki ilerlemen farklı. Hangisiyle devam edeceğini seç; seçtiğin kayıt <b>diğerinin yerine geçer</b>.</p>
     <div class="conflict-pair" id="conflictPair"></div>
     <button class="btn-back" type="button" id="btnConflictLater">Şimdi değil</button>
+  </div>
+</div>
+
+<!-- ONAY PENCERESİ: metni ve düğmeleri ui.js → ask() doldurur -->
+<div id="askModal" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="conflict-box">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <div class="conflict-pair" id="askPair" hidden></div>
+    <div class="ask-actions">
+      <button class="btn-back" type="button" id="btnAskNo"></button>
+      <button class="btn-buy" type="button" id="btnAskYes"></button>
+    </div>
   </div>
 </div>
 

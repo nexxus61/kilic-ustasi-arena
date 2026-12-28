@@ -8,11 +8,11 @@
  * m.kind — uyarısı süren saldırı: cut | spin | warp | meteor
  * ==========================================================================*/
 import {
-  ARENA_W, ARENA_H, SKINS, MIRROR_AI as AI, WARP, CLASH, DUEL, DNA_NORM, TRUE_MIRROR, SWING_DPS, SLOW_FACTOR, CRIT_CAP,
+  ARENA_W, ARENA_H, PLAYER_R, SKINS, MIRROR_AI as AI, WARP, CLASH, DUEL, DNA_NORM, TRUE_MIRROR, SWING_DPS, SLOW_FACTOR, CRIT_CAP,
   clashWindow, forgeCrit, forgeDmg, forgeHp, forgeSpd
 } from './data.js';
 import { KITS, kitValue } from './costumes.js';
-import { save, game, player, skinLevel } from './state.js';
+import { save, game, player, skin, skinLevel, ult } from './state.js';
 import { P, burst, burnFx, dashStart, dashTrail, echoFx, gatherFx, impact, procFx, ring } from './fx.js';
 
 const api = {
@@ -54,10 +54,10 @@ export function createMirror(level, tierIdx, look = null) {
   const hp = Math.round(Math.max(power(old), AI.floor * power(now)) * AI.sec[T] * (isTrue ? AI.trueHp : 1));
   const life = Math.max(forgeHp(old.hp), AI.floor * forgeHp(now.hp));
   const soft = 1 + AI.ease * Math.max(0, 1 - level / 100), hard = isTrue ? 1 : 1 + AI.late * Math.max(0, level - 100) / 100;
-  const skinId = look?.skinId ?? save.skinId, ultId = look?.ultId === undefined ? save.ultId : look.ultId;
+  const skinId = look?.skinId ?? skin().id, ultId = look?.ultId === undefined ? ult()?.id ?? null : look.ultId;
   const first = (list, sec) => (list[T] === null ? Infinity : sec); // Infinity: bu kademe o yeteneği kullanmaz
   return {
-    x: ARENA_W / 2 + 220, y: ARENA_H / 2, r: 18, angle: Math.PI, aim: Math.PI, hp, maxHp: hp,
+    x: ARENA_W / 2 + 220, y: ARENA_H / 2, r: PLAYER_R, angle: Math.PI, aim: Math.PI, hp, maxHp: hp,
     dmg: Math.round(life / AI.hits[T] / soft * hard), spd: forgeSpd(now.spd) * AI.spd[T],
     T, skinId, skinLv: skinLevel(skinId), ultId, style: dnaStyle(save.dna),
     st: 'space', kind: 'cut', t: 0, warn: 1, link: 0, strafe: 1, strafeT: 1, hits: 0, marks: [],
@@ -81,7 +81,7 @@ function go(m, x, y, speed, dt) {
 function windUp(m, kind, sec) {
   m.st = 'wind'; m.kind = kind; m.t = m.warn = sec; m.aim = m.angle;
 }
-const cutWind = (m, least = 0) => Math.max(least, AI.wind[m.T]) + (m.style.evade > DNA_NORM.strong ? 0.07 : 0); // sık atılana daha uzun uyarı: atılmasını boşa harcatır
+const cutWind = (m, least = 0) => Math.max(least, AI.wind[m.T]);
 function rest(m, k = 1) { m.st = 'rec'; m.t = AI.rec[m.T] * k; m.link = 0; m.cd = AI.cd[m.T] * (0.85 + Math.random() * 0.3); }
 function stagger(m, sec, cd) { m.st = 'stag'; m.t = sec; m.link = 0; m.cd = cd; m.wantDash = false; }
 
@@ -204,14 +204,14 @@ function slashOf(m, o) {
 }
 
 function strikeCut(m) {
-  const finisher = m.link === 2, reach = finisher ? 115 : 96;
-  m.x = clampX(m.x + Math.cos(m.aim) * 14); m.y = clampY(m.y + Math.sin(m.aim) * 14);
+  const finisher = m.link === 2, C = AI.cut, reach = finisher ? C.finisher : C.reach;
+  m.x = clampX(m.x + Math.cos(m.aim) * C.step); m.y = clampY(m.y + Math.sin(m.aim) * C.step);
   m.swingDir *= -1; m.swing = 0.2;
   slashOf(m, { arc: finisher ? 2.15 : 1.9, reach, life: 0.24 });
   api.sound('mirrorSwing', m.skinId);
   const d = Math.hypot(player.x - m.x, player.y - m.y), off = angleGap(Math.atan2(player.y - m.y, player.x - m.x), m.aim);
   let landed = false;
-  if (d < reach + player.r && (off < 0.95 || d < 42)) {
+  if (d < reach + player.r && (off < C.half || d < C.near)) {
     const raw = m.dmg * (finisher ? 1.55 : 1), k = KITS[m.skinId].shadow;
     let bonus = 0; // gölge yeteneğinin kesiğe kattığı pay da aynı tavana bağlıdır
     if (m.skinId === 0 && finisher) bonus = raw * val(m, 'power') * k;

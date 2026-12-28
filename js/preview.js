@@ -3,7 +3,7 @@
  * tuzak tanıtımları. Savaştaki çizim ve efekt fonksiyonlarını kullanır, oyun durumuna dokunmaz.
  * Her sahne { step(dt), draw(), resize() } sunar; döngüyü ui.js'in idle kancası yürütür.
  * ==========================================================================*/
-import { ARENA_W, ARENA_H, ENEMIES, TRAPS, SKINS, AI_TUNING, bossKit, dashTuning, lungeLength, slamWindup } from './data.js';
+import { ARENA_W, ARENA_H, ENEMIES, TRAPS, SKINS, AI_TUNING, bossKit, dashTuning, lungeLength, slamRadius, slamWindup } from './data.js';
 import { KITS, kitValue } from './costumes.js';
 import { gfxProfile } from './state.js';
 import { TAU, INK, ink, disc, oval, glow, part, stamp } from './draw-kit.js';
@@ -187,7 +187,7 @@ export function enemyScene(canvas, id, skinId, skinLv) {
   function strike() {
     struck = true; en.atk = STRIKE;
     if (move === 'dash') { en.dashes = kit?.dashes || 1; lunge(); }
-    else if (move === 'slam') { ring(fx, en.x, 0, en.r, en.r + B.slamReach, 0.3, pale); burst(fx, P.GLOW, en.x, 0, boom, 14, 400, 0.4, 9); slash = { x: en.x, y: 0, angle: 0, arc: TAU, reach: en.r + B.slamReach, dir: 1, life: 0.38, maxLife: 0.38, id: -1, lv: 5, col: boom, col2: pale }; }
+    else if (move === 'slam') { ring(fx, en.x, 0, en.r, slamRadius(en), 0.3, pale); burst(fx, P.GLOW, en.x, 0, boom, 14, 400, 0.4, 9); slash = { x: en.x, y: 0, angle: 0, arc: TAU, reach: slamRadius(en), dir: 1, life: 0.38, maxLife: 0.38, id: -1, lv: 5, col: boom, col2: pale }; }
     else if (kit?.fan) { const a = Math.atan2(hero.y - en.y, hero.x - en.x); for (let k = 0; k < kit.fan; k++) shoot(a + (k - (kit.fan - 1) / 2) * kit.spread, 8, e.col, 260); }
     else if (boss) for (let k = 0; k < B.ringShots; k++) shoot(k / B.ringShots * TAU + t, 8, e.mid ? e.col : '#ffae42', 260);
     else if (shooter) for (const off of e.ai === 'mage' ? [-0.25, 0, 0.25] : [0]) shoot(off, 7, e.col, 310);

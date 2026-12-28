@@ -3,9 +3,9 @@
  * fx.js'ten gelir. Hasar ve hedef arama game.js'tedir; bindPassives() ile alınır.
  * Yetenek hasarı kritik, kombo, rün veya başka bir yetenek tetiklemez: zincirleme büyüme olmaz.
  * ==========================================================================*/
-import { ARENA_W, ARENA_H, AI_TUNING } from './data.js';
+import { ARENA_W, ARENA_H } from './data.js';
 import { KITS, kitValue } from './costumes.js';
-import { save, game, player, skin, skinLevel, dmg } from './state.js';
+import { game, player, skin, skinLevel, dmg } from './state.js';
 import { procFx, gatherFx, echoFx, burnFx, impact } from './fx.js';
 
 const api = {
@@ -18,7 +18,7 @@ export function bindPassives(handlers) { Object.assign(api, handlers); }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const val = key => kitValue(save.skinId, key, skinLevel());
+const val = key => kitValue(skin().id, key, skinLevel());
 
 /* Vurulabilir bütün hedefler (rakipler veya ayna rakibi). */
 function eachTarget(fn) {
@@ -52,7 +52,7 @@ const queue = Array.from({ length: 40 }, () => ({ t: 0, id: 0, lv: 1, target: nu
 const instant = { ...queue[0] };
 function schedule(delay, target, x, y, a, raw, radius = 0) {
   const slot = queue.find(q => q.t <= 0) || instant;
-  Object.assign(slot, { t: delay, id: save.skinId, lv: skinLevel(), target, x, y, a, raw, radius });
+  Object.assign(slot, { t: delay, id: skin().id, lv: skinLevel(), target, x, y, a, raw, radius });
   if (slot === instant) { slot.t = 0; land(slot); }
 }
 function land(q) {
@@ -70,14 +70,14 @@ function land(q) {
 
 /* ==================== SAVURUŞ ==================== */
 /* 3. kombo darbesinin hasar çarpanı (Yolcu Azmi). */
-export function finisherMult() { return save.skinId === 0 ? 1 + val('power') : 1; }
+export function finisherMult() { return skin().id === 0 ? 1 + val('power') : 1; }
 
 /* Gölge Adımı hazırsa bu savuruşun kritik çarpanı, değilse 0. */
-export function sureCrit() { return save.skinId === 6 && player.shadowT > 0 ? 2 + val('crit') : 0; }
+export function sureCrit() { return skin().id === 6 && player.shadowT > 0 ? 2 + val('crit') : 0; }
 
 /* Kılıcın (savuruş veya kasırga) değdiği her hedef için bir kez. raw: kritik ve zırh öncesi hasar, a: darbe yönü. */
 export function onSwordHit(target, raw, a, finisher) {
-  switch (save.skinId) {
+  switch (skin().id) {
     case 0: if (finisher) shove(target, a, val('push')); break;
     case 5: target.burnT = KITS[5].burnTime; target.burnDps = dmg() * val('burn'); break;
     case 9: schedule(KITS[9].delay, target, 0, 0, a, raw * val('echo')); break;
@@ -86,7 +86,7 @@ export function onSwordHit(target, raw, a, finisher) {
 
 /* Savuruş (veya kasırga) bittiğinde bir kez. hit: en yakın isabet veya null; reach: kesiğin menzili. */
 export function onSwing(hit, finisher, reach) {
-  const id = save.skinId, lv = skinLevel(), kit = KITS[id], { x, y, angle } = player, fx = game.fx;
+  const id = skin().id, lv = skinLevel(), kit = KITS[id], { x, y, angle } = player, fx = game.fx;
   if (hit && id === 6 && player.shadowT > 0) {
     player.shadowT = 0;
     procFx(fx, 6, lv, hit.x, hit.y, angle, 0);
@@ -196,7 +196,7 @@ export function steerBlade(p, dt) {
 const cut = new Set(); // bu atılmada gölge izinin kestiği hedefler
 export function onDashStart() { cut.clear(); }
 export function onDashMove() {
-  if (save.skinId !== 6) return;
+  if (skin().id !== 6) return;
   eachTarget(t => {
     if (cut.has(t) || dist(t, player) > KITS[6].width + t.r) return;
     cut.add(t);
@@ -204,7 +204,7 @@ export function onDashMove() {
     impact(game.fx, 6, skinLevel(), t.x, t.y, player.angle, false, 0.8);
   });
 }
-export function onDashEnd() { if (save.skinId === 6) player.shadowT = KITS[6].window; }
+export function onDashEnd() { if (skin().id === 6) player.shadowT = KITS[6].window; }
 
 /* ==================== ZAMANLA İŞLEYENLER ==================== */
 const BURN_STEP = 0.5;
@@ -225,13 +225,13 @@ export function updatePassives(dt) {
 
 /* Yanarken ölen rakip patlar. Patlama başkasını tutuşturmaz: tek ölüm bütün dalgayı zincirlemesin. */
 export function onKill(en) {
-  if (save.skinId !== 5 || !(en.burnT > 0)) return;
+  if (skin().id !== 5 || !(en.burnT > 0)) return;
   procFx(game.fx, 5, skinLevel(), en.x, en.y, 0, val('radius'));
   api.sound(5);
   strikeAround(en.x, en.y, val('radius'), dmg() * val('blast'), '#ffb35a');
 }
 /* Yalnızca rakipten düşen altına işler; bölüm bonusu değişmez. */
-export function killGoldMult() { return save.skinId === 8 ? 1 + val('gold') : 1; }
+export function killGoldMult() { return skin().id === 8 ? 1 + val('gold') : 1; }
 
 export function resetPassives() {
   for (const q of queue) { q.t = 0; q.target = null; }
