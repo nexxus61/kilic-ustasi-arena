@@ -9,16 +9,16 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 1. **Derleme yok.** Vite, Webpack, npm paketi veya TypeScript ekleme. Saf HTML, CSS ve `type="module"`.
    Tek dış bağımlılık, `js/cloud.js`'in çalışma anında `import()` ettiği `@supabase/supabase-js@2` (esm.sh).
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
-3. **Import yönü tek yönlü:** `config, update, data → state → audio, renderer → game → cloud, account, admin → ui`.
-   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindCloud` / `initAccount` / `initAdmin` / `initUpdate` ile alır.
+3. **Import yönü tek yönlü:** `config, update, data, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
+   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
 4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir.
-5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma.
+5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
 6. Kod ve yorumlar mevcut üsluba uyar: Türkçe, kısa, "ne" değil "neden".
 
 ## `sw.js`: her sürümde
 
 - Yeni yerel dosya eklediysen `ASSETS` listesine yaz. Listede olmayan dosya çevrimdışı oyunu bozar.
-- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v8` → `v9`).
+- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v9` → `v10`).
   Artırmazsan oyuncular eski sürümde kalır.
 - Oyuncunun gördüğü sürümün tek kaynağı `js/config.js` → `APP_VERSION`'dır; arayüze elle sürüm yazma.
 - Yeni sürüm iner ve **bekler**: `install` içinde koşulsuz `skipWaiting()` çağırma. Oyuncu güncelleyince `js/update.js`
@@ -38,6 +38,25 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - `save` canlı bağdır: başka modülde kopyasını saklama. Tamamlanan oyuncu işlemi `persist(true)`, savaş içi
   biriken değer `persistThrottled()` ile yazılır.
 - İçeriği değişmeyen kayda yeni `updatedAt` verilmez. Sandbox'ın "bayt bayt aynı" garantisi buna dayanır.
+
+## Kostümler ve tanıtımlar
+
+- Kostüm yeteneğinin bütün sayıları ve bedelleri `js/costumes.js`'tedir; mağaza, savaş ve admin oradan okur. Başka yere sayı yazma.
+- Yetenek hasarı `bindPassives`'teki `strike` ile verilir: kritik, kombo, rün veya başka bir yetenek tetiklemez.
+- `costumeLevels` her kostüm için 1–5'tir ve kostüm kaldırılsa da silinmez. Yükseltme yokken `progressOf()` metni v1.0.x ile aynı kalır.
+- Yeni rakip veya tuzak eklersen: `data.js`, `draw-enemy.js` / `draw-hazard.js` görünümü ve `intros.js` metni birlikte gelir.
+  İlk çıktığı bölüm `stage` alanından okunur, elle ikinci kez yazılmaz.
+- Tanıtım açıkken `game.mode === 'intro'`'dur: sayaçlar durur, HUD kapalıdır. `seenIntros` yalnızca "Savaşa Başla"da yazılır.
+  Alanı olmayan eski kayıtta geçilmiş bölümlerin unsurları görülmüş sayılır.
+
+## Çizim ve performans
+
+- Dış görsel yok: karakter parçaları `draw-kit.js` → `part()` ile bir kez çizilip saklanır, savaşta yalnızca kopyalanır.
+- `shadowBlur` ve kare başına gradient kullanma; ışıma için `glow()` var.
+- Parçacıklar yalnızca `game.fx` havuzundan üretilir; kapasite sabittir. Yazı, şimşek ve gölge kopyalarının da üst sınırı vardır.
+- Hit-stop en çok 40 ms'dir; kaybedilen süre `timeDebt` ile geri ödenir, saldırı beklemesi gerçek süreyle işler.
+- Kare hızı uzun süre düşerse `guardPace` kaliteyi geçici indirir; oyuncunun kayıtlı ayarını değiştirmez.
+- Mağaza ve tanıtım sahneleri savaştaki çizim fonksiyonlarını kullanır; ayrı bir önizleme çizimi yazma.
 
 ## Offline-first ve bulut
 
@@ -89,4 +108,5 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
 - `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
+- Her kostümün yeteneği tetiklenmeli, Sv. 1 → 5 güçlenmeli; tanıtım ilk girişte açılmalı, ikincide açılmamalı.
 - 320×568'den 1920×1080'e dikey, yatay ve çentikli ekranlarda taşma, çakışma veya basılamayan düğme olmaması.

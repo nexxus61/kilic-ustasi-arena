@@ -4,7 +4,7 @@
  * ==========================================================================*/
 
 /* Oyuncunun gördüğü sürüm; arayüz yalnızca buradan okur. sw.js'teki VERSION ise önbellek sürümüdür. */
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.1.0';
 
 /* İkisi de herkese açık olacak şekilde tasarlanmıştır; veriyi koruyan, sunucudaki RLS politikalarıdır.
  * `service_role` / `sb_secret_…` anahtarı buraya ASLA yazılmaz.

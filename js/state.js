@@ -1,11 +1,14 @@
 /* ============================================================================
  * state.js — Kalıcı kayıt (localStorage + IndexedDB + window.name yedeği) ve
- * anlık oyun durumu. Yalnızca data.js'i import eder; DOM'a dokunmaz.
+ * anlık oyun durumu. Yalnızca veri modüllerini ve fx.js'i import eder; DOM'a dokunmaz.
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
   TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, CRIT_CAP, forgeDmg, forgeSpd, mirrorKey
 } from './data.js';
+import { levelsOf } from './costumes.js';
+import { isIntroId, introsBehind } from './intros.js';
+import { FxPool } from './fx.js';
 
 /* ==================== KAYIT ANAHTARLARI ==================== */
 const SAVE_KEY = 'kilic_ustasi_final_v1';
@@ -42,6 +45,7 @@ function defaultSave() {
     maxStage: 1,
     skinId: 0,
     ownedSkins: [0],
+    costumeLevels: levelsOf(null), // kostüm kimliği → Sv. 1…5
     forge: { dmg: 0, hp: 0, spd: 0, crit: 0, regen: 0, gold: 0, cdr: 0 },
     runes: [],
     masteries: [],
@@ -51,7 +55,10 @@ function defaultSave() {
     dna: { attacks: 0, dashes: 0, spins: 0 },
     pvpUnlocked: false,
     ftueDone: false,
+    seenIntros: [], // görülen rakip/boss/tuzak tanıtımları
     gfx: 'high',
+    shakeOn: true,
+    hapticOn: true,
     musicOn: true,
     sfxOn: true,
     dailyStreak: 0, // toplam alınan günlük ödül; gün kaçırılınca sıfırlanmaz
@@ -107,6 +114,11 @@ export function normalizeSave(raw) {
   merged.skinId = isSkinId(raw.skinId) ? raw.skinId : 0;
   /* Liste eksikse sıfırlanmaz: geçerli kostümler, başlangıç kostümü ve kuşanılan korunur. */
   merged.ownedSkins = [...new Set([0, ...uniqueValid(raw.ownedSkins, isSkinId), merged.skinId])];
+  merged.costumeLevels = levelsOf(raw.costumeLevels);
+  /* v1.0.x kaydında bu alan yoktur: oyuncu zaten geçtiği bölümlerin rakipleriyle bölünmesin. */
+  merged.seenIntros = Array.isArray(raw.seenIntros) ? uniqueValid(raw.seenIntros, isIntroId) : introsBehind(merged.maxStage);
+  merged.shakeOn = raw.shakeOn !== false;
+  merged.hapticOn = raw.hapticOn !== false;
   merged.runes = uniqueValid(raw.runes, id => RUNES.some(r => r.id === id));
   merged.masteries = uniqueValid(raw.masteries, id => MASTERY_POOL.some(m => m.id === id));
   if (!ULTS.some(u => u.id === merged.ultId)) merged.ultId = null;
@@ -118,14 +130,17 @@ export function normalizeSave(raw) {
 }
 
 /* Kaydın "ilerleme" kısmı, karşılaştırılabilir metin olarak. İki kopya buna göre aynı ya da farklı sayılır;
- * ses/grafik ayarı, kuşanılan kostüm ve günlük sayaçlar fark yaratmaz. Normalleştirilmiş kayıt bekler. */
+ * ses/grafik ayarı, kuşanılan kostüm, görülen tanıtımlar ve günlük sayaçlar fark yaratmaz. Normalleştirilmiş kayıt bekler. */
 export function progressOf(s) {
+  const levels = SKINS.map(sk => s.costumeLevels[sk.id]);
   return JSON.stringify([
     s.gold, s.maxStage, FORGE_ITEMS.map(it => s.forge[it.key]),
     [...s.ownedSkins].sort((a, b) => a - b), [...s.runes].sort(), [...s.masteries].sort(), s.ultId,
     Object.keys(s.mirrorCleared).filter(k => s.mirrorCleared[k]).sort(),
     Object.entries(s.snapshots).map(([lv, x]) => [lv, x.dmgLv, x.hpLv, x.skinId]),
-    !!s.pvpUnlocked, s.dailyStreak
+    !!s.pvpUnlocked, s.dailyStreak,
+    /* Yükseltme yokken alan hiç eklenmez: v1.0.x'in cihazda sakladığı son eşitleme metni geçerli kalır. */
+    ...(levels.some(lv => lv > 1) ? [levels] : [])
   ]);
 }
 const EMPTY_PROGRESS = progressOf(defaultSave());
@@ -338,24 +353,30 @@ export function freshRunBuffs() {
   return { dmg: 1, spd: 1, wide: 1, crit: 0, bonusHp: 0, bonusShield: 0, picks: {}, restStage: 0 };
 }
 
+const FX_CAPACITY = 260; // havuz bir kez ayrılır; grafik ayarı bunun ne kadarının kullanılacağını belirler
 export const game = {
-  mode: 'lobby', // lobby | playing | mirror | paused | upgrade | ended
+  mode: 'lobby', // lobby | intro | playing | mirror | paused | upgrade | ended
   isMirror: false, mirrorLvl: 10, mirrorTierIdx: 0, mirrorBot: null,
   stage: save.maxStage, wave: 1,
   earnedGold: 0, lastClearBonus: 0,
   revivedThisStage: false, doubledThisClear: false, adRunning: false,
-  ambient: 0, freezeTimer: 0, shakeT: 0, shakeMag: 0,
+  ambient: 0, freezeTimer: 0, shakeT: 0, shakeDur: 1, shakeMag: 0, hitStop: 0, timeDebt: 0,
   combo: 0, comboT: 0, hitCount: 0, ftueHits: 0,
-  enemies: [], projectiles: [], slashes: [], particles: [], floats: [],
+  enemies: [], projectiles: [], slashes: [], floats: [],
+  fx: new FxPool(FX_CAPACITY),
   hazards: [], spawnQueue: [], clones: [], bolts: [],
+  /* Atılmanın gölge kopyaları: sabit yuvalar sırayla yeniden kullanılır. */
+  ghosts: Array.from({ length: 7 }, () => ({ x: 0, y: 0, angle: 0, walk: 0, life: 0 })),
   activeTraps: [], trapTimers: [],
   runBuffs: freshRunBuffs()
 };
 
 export const player = {
-  x: ARENA_W / 2, y: ARENA_H / 2, r: 18, vx: 0, vy: 0, angle: 0, walk: 0,
+  x: ARENA_W / 2, y: ARENA_H / 2, r: 18, vx: 0, vy: 0, angle: 0, walk: 0, move: 0,
   hp: 120, maxHp: 120, shield: 0, slowT: 0, combo: 0, comboReset: 0,
   atkTimer: 0, swingDur: 0, swingStart: 0, swingEnd: 0,
+  charge: 0,  // özel yeteneği dolduran isabetli savuruş sayısı
+  shadowT: 0, // Gölge Adımı: garantili kritik için kalan süre
   dashCd: 0, dashT: 0, dashVx: 0, dashVy: 0, spinCd: 0, spinT: 0, ultCd: 0, invuln: 0,
   kbT: 0, kbVx: 0, kbVy: 0
 };
@@ -371,6 +392,7 @@ export function isActive() { return game.mode === 'playing' || game.mode === 'mi
 
 /* ==================== TÜRETİLMİŞ DEĞERLER ==================== */
 export function skin() { return SKINS[save.skinId] || SKINS[0]; }
+export function skinLevel(id = save.skinId) { return save.costumeLevels[id] || 1; }
 export function cdr() { return Math.max(0.45, 1 - save.forge.cdr * 0.03); }
 export function maxHp() { return Math.round(115 + save.forge.hp * 24 + game.runBuffs.bonusHp); }
 export function dmg() {
@@ -393,8 +415,13 @@ export function waveShield() {
     + (save.masteries.includes('iron_will') ? IRON_WILL_SHIELD : 0);
 }
 const GFX_PROFILES = {
-  low:  { maxDpr: 1.0, pMult: 0.35, glow: false, embers: 10, maxParticles: 60 },
-  med:  { maxDpr: 1.5, pMult: 0.65, glow: true,  embers: 22, maxParticles: 100 },
-  high: { maxDpr: 2.0, pMult: 1.0,  glow: true,  embers: 36, maxParticles: 150 }
+  /* maxParticles, FX_CAPACITY'yi aşamaz. */
+  low:  { maxDpr: 1.0, pMult: 0.35, glow: false, embers: 10, maxParticles: 80 },
+  med:  { maxDpr: 1.5, pMult: 0.65, glow: true,  embers: 22, maxParticles: 160 },
+  high: { maxDpr: 2.0, pMult: 1.0,  glow: true,  embers: 36, maxParticles: 260 }
 };
-export function gfxProfile() { return GFX_PROFILES[save.gfx]; }
+const GFX_ORDER = ['low', 'med', 'high'];
+/* Kare hızı düşünce game.js'in geçici olarak indiği kademe sayısı. Oyuncunun ayarı değişmez, kayda girmez. */
+let gfxDrop = 0;
+export function gfxProfile() { return GFX_PROFILES[GFX_ORDER[Math.max(0, GFX_ORDER.indexOf(save.gfx) - gfxDrop)]]; }
+export function dropGfx(steps) { gfxDrop = steps; }

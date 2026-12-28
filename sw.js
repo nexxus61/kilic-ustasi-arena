@@ -5,7 +5,7 @@
  * oyuncu güncelleyince (js/update.js) ya da oyun tamamen kapanınca devreye girer.
  * ==========================================================================*/
 const CACHE_PREFIX = 'kilic-ustasi-';
-const VERSION = 'kilic-ustasi-v8';
+const VERSION = 'kilic-ustasi-v9';
 /* v6 ve öncesinin arayüzünde güncelleme düğmesi yoktur: o oyuncular beklemede kalmasın. */
 const WITHOUT_UPDATE_BUTTON = /^kilic-ustasi-v[1-6]$/;
 
@@ -20,10 +20,22 @@ const ASSETS = [
   './js/config.js',
   './js/update.js',
   './js/data.js',
+  './js/costumes.js',
+  './js/intros.js',
+  './js/hazards.js',
+  './js/draw-kit.js',
+  './js/fx.js',
+  './js/draw-hero.js',
+  './js/draw-enemy.js',
+  './js/draw-hazard.js',
   './js/state.js',
   './js/audio.js',
+  './js/passives.js',
   './js/renderer.js',
+  './js/preview.js',
   './js/game.js',
+  './js/wardrobe.js',
+  './js/encounter.js',
   './js/cloud.js',
   './js/account.js',
   './js/admin.js',

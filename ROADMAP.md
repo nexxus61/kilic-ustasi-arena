@@ -6,8 +6,9 @@
 | 0.5 | Denetim ve hata düzeltmeleri | ✅ Tamamlandı |
 | 1 | Yasal sayfalar | ✅ Tamamlandı |
 | 2 | Hesap, bulut kayıt, admin modu | ✅ Tamamlandı |
-| 2.5 | v1.0.x cilası: güncelleme düğmesi, admin girişi, platform uyumu | 🔎 İncelemede |
-| 3 | Denge, dövüş hissiyatı, Akıllı Ayna, mobil performans | 📋 Planlandı |
+| 2.5 | v1.0.x cilası: güncelleme düğmesi, admin girişi, platform uyumu | ✅ Tamamlandı |
+| 3A | v1.1.0: kostüm yetenekleri ve yükseltme, yeni çizimler, tanıtım kartları, vuruş hissi | ✅ Tamamlandı |
+| 3B | v1.2.0: Akıllı Ayna Düellosu AI ve 200 bölüm dengeleme | ⏭️ Sıradaki |
 | 4 | Liderlik tablosu ve Online PvP mimarisi | 📋 Planlandı |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
@@ -31,17 +32,24 @@ Açık kalanlar:
 - [ ] Uzun süredir kullanılmayan misafir hesaplarının sunucuda temizlenmesi.
 - [ ] Gerçek iOS ve Android cihazda, Safari ve Firefox'ta, gerçek Google hesabıyla deneme.
 
-## Faz 2.5 — v1.0.x cilası 🔎
+## Faz 2.5 — v1.0.x cilası ✅
 - Resmî sürüm `1.0.0`; lobide ve Ayarlar'da görünür. Ayarlar'da "Güncellemeleri Kontrol Et", arka planda inen sürüm için bildirim.
 - Admin paneli lobiden kalktı. `1.0.1`: gizli kısayolların yerine, yalnızca sunucuda admin olan hesapta Ayarlar ve Hesap'ta tek düğme.
 - Kalıcı Hesap Düzenleyici: her alanda ekleme ve geri alma, değişiklik öncesi yedeğe dönme.
 - Telefon, tablet, iPad ve masaüstü ekran denetimi; dokunma alanları büyütüldü. `1.0.1`: lobi altındaki sürüm yazısı ve yasal bağlantılar ayrıldı.
 
-## Faz 3 — Denge, dövüş hissiyatı, Akıllı Ayna, performans 📋
-- [ ] 200 bölümün ekonomi ve zorluk dengesi: altın kazancı, demirci maliyeti, rakip gücü eğrisi.
-- [ ] Dövüş hissiyatı: vuruşta kısa duraklama (hit-stop), Ayarlar'dan kapatılabilen titreşim, daha okunur boss ve tuzak uyarıları.
+## Faz 3A — v1.1.0 ✅
+- 10 kostümün her birine özgün görünüm, savaş efekti ve yetenek; Sv. 1–5 yükseltme; canlı vitrinli mağaza.
+- 24 rakip ve boss için ayrı siluet, saldırı uyarısı, darbe tepkisi, parçalanma ve boss öfkesi.
+- İlk kez karşılaşılan rakip, boss ve tuzak için bölüm başı tanıtım kartı.
+- Hit-stop, kapatılabilen ekran titreşimi ve mobil titreşim; parçacık havuzu ve otomatik kare hızı koruması.
+
+Açık kalanlar:
+- [ ] Gerçek düşük segment Android telefonda ve iPhone'da kare hızı ölçümü.
+
+## Faz 3B — v1.2.0: Akıllı Ayna ve denge ⏭️
+- [ ] 200 bölümün ekonomi ve zorluk dengesi: altın kazancı, demirci maliyeti, rakip gücü eğrisi. Kostüm yetenekleri ve yükseltme bedelleri de hesaba katılır.
 - [ ] Akıllı Ayna: Savaş DNA'sı (saldırı, atılma, kasırga alışkanlığı) aynanın gerçek davranışını belirlesin. Bugün yalnızca hızını etkiliyor.
-- [ ] Mobilde sabit 60 FPS: düşük segment Android'de ölçüm ve iyileştirme.
 
 ## Faz 4 — Liderlik tablosu ve Online PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.

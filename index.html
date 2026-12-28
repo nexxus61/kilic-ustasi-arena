@@ -222,7 +222,25 @@
 <div id="scrSkins" class="screen">
   <div class="container">
     <div class="hdr"><h2>✨ Efsanevi Kostümler (🪙 <span id="skinGold">0</span>)</h2><button class="btn-back" data-back>← Lobi</button></div>
-    <div class="grid" id="skinGrid"></div>
+    <section class="wd-show" aria-label="Kostüm vitrini">
+      <div class="wd-stage">
+        <canvas id="wdCanvas" role="img" aria-label="Seçili kostümün canlı önizlemesi"></canvas>
+        <div class="wd-tools">
+          <button class="wd-tool" id="btnWdPlay" type="button">▶ Efekti Önizle</button>
+          <button class="wd-tool" id="btnWdMax" type="button">★ Sv. 5 hâli</button>
+        </div>
+      </div>
+      <div class="wd-detail">
+        <h3 id="wdName"></h3>
+        <p id="wdDesc"></p>
+        <p class="wd-line" id="wdLevel"></p>
+        <div id="wdKit"></div>
+        <p class="wd-hint" id="wdHint"></p>
+        <div class="wd-actions" id="wdActions"></div>
+      </div>
+    </section>
+    <h3 class="sec-title">Tüm kostümler <small>(vitrine almak için karta dokun)</small></h3>
+    <div class="grid wd-grid" id="skinGrid"></div>
   </div>
 </div>
 
@@ -269,12 +287,18 @@
     <div class="grid">
       <div class="card">
         <h3>⚡ Grafik & Efekt Kalitesi</h3>
-        <p>Düşük segment telefonlarda kasmayı önlemek için efekt yoğunluğunu ayarlayabilirsin.</p>
+        <p>Düşük segment telefonlarda kasmayı önlemek için efekt yoğunluğunu ayarlayabilirsin. Savaşta kare hızı düşerse oyun kaliteyi geçici olarak kendisi de azaltır.</p>
         <div class="seg-row" id="gfxRow">
           <button class="seg-btn" data-gfx="low">Düşük</button>
           <button class="seg-btn" data-gfx="med">Orta</button>
           <button class="seg-btn" data-gfx="high">Yüksek</button>
         </div>
+      </div>
+      <div class="card">
+        <h3>📳 Vuruş Hissi</h3>
+        <p>Savaştaki sarsıntı ve titreşimi istediğin gibi aç veya kapat.</p>
+        <label class="switch"><input type="checkbox" role="switch" id="setShake"><span>Ekran Titreşimi</span></label>
+        <label class="switch"><input type="checkbox" role="switch" id="setHaptic"><span>Mobil Titreşim (Haptic)<small id="hapticNote" hidden>Bu cihaz veya tarayıcı desteklemiyor</small></span></label>
       </div>
       <div class="card">
         <h3>💾 Kayıt Durumu</h3>
@@ -310,6 +334,16 @@
         <a href="./terms.html">Kullanım Koşulları</a>
       </nav>
     </div>
+  </div>
+</div>
+
+<!-- YENİ RAKİP / BOSS / ZORLUK TANITIMI -->
+<div id="scrIntro" class="screen">
+  <div class="container centered intro-box" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <h2 id="introTitle"></h2>
+    <p id="introSub"></p>
+    <div class="intro-cards" id="introCards"></div>
+    <div class="intro-go"><button id="btnIntroStart" class="btn-play" type="button">⚔️ SAVAŞA BAŞLA</button><small class="intro-keys">Boşluk veya Enter</small></div>
   </div>
 </div>
 
