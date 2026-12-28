@@ -11,8 +11,8 @@
 | 3B-1 | v1.2.0: 200 bölüm dengesi, 5 ara boss, Kararlılık, Demirci molası, dokunmatik saldırı | ✅ Tamamlandı |
 | 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ✅ Tamamlandı |
 | 3B-3 | v1.3.1: güvenlik ve kayıt sertleştirmesi, zafer nefesi, titreşme düğmesi, teknik temizlik | ✅ Tamamlandı |
-| 3B-4 | v1.3.2: ekonomi, kostüm ve boss dengesi | ⏭️ Sıradaki |
-| 4 | Liderlik Tablosu ve Online/Asenkron PvP | 📋 Planlandı |
+| 3B-4 | v1.3.2: ekonomi, kostüm ve boss dengesi, yeni ustalıklar, kalıcı koşu kaydı | ✅ Tamamlandı |
+| 4 | Liderlik Tablosu ve Online/Asenkron PvP | ⏭️ Sıradaki |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
 ## Faz 0 — Modüler PWA ✅
@@ -89,8 +89,19 @@ Açık kalanlar:
 Açık kalanlar:
 - [ ] Boş kutu görünen simgelerin eski bir Android telefonda, arena süslerinin gerçek iPad'de gözle doğrulanması.
 
-## Faz 3B-4 — v1.3.2: Ekonomi, kostüm ve boss dengesi ⏭️
-- [ ] v1.3.0 denetim raporunda bu sürüme bırakılan denge maddeleri.
+## Faz 3B-4 — v1.3.2: Ekonomi, kostüm ve boss dengesi ✅
+- Ekonomi: Midas Mührü ve Altın Ustalığı ayrı ×1,25 çarpan; Altın Bereketi 21–25 kendini 40–65 bölümde çıkarır; 10 bossa tek seferlik İlk Kesim
+  Ödülü, karşılığında ilk üç Ayna kademesinin altını azaldı; günlük ödül ve görevler ilerledikçe büyür; reklam önizlemesine günlük hak (3 bonus, 2 canlanma).
+- Kostüm merdiveni fiyat sırasına oturdu: delip geçen ve mermi kesen yapraklar, sersemleten zincir şimşek, geniş ve çabuk Gölge Adımı. Son üç
+  kostümün bedeli %27–29 indi.
+- Ayna: Gerçek Ayna yumuşadı, Kalfa ve Usta sıkılaştı; Zaman Çarpıtma vurur, Cehennem gölgesinin tutuşma darbesi vardır.
+- 60–199. bölümlerde rakip hasarı %10 kadar arttı. 180. bölümden sonra Kararlılık tavanı %60; son bossun canı −%18, hasarı −%4.
+- Okçu ve büyücü ekran dışından ateş etmez; dışarıdan gelen mermiyi kenarda kırmızı ok gösterir.
+- 10 ustalık, 6 hak, ücretsiz sıfırlama.
+- "Koşuya Devam Et": kartlar sekme kapanınca ve lobiye dönünce saklanır; lobiden alışveriş veya başka savaş, sorarak sıfırlar.
+
+Açık kalanlar:
+- [ ] Yeni denge gerçek oyuncu verisiyle gözden geçirilsin (bot simülasyonunda kariyer yenilgisi: Ortalama yaklaşık 6, Acemi yaklaşık 300).
 
 ## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.

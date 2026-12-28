@@ -5,9 +5,10 @@
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
   TRUE_MIRROR, PLAYER_R, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
-  forgeCrit, forgeDmg, forgeHp, forgeSpd, mirrorKey, resolveCut
+  AD_LIMITS, GOLD_BONUS, RUN_CARDS, SPEND_HINT, WAVES_PER_STAGE,
+  forgeCost, forgeCrit, forgeDmg, forgeGold, forgeHp, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
-import { levelsOf } from './costumes.js';
+import { levelsOf, upgradeCost } from './costumes.js';
 import { isIntroId, introsBehind, withPassedMidBosses } from './intros.js';
 import { FxPool } from './fx.js';
 
@@ -16,6 +17,7 @@ const SAVE_KEY = 'kilic_ustasi_final_v1';
 /* Daha önceki tek dosyalık sürümlerin anahtarları: yalnızca okunur, en güncel kayıt seçilir. */
 const OTHER_KEYS = ['kilic_ustasi_arena_save_v2', 'kilic_ustasi_arena_v200'];
 const BACKUP_KEY = 'kilic_ustasi_backup_v1'; // kayıt kodu yüklenmeden veya sıfırlanmadan önceki kayıt
+const RUN_KEY = 'kilic_ustasi_run_v1';       // sürmekte olan koşu: bölüm ve kartlar (yalnızca bu cihazda)
 const IDB_NAME = 'KilicUstasiArenaDB';
 
 /* v1.3.0 ve öncesi window.name'e de yedek yazardı. O alanı oyunu açan yabancı bir site doldurabilir: okunmaz, silinir. */
@@ -65,6 +67,7 @@ function defaultSave() {
     ultId: null,
     snapshots: {},
     mirrorCleared: {},
+    bossFirstCleared: {}, // ilk kesim ödülü alınan boss bölümleri: { '20': true }
     dna: { attacks: 0, dashes: 0, spins: 0 },
     pvpUnlocked: false,
     ftueDone: false,
@@ -78,7 +81,8 @@ function defaultSave() {
     lastDailyDate: '',
     questDate: todayStr(),
     quests: { kills: 0, stages: 0, combo: 0 },
-    questsClaimed: {}
+    questsClaimed: {},
+    adUse: { date: '', double: 0, revive: 0 } // reklam önizlemesinin bugün kullanılan hakları
   };
 }
 
@@ -90,6 +94,7 @@ function resetDailyIfNeeded(obj) {
     obj.quests = { kills: 0, stages: 0, combo: 0 };
     obj.questsClaimed = {};
   }
+  if (t > obj.adUse.date) obj.adUse = { date: t, double: 0, revive: 0 };
 }
 export function dailyClaimed(s = save) { return s.lastDailyDate >= todayStr(); }
 
@@ -149,6 +154,8 @@ export function normalizeSave(raw) {
   merged.quests = countsOf(def.quests, raw.quests);
   merged.questsClaimed = flagsOf(raw.questsClaimed, /^[\w-]{1,40}$/);
   merged.mirrorCleared = flagsOf(raw.mirrorCleared, /^\d{1,4}_\d{1,2}$/);
+  merged.bossFirstCleared = flagsOf(raw.bossFirstCleared, /^\d{1,4}$/);
+  merged.adUse = { date: isDate(raw.adUse?.date) ? raw.adUse.date : '', ...countsOf(AD_LIMITS, raw.adUse) };
   merged.snapshots = {};
   for (const [lv, snap] of Object.entries(asObject(raw.snapshots))) {
     if (!/^\d{1,4}$/.test(lv) || !snap || typeof snap !== 'object') continue;
@@ -182,6 +189,7 @@ export function normalizeSave(raw) {
 /* Kaydın "ilerleme" kısmı, karşılaştırılabilir metin olarak. İki kopya buna göre aynı ya da farklı sayılır;
  * ses/grafik ayarı, kuşanılan kostüm, görülen tanıtımlar ve günlük sayaçlar fark yaratmaz. Normalleştirilmiş kayıt bekler. */
 export function progressOf(s) {
+  const bosses = Object.keys(s.bossFirstCleared).sort();
   const levels = SKINS.map(sk => s.costumeLevels[sk.id]);
   const unknown = Object.entries(s.costumeLevels).filter(([id, lv]) => !SKINS[id] && lv > 1); // yeni sürümün kostümleri
   return JSON.stringify([
@@ -191,7 +199,8 @@ export function progressOf(s) {
     Object.entries(s.snapshots).map(([lv, x]) => [lv, x.dmgLv, x.hpLv, x.skinId]),
     !!s.pvpUnlocked, s.dailyStreak,
     /* Yükseltme yokken alan hiç eklenmez: v1.0.x'in cihazda sakladığı son eşitleme metni geçerli kalır. */
-    ...(levels.some(lv => lv > 1) || unknown.length ? [levels] : []), ...(unknown.length ? [unknown] : [])
+    ...(levels.some(lv => lv > 1) || unknown.length ? [levels] : []), ...(unknown.length ? [unknown] : []),
+    ...(bosses.length ? [{ bosses }] : []) // ilk kesim yokken metin v1.3.1 ile aynı kalır
   ]);
 }
 const EMPTY_PROGRESS = progressOf(defaultSave());
@@ -360,6 +369,59 @@ export function readBackup() {
   } catch { return null; }
 }
 
+/* ==================== KOŞU KAYDI ==================== */
+/* Kart toplayan oyuncunun koşusu, sekme kapansa da sürer: { stage, picks, restStage, … }. Oyun kaydına ve buluta girmez.
+ * `power`: koşu yazılırkenki satın alımlar. Kayıtla uyuşmazsa (başka sekme, bulut, kod yükleme) koşu geçersizdir; molada
+ * olmadan alışveriş yapıp aynı kartlarla dönmek böylece hiçbir yoldan mümkün olmaz. */
+const powerOf = s => JSON.stringify([s.forge, [...s.runes].sort(), [...s.ownedSkins].sort((a, b) => a - b), Object.entries(s.costumeLevels)]);
+/* run: { stage, buffs, wave, hp, shield, … } (alanlar: game.js → checkpoint). Yazılamadıysa false döner. */
+export function saveRun(run) {
+  if (sandboxBackup !== null) return false;
+  const { buffs, ...rest } = run;
+  try {
+    localStorage.setItem(RUN_KEY, JSON.stringify({ v: 1, ...rest, picks: buffs.picks, restStage: buffs.restStage, power: powerOf(save) }));
+    return true;
+  } catch { return false; }
+}
+export function clearRun() {
+  if (sandboxBackup !== null) return;
+  try { localStorage.removeItem(RUN_KEY); } catch { /* depolama kapalı: kayıt da yoktur */ }
+}
+/* Demirci molasında yapılan alışveriş koşuyu bozmaz: yeni güç damgalanır. */
+export function restampRun() {
+  if (sandboxBackup !== null) return;
+  try {
+    const run = JSON.parse(localStorage.getItem(RUN_KEY));
+    if (run) localStorage.setItem(RUN_KEY, JSON.stringify({ ...run, power: powerOf(save) }));
+  } catch { /* bozuk veya kapalı: koşu yok sayılır */ }
+}
+/* Sürdürülebilir koşu veya null. Kart çarpanları dosyadan okunmaz, kademelerden yeniden hesaplanır. */
+export function readRun() {
+  if (sandboxBackup !== null) return null;
+  try {
+    const raw = JSON.parse(localStorage.getItem(RUN_KEY));
+    if (!raw || raw.v !== 1 || raw.power !== powerOf(save)) return null;
+    const stage = toCount(raw.stage), buffs = freshRunBuffs();
+    if (stage < 1 || stage > save.maxStage) return null;
+    let cards = 0;
+    for (const card of RUN_CARDS) {
+      const level = Math.min(card.max, toCount(asObject(raw.picks)[card.id]));
+      if (level) buffs.picks[card.id] = level;
+      for (let i = 0; i < level; i++, cards++) card.apply(buffs);
+    }
+    buffs.restStage = toCount(raw.restStage);
+    /* open: bölüm sonu ekranı açıkken çıkıldı. Sunulan kartlar saklanır: çıkıp dönerek yeni kart çekilemez. */
+    const open = toCount(raw.open), offer = Array.isArray(raw.offer) ? raw.offer.filter(id => RUN_CARDS.some(c => c.id === id)).slice(0, 3) : null;
+    if (!cards && !open) return null;
+    const hp = Number(raw.hp), shield = Number(raw.shield);
+    return {
+      stage, buffs, cards, open, offer, wave: Math.max(1, Math.min(WAVES_PER_STAGE, toCount(raw.wave))),
+      hp: hp > 0 && hp < 1 ? hp : 1, shield: raw.shield !== null && shield >= 0 && shield < 1000 ? shield : null, revived: !!raw.revived, breath: !!raw.breath,
+      bonus: Math.min(1e6, toCount(raw.bonus)), earned: Math.min(1e7, toCount(raw.earned)), first: Math.min(1e6, toCount(raw.first)), doubled: !!raw.doubled
+    };
+  } catch { return null; }
+}
+
 /* ==================== SANDBOX (ADMIN TEST MODU) ==================== */
 /* Açıkken gerçek kayıt JSON metni olarak burada bekler; `save` üzerindeki her şey geçicidir.
  * Bu değişken dolu olduğu sürece persist(), sekmeler arası devralma ve bulut yazması kapalıdır. */
@@ -393,12 +455,17 @@ export function pendingMasteries() {
   const earned = MASTERY_MILESTONES.filter(m => m < save.maxStage).length;
   return Math.max(0, earned - save.masteries.length);
 }
-export function masteryChoices() {
-  return MASTERY_POOL.filter(m => !save.masteries.includes(m.id)).slice(0, 3);
-}
+/* Havuz haklardan büyüktür: seçilmemişlerin hepsi sunulur, yoksa sondakiler hiç görünmezdi. */
+export function masteryChoices() { return MASTERY_POOL.filter(m => !save.masteries.includes(m.id)); }
 export function pickMastery(id) {
   if (pendingMasteries() < 1 || save.masteries.includes(id)) return;
   save.masteries.push(id);
+  persist(true);
+}
+/* Haklar geri gelir; kazanılmış ulti ve bölümler durur. */
+export function resetMasteries() {
+  if (!save.masteries.length) return;
+  save.masteries = [];
   persist(true);
 }
 export function isUltPending() { return !save.ultId && save.maxStage > ULT_STAGE; }
@@ -406,6 +473,28 @@ export function pickUlt(id) {
   if (!isUltPending()) return;
   save.ultId = id;
   persist(true);
+}
+
+/* ==================== REKLAM ÖNİZLEMESİ HAKLARI ==================== */
+/* kind: 'double' (bölüm bonusu 2×) | 'revive'. Gün, görevlerle aynı ileri-tarih kuralıyla yenilenir. */
+export function adsLeft(kind) { ensureDailyReset(); return Math.max(0, AD_LIMITS[kind] - save.adUse[kind]); }
+export function useAd(kind) {
+  if (adsLeft(kind) < 1) return false;
+  save.adUse[kind]++;
+  return true;
+}
+
+/* ==================== HARCAMA DENGESİ ==================== */
+/* Demirci ile kostümden biri neredeyse hiç alınmamışsa true: ikisi birlikte yükselince güç en hızlı artar. */
+export function isSpendingSkewed() {
+  let forge = 0, costume = 0;
+  for (const it of FORGE_ITEMS) for (let lv = 0; lv < save.forge[it.key]; lv++) forge += forgeCost(it, lv);
+  for (const { id, price } of SKINS) {
+    if (save.ownedSkins.includes(id)) costume += price;
+    for (let lv = 1; lv < save.costumeLevels[id]; lv++) costume += upgradeCost(id, lv);
+  }
+  const share = costume / (forge + costume);
+  return forge + costume >= SPEND_HINT.min && (share < SPEND_HINT.low || share > SPEND_HINT.high);
 }
 
 /* ==================== ANLIK OYUN DURUMU ==================== */
@@ -420,8 +509,9 @@ export const game = {
   isMirror: false, mirrorLvl: 10, mirrorTierIdx: 0, mirrorBot: null,
   mirrorLook: null, // Sandbox'ta seçilen ayna kostümü ve ultisi: { skinId, ultId } veya null
   stage: save.maxStage, wave: 1,
-  earnedGold: 0, lastClearBonus: 0,
-  revivedThisStage: false, doubledThisClear: false, adRunning: false,
+  earnedGold: 0, lastClearBonus: 0, firstClearGold: 0, // firstClearGold: bu zaferin ilk kesim ödülü
+  offer: [], // bölüm sonunda sunulan koşu kartlarının kimlikleri
+  revivedThisStage: false, doubledThisClear: false, adRunning: false, breathUsed: false, // breathUsed: Son Nefes bu bölümde harcandı
   losses: 0, // Kararlılık sayacı: yalnızca bellekte durur
   victoryT: 0, victoryDone: null, // zafer nefesi: son vuruştan sonra sonuç ekranına kalan süre ve o ekranı açan işlev
   ambient: 0, freezeTimer: 0, shakeT: 0, shakeDur: 1, shakeMag: 0, hitStop: 0, timeDebt: 0,
@@ -474,9 +564,9 @@ export function critChance() {
   return Math.min(CRIT_CAP, forgeCrit(save.forge.crit) + game.runBuffs.crit);
 }
 export function goldMult() {
-  return 1 + save.forge.gold * 0.12
-    + (save.runes.includes('midas_seal') ? 0.25 : 0)
-    + (save.masteries.includes('double_gold') ? 0.25 : 0);
+  return (1 + forgeGold(save.forge.gold))
+    * (save.runes.includes('midas_seal') ? GOLD_BONUS : 1)
+    * (save.masteries.includes('double_gold') ? GOLD_BONUS : 1);
 }
 /* Kararlılık yalnızca gerçek bölümlerde işler: Ayna Düellosu ve Sandbox sayılmaz, hasarı da azalmaz. */
 const resolveCounts = () => !game.isMirror && !isSandbox();
@@ -484,7 +574,7 @@ export function noteLoss() { if (resolveCounts()) game.losses++; }
 export function undoLoss() { if (resolveCounts()) game.losses = Math.max(0, game.losses - 1); }
 export function noteWin() { if (resolveCounts()) game.losses = Math.max(0, game.losses - RESOLVE.win); }
 export function resetLosses() { game.losses = 0; }
-export function resolveNow() { return resolveCounts() ? resolveCut(game.losses) : 0; }
+export function resolveNow() { return resolveCounts() ? resolveCut(game.losses, game.stage) : 0; }
 /* Ekrandaki gösterge: "🔥 Kararlılık -%14" veya boş metin. */
 export function resolveText() { return resolveCounts() && game.losses >= RESOLVE.shownAt ? `🔥 Kararlılık -%${Math.round(resolveNow() * 100)}` : ''; }
 /* Oyuncunun aldığı hasarın çarpanı: Kararlılık ve Demir İrade. */

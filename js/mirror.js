@@ -111,7 +111,7 @@ export function meetSwing(m, finisher, gap) {
  * zone: yerinde kalır • home: oyuncuyu izler, ATIL ile atlatılır • trail: atılmanın bıraktığı kesik çizgi. */
 function mark(m, kind, id, warn, r, raw, o) {
   const at = kind === 'home' || o?.onPlayer ? player : m;
-  m.marks.push({ kind, id, t: warn, warn, x: at.x, y: at.y, x2: at.x, y2: at.y, r, raw, slow: 0, burn: 0, from: 0, ...o });
+  m.marks.push({ kind, id, t: warn, warn, x: at.x, y: at.y, x2: at.x, y2: at.y, r, raw, slow: 0, burn: 0, flare: 0, from: 0, ...o });
 }
 
 function shadowPassive(m, landed, finisher) {
@@ -129,7 +129,9 @@ function shadowPassive(m, landed, finisher) {
   } else if (id === 4 && finisher) {
     mark(m, 'zone', 4, 0.45, 60, D * val(m, 'bolt') * k, { onPlayer: true });
   } else if (id === 5 && landed) {
-    mark(m, 'home', 5, 0.45, 40, 0, { burn: Math.min(D * val(m, 'burn') * k, passiveCap() / KITS[5].burnTime) });
+    /* Tutuşma darbesi ile yanmanın toplamı tek yetenek tavanını aşmaz. */
+    const { burnTime, flare } = KITS[5], cap = passiveCap(), dps = D * val(m, 'burn') * k, hit = Math.min(dps * flare, cap * 0.5);
+    mark(m, 'home', 5, 0.45, 40, 0, { burn: Math.min(dps, (cap - hit) / burnTime), flare: hit });
   } else if (id === 7 && every(3)) {
     mark(m, 'zone', 7, 0.6, val(m, 'radius') * 0.7, D * val(m, 'burst') * k, { onPlayer: true });
     gatherFx(game.fx, 7, player.x, player.y, val(m, 'radius') * 0.7);
@@ -164,6 +166,7 @@ function landMark(m, e) {
   if (near >= e.r + player.r || player.invuln > 0) return;
   if (e.burn > 0) { // Cehennem Ateşi: ATIL söndürür
     player.burnT = KITS[5].burnTime; player.burnDps = e.burn;
+    api.scorch(e.flare); // tutuşma darbesi: ATIL yanmayı söndürür, bunu geri almaz
     api.say(player.x, player.y - 44, '🔥 YANIYORSUN — ATIL!', '#ffb35a');
     api.sound('proc', 5);
     return;
@@ -240,6 +243,7 @@ function strikeWarp(m) {
   api.shake(0.24, 6); api.sound('warpHit');
   m.st = 'space';
   if (Math.hypot(player.x - m.x, player.y - m.y) >= WARP.radius || player.invuln > 0) { api.say(player.x, player.y - 40, '💨 KAÇTIN!', '#9effbf'); return; }
+  if (!api.hurt(m.dmg * WARP.dmg) || !fighting()) return;
   player.warpT = WARP.time; m.cd = 0.25;
   api.say(player.x, player.y - 40, '⏳ YAVAŞLADIN!', '#9fe6ff');
 }
@@ -289,7 +293,7 @@ function dashStep(m, dt) {
   m.st = 'space'; m.cd = Math.min(m.cd, 0.25);
   if (m.skinId !== 6) return;
   m.shadowT = KITS[6].window;
-  mark(m, 'trail', 6, 0.45, KITS[6].width, m.dmg * val(m, 'trail') * KITS[6].shadow, { x: m.mx, y: m.my, x2: m.x, y2: m.y });
+  mark(m, 'trail', 6, 0.45, KITS[6].shadowWidth, m.dmg * val(m, 'trail') * KITS[6].shadow, { x: m.mx, y: m.my, x2: m.x, y2: m.y });
   api.sound('shadowWarn', 6);
 }
 

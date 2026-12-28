@@ -3,7 +3,7 @@
  * fx.js'ten gelir. Hasar ve hedef arama game.js'tedir; bindPassives() ile alınır.
  * Yetenek hasarı kritik, kombo, rün veya başka bir yetenek tetiklemez: zincirleme büyüme olmaz.
  * ==========================================================================*/
-import { ARENA_W, ARENA_H } from './data.js';
+import { ARENA_W, ARENA_H, DUEL } from './data.js';
 import { KITS, kitValue } from './costumes.js';
 import { game, player, skin, skinLevel, dmg } from './state.js';
 import { procFx, gatherFx, echoFx, burnFx, impact } from './fx.js';
@@ -40,11 +40,28 @@ function addShield(amount, cap) {
   player.shield = next;
   if (gained > 0) api.say(player.x, player.y - 40, `🛡️+${gained}`, '#9ecbff');
 }
+/* share: maksimum canın oranı. */
+function healSelf(share, icon, col) {
+  if (player.hp >= player.maxHp) return;
+  const before = player.hp;
+  player.hp = Math.min(player.maxHp, player.hp + player.maxHp * share);
+  api.say(player.x, player.y - 34, `${icon}+${Math.max(1, Math.round(player.hp - before))}`, col);
+}
 function shove(t, a, amount) {
   const f = t.ai === 'tank' || t.ai === 'boss' ? 0.35 : 1;
   t.x = clamp(t.x + Math.cos(a) * amount * f, 66, ARENA_W - 66);
   t.y = clamp(t.y + Math.sin(a) * amount * f, 66, ARENA_H - 66);
 }
+
+/* Kısa sersemletme: rakip hazırladığı saldırıyı bekletir, değince zarar vermez. Boss çabuk toparlanır, ayna etkilenmez. */
+function daze(t, sec) {
+  if (t === game.mirrorBot) return;
+  t.stun = Math.max(t.stun, t.ai === 'boss' ? sec * BOSS_DAZE : sec);
+}
+const BOSS_DAZE = 0.4;
+
+/* Gölge perdesi ve süpernova yenilemesi bölümler içindir: Ayna `hits` değeri onlarsız ayarlandı. */
+const guardShare = () => (game.isMirror ? DUEL.costumeGuard : 1);
 
 /* ==================== GECİKMELİ DARBELER ==================== */
 /* Yankı ve yıldız patlaması. Yuvalar bir kez ayrılır; hepsi doluysa darbe beklemeden iner, hasar kaybolmaz. */
@@ -64,7 +81,7 @@ function land(q) {
   } else {
     procFx(game.fx, q.id, q.lv, q.x, q.y, q.a, q.radius);
     api.sound(q.id);
-    strikeAround(q.x, q.y, q.radius, q.raw, '#a5f3ff');
+    strikeAround(q.x, q.y, q.radius, q.raw, '#a5f3ff', t => daze(t, kitValue(7, 'daze', q.lv)));
   }
 }
 
@@ -126,6 +143,7 @@ export function onSwing(hit, finisher, reach) {
     procFx(fx, 9, lv, x, y, angle, val('radius'));
     api.sound(9);
     strikeAround(x, y, val('radius'), dmg() * val('nova'), '#f5a8ff', t => { t.slow = Math.max(t.slow, kit.slow); });
+    healSelf(val('drain') * guardShare(), '🌀', '#f0abfc');
   }
 }
 
@@ -142,10 +160,7 @@ function crimsonWave(kit, lv, reach) {
     api.strike(t, dmg() * val('wave'), '#ff9aa6'); hits++;
   });
   if (hits) api.sound(2);
-  if (!hits || player.hp >= player.maxHp) return;
-  const before = player.hp;
-  player.hp = Math.min(player.maxHp, player.hp + player.maxHp * val('heal'));
-  api.say(player.x, player.y - 34, `🌸+${Math.max(1, Math.round(player.hp - before))}`, '#ffb3c1');
+  if (hits) healSelf(val('heal'), '🌸', '#ffb3c1');
 }
 
 /* Zincir Şimşek: isabet yoksa kesiğin ucuna iner ve hasar vermez. */
@@ -157,13 +172,13 @@ function skyBolt(hit, kit, lv, reach) {
   if (!hit) return;
   const seen = new Set([hit]);
   let prev = hit, raw = dmg() * val('bolt');
-  api.strike(hit, raw, '#fff275');
+  api.strike(hit, raw, '#fff275'); daze(hit, val('daze'));
   for (let n = val('jumps'); n > 0; n--) {
     const next = api.nearest(prev, kit.range, seen);
     if (!next) return;
     seen.add(next); raw *= kit.falloff;
     api.bolt(prev, next, sk.fx);
-    api.strike(next, raw, '#fff275');
+    api.strike(next, raw, '#fff275'); daze(next, val('daze'));
     impact(game.fx, 4, lv, next.x, next.y, player.angle, false, 0.5);
     prev = next;
   }
@@ -180,13 +195,23 @@ function leafBlades(kit, lv) {
     const a = player.angle + (i - (n - 1) / 2) * 0.9;
     game.projectiles.push({
       fromPlayer: true, seeker: true, target, look: 'leaf', x: player.x, y: player.y,
-      vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 12, dmg: dmg() * val('dmg'), life: 1.2, col: i % 2 ? sk.fx2 : sk.fx
+      vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 12, dmg: dmg() * val('dmg'), life: 1.2, col: i % 2 ? sk.fx2 : sk.fx,
+      pierce: val('pierce'), hitSet: new Set()
     });
   }
 }
+/* Bıçak hedefi delip geçti: delme hakkı varsa henüz kesmediği en yakın rakibe yönelir, yoksa düşer. */
+export function bladePassed(p) {
+  if (p.target !== game.mirrorBot) p.target.slow = Math.max(p.target.slow, KITS[3].snare);
+  p.hitSet.add(p.target);
+  p.target = p.pierce-- > 0 ? api.nearest(p, KITS[3].hop, p.hitSet) : null;
+  p.life = p.target ? Math.max(p.life, 0.6) : 0;
+}
 /* Bıçağın hedefe dönmesi. Hedef öldüyse en yakındakine geçer. */
 export function steerBlade(p, dt) {
-  if (!p.target || p.target.hp <= 0) p.target = api.nearest(p, KITS[3].range) || (game.mirrorBot && game.mirrorBot.hp > 0 ? game.mirrorBot : null);
+  /* Yolundaki rakip mermisini de keser. */
+  for (const q of game.projectiles) if (!q.fromPlayer && q.life > 0 && dist(p, q) < p.r + q.r + KITS[3].parry) { q.life = 0; impact(game.fx, 3, 1, q.x, q.y, 0, false, 0.4); }
+  if (!p.target || p.target.hp <= 0) p.target = api.nearest(p, KITS[3].range, p.hitSet) || (game.mirrorBot && game.mirrorBot.hp > 0 ? game.mirrorBot : null);
   if (!p.target) return;
   const d = dist(p.target, p) || 1, k = Math.min(1, dt * 11), s = 620;
   p.vx += ((p.target.x - p.x) / d * s - p.vx) * k; p.vy += ((p.target.y - p.y) / d * s - p.vy) * k;
@@ -204,7 +229,13 @@ export function onDashMove() {
     impact(game.fx, 6, skinLevel(), t.x, t.y, player.angle, false, 0.8);
   });
 }
-export function onDashEnd() { if (skin().id === 6) player.shadowT = KITS[6].window; }
+/* Gölge Adımı atılmayı daha çabuk hazırlar: bekleme çarpanı. */
+export function dashRest() { return skin().id === 6 ? 1 - val('haste') : 1; }
+export function onDashEnd() {
+  if (skin().id !== 6) return;
+  player.shadowT = KITS[6].window;
+  player.invuln = Math.max(player.invuln, val('veil') * guardShare());
+}
 
 /* ==================== ZAMANLA İŞLEYENLER ==================== */
 const BURN_STEP = 0.5;
@@ -218,6 +249,8 @@ export function tickBurn(target, dt) {
   target.burnTick -= BURN_STEP;
   api.strike(target, target.burnDps * BURN_STEP, '#ff9a4a');
 }
+/* Cehennem Ateşi: yanan rakibin değince, mermiyle veya sarsıntıyla verdiği hasarın çarpanı. */
+export function burnWeak(en) { return skin().id === 5 && en.burnT > 0 ? 1 - val('weak') : 1; }
 export function updatePassives(dt) {
   if (player.shadowT > 0) player.shadowT -= dt;
   for (const q of queue) if (q.t > 0 && (q.t -= dt) <= 0) { q.t = 0; land(q); }

@@ -28,18 +28,23 @@ export const PULL_GUARD = 0.45;                        // Çekim Kasırgası: ra
 export const LIFESTEAL = { hit: 0.04, perSec: 0.06, pool: 0.09 };
 export const IRON_WILL_CUT = 0.12;                     // Demir İrade: bölümlerde alınan her hasardan düşen oran (düelloda DUEL.ironWillCut)
 export const FREEZE_TIME = 5;                          // Zaman Dondurma süresi (sn)
+/* Altın: Bereket seviyeleri toplanır; Midas Mührü ve Altın Ustalığı bu toplamın üstüne ayrı ayrı çarpılır.
+ * `late`: 20. seviyeden sonraki seviyelerin payı daha büyüktür, yoksa bedelini çıkarmazlar. */
+export const GOLD_STEP = { from: 20, base: 0.12, late: 0.18 };
+export const forgeGold = lv => Math.min(lv, GOLD_STEP.from) * GOLD_STEP.base + Math.max(0, lv - GOLD_STEP.from) * GOLD_STEP.late;
+export const GOLD_BONUS = 1.25;
 /* Kıyamet Meteoru: her rakibe bir meteor düşer; `radius` içindeki rakip mermileri de yok olur. */
 export const METEOR = { dmg: 8, mirrorDmg: 3, radius: 122, stun: 1.5, bossStun: 0.75 };
 
 /* ==================== AYNA DÜELLOSU ==================== */
 /* Rakibin aklı (mirror.js). Sütunlar: Acemi, Kalfa, Usta, Profesyonel, Durdurulamaz, GERÇEK Ayna; null: o kademe kullanmaz. */
 export const MIRROR_AI = {
-  sec:    [7, 10, 13, 17, 21, 32],              // canı: oyuncunun aralıksız vuruşuyla kaç saniyede biter
-  hits:   [14, 11, 7.8, 7.3, 6.7, 7.1],         // oyuncu kaç kesikte düşer
-  wind:   [0.62, 0.54, 0.46, 0.40, 0.34, 0.30], // kesik uyarısı
-  rec:    [0.95, 0.78, 0.62, 0.50, 0.42, 0.36], // kombodan sonra verdiği açık
-  cd:     [1.30, 1.05, 0.85, 0.70, 0.58, 0.48],
-  combo:  [1, 2, 2, 3, 3, 3],
+  sec:    [7, 13, 16, 18, 21, 32],              // canı: oyuncunun aralıksız vuruşuyla kaç saniyede biter
+  hits:   [14, 9.6, 7.7, 7.3, 6.7, 8.6],         // oyuncu kaç kesikte düşer
+  wind:   [0.62, 0.50, 0.44, 0.40, 0.34, 0.34], // kesik uyarısı
+  rec:    [0.95, 0.70, 0.57, 0.50, 0.42, 0.36], // kombodan sonra verdiği açık
+  cd:     [1.30, 0.95, 0.80, 0.70, 0.58, 0.48],
+  combo:  [1, 2, 3, 3, 3, 3],
   spd:    [0.62, 0.72, 0.82, 0.90, 0.96, 1.00], // oyuncunun hızına oranı
   keep:   [100, 120, 145, 160, 170, 175],       // saldırmazken koruduğu mesafe
   dodge:  [0, 0.10, 0.22, 0.34, 0.45, 0.55],    // 2. darbeden sonra ATIL ile çıkma olasılığı
@@ -58,14 +63,15 @@ export const MIRROR_AI = {
   meteor: { wind: 1.0, dmg: 2, radius: 120 },
   clones: { n: 4, first: 0.9, gap: 0.95, dmg: 0.55 }
 };
-/* Zaman Çarpıtma: aynanın dondurma ultisi. Oyuncu hiç kilitlenmez; yavaşlar. */
-export const WARP = { wind: 0.80, radius: 250, time: 2, move: 0.55, atk: 0.75 };
+/* Zaman Çarpıtma: aynanın dondurma ultisi. Oyuncu hiç kilitlenmez; darbe alır (`dmg`: aynanın kesiğinin katı) ve yavaşlar. */
+export const WARP = { wind: 0.80, radius: 250, time: 2, move: 0.55, atk: 0.75, dmg: 1.0 };
 /* Kılıç Çarpışması: aynanın kesiği inmeden önceki son an. touch: parmağın gecikme payı; gap: önceki savuruştan beri geçmesi gereken süre. */
 export const CLASH = { window: 0.12, touch: 0.05, gap: 0.30, cd: 1.2, stagger: 0.55, invuln: 0.20, stop: 0.04, next: 0.10 };
 export const clashWindow = touch => CLASH.window + (touch ? CLASH.touch : 0);
 /* Düelloya özel kurallar. passiveCap: tek bir gölge yeteneğinin götürebileceği en çok can (maksimum canın oranı).
- * ironWillCut: Demir İrade'nin düellodaki hasar azaltması; 0, çünkü `hits` onsuz ayarlandı (kalkanı aynen gelir). */
-export const DUEL = { passiveCap: 0.12, lifesteal: 0.4, freeze: 2, ironWillCut: 0 };
+ * ironWillCut: Demir İrade'nin düellodaki hasar azaltması; 0, çünkü `hits` onsuz ayarlandı (kalkanı aynen gelir).
+ * costumeGuard: Gölge İmparatoru'nun perdesi ile Hiçlik Hükümdarı'nın can yenilemesinin düellodaki payı. */
+export const DUEL = { passiveCap: 0.12, lifesteal: 0.4, freeze: 2, ironWillCut: 0, costumeGuard: 0 };
 /* Savaş DNA'sının yorumu: ortalama oyuncunun atılma/saldırı ve kasırga/saldırı oranı, sahte vuruş sayısı ve uç sınırlar.
  * Sahte vuruşlar, az oynamış oyuncunun birkaç hareketinden uç bir profil çıkmasını önler. */
 export const DNA_NORM = { dash: 0.08, spin: 0.055, prior: 400, min: 0.6, max: 1.6, strong: 1.2 };
@@ -76,10 +82,10 @@ const pct = ratio => Math.round(ratio * 100);
 
 /* ==================== 1–200 DENGE EĞRİSİ ==================== */
 /* Temel formülün üstüne gelen çarpanlar: [bölüm, çarpan]. Aradaki bölümler doğrusal hesaplanır.
- * Rakip sayısı, altın ve tuzak hasarı bu eğriden etkilenmez. */
+ * Rakip sayısı, altın ve tuzak hasarı bu eğriden etkilenmez. dmg'nin 199 → 200 düşüşü bilerek: finalin zorluğu kendi ayarındadır. */
 export const STAGE_CURVE = {
   hp:  [[1, 1], [12, 1], [25, 1.10], [45, 1.40], [70, 1.70], [130, 1.90], [180, 1.75], [200, 1.70]],
-  dmg: [[1, 1], [70, 1], [130, 0.86], [180, 0.74], [200, 0.70]],
+  dmg: [[1, 1], [59, 1], [65, 1.11], [70, 1.11], [130, 0.95], [160, 0.865], [180, 0.815], [199, 0.77], [200, 0.67]],
   spd: [[1, 1], [70, 1], [130, 1.12], [180, 1.20], [200, 1.25]]
 };
 export function curveAt(points, stage) {
@@ -95,16 +101,18 @@ export const enemyDmgScale = stage => (1 + stage * 0.042) * curveAt(STAGE_CURVE.
 export const enemySpdScale = stage => curveAt(STAGE_CURVE.spd, stage);
 
 /* Boss canı: bütün bosslarda `base`, ana bosslarda ayrıca bölüm çarpanı. Ara bossların canı doğrudan ENEMIES'tedir. */
-const BOSS_HP = { base: 0.74, main: { 20: 2.2, 80: 2.6, 100: 2.6, 160: 2.6, 200: 2.0 } };
+const BOSS_HP = { base: 0.74, main: { 20: 2.2, 80: 2.6, 100: 2.6, 160: 2.6, 200: 1.64 } };
 export const bossHpScale = stage => BOSS_HP.base * (BOSS_HP.main[stage] || 1);
 
 /* Boss öfkesi: can bu oranın altına inince saldırı araları kısalır. */
 export const BOSS_RAGE = { at: 0.5, shotCd: 0.70, slamCd: 0.75 };
 export const isEnraged = en => en.ai === 'boss' && en.hp < en.maxHp * BOSS_RAGE.at;
 
-/* Kararlılık: art arda yenilen oyuncunun aldığı hasar azalır; ilk yenilgi sayılmaz, her zafer sayacı düşürür. */
-export const RESOLVE = { step: 0.07, max: 0.45, win: 0.34, shownAt: 2 };
-export const resolveCut = losses => Math.min(RESOLVE.max, RESOLVE.step * Math.max(0, losses - 1));
+/* Kararlılık: art arda yenilen oyuncunun aldığı hasar azalır; ilk yenilgi sayılmaz, her zafer sayacı düşürür.
+ * `late`: son bölümlerde tavan yükselir, yoksa 200. boss acemiye aşılmaz bir duvar olur. */
+export const RESOLVE = { step: 0.07, max: 0.45, win: 0.34, shownAt: 2, late: { from: 180, max: 0.60 } };
+export const resolveCut = (losses, stage) =>
+  Math.min(stage >= RESOLVE.late.from ? RESOLVE.late.max : RESOLVE.max, RESOLVE.step * Math.max(0, losses - 1));
 
 /* Bölge finalleri: bölüm sonunda koşu kartlarını kaybetmeden Demirci'ye uğranabilir. */
 export const FORGE_STOPS = [40, 80, 120, 160];
@@ -129,9 +137,9 @@ export const SKINS = [
   { id:4, name:'Fırtına Şövalyesi', price:12000, tier:'Efsanevi', fx:'#48d1ff', fx2:'#fff275', desc:'Kanatlı mavi miğfer ve şimşek gibi kırılan kılıç.' },
   { id:5, name:'Cehennem Lordu', price:28000, tier:'Efsanevi', fx:'#ff5500', fx2:'#ffdd33', desc:'Alev taçlı boynuzlar, lav çatlaklı zırh ve dalgalı alev kılıcı.' },
   { id:6, name:'Gölge İmparatoru', price:60000, tier:'Mitik', fx:'#b06cff', fx2:'#ff4fd8', desc:'Dikenli karanlık taç, gölge duman ve çift hilal kılıç.' },
-  { id:7, name:'Kozmik İlah', price:110000, tier:'İlahi', fx:'#60f5ff', fx2:'#ff7ae5', desc:'Gezegen halkası, yıldızlı kaftan ve kristal kılıç.' },
-  { id:8, name:'Güneş Ejderi', price:180000, tier:'Ebedi', fx:'#ffbe2e', fx2:'#ff5924', desc:'Altın ejder miğferi, kanatlar, güneş kursu ve kor kılıcı.' },
-  { id:9, name:'Hiçlik Hükümdarı', price:280000, tier:'Aşkın', fx:'#e879f9', fx2:'#38bdf8', desc:'Prizma halesi, hiçlik gözü ve kırık boyutlardan dövülmüş kılıç.' }
+  { id:7, name:'Kozmik İlah', price:80000, tier:'İlahi', fx:'#60f5ff', fx2:'#ff7ae5', desc:'Gezegen halkası, yıldızlı kaftan ve kristal kılıç.' },
+  { id:8, name:'Güneş Ejderi', price:130000, tier:'Ebedi', fx:'#ffbe2e', fx2:'#ff5924', desc:'Altın ejder miğferi, kanatlar, güneş kursu ve kor kılıcı.' },
+  { id:9, name:'Hiçlik Hükümdarı', price:200000, tier:'Aşkın', fx:'#e879f9', fx2:'#38bdf8', desc:'Prizma halesi, hiçlik gözü ve kırık boyutlardan dövülmüş kılıç.' }
 ];
 
 export const FORGE_ITEMS = [
@@ -140,9 +148,14 @@ export const FORGE_ITEMS = [
   { key:'spd',  name:'👟 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
   { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.40, max:20, val:lv=>`%${pct(forgeCrit(lv))} Kritik` },
   { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${dec1(lv*0.6)}/sn` },
-  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.38, max:25, val:lv=>`+%${lv*12} Altın` },
+  { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.38, max:25, late:{ from:20, mult:1.05 }, val:lv=>`+%${pct(forgeGold(lv))} Altın` },
   { key:'cdr',  name:'🌀 Odaklanma',         desc:'Atılma, Kasırga ve Ulti beklemesini azaltır.', base:135, mult:1.48, max:15, val:lv=>`-%${lv*3} Bekleme` }
 ];
+/* Sv. lv → lv+1 bedeli. `late`: bu seviyeden sonra bedel daha yavaş büyür (son ucuz bedelin üstüne). */
+export function forgeCost(it, lv) {
+  const { from = Infinity, mult = 1 } = it.late || {};
+  return Math.round(lv < from ? it.base * Math.pow(it.mult, lv) : it.base * Math.pow(it.mult, from - 1) * Math.pow(mult, lv - from + 1));
+}
 
 export const RUNES = [
   { id:'flame_edge', name:'🔥 Kor Tılsımı', price:1600, desc:'Vuruşlarda ekstra yanma hasarı (%15) verir.' },
@@ -150,7 +163,7 @@ export const RUNES = [
   { id:'crit_arc',   name:'⚡ Yıldırım Mührü', price:7500, desc:'Kritik vuruşlar yakındaki en fazla 3 rakibe zincirleme şimşek sıçratır (%50 → %35 → %25 hasar).' },
   { id:'vamp_gem',   name:'🩸 Kan Yakutu', price:16000, desc:'Rakibe isabet eden her 8. kılıç vuruşunda maksimum canının %6’sını yeniler.' },
   { id:'guard_orb',  name:'🛡️ Kalkan Küresi', price:32000, desc:'Her dalga ve Ayna Düellosu başında kalkanını 30 puana yeniler.' },
-  { id:'midas_seal', name:'👑 Midas Mührü', price:65000, desc:'Rakip ve bölüm altınlarını kalıcı +%25 artırır.' }
+  { id:'midas_seal', name:'👑 Midas Mührü', price:65000, desc:`Rakip ve bölüm altınlarının tamamını, öbür altın bonuslarının üstüne kalıcı +%${pctOver(GOLD_BONUS)} artırır.` }
 ];
 
 /* Yıldırım Mührü zinciri: her halka bir önceki hedeften en fazla `range` uzağa sıçrar. */
@@ -160,14 +173,25 @@ export const CRIT_ARC = { range: 230, falloff: [0.50, 0.35, 0.25] };
 export const GUARD_ORB_SHIELD = 30;
 export const IRON_WILL_SHIELD = 25;
 
+/* Yapı ustalıkları. İnfazcı: `below` canının altındaki rakibe vuruş çarpanı. Rüzgâr Siperi: `cut` kasırga beklemesinden düşen oran. */
+export const EXECUTE = { below: 0.35, mult: 1.35, boss: 1.15 };
+export const COMBO_FURY = { every: 10, step: 0.04, max: 0.20 };
+export const WIND_GUARD = { cut: 0.25 };
+export const LAST_BREATH = { heal: 0.30, safe: 1.5 };
+
+/* Altı hak, on ustalık: 175. bölümden sonra da herkesin yapısı ayrıdır. */
 export const MASTERY_MILESTONES = [25, 50, 75, 125, 150, 175];
 export const MASTERY_POOL = [
   { id:'sword_wave', name:'🌊 Kılıç Şok Dalgası', desc:'3. kombo darbesi ileriye delici enerji dalgası fırlatır.' },
   { id:'dash_nova',  name:'⚡ Atılma Patlaması',  desc:'Atılma bitişinde etrafındaki düşmanlara alan hasarı verir.' },
   { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür, ${dec1(SPIN_DMG.pull)} kat hasar vurur ve rakipleri içine çeker; dönerken ${PULL_GUARD.toLocaleString('tr-TR')} sn hasar almazsın.` },
   { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}). Ayna Düellosu'nda etkisi %${pct(DUEL.lifesteal)}.` },
-  { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Rakip ve bölüm altınları kalıcı +%25 artar.' },
-  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Bölümlerde aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
+  { id:'double_gold',name:'👑 Altın Ustalığı',    desc:`Rakip ve bölüm altınlarının tamamı, öbür altın bonuslarının üstüne kalıcı +%${pctOver(GOLD_BONUS)} artar.` },
+  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Bölümlerde aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` },
+  { id:'executioner',name:'🎯 İnfazcı',           desc:`Canı %${pct(EXECUTE.below)}’un altına inen rakibe her vuruşun %${pctOver(EXECUTE.mult)} daha sert iner (boss ve ayna rakibine %${pctOver(EXECUTE.boss)}).` },
+  { id:'combo_fury', name:'🔥 Kombo Öfkesi',      desc:`Kombonun her ${COMBO_FURY.every} vuruşu hasarını +%${pct(COMBO_FURY.step)} artırır, en çok +%${pct(COMBO_FURY.max)}. Kombo kopunca sıfırlanır.` },
+  { id:'wind_guard', name:'🌪️ Rüzgâr Siperi',     desc:`Kasırga, alanındaki rakip mermilerini savurup yok eder; beklemesi %${pct(WIND_GUARD.cut)} kısalır.` },
+  { id:'last_breath',name:'✨ Son Nefes',          desc:`Her bölümde bir kez, seni düşürecek darbede %${pct(LAST_BREATH.heal)} canla ayakta kalır ve ${LAST_BREATH.safe.toLocaleString('tr-TR')} sn hasar almazsın. Ayna Düellosu'nda işlemez.` }
 ];
 
 export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
@@ -199,6 +223,13 @@ export const SHOP_PACKS = [
 ];
 
 export const DAILY_REWARDS = [150, 300, 500, 800, 1200, 2000, 4000];
+/* Günlük ödül ve görev altını en yüksek bölüme göre büyür: [bölüm, çarpan]. */
+export const DAILY_SCALE = [[1, 1], [41, 2], [81, 4], [121, 6], [161, 8]];
+export const dailyScale = maxStage => DAILY_SCALE.filter(([from]) => maxStage >= from).pop()[1];
+/* Gerçek reklam ağı bağlanana kadar "Ödüllü Reklam" önizlemesinin günlük hakları. */
+export const AD_LIMITS = { double: 3, revive: 2 };
+/* Yenilgi ekranındaki harcama ipucu: bu bölümler arasında, harcanan altının kostüme giden payı uçtaysa görünür. */
+export const SPEND_HINT = { from: 20, to: 40, min: 2000, low: 0.04, high: 0.60 };
 export const QUEST_DEFS = [
   { id:'kills',  name:'⚔️ Arena Avcısı',    desc:'Bugün 20 rakip yen.',       target:20, reward:250 },
   { id:'stages', name:'🏛️ Bölüm Fatihi',    desc:'Bugün 2 bölüm tamamla.',    target:2,  reward:400 },
@@ -250,6 +281,9 @@ export const AI_TUNING = {
     recoverSpeed: 0.3,
     cooldown: 1.7
   },
+  /* Okçu ve büyücü yalnızca bu mesafede ve ekranın `edge` kadar içindeyken nişan alır; görünmeden önce sayacı `hold`da bekler,
+   * böylece nişan çizgisi (windupOf) her atıştan önce ekranda görünür. */
+  shooter: { range: 620, edge: 24, hold: 0.6 },
   tank: {
     armor: 0.70,       // alınan hasarın çarpanı (%30 azaltma)
     slowFactor: 0.80,  // yavaşlatmaya direnç (diğerleri 0.55)
@@ -305,6 +339,8 @@ const AI_LABELS = {
   dasher: '💨 Atılgan: nişan alıp kısa hamle yapar, sonra sersemler.',
   boss:   '👑 Boss: mermi halkası + periyodik yer sarsıntısı (alan saldırısı).'
 };
+/* İlk kesim ödülü: her bossun ilk yenilişinde bir kez verilir, altın çarpanlarından etkilenmez. */
+export const BOSS_FIRST_CLEAR = { 20: 1500, 40: 3000, 60: 6000, 80: 10000, 100: 15000, 120: 18000, 140: 22000, 160: 28000, 180: 32000, 200: 45000 };
 export const styleOf = e => bossKit(e.id)?.label || AI_LABELS[e.ai];
 /* Rehber ve admin listeleri: çıkış sırasına göre. */
 export const ENEMIES_BY_STAGE = [...ENEMIES].sort((a, b) => a.stage - b.stage || a.id - b.id);
@@ -343,6 +379,8 @@ export const TRUE_MIRROR = { level: 200, tier: 4, reward: 15000 };
 export const PVP_UNLOCK_TEXT = `${TRUE_MIRROR.level}. bölümdeki Gerçek Ayna'yı yenince Online PvP açılır.`;
 
 export function mirrorKey(level, tier) { return `${level}_${tier}`; }
+/* Kademe başına ödül katsayısı. İlk üç kademe saniyeler sürer: paylarının bir kısmı bossların ilk kesim ödülüne taşındı. */
+const MIRROR_PAY = [15, 30, 45, 100, 125];
 export function mirrorReward(level, tier) {
-  return level === TRUE_MIRROR.level ? TRUE_MIRROR.reward : level * 25 * (tier + 1);
+  return level === TRUE_MIRROR.level ? TRUE_MIRROR.reward : level * MIRROR_PAY[tier];
 }

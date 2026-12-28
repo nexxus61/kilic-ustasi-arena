@@ -5,7 +5,7 @@
 import { ARENA_W, ARENA_H, arenaAt, clashWindow } from './data.js';
 import { KITS } from './costumes.js';
 import { game, player, camera, embers, save, skin, skinLevel, gfxProfile } from './state.js';
-import { INK, TINT, glow, disc, dropSprites } from './draw-kit.js';
+import { INK, TINT, WARN_EDGE, glow, disc, ink, dropSprites } from './draw-kit.js';
 import { drawBolt } from './fx.js';
 import { MIRROR_THEME, themeOf, prepareFloor, floorCovers, drawFloor, drawLamps, drawMotes } from './draw-arena.js';
 import { drawHero, drawSlash, GHOST } from './draw-hero.js';
@@ -54,6 +54,11 @@ const view = {
   res: scale => Math.max(2, Math.min(7, Math.ceil(scale * zoom * dpr)))
 };
 const onScreen = (o, pad) => o.x > view.span[0] - pad && o.x < view.span[1] + pad && o.y > view.top - pad && o.y < view.bottom + pad;
+
+/* Nokta, ekranda görünen alanın içinde mi? pad eksiyse kenardan o kadar içeride olmalı. game.js atış kararında kullanır. */
+export function inView(o, pad = 0) {
+  return Math.abs(o.x - camera.x) <= viewW / 2 / zoom + pad && Math.abs(o.y - camera.y) <= viewH / 2 / zoom + pad;
+}
 
 /* ==================== KARAKTERLER ==================== */
 /* drawHero'ya verilen nesne yeniden kullanılır. */
@@ -140,6 +145,28 @@ function drawFighters() {
   if (covered) { poseSwing(0.5); drawHero(ctx, pose, view.res(1.22), false, TINT.none, true); }
 }
 
+/* ==================== EKRAN DIŞI UYARISI ==================== */
+/* Ekranın dışından oyuncuya gelen mermi: geleceği kenarda kısa kırmızı ok. Yaklaştıkça belirginleşir. */
+const INCOMING = { time: 2.6, miss: 90, inset: 26, max: 6 }; // kaç sn önceden, yolun oyuncuya en çok ne kadar uzağı, kenar payı, en çok ok
+function drawIncoming() {
+  if (view.frozen) return;
+  const halfW = viewW / 2 / zoom, halfH = viewH / 2 / zoom, inset = INCOMING.inset / zoom, size = view.edge * 1.15;
+  let shown = 0;
+  for (const p of game.projectiles) {
+    if (p.fromPlayer || inView(p, p.r)) continue;
+    const dx = player.x - p.x, dy = player.y - p.y, v2 = p.vx * p.vx + p.vy * p.vy, t = (dx * p.vx + dy * p.vy) / v2;
+    if (t <= 0 || t > INCOMING.time || Math.hypot(dx - p.vx * t, dy - p.vy * t) > INCOMING.miss) continue;
+    /* Kameradan mermiye giden doğrunun ekran kenarını kestiği yer. */
+    const ox = p.x - camera.x, oy = p.y - camera.y, k = Math.min((halfW - inset) / Math.abs(ox || 1), (halfH - inset) / Math.abs(oy || 1));
+    ctx.save();
+    ctx.translate(camera.x + ox * k, camera.y + oy * k); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.scale(size, size);
+    ctx.globalAlpha = 0.6 + 0.4 * (1 - t / INCOMING.time);
+    ink(ctx, 'M-20,-6 L0,-6 L0,-15 L19,0 L0,15 L0,6 L-20,6 Z', '#ff3b2a', WARN_EDGE, 2.4);
+    ctx.restore();
+    if (++shown >= INCOMING.max) return;
+  }
+}
+
 /* ==================== YAZILAR ==================== */
 function drawFloats() {
   ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK;
@@ -193,6 +220,7 @@ export function render() {
   for (const b of game.bolts) drawBolt(ctx, b, view.rich);
   for (const p of game.projectiles) if (onScreen(p, 60)) drawProjectile(ctx, p, view);
   game.fx.draw(ctx, view.rich);
+  drawIncoming();
   drawFloats();
   ctx.restore();
 }

@@ -9,18 +9,20 @@ import { initUpdate, isUpdateReady, checkForUpdate, checkQuietly, applyUpdate } 
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
   QUEST_DEFS, ENEMIES, ENEMIES_BY_STAGE, styleOf, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
-  TRUE_MIRROR, PVP_UNLOCK_TEXT, DUEL, METEOR, MIRROR_AI, mirrorKey, mirrorReward, trapLastStage
+  TRUE_MIRROR, PVP_UNLOCK_TEXT, DUEL, METEOR, MIRROR_AI, AD_LIMITS, SPEND_HINT, BOSS_FIRST_CLEAR, DAILY_SCALE, dailyScale, forgeCost,
+  mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
   save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
   readSaveCode, loadSave, backupSave, readBackup, storageDiag, todayStr, dailyClaimed, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
-  pickUlt, isSandbox, resolveText, game, player, skin, ult, isActive
+  resetMasteries, pickUlt, isSandbox, isSpendingSkewed, adsLeft, readRun, clearRun, restampRun, resolveText, game, player, skin, ult, isActive
 } from './state.js';
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
 import {
   bindUi, initInput, startLoop, startStage, startMirror, retry, resumeBattle,
-  pauseBattle, pauseForMenu, beginBattle, resetPace, leaveBattle, goToLobby, revive, doubleClearGold
+  pauseBattle, pauseForMenu, beginBattle, resetPace, leaveBattle, goToLobby, revive, doubleClearGold,
+  checkpoint, resumeRun
 } from './game.js';
 import { mirrorSnapshot } from './mirror.js';
 import { initWardrobe, renderWardrobe, openWardrobe, closeWardrobe, stepWardrobe } from './wardrobe.js';
@@ -171,9 +173,9 @@ function showIntro(list) {
 function showStageClear({ title, sub, choices, stop }) {
   rich($('upgTitle'), title);
   rich($('upgSub'), sub);
-  const ad = $('btnAdDoubleGold');
-  ad.disabled = false;
-  rich(ad, `📺 Ödüllü Reklam İzle — +${game.lastClearBonus} 🪙 Ekstra Altın Al (Önizleme)`);
+  $('upgFirst').hidden = !game.firstClearGold;
+  if (game.firstClearGold) rich($('upgFirst'), `👑 İlk Kesim Ödülü: +${fmt(game.firstClearGold)} 🪙`);
+  refreshAdDouble();
   fillGrid('upgGrid', choices.map(c => {
     const b = document.createElement('button');
     b.className = 'choice';
@@ -181,7 +183,7 @@ function showStageClear({ title, sub, choices, stop }) {
     if (stop) b.setAttribute('aria-pressed', 'false');
     b.onclick = () => {
       if (game.mode !== 'upgrade') return;
-      if (stop) selectStopCard(b, c); else c.pick();
+      if (stop) selectStopCard(b, c); else if (c.endsRun) guardRun('Düelloya kartsız başlanır.', 'Düelloya Başla', () => c.pick()); else c.pick();
     };
     return b;
   }));
@@ -195,6 +197,15 @@ function showStageClear({ title, sub, choices, stop }) {
   }
   showScreen('scrUpgrade');
   guardTaps();
+}
+
+/* Kalan hak düğmede yazar; hak yoksa düğme sönük kalır, neden sönük olduğu okunur. */
+function refreshAdDouble() {
+  const b = $('btnAdDoubleGold'), left = adsLeft('double');
+  b.disabled = game.doubledThisClear || left < 1;
+  rich(b, game.doubledThisClear ? `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`
+    : left < 1 ? '📺 Bugünkü 2× bonus hakların bitti • yarın yenilenir'
+      : `📺 Ödüllü Reklam İzle — +${game.lastClearBonus} 🪙 Ekstra Altın Al (Önizleme • Bugün ${left}/${AD_LIMITS.double})`);
 }
 
 /* ==================== DEMİRCİ MOLASI ==================== */
@@ -265,6 +276,13 @@ function showEnd({ title, desc, isPause, canRevive, next }) {
   rich($('endDesc'), desc);
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
+  if (canRevive) {
+    const left = adsLeft('revive');
+    $('btnAdRevive').disabled = left < 1;
+    $('btnAdRevive').textContent = left < 1 ? '📺 Bugünkü canlanma hakların bitti • yarın yenilenir'
+      : `📺 Ödüllü Reklam İzle — %65 Canla Devam Et (Önizleme • Bugün ${left}/${AD_LIMITS.revive})`;
+  }
+  $('endHint').hidden = isPause || game.isMirror || game.stage < SPEND_HINT.from || game.stage > SPEND_HINT.to || !isSpendingSkewed();
   $('btnNextTier').hidden = !next;
   if (next) { $('btnNextTier').textContent = `⏭️ Sonraki Kademe: ${next.name}`; $('btnNextTier').onclick = () => { if (game.mode === 'ended') next.go(); }; }
   showScreen('scrEnd');
@@ -272,13 +290,35 @@ function showEnd({ title, desc, isPause, canRevive, next }) {
   if (!isPause) { guardTaps(); requestCloudSave(); } // yenilgide kazanılan altın
 }
 
-/* Koşu kartları lobiye veya Demirci'ye çıkınca biter: oyuncu bunu bilmeden çıkmasın. Yenilgide sorulmaz, kartlar zaten gitti.
- * Sandbox'ta da sorulmaz: oradaki kartlar sıradaki denemeye taşınır. */
+/* Koşu, çıkınca kaydedilir ve lobiden sürdürülür. Yalnızca cihazın deposu kapalıysa kartlar kaybolur: o zaman önce sorulur.
+ * Yenilgide sorulmaz, kartlar zaten gitti. Sandbox'ta da sorulmaz: oradaki kartlar sıradaki denemeye taşınır. */
 async function leaveRun(then) {
   const n = Object.values(game.runBuffs.picks).reduce((sum, level) => sum + level, 0);
-  if (n > 0 && !isSandbox() && (game.mode === 'upgrade' || game.mode === 'paused')
-    && !await ask({ title: '🃏 Koşu Kartları', body: `Koşu kartların (${n}) sıfırlanır. Çıkılsın mı?`, yes: 'Çık', no: 'Koşuda Kal' })) return;
+  if (n > 0 && !isSandbox() && !game.isMirror && (game.mode === 'upgrade' || game.mode === 'paused') && !readRun()
+    && !await ask({ title: '🃏 Koşu Kartları', body: `Koşu kartların (${n}) bu cihazda saklanamadı ve sıfırlanır. Çıkılsın mı?`, yes: 'Çık', no: 'Koşuda Kal' })) return;
   then();
+}
+
+/* ==================== KAYITLI KOŞU ==================== */
+const runLabel = run => `Bölüm ${run.stage} · ${run.cards} kart${run.open && run.offer?.length ? ' + 1 seçim' : ''}`;
+/* Kayıtlı koşuyu bitiren her iş (molanın dışında alışveriş, başka savaş, ustalık sıfırlama) buradan geçer: önce sorar.
+ * Bölge finali molasında alışveriş serbesttir. */
+async function guardRun(why, yes, then) {
+  if (camp) { then(); restampRun(); return; }
+  const run = readRun();
+  if (run && !await ask({ title: '🃏 Kayıtlı Koşu Sıfırlansın mı?', body: `${why} Kayıtlı koşun (${runLabel(run)}) sona erer ve kartların sıfırlanır.`, yes, no: 'Vazgeç' })) return;
+  if (run) clearRun();
+  then();
+  refreshRunButton();
+}
+const guardBuy = then => guardRun('Koşu sürerken lobiden alışveriş yapılamaz; kartların yalnızca bölge finali molasında korunur.', 'Satın Al ve Sıfırla', then);
+const guardFight = then => guardRun('Yeni bir savaşa başlıyorsun.', 'Başla ve Sıfırla', then);
+function refreshRunButton() {
+  const run = readRun();
+  $('btnResume').hidden = $('runNote').hidden = !run;
+  if (run) $('btnResume').replaceChildren('🃏 KOŞUYA DEVAM ET', Object.assign(document.createElement('small'), { textContent: ` (${runLabel(run)})` }));
+  $('btnPlay').textContent = save.maxStage === 1 && !save.ftueDone ? '⚔️ HEMEN İLK SAVAŞA BAŞLA'
+    : `⚔️ ${run ? 'YENİ KOŞU' : 'DEVAM ET'}: BÖLÜM ${save.maxStage}`;
 }
 
 /* ==================== ÖDÜLLÜ REKLAM ÖNİZLEMESİ ==================== */
@@ -332,9 +372,7 @@ function refreshLobby() {
   $('lbSkin').textContent = skin().name;
   $('lbMastery').textContent = save.masteries.length + (save.ultId ? '+Ulti' : '');
   $('lbDna').textContent = save.dna.attacks + save.dna.dashes + save.dna.spins;
-  $('btnPlay').textContent = save.maxStage === 1 && !save.ftueDone
-    ? '⚔️ HEMEN İLK SAVAŞA BAŞLA'
-    : `⚔️ DEVAM ET: BÖLÜM ${save.maxStage}`;
+  refreshRunButton();
   $('btnPvp').classList.toggle('locked', !save.pvpUnlocked);
   $('btnPvp').textContent = save.pvpUnlocked ? '⚔️ Online PvP (Açık • Yakında)' : '⚔️ Online PvP (Kilitli)';
   refreshTools();
@@ -348,14 +386,16 @@ function renderDaily() {
   ensureDailyReset();
   const claimedToday = dailyClaimed();
   const week = DAILY_REWARDS.length;
-  const curIdx = save.dailyStreak % week;
+  const curIdx = save.dailyStreak % week, scale = dailyScale(save.maxStage), today = DAILY_REWARDS[curIdx] * scale;
+  const next = DAILY_SCALE.find(([from]) => from > save.maxStage);
+  $('dailyNote').textContent = `Ödül ve görev altını ilerledikçe büyür: şu an ×${scale}` + (next ? `, ${next[0]}. bölümde ×${next[1]}.` : ' (en yüksek).');
   const completed = claimedToday && save.dailyStreak > 0 ? ((save.dailyStreak - 1) % week) + 1 : curIdx;
 
   fillGrid('dailyStrip', DAILY_REWARDS.map((rew, i) => {
     const done = i < completed, isToday = !claimedToday && i === curIdx;
     const box = document.createElement('div');
     box.className = 'day-box' + (done ? ' done' : '') + (isToday ? ' today' : '');
-    box.innerHTML = withIcons(`<b>Gün ${i + 1}</b><div class="rew">🪙 ${rew}</div><div class="state">${done ? '✅ Alındı' : isToday ? 'Bugün!' : '🔒'}</div>`);
+    box.innerHTML = withIcons(`<b>Gün ${i + 1}</b><div class="rew">🪙 ${fmt(rew * scale)}</div><div class="state">${done ? '✅ Alındı' : isToday ? 'Bugün!' : '🔒'}</div>`);
     return box;
   }));
 
@@ -363,10 +403,10 @@ function renderDaily() {
   btn.disabled = claimedToday;
   rich(btn, claimedToday
     ? '✅ BUGÜNKÜ GİRİŞ ÖDÜLÜ ALINDI'
-    : `🎁 GÜN ${curIdx + 1} ÖDÜLÜNÜ AL (+${DAILY_REWARDS[curIdx]} 🪙)`);
+    : `🎁 GÜN ${curIdx + 1} ÖDÜLÜNÜ AL (+${fmt(today)} 🪙)`);
   btn.onclick = () => {
     if (dailyClaimed()) return;
-    save.gold += DAILY_REWARDS[curIdx];
+    save.gold += today;
     save.dailyStreak = (save.dailyStreak || 0) + 1;
     save.lastDailyDate = todayStr();
     persist(true); renderDaily(); refreshLobby();
@@ -378,14 +418,14 @@ function renderDaily() {
     const ready = cur >= q.target && !claimed;
     const card = makeCard(`<h3>${q.name}</h3><p>${q.desc}</p>
       <div class="prog-track"><div class="prog-fill" style="width:${Math.round((cur / q.target) * 100)}%"></div></div>
-      <div class="foot"><span>${cur}/${q.target} • 🪙 ${q.reward}</span>${claimed
+      <div class="foot"><span>${cur}/${q.target} • 🪙 ${fmt(q.reward * scale)}</span>${claimed
         ? '<button class="btn-eq" disabled>✅ ALINDI</button>'
         : `<button class="btn-buy" ${ready ? '' : 'disabled'}>ÖDÜLÜ AL</button>`}</div>`);
     if (ready) {
       card.querySelector('button').onclick = () => {
         if (save.questsClaimed[q.id]) return;
         save.questsClaimed[q.id] = true;
-        save.gold += q.reward;
+        save.gold += q.reward * scale;
         persist(true); renderDaily(); refreshLobby();
       };
     }
@@ -413,8 +453,9 @@ function renderStages() {
     const c = document.createElement('button');
     c.className = 'st-cell' + (locked ? ' locked' : '') + (s === save.maxStage ? ' current' : '') + (boss ? ' boss' : '');
     c.innerHTML = `${s}<div>${boss ? '👑 BOSS' : locked ? '🔒' : '⚔️'}</div>`;
+    if (boss && !locked && !save.bossFirstCleared[s]) c.title = `İlk Kesim Ödülü: +${fmt(BOSS_FIRST_CLEAR[s])} altın`;
     c.disabled = locked;
-    c.onclick = () => startStage(s, true);
+    c.onclick = () => guardFight(() => startStage(s, true));
     cells.push(c);
   }
   fillGrid('stageGrid', cells);
@@ -424,15 +465,18 @@ function renderForge() {
   $('forgeGold').textContent = fmt(save.gold);
   fillGrid('forgeGrid', FORGE_ITEMS.map(it => {
     const lv = save.forge[it.key], max = lv >= it.max;
-    const cost = Math.round(it.base * Math.pow(it.mult, lv));
+    const cost = forgeCost(it, lv);
     const card = makeCard(`<h3>${it.name} (Sv.${lv}/${it.max})</h3><p>${it.desc}</p>
       <p class="val">Mevcut: ${it.val(lv)}</p>
       <div class="foot"><span>🪙 ${max ? 'MAX' : fmt(cost)}</span><button class="btn-buy" ${max || save.gold < cost ? 'disabled' : ''}>YÜKSELT</button></div>`);
     card.querySelector('button').onclick = () => {
       if (max || save.gold < cost) return;
-      save.gold -= cost;
-      save.forge[it.key] = lv + 1;
-      persist(true); renderForge(); refreshLobby();
+      guardBuy(() => {
+        if (save.gold < cost || save.forge[it.key] !== lv) return; // pencere açıkken kayıt değişmiş olabilir
+        save.gold -= cost;
+        save.forge[it.key] = lv + 1;
+        persist(true); renderForge(); refreshLobby();
+      });
     };
     return card;
   }));
@@ -448,10 +492,13 @@ function renderRunes() {
         : `<button class="btn-buy" ${save.gold < r.price ? 'disabled' : ''}>AÇ</button>`}</div>`);
     if (!own) {
       card.querySelector('button').onclick = () => {
-        if (save.gold < r.price || save.runes.includes(r.id)) return;
-        save.gold -= r.price;
-        save.runes.push(r.id);
-        persist(true); renderRunes(); refreshLobby();
+        if (save.gold < r.price) return;
+        guardBuy(() => {
+          if (save.gold < r.price || save.runes.includes(r.id)) return;
+          save.gold -= r.price;
+          save.runes.push(r.id);
+          persist(true); renderRunes(); refreshLobby();
+        });
       };
     }
     return card;
@@ -485,15 +532,32 @@ function renderMastery() {
     : [];
 
   const pending = pendingMasteries(), choices = pending > 0 ? masteryChoices() : [];
-  const how = makeCard(`<h3>🌟 Kalıcı ustalıklar (${save.masteries.length}/${MASTERY_POOL.length})</h3><p>${pending > 0
+  const slots = MASTERY_MILESTONES.length, taken = save.masteries.length;
+  const how = makeCard(`<h3>🌟 Kalıcı ustalıklar (${taken}/${slots} hak • ${MASTERY_POOL.length} seçenek)</h3><p>${pending > 0
     ? `<b class="pick-note">🎁 ${pending} ustalık seçim hakkın var!</b> Aşağıdaki SEÇ düğmelerinden birine bas.`
-    : `${MASTERY_MILESTONES.join(', ')}. bölümleri geçince her seferinde 1 ustalık seçersin. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>`, 'spaced');
+    : `${MASTERY_MILESTONES.join(', ')}. bölümleri geçince her seferinde 1 ustalık seçersin. Seçmeden çıkarsan daha sonra buradan seçebilirsin.`}</p>
+    <p>Yapını değiştirmek istersen ustalıklarını ücretsiz sıfırlayıp haklarını yeniden dağıtabilirsin; ultin değişmez.</p>
+    <div class="foot left"><button class="btn-back" id="btnResetMastery" type="button" ${taken ? '' : 'disabled'}>↩️ Ustalıkları Sıfırla</button></div>`, 'spaced');
+  how.querySelector('button').onclick = askResetMasteries;
   const grid = spacedGrid(MASTERY_POOL.map(m => {
     if (choices.includes(m)) return makePickCard(m.name, m.desc, () => pickMastery(m.id));
     const has = save.masteries.includes(m.id);
     return makeCard(`<h3>${m.name} ${has ? '✅' : '🔒'}</h3><p>${m.desc}</p>`, has ? '' : 'dimmed');
   }));
   fillGrid('masteryBox', [ult, ...ultPicks, how, grid]);
+}
+
+async function askResetMasteries() {
+  const n = save.masteries.length, run = readRun();
+  if (!n || !await ask({
+    title: '↩️ Ustalıklar Sıfırlansın mı?',
+    body: `Seçtiğin ${n} ustalık kaldırılır ve haklarını yeniden dağıtırsın. Ücretsizdir; ultin, altının ve bölümün değişmez.`
+      + (run ? ` Kayıtlı koşun (${runLabel(run)}) da sona erer.` : ''),
+    yes: 'Sıfırla'
+  })) return;
+  clearRun();
+  resetMasteries();
+  renderMastery(); refreshLobby(); guardTaps();
 }
 
 function renderMirror() {
@@ -506,7 +570,8 @@ function renderMirror() {
     + `<br><br>🪞 <b>Rakibin:</b> O an kuşandığın kostümün gölgesiyle ve onun zayıflatılmış yeteneğiyle dövüşür. Mesafesini ayarlar, çevrende döner, kombo yapar; ileri kademelerde ATIL, DÖN ve ultini de kullanır. `
     + `🔬 <b>Savaş DNA'na uyar:</b> Çok atılıyorsan peşinden atılır, çok dönüyorsan DÖN hazırken uzak durur, hep saldırıyorsan daha sık kaçıp döner.`
     + `<br>⚔️ <b>Kılıç Çarpışması:</b> Kırmızı dilimin kenarı beyazlayınca vur; ikiniz de hasar almazsınız, ayna sersemler. 🔥 Yanarsan ATIL söndürür. `
-    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık ve Demir İrade'nin hasar azaltması işlemez (kalkanı durur).`);
+    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık, Son Nefes, Demir İrade'nin hasar azaltması (kalkanı durur), Gölge Adımı'nın sakladığı an ve Hiçlik'in can yenilemesi işlemez. `
+    + `Aynanın Zaman Çarpıtma'sı yakalarsa hem vurur hem yavaşlatır: ATIL ile alanından çık.`);
 
   const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
 
@@ -519,7 +584,7 @@ function renderMirror() {
     }).join('');
     const card = makeCard(`<h3>🪞 ${lv}. Bölüm Hâlin</h3>
       <p>${unlocked ? `Açık — kademeli ${MIRROR_TIERS.length} zorluk` : `${lv + MIRROR_UNLOCK_OFFSET}. bölümde açılır`}</p>${stats(mirrorSnapshot(lv))}${rows}`);
-    card.querySelectorAll('button').forEach((btn, idx) => { btn.onclick = () => startMirror(lv, idx); });
+    card.querySelectorAll('button').forEach((btn, idx) => { btn.onclick = () => guardFight(() => startMirror(lv, idx)); });
     return card;
   });
 
@@ -530,7 +595,7 @@ function renderMirror() {
     ${open ? stats(mirrorSnapshot(level)) : ''}
     <p>${save.pvpUnlocked ? '✅ Online PvP kilidi açıldı.' : `🔒 ${PVP_UNLOCK_TEXT}`}</p>
     <button class="btn-play" ${open ? '' : 'disabled'}>🪞 GERÇEK AYNA İLE SAVAŞ${done ? '' : ` (+${fmt(mirrorReward(level, tier))}🪙)`}</button>`);
-  card.querySelector('button').onclick = () => startMirror(level, tier);
+  card.querySelector('button').onclick = () => guardFight(() => startMirror(level, tier));
   fillGrid('mirrorGrid', [...cards, card]);
 }
 
@@ -543,7 +608,8 @@ function renderShop() {
 function renderGuide() {
   fillGrid('guideGrid', [
     ...ENEMIES_BY_STAGE.map(e => save.maxStage >= e.stage
-      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage}${e.ai === 'boss' ? '' : '+'} • Taban Can ${e.hp} • Taban Hasar ${e.dmg}</p><p class="val small">${styleOf(e)}</p>`)
+      ? makeCard(`<h3>👹 ${e.name}</h3><p>Bölüm ${e.stage}${e.ai === 'boss' ? '' : '+'} • Taban Can ${e.hp} • Taban Hasar ${e.dmg}</p><p class="val small">${styleOf(e)}</p>${
+        BOSS_FIRST_CLEAR[e.stage] && e.ai === 'boss' ? `<p class="small">👑 İlk Kesim Ödülü: ${save.bossFirstCleared[e.stage] ? 'alındı ✅' : `+${fmt(BOSS_FIRST_CLEAR[e.stage])} 🪙`}</p>` : ''}`)
       : makeCard(`<h3>👹 ??? (Bölüm ${e.stage})</h3><p>Henüz keşfedilmedi.</p>`)),
     ...TRAPS.map(t => makeCard(`<h3 style="color:${t.col}">⚠️ ${t.name}</h3><p>${t.desc}</p><p class="val small">Bölüm ${t.stage}-${trapLastStage(t)} • Her ${t.cd} sn</p>`))
   ]);
@@ -612,7 +678,7 @@ async function runUpdate() {
   const here = () => activeScreenId() === screen;
   /* Sayfa yenilenince yarım kalan savaş kaybolur; Ayarlar savaş içinden açıldıysa önce sor. */
   if (state === 'ready' && here() && (game.mode === 'lobby'
-    || confirm('Yeni sürüm hazır. Güncellersen devam eden savaşın yarıda kalır; kazandığın altın korunur. Şimdi güncellensin mi?'))) {
+    || confirm('Yeni sürüm hazır. Güncellersen devam eden savaşın yarıda kalır; altının ve koşu kartların saklanır. Şimdi güncellensin mi?'))) {
     updateMessage('applying');
     await new Promise(r => setTimeout(r, UPDATE_NOTICE_MS));
     if (here()) {
@@ -728,7 +794,8 @@ function undoLast() {
 
 /* ==================== BUTON BAĞLANTILARI ==================== */
 function wireButtons() {
-  $('btnPlay').onclick = () => startStage(save.maxStage, true);
+  $('btnPlay').onclick = () => guardFight(() => startStage(save.maxStage, true));
+  $('btnResume').onclick = () => { if (!resumeRun()) refreshLobby(); };
   $('btnSettingsTop').onclick = openSettings;
   $('btnSettingsBack').onclick = closeSettings;
 
@@ -753,16 +820,14 @@ function wireButtons() {
   $('btnAskNo').onclick = () => closeAsk(false);
 
   $('btnAdRevive').onclick = () => {
-    if (game.revivedThisStage) return;
+    if (game.revivedThisStage || adsLeft('revive') < 1) return;
     runAdPreview('Canlanma ödülü hazırlanıyor (%65 Can + Kısa Dokunulmazlık)...', revive);
   };
   $('btnAdDoubleGold').onclick = () => {
-    if (game.doubledThisClear) return;
+    if (game.doubledThisClear || adsLeft('double') < 1) return;
     runAdPreview(`+${game.lastClearBonus} 🪙 ekstra altın ödülü hazırlanıyor...`, () => {
       doubleClearGold();
-      const b = $('btnAdDoubleGold');
-      b.disabled = true;
-      rich(b, `✅ +${game.lastClearBonus} 🪙 EKSTRA ALTIN EKLENDİ!`);
+      refreshAdDouble();
       rich($('upgSub'), `Toplam Altın: +${game.earnedGold} 🪙 (bölüm bonusu 2x, kaydedildi). Seçimini yap:`);
     });
   };
@@ -794,7 +859,7 @@ function wireButtons() {
 
   /* Sayfa değişince yarım kalan savaş kaybolur; Ayarlar savaş içinden açıldıysa önce sor. */
   document.querySelectorAll('#scrSettings .legal-links a').forEach(a => {
-    a.onclick = () => game.mode === 'lobby' || confirm('Bu sayfaya geçersen devam eden savaşın yarıda kalır. Yine de açılsın mı?');
+    a.onclick = () => game.mode === 'lobby' || confirm('Bu sayfaya geçersen devam eden savaşın yarıda kalır; altının ve koşu kartların saklanır. Yine de açılsın mı?');
   });
 
   $('btnMusic').onclick = () => { save.musicOn = !save.musicOn; ensureAudio(); persist(false); refreshLobby(); };
@@ -827,7 +892,7 @@ function wireLifecycle() {
   window.addEventListener('storage', () => {
     if (adoptNewerLocalSave()) { refreshOpenScreen(); resumeAudio(); }
   });
-  window.addEventListener('pagehide', () => { persist(false); flushCloudSave(); });
+  window.addEventListener('pagehide', () => { persist(false); if (isActive()) checkpoint(); flushCloudSave(); });
   window.addEventListener('resize', resize);
   /* Reklam önizlemesi tüm ekranı kaplar; arkadaki düğmeler klavyeyle de çalışmasın. */
   window.addEventListener('click', e => {
@@ -876,7 +941,7 @@ function start() {
   });
   initAccount({ showScreen, activeScreenId, showToast });
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });
-  initWardrobe({ showToast, refreshLobby });
+  initWardrobe({ showToast, refreshLobby, guardBuy });
   initUpdate(refreshUpdateNotice);
   resize();
   renderStaticCounts();
