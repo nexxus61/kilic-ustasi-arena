@@ -28,6 +28,27 @@ export function oval(c, x, y, rx, ry, fill) {
   c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill();
 }
 
+/* ==================== SALDIRI UYARISI ==================== */
+/* Bütün rakip ve tuzak uyarıları aynı üç katmandır: koyu alt katman, renkli dolgu, açık kenar. Böylece her arena
+ * zemininde aynı netlikte okunur. px: ekrandaki 1 pikselin oyun birimi karşılığı (kenar her ekranda 2 piksel kalır). */
+const WARN_SHADE = 'rgba(0,0,0,0.35)';
+export const WARN_EDGE = '#ffd0c0';
+/* Hazır yolun (beginPath … ) üstüne. */
+export function warnArea(c, fill, px) {
+  c.fillStyle = WARN_SHADE; c.fill();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  c.strokeStyle = WARN_EDGE; c.lineWidth = 2 * px; c.stroke();
+}
+export function warnDisc(c, x, y, r, fill, px) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); warnArea(c, fill, px); }
+/* Nişan çizgileri: hazır yolu koyu ve açık çerçeveyle, sonra kendi rengiyle çizer. a: görünürlük. */
+export function warnLines(c, col, w, a, px) {
+  const alpha = c.globalAlpha;
+  c.globalAlpha = alpha * 0.35; c.strokeStyle = '#000000'; c.lineWidth = w + 8 * px; c.stroke();
+  c.globalAlpha = alpha * a; c.strokeStyle = WARN_EDGE; c.lineWidth = w + 4 * px; c.stroke();
+  c.strokeStyle = col; c.lineWidth = w; c.stroke();
+  c.globalAlpha = alpha;
+}
+
 /* ==================== PARILTI DOKULARI ==================== */
 /* Renk başına tek doku; renkler #rrggbb biçiminde olmalı. */
 const glows = new Map();
@@ -50,12 +71,14 @@ export function glow(c, x, y, r, col) { c.drawImage(glowSprite(col), x - r, y - 
 
 /* ==================== HAZIR PARÇALAR ==================== */
 /* Karakterin gövdesi, başı ve silahı bir kez ayrıntılı çizilip saklanır; savaşta yalnızca kopyalanır. */
-export const TINT = { none: 0, flash: 1, frozen: 2, ghost: 3 };
-const TINT_FILL = [null, 'rgba(255,255,255,0.66)', 'rgba(116,239,255,0.62)', null];
+/* shadow: Ayna rakibinin karanlık yansıması. rim: parçanın genişletilmiş silueti (kenar ışığı); parçadan önce basılır. */
+export const TINT = { none: 0, flash: 1, frozen: 2, ghost: 3, shadow: 4, rim: 5 };
+const TINT_FILL = [null, 'rgba(255,255,255,0.66)', 'rgba(116,239,255,0.62)', null, 'rgba(38,18,92,0.46)', null];
+const TINTS = TINT_FILL.length, RIM = 1.7;
 const baked = new Set();
 
-/* box: [x, y, w, h] yerel birimde. ghost: gölge izinin rengi. */
-export function part(box, paint, ghost = '#ffffff') { return { box, paint, ghost, cache: [], trimmed: false }; }
+/* box: [x, y, w, h] yerel birimde. ghost: gölge izinin rengi. rim: kenar ışığının rengi veya null. */
+export function part(box, paint, ghost = '#ffffff', rim = null) { return { box, paint, ghost, rim, cache: [], trimmed: false }; }
 
 /* Kutunun boş kenarları bir kez, küçük bir taslak üzerinde ölçülüp atılır: her karede kopyalanan alan yarıya iner. */
 let scratch = null;
@@ -76,7 +99,8 @@ function trim(p) {
   p.trimmed = true;
   if (x1 < 0) return;
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1);
-  p.box = [x + x0, y + y0, Math.min(W, x1 + 2) - x0, Math.min(H, y1 + 2) - y0];
+  const pad = p.rim ? 2 : 0; // kenar ışığı kutunun dışına taşar
+  p.box = [x + x0 - pad, y + y0 - pad, Math.min(W, x1 + 2) - x0 + pad * 2, Math.min(H, y1 + 2) - y0 + pad * 2];
 }
 
 function bake(p, res, tint) {
@@ -85,13 +109,19 @@ function bake(p, res, tint) {
   c.scale(res, res); c.translate(-x, -y);
   c.lineJoin = c.lineCap = 'round';
   p.paint(c);
-  const fill = tint === TINT.ghost ? p.ghost : TINT_FILL[tint];
+  const fill = tint === TINT.ghost ? p.ghost : tint === TINT.rim ? p.rim : TINT_FILL[tint];
   if (fill) {
     c.globalCompositeOperation = 'source-atop';
     c.fillStyle = fill; c.fillRect(x, y, w, h);
   }
   baked.add(p);
-  return img;
+  return tint === TINT.rim ? spread(img, RIM * res) : img;
+}
+/* Siluet sekiz yöne kaydırılıp üst üste basılır: her kenarda aynı kalınlıkta çerçeve olur. */
+function spread(img, d) {
+  const out = makeCanvas(img.width, img.height), c = out.getContext('2d');
+  for (let i = 0; i < 12; i++) c.drawImage(img, Math.cos(i * TAU / 12) * d, Math.sin(i * TAU / 12) * d);
+  return out;
 }
 /* res 0: doğrudan (vektör) çizer; büyük önizlemeler için. Değilse birim başına piksel (tam sayı). */
 export function stamp(c, p, res, tint = 0) {
@@ -100,7 +130,7 @@ export function stamp(c, p, res, tint = 0) {
   c.drawImage(img, p.box[0], p.box[1], p.box[2], p.box[3]);
 }
 export function spriteOf(p, res, tint = 0) {
-  const slot = res * 4 + tint;
+  const slot = res * TINTS + tint;
   return p.cache[slot] || (p.cache[slot] = bake(p, res, tint));
 }
 /* Ekran boyutu veya grafik ayarı değişince eski çözünürlükteki görüntüler bellekte kalmasın. */

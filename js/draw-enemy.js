@@ -5,7 +5,7 @@
  * Yalnızca data.js, draw-kit.js ve draw-hero.js'i import eder.
  * ==========================================================================*/
 import { ENEMIES, AI_TUNING, bossKit, dashTuning, isEnraged, lungeLength, slamWindup } from './data.js';
-import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp, spriteOf } from './draw-kit.js';
+import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp, spriteOf, warnArea, warnDisc, warnLines } from './draw-kit.js';
 import { drawLegs } from './draw-hero.js';
 
 const ART_SCALE = 1.22;
@@ -25,7 +25,8 @@ const shaft = (c, from, to, col, w = 3) => { c.beginPath(); c.moveTo(from, 0); c
 const LAUREL = 'M-10,-20 Q-13,-26 -9,-30 Q-8,-26 -6,-25 Q-7,-30 -3,-32 Q-3,-28 -1,-26 L2,-26 Q3,-30 5,-32 Q7,-29 6,-25 Q9,-26 10,-30 Q13,-26 10.4,-20 Q0,-25 -10,-20 Z';
 
 /* pose: silahın tutuluşu (blade: savurur, spear: saplar, bow: gerer, staff: kaldırır, fists: yumruk/pençe).
- * legs: çizme rengi veya null (cübbeli/süzülen). hover: yerden süzülme. eye: parlayan göz rengi. */
+ * legs: çizme rengi veya null (cübbeli/süzülen). hover: yerden süzülme. eye: parlayan göz rengi.
+ * rim: koyu zeminde kaybolan rakibin kenar ışığı. */
 const LOOKS = [
   { // 0 Piyade Haydut — bandana, deri yelek, paslı pala
     pose: 'blade', legs: '#4a3020', shards: ['#b05a46', '#6b4a2e'],
@@ -116,7 +117,7 @@ const LOOKS = [
     weapon(c) { shaft(c, -15, 22, '#b08a3a', 2.8); ink(c, 'M20,-5 L28,-13 L27,-5 L36,-6 L28,1 L33,9 L23,5 L20,5 Z', '#ffe066'); disc(c, 25, 0, 2.6, '#ffffff', '#3c8ce7', 1.3); }
   },
   { // 12 Obsidyen Golem — kaya bloklar, mor kristaller, taş yumruklar
-    pose: 'fists', rock: '#2f2c3a', heavy: true, legs: '#2a2734', legW: 8, shards: ['#4a4658', '#a46bff'], eye: '#c08bff', wide: 1.1,
+    pose: 'fists', rock: '#2f2c3a', rim: '#9a93b8', heavy: true, legs: '#2a2734', legW: 8, shards: ['#4a4658', '#a46bff'], eye: '#c08bff', wide: 1.1,
     back(c) { ink(c, 'M-10,-8 L-22,-26 L-12,-20 L-10,-34 L-2,-18 Z M8,-8 L10,-30 L15,-19 L24,-24 L16,-8 Z', '#8a4dff'); ink(c, 'M-10,-28 L-6,-16 M11,-25 L12,-12', null, '#d9bfff', 1.3); },
     torso(c) { ink(c, 'M-13,-8 L-3,-13 L10,-11 L17,-2 L13,12 L2,16 L-12,12 L-17,1 Z', '#3c3947'); ink(c, 'M10,-11 L17,-2 L13,12 L2,16 L5,2 Z', SHADE, null); ink(c, 'M-13,-8 L-5,-2 L-17,1 M-5,-2 L-3,8 L-12,12 M-3,8 L2,16', null, '#5d596e', 1.3); ink(c, 'M-2,-5 L4,-8 L8,-1 L4,6 L-2,3 Z', '#a46bff', INK, 1.4); ink(c, 'M0,-3 L4,-5 L5,0 Z', '#ecdcff', null); ink(c, 'M8,-1 L14,-4 M4,6 L7,11 M-2,3 L-8,5', null, '#a46bff', 1.5); both(c, k => ink(k, 'M9,-10 L20,-16 L25,-6 L20,3 L11,1 Z', '#4a4658')); },
     head(c) { ink(c, 'M-9,-12 L-8,-22 L0,-26 L9,-23 L12,-14 L8,-7 L-4,-7 Z', '#4a4658'); ink(c, 'M9,-23 L12,-14 L8,-7 L4,-9 L5,-20 Z', SHADE, null); ink(c, 'M-6,-18 L11,-18 L10.6,-13.6 L-5.6,-13.6 Z', DARK, INK, 1); oval(c, -1, -15.8, 2.6, 1.5, '#c08bff'); oval(c, 6.6, -15.8, 2.6, 1.5, '#c08bff'); ink(c, 'M0,-26 L-2,-21 L2,-19', null, '#a46bff', 1.4); },
@@ -253,7 +254,7 @@ const LOOKS = [
 const BOX = { torso: [-34, -32, 68, 58], head: [-36, -56, 72, 64], rear: [-36, -56, 72, 64], weapon: [-28, -30, 92, 62], back: [-52, -56, 104, 74], off: [-23, -24, 46, 50] };
 const PARTS = LOOKS.map(L => {
   const p = {};
-  for (const k of ['torso', 'head', 'rear', 'weapon', 'back']) p[k] = L[k] ? part(BOX[k], L[k]) : null;
+  for (const k of ['torso', 'head', 'rear', 'weapon', 'back']) p[k] = L[k] ? part(BOX[k], L[k], undefined, L.rim) : null;
   p.off = L.off ? part(BOX.off, L.off.paint) : null;
   return p;
 });
@@ -282,46 +283,45 @@ function windupOf(en, d) {
   return Math.max(0, Math.min(1, 1 - (d - en.r - 18) / NEAR));
 }
 
-/* Yerdeki uyarılar: bütün karakterlerin altında çizilir. v: { t, px, py, frozen } */
+/* Yerdeki uyarılar: bütün karakterlerin altında çizilir. v: { t, px, py, frozen, edge } */
 export function drawTelegraph(c, en, v) {
   if (v.frozen) return;
-  const dx = v.px - en.x, dy = v.py - en.y, d = Math.hypot(dx, dy), w = windupOf(en, d);
+  const dx = v.px - en.x, dy = v.py - en.y, d = Math.hypot(dx, dy), w = windupOf(en, d), px = v.edge;
   if (w <= 0) return;
   c.save(); c.translate(en.x, en.y); c.lineCap = 'round';
   if (en.phase === 'windup') {
     const len = lungeLength(en) + en.r, locked = en.phaseT <= dashTuning(en).lockAt;
     c.rotate(en.aim);
-    c.fillStyle = locked ? 'rgba(255,70,50,0.46)' : 'rgba(255,90,70,0.20)';
-    c.beginPath(); c.moveTo(0, -en.r * 0.8); c.lineTo(len - 14, -en.r * 0.5); c.lineTo(len + 6, 0); c.lineTo(len - 14, en.r * 0.5); c.lineTo(0, en.r * 0.8); c.closePath(); c.fill();
-    c.strokeStyle = locked ? '#ffd0c0' : 'rgba(255,120,90,0.8)'; c.lineWidth = 2; c.stroke();
-    c.strokeStyle = '#ff5a46'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(0, -en.r * 0.8); c.lineTo(len - 14, -en.r * 0.5); c.lineTo(len + 6, 0); c.lineTo(len - 14, en.r * 0.5); c.lineTo(0, en.r * 0.8); c.closePath();
+    warnArea(c, locked ? 'rgba(255,70,50,0.62)' : 'rgba(255,90,70,0.34)', px);
+    c.strokeStyle = locked ? '#ffffff' : '#ff5a46'; c.lineWidth = 4;
     for (let i = 0; i < 3; i++) { const x = len * ((w * 1.2 + i / 3) % 1); c.beginPath(); c.moveTo(x - 7, -7); c.lineTo(x, 0); c.lineTo(x - 7, 7); c.stroke(); }
   } else if (en.ai === 'ranged' || en.ai === 'mage') {
     const a = Math.atan2(dy, dx), len = Math.min(d, 300);
     c.setLineDash([10, 9]); c.lineDashOffset = -v.t * 60;
-    c.strokeStyle = `rgba(255,110,80,${(0.25 + w * 0.6).toFixed(2)})`; c.lineWidth = 2 + w * 1.6;
     const fan = en.ai === 'mage' ? 1 : 0;
-    for (let k = -fan; k <= fan; k++) { const b = a + k * 0.25; c.beginPath(); c.moveTo(Math.cos(b) * (en.r + 10), Math.sin(b) * (en.r + 10)); c.lineTo(Math.cos(b) * len, Math.sin(b) * len); c.stroke(); }
-    c.setLineDash([]);
+    c.beginPath(); for (let k = -fan; k <= fan; k++) { const b = a + k * 0.25; c.moveTo(Math.cos(b) * (en.r + 10), Math.sin(b) * (en.r + 10)); c.lineTo(Math.cos(b) * len, Math.sin(b) * len); }
+    warnLines(c, '#ff5a3c', 2 + w * 1.6, 0.3 + w * 0.6, px); c.setLineDash([]);
   } else if (en.ai === 'boss' && en.slamT > 0) {
     const R = en.r + AI_TUNING.boss.slamReach, ice = bossKit(en.id).chill > 0;
-    disc(c, 0, 0, R, ice ? 'rgba(92,200,255,0.17)' : 'rgba(255,120,40,0.15)', ice ? '#5cc8ff' : '#ff8c42', 4); disc(c, 0, 0, R * w, ice ? 'rgba(60,150,255,0.30)' : 'rgba(255,80,40,0.28)');
+    warnDisc(c, 0, 0, R, ice ? 'rgba(92,200,255,0.28)' : 'rgba(255,120,40,0.28)', px); disc(c, 0, 0, R - 4, null, ice ? '#5cc8ff' : '#ff8c42', 4);
+    disc(c, 0, 0, (R - 4) * w, ice ? 'rgba(60,150,255,0.34)' : 'rgba(255,80,40,0.34)');
     c.strokeStyle = ice ? 'rgba(220,245,255,0.9)' : 'rgba(255,210,150,0.85)'; c.lineWidth = 3; c.beginPath();
     for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + v.t * 0.5; c.moveTo(Math.cos(a) * (R - 16), Math.sin(a) * (R - 16)); c.lineTo(Math.cos(a) * (R - 4), Math.sin(a) * (R - 4)); }
     c.stroke();
   } else if (en.ai === 'boss' && bossKit(en.id).fan) { // yelpaze: her merminin gideceği çizgi
     const { fan, spread } = bossKit(en.id), a = Math.atan2(dy, dx), from = en.r + 12, to = from + 60 + w * 170;
-    c.strokeStyle = `rgba(255,130,80,${(0.25 + w * 0.55).toFixed(2)})`; c.lineWidth = 2.4 + w * 2.4; c.setLineDash([12, 9]); c.lineDashOffset = -v.t * 60; c.beginPath();
+    c.setLineDash([12, 9]); c.lineDashOffset = -v.t * 60; c.beginPath();
     for (let k = 0; k < fan; k++) { const b = a + (k - (fan - 1) / 2) * spread; c.moveTo(Math.cos(b) * from, Math.sin(b) * from); c.lineTo(Math.cos(b) * to, Math.sin(b) * to); }
-    c.stroke(); c.setLineDash([]);
+    warnLines(c, '#ff7a48', 2.4 + w * 2.4, 0.3 + w * 0.6, px); c.setLineDash([]);
   } else if (en.ai === 'boss') { // mermi halkasının çıkacağı 8 yön: atış anındaki açı şimdiden bellidir
     const at = v.t + Math.max(0, en.cd), from = en.r * 1.5, to = from + 26 + w * 34;
-    c.strokeStyle = `rgba(255,190,90,${(0.3 + w * 0.6).toFixed(2)})`; c.lineWidth = 3 + w * 2; c.beginPath();
+    c.beginPath();
     for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + at; c.moveTo(Math.cos(a) * from, Math.sin(a) * from); c.lineTo(Math.cos(a) * to, Math.sin(a) * to); }
-    c.stroke();
+    warnLines(c, '#ffa83c', 3 + w * 2, 0.35 + w * 0.6, px);
   } else if (en.ai === 'tank') { // ağır çarpma: önündeki yay dolar
     const a = Math.atan2(dy, dx), R = en.r + 24;
-    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a - 0.8, a + 0.8); c.closePath(); c.fillStyle = `rgba(255,120,60,${(w * 0.3).toFixed(2)})`; c.fill();
+    c.globalAlpha = Math.min(1, w * 1.6); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a - 0.8, a + 0.8); c.closePath(); warnArea(c, 'rgba(255,120,60,0.34)', px); c.globalAlpha = 1;
     c.beginPath(); c.arc(0, 0, R, a - 0.8 * w, a + 0.8 * w); c.strokeStyle = '#ff9a5a'; c.lineWidth = 4; c.stroke();
   }
   c.restore();
@@ -410,11 +410,17 @@ export function drawEnemy(c, en, v) {
     if (!tint) disc(c, hx, hy, 3.2, L.shards[1], INK, 1.3);
   };
 
+  const sway = Math.sin(t * 3 + 1) * 0.05 + move * Math.sin(en.walk) * 0.05, nodX = move, nodY = Math.sin(en.walk * 2) * move * 0.6 + w * 0.8;
+  const rearPart = (tone = tint) => { if (!p.back) return; c.save(); c.transform(1, 0, sway, 1, 0, 0); if (L.wing || L.swords) c.scale(1 + Math.sin(t * 4) * 0.06, 1); stamp(c, p.back, res, tone); c.restore(); };
+  if (L.rim && !tint) { // önce bütün gövdenin açık silueti: parçaların arasına çizgi girmez, yalnızca dış kenar parlar
+    if (L.rock) for (const side of [-1, 1]) { const q = side === flip ? -7 * w + 12 * hit : -3 * w + 5 * hit; disc(c, side * 13 + Math.cos(dir) * (4 + q), 5 + Math.sin(dir) * (3 + q) - w * 5, 10, L.rim); }
+    c.save(); c.scale(flip, 1); rearPart(TINT.rim); if (L.legs) drawLegs(c, en.walk, move, L.rim, (L.legW || 5) + 3.4, L.rim);
+    stamp(c, p.torso, res, TINT.rim); c.translate(nodX, nodY); stamp(c, back ? p.rear : p.head, res, TINT.rim); c.restore();
+  }
+
   if (L.dual) hold(-hx * 0.8, hy, dir + flip * (0.7 + w * 1.2 - hit * 1.8), 0);
   if (up) weapon();
   c.save(); c.scale(flip, 1);
-  const sway = Math.sin(t * 3 + 1) * 0.05 + move * Math.sin(en.walk) * 0.05;
-  const rearPart = () => { if (!p.back) return; c.save(); c.transform(1, 0, sway, 1, 0, 0); if (L.wing || L.swords) c.scale(1 + Math.sin(t * 4) * 0.06, 1); stamp(c, p.back, res, tint); c.restore(); };
   const cape = () => {
     if (!L.cape || tint === TINT.flash) return;
     const [col, edge, len] = L.cape, s = Math.sin(t * 3.2) * 2.4 + move * 2, y = 5 + len * 0.55;
@@ -426,7 +432,7 @@ export function drawEnemy(c, en, v) {
   if (L.legs) drawLegs(c, en.walk, move, tint === TINT.flash ? '#ffffff' : tint ? '#8fe9ff' : L.legs, L.legW || 5);
   stamp(c, p.torso, res, tint);
   if (back) { cape(); rearPart(); }
-  c.translate(move, Math.sin(en.walk * 2) * move * 0.6 + w * 0.8);
+  c.translate(nodX, nodY);
   stamp(c, back ? p.rear : p.head, res, tint);
   if (L.eye && !back && v.rich && !tint) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + w * 0.5; glow(c, 2.4, -15.6, rage ? 13 : 8 + w * 4, rage ? '#ff2a1c' : L.eye); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   c.restore();

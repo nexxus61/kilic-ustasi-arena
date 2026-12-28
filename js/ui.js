@@ -8,7 +8,7 @@ import { initUpdate, isUpdateReady, checkForUpdate, checkQuietly, applyUpdate } 
 import {
   MAX_STAGE, WAVES_PER_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, SHOP_PACKS, DAILY_REWARDS,
   QUEST_DEFS, ENEMIES, ENEMIES_BY_STAGE, styleOf, TRAPS, MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, MIRROR_TIERS, MIRROR_UNLOCK_OFFSET,
-  TRUE_MIRROR, PVP_UNLOCK_TEXT, mirrorKey, mirrorReward, trapLastStage
+  TRUE_MIRROR, PVP_UNLOCK_TEXT, DUEL, METEOR, MIRROR_AI, mirrorKey, mirrorReward, trapLastStage
 } from './data.js';
 import {
   save, persist, setSaveNotifier, setSafePointListener, hydrateFromIDB, adoptNewerLocalSave, resetSave, exportSaveCode,
@@ -18,9 +18,10 @@ import {
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
 import {
-  bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
+  bindUi, initInput, startLoop, startStage, startMirror, retry, resumeBattle,
   pauseBattle, pauseForMenu, beginBattle, resetPace, leaveBattle, goToLobby, revive, doubleClearGold
 } from './game.js';
+import { mirrorSnapshot } from './mirror.js';
 import { initWardrobe, renderWardrobe, openWardrobe, closeWardrobe, stepWardrobe } from './wardrobe.js';
 import { openEncounter, renderEncounter, closeEncounter, stepEncounter } from './encounter.js';
 import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole } from './cloud.js';
@@ -233,11 +234,13 @@ function goBack() {
   endCamp(); go();
 }
 
-function showEnd({ title, desc, isPause, canRevive }) {
+function showEnd({ title, desc, isPause, canRevive, next }) {
   $('endTitle').textContent = title;
   $('endDesc').textContent = desc;
   $('btnRetry').textContent = isPause ? '▶ DEVAM ET' : '🔁 TEKRAR DENE';
   setDisplay('btnAdRevive', canRevive ? 'block' : 'none');
+  $('btnNextTier').hidden = !next;
+  if (next) { $('btnNextTier').textContent = `⏭️ Sonraki Kademe: ${next.name}`; $('btnNextTier').onclick = () => { if (game.mode === 'ended') next.go(); }; }
   showScreen('scrEnd');
   refreshAdmin();
   if (!isPause) { guardTaps(); requestCloudSave(); } // yenilgide kazanılan altın
@@ -452,10 +455,15 @@ function renderMastery() {
 
 function renderMirror() {
   const first = MIRROR_LEVELS[0], last = MIRROR_LEVELS[MIRROR_LEVELS.length - 1];
+  const pct = v => `%${Math.round(v * 100)}`;
   $('mirrorIntro').innerHTML =
-    `${first}, ${MIRROR_LEVELS[1]}, ${MIRROR_LEVELS[2]}… ${last}. bölümleri <b>ilk kez tamamladığında</b> kılıç ve zırh seviyen kaydedilir; ayna rakibin o seviyelerle güçlenir. `
+    `${first}, ${MIRROR_LEVELS[1]}, ${MIRROR_LEVELS[2]}… ${last}. bölümleri <b>ilk kez tamamladığında</b> kılıç ve zırh seviyen kaydedilir; aynanın canı ve hasarı bu kayıttan gelir (güncel gücünün en az ${pct(MIRROR_AI.floor)}'ı). `
     + `${first + MIRROR_UNLOCK_OFFSET}. bölüme ulaşınca ${first}. bölüm hâlinle başlar, her +10 bölümde ${MIRROR_TIERS.length} zorluk kademeli yeni bir düello açılır. `
-    + `Son düello, güncel hâlinin kopyası olan ${TRUE_MIRROR.level}. bölüm <b>Gerçek Ayna</b>'dır. <b>${PVP_UNLOCK_TEXT}</b>`;
+    + `Son düello, güncel hâlinin kopyası olan ${TRUE_MIRROR.level}. bölüm <b>Gerçek Ayna</b>'dır. <b>${PVP_UNLOCK_TEXT}</b>`
+    + `<br><br>🪞 <b>Rakibin:</b> O an kuşandığın kostümün gölgesiyle ve onun zayıflatılmış yeteneğiyle dövüşür. Mesafesini ayarlar, çevrende döner, kombo yapar; ileri kademelerde ATIL, DÖN ve ultini de kullanır. `
+    + `🧬 <b>Savaş DNA'na uyar:</b> Çok atılıyorsan vuruşunu geciktirip peşinden atılır, çok dönüyorsan DÖN hazırken uzak durur, hep saldırıyorsan daha sık kaçıp döner.`
+    + `<br>⚔️ <b>Kılıç Çarpışması:</b> Kırmızı dilimin kenarı beyazlayınca vur; ikiniz de hasar almazsınız, ayna sersemler. 🔥 Yanarsan ATIL söndürür. `
+    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık işlemez.`;
 
   const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
 
@@ -475,7 +483,7 @@ function renderMirror() {
   const { level, tier } = TRUE_MIRROR;
   const open = save.maxStage >= level, done = !!save.mirrorCleared[mirrorKey(level, tier)];
   const card = makeCard(`<h3>🌌 ${level}. Bölüm: Gerçek Ayna ${done ? '✅' : ''}</h3>
-    <p>${open ? 'Tek kademe! Güncel hâlinin kopyası, seni okuyup taktiklerinle savaşır.' : `${level}. bölümde açılır.`}</p>
+    <p>${open ? 'Tek kademe, en zorlu rakip! Güncel gücünü, kuşandığın kostümün gölgesini ve kendi ultini taşır; dövüşünü Savaş DNA\'na göre ayarlar.' : `${level}. bölümde açılır.`}</p>
     ${open ? stats(mirrorSnapshot(level)) : ''}
     <p>${save.pvpUnlocked ? '✅ Online PvP kilidi açıldı.' : `🔒 ${PVP_UNLOCK_TEXT}`}</p>
     <button class="btn-play" ${open ? '' : 'disabled'}>🪞 GERÇEK AYNA İLE SAVAŞ${done ? '' : ` (+${fmt(mirrorReward(level, tier))}🪙)`}</button>`);

@@ -307,6 +307,17 @@ export function shatter(fx, img, x, y, size, col, col2, a, big) {
   if (big) { ring(fx, x, y, 10, size * 3, 0.55, '#ffe89e'); burst(fx, P.STAR, x, y, '#ffe89e', 14, 360, 0.7, 9); }
 }
 
+/* Kılıç Çarpışması: iki kılıcın buluştuğu noktada çelik patlaması. a: aynadan oyuncuya yön; kıvılcımlar iki yana saçılır. */
+export function clashFx(fx, x, y, a) {
+  flash(fx, x, y, 58, '#ffffff'); flash(fx, x, y, 40, '#ffe89e');
+  fx.spawn(P.GLOW, x, y, 0, 0, 0.26, '#ffe89e', 88);
+  ring(fx, x, y, 8, 96, 0.28, '#ffffff'); ring(fx, x, y, 4, 60, 0.22, '#ffd76a');
+  for (const side of [Math.PI / 2, -Math.PI / 2]) {
+    spray(fx, P.SPARK, x, y, a + side, 0.7, '#ffffff', 9, 620, 0.34, 3);
+    spray(fx, P.SPARK, x, y, a + side, 1.1, '#ffd76a', 9, 430, 0.42, 2.4, 420);
+  }
+}
+
 /* ==================== ŞİMŞEK ==================== */
 /* İki nokta arasında kırıklı çizgi; süresi dolana kadar aynı kırıklarla söner. */
 export function makeBolt(a, b, col, width = 1) {
