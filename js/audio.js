@@ -36,6 +36,7 @@ function buildChain() {
 export function ensureAudio() {
   if (!wanted()) { suspendAudio(); return; }
   try {
+    if (audioCtx?.state === 'closed') { audioCtx = null; voices.length = 0; startedAt.clear(); } // sistem kapattı: sonraki dokunuşta yenisi kurulur
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -43,7 +44,7 @@ export function ensureAudio() {
       buildChain();
       audioCtx.onstatechange = syncAudio;
     }
-    if (!isRunning() && audioCtx.state !== 'closed') audioCtx.resume().catch(() => {});
+    if (!isRunning()) audioCtx.resume().catch(() => {});
   } catch { /* ses desteklenmiyor */ }
   syncAudio();
 }

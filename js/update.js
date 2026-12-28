@@ -21,7 +21,9 @@ export function isUpdateReady() { return stale || !!(registration?.active && reg
 function announce() { if (isUpdateReady() && !applying) onReady(); }
 
 function withTimeout(promise, ms) {
-  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+  let timer;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 /* Kurulum biter: 'installed' (bekliyor), 'activated' (kendiliğinden devreye girdi) veya 'redundant' (indirilemedi). */
 function settled(worker) {
