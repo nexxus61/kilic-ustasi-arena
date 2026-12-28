@@ -5,6 +5,7 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 /* ==================== MİNİMAL TARAYICI ORTAMI (DOM + STORAGE) ==================== */
 const storage = new Map();
@@ -82,18 +83,18 @@ const cloud = await import('../js/cloud.js');
 
 const {
   save, game, player, RANKED_CARD_CAP,
-  freshRunBuffs, openRunCards, applyRunCard, runCardCount, setRankedMode,
+  freshRunBuffs, openRunCards, applyRunCard, runCardCount,
   resolveNow, hurtMult, resolveText, noteLoss, undoLoss, noteWin, resetLosses,
-  adsLeft, useAd, localTodayStr, todayStr, setServerDay, clearServerDay, getServerDay,
-  dailyClaimed, ensureDailyReset, readRun
+  adsLeft, useAd, localTodayStr, todayStr, clearServerDay,
+  dailyClaimed, ensureDailyReset, readRun, saveRun, restampRun
 } = state;
-const { bindUi, startStage, clearChoices, revive, doubleClearGold, leaveBattle } = gameMod;
-const { validateDisplayName, displayNameErrorText, saveErrorText, fetchServerDay, syncServerDay } = cloud;
+const { bindUi, startStage, startMirror, clearChoices, revive, doubleClearGold, leaveBattle } = gameMod;
+const { bindCloud, validateDisplayName, displayNameErrorText, saveErrorText, fetchServerDay, syncServerDay } = cloud;
 
 function resetState() {
   localStorage.clear();
   clearServerDay();
-  setRankedMode(false);
+  game.rankedMode = false;
   leaveBattle();
   resetLosses();
   save.gold = 0;
@@ -135,7 +136,7 @@ test('rankedMode: true → Kararlılık (resolve) hasar azaltımı 0, sayaç etk
   assert.match(resolveText(), /Kararlılık/);
 
   // Sıralamalı modda Kararlılık tamamen 0
-  setRankedMode(true);
+  game.rankedMode = true;
   assert.equal(resolveNow(), 0);
   assert.equal(hurtMult(), 1);
   assert.equal(resolveText(), '');
@@ -148,7 +149,7 @@ test('rankedMode: true → Kararlılık (resolve) hasar azaltımı 0, sayaç etk
   assert.equal(game.losses, 8, 'rankedMode açıkken noteWin sayacı değiştirmemeli');
 
   // Normal moda dönünce davranış birebir geri gelir
-  setRankedMode(false);
+  game.rankedMode = false;
   assert.equal(resolveNow(), casualResolve);
   noteLoss();
   assert.equal(game.losses, 9);
@@ -165,7 +166,7 @@ test('rankedMode: true → reklam dirilmesi ve 2× bonus tamamen kapalı; false 
   assert.equal(adsLeft('double'), AD_LIMITS.double - 1);
 
   // Sıralamalı modda reklam hakları 0 ve kullanılamaz
-  setRankedMode(true);
+  game.rankedMode = true;
   assert.equal(adsLeft('revive'), 0);
   assert.equal(adsLeft('double'), 0);
   assert.equal(useAd('revive'), false);
@@ -190,7 +191,7 @@ test('rankedMode: true → reklam dirilmesi ve 2× bonus tamamen kapalı; false 
   assert.equal(game.doubledThisClear, false);
 
   // Normal modda doubleClearGold() çalışır
-  setRankedMode(false);
+  game.rankedMode = false;
   doubleClearGold();
   assert.equal(save.gold, 750);
   assert.equal(game.doubledThisClear, true);
@@ -263,19 +264,48 @@ test('rankedMode: true → koşu kartı 10 ile sınırlı, 11. kart reddedilir v
   assert.equal(runCardCount(), 12, 'Normal modda 10 kart üstü birikim değişmemeli');
 });
 
+test('rankedMode: kenarda duran normal koşu silinmez ve güç damgası yenilenmez', () => {
+  resetState();
+  bindUi({ showBattle() {}, hideBattle() {}, showLobby() {}, showStageClear() {}, showEnd() {}, showIntro() {} });
+  const card = openRunCards()[0];
+  applyRunCard(card);
+  assert.equal(saveRun({ stage: 7, buffs: game.runBuffs, wave: 1, hp: 1, shield: 0 }), true);
+  assert.equal(readRun().stage, 7);
+
+  startStage(11, true, 1, null, { ranked: true });
+  assert.equal(readRun()?.stage, 7, 'sıralamalı koşu başlarken');
+  startMirror(10, 0, null, { ranked: true });
+  assert.equal(game.rankedMode, true);
+  assert.equal(readRun()?.stage, 7, 'sıralamalı düello başlarken');
+
+  /* Sıralamalı molada alınan güç, normal koşuya kaçak girmez: damga uyuşmaz, koşu geçersiz kalır. */
+  save.forge.dmg++;
+  restampRun();
+  assert.equal(readRun(), null);
+  save.forge.dmg--;
+
+  /* Normal modda düello koşuyu eskisi gibi bitirir. */
+  leaveBattle();
+  assert.equal(readRun()?.stage, 7);
+  startMirror(10, 0);
+  assert.equal(game.rankedMode, false);
+  assert.equal(readRun(), null);
+  leaveBattle();
+});
+
 /* ==================== 2. get_server_day() MOCK TESTLERİ ==================== */
 
 test('get_server_day() mock: RPC başarılıyken sunucu gününü kullanır ve görev/ödül tarihini ona göre yönetir', async () => {
   resetState();
   const seenDays = [];
+  bindCloud({ onServerDay: () => seenDays.push(todayStr()) });
   const res1 = await syncServerDay(async name => {
     assert.equal(name, 'get_server_day');
     return { data: '2026-12-28', error: null };
-  }, { onDay: d => seenDays.push(d) });
+  });
 
   assert.equal(res1.ok, true);
   assert.equal(res1.day, '2026-12-28');
-  assert.equal(getServerDay(), '2026-12-28');
   assert.equal(todayStr(), '2026-12-28');
   assert.deepEqual(seenDays, ['2026-12-28']);
 
@@ -287,7 +317,7 @@ test('get_server_day() mock: RPC başarılıyken sunucu gününü kullanır ve g
   assert.equal(dailyClaimed(), true);
 
   // Sunucu günü bir sonraki güne geçince ödül açılır, günlük görev ve reklam hakları sıfırlanır
-  const res2 = await syncServerDay(async () => ({ data: '2026-12-29', error: null }), { onDay: d => seenDays.push(d) });
+  const res2 = await syncServerDay(async () => ({ data: '2026-12-29', error: null }));
   assert.equal(res2.ok, true);
   assert.equal(todayStr(), '2026-12-29');
   assert.equal(dailyClaimed(), false);
@@ -303,6 +333,7 @@ test('get_server_day() mock: RPC başarılıyken sunucu gününü kullanır ve g
   assert.equal(dailyClaimed(), true);
   assert.equal(save.questDate, '2026-12-29');
   assert.equal(save.quests.kills, 7);
+  bindCloud({ onServerDay() {} });
 });
 
 test('get_server_day() mock: 002 canlıda yokken (PGRST202/404) veya ağ hatasında çökmeden yerel korumaya düşer', async () => {
@@ -310,8 +341,8 @@ test('get_server_day() mock: 002 canlıda yokken (PGRST202/404) veya ağ hatası
 
   // 002_hardening.sql henüz canlıda değil (PostgREST PGRST202)
   const missing = await fetchServerDay(async () => ({
-    data: null,
-    error: { code: 'PGRST202', status: 404, message: 'Could not find the function public.get_server_day without parameters in the schema cache' }
+    data: null, status: 404,
+    error: { code: 'PGRST202', message: 'Could not find the function public.get_server_day without parameters in the schema cache' }
   }));
   assert.equal(missing.ok, false);
   assert.equal(missing.day, null);
@@ -323,7 +354,6 @@ test('get_server_day() mock: 002 canlıda yokken (PGRST202/404) veya ağ hatası
   }));
   assert.equal(synced.ok, false);
   assert.equal(synced.unsupported, true);
-  assert.equal(getServerDay(), null);
   assert.equal(todayStr(), localTodayStr(), 'RPC yokken yerel tarihe düşmeli');
 
   // Yerel ileri-tarih koruması hâlâ çalışır
@@ -334,7 +364,9 @@ test('get_server_day() mock: 002 canlıda yokken (PGRST202/404) veya ağ hatası
   assert.equal(dailyClaimed(), true);
   assert.equal(save.quests.kills, 9);
 
-  // Ağ hatası fırlatsa bile çökmez
+  // Ağ hatası fırlatsa bile çökmez, eskimiş sunucu günü de saklanmaz
+  await syncServerDay(async () => ({ data: '2026-01-02', error: null }));
+  assert.equal(todayStr(), '2026-01-02');
   const netFail = await syncServerDay(async () => { throw new TypeError('Failed to fetch'); });
   assert.equal(netFail.ok, false);
   assert.equal(netFail.unsupported, false);
@@ -343,7 +375,7 @@ test('get_server_day() mock: 002 canlıda yokken (PGRST202/404) veya ağ hatası
   // Geçersiz tarih formatı reddedilir
   const badFmt = await syncServerDay(async () => ({ data: '28/12/2026', error: null }));
   assert.equal(badFmt.ok, false);
-  assert.equal(getServerDay(), null);
+  assert.equal(todayStr(), localTodayStr());
 });
 
 /* ==================== 3. display_name DOĞRULAMA (NFC) VE TÜRKÇE HATA EŞLEME ==================== */
@@ -365,6 +397,15 @@ test('display_name istemci doğrulaması: NFC Türkçe karakter uzunluğu, boşl
   assert.match(validateDisplayName('s\u0327'.repeat(21)).text, /2-20/);
   assert.equal(validateDisplayName('A').ok, false);
   assert.equal(validateDisplayName('     ').ok, false);
+
+  // İstemci ile sunucu aynı karakterleri yasaklar (\u0000'ı PostgreSQL zaten saklayamaz)
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const jsSet = read('js/cloud.js').match(/FORBIDDEN_NAME_RE = \/(\[.+?\])\/u/)[1];
+  const sqlSets = [...read('supabase/002_hardening.sql').matchAll(/'(\[\\u0001.+?\])'/g)].map(m => m[1]);
+  assert.equal(sqlSets.length, 2);
+  for (const set of sqlSets) {
+    assert.equal(set.replace('\\u0001', '\\u0000').replace(/\\U000([0-9A-F]{5})/g, '\\u{$1}'), jsSet);
+  }
 
   // Satır sonu, kontrol, sıfır genişlikli, BiDi ve egzotik boşluk karakterleri ret
   for (const bad of [
@@ -403,6 +444,12 @@ test('display_name ve bulut kaydı sunucu hataları Türkçe mesajlara doğru e�
     'Görünen ad satır sonu, kontrol veya görünmez karakter içeremez.'
   );
 
+  // Sunucunun `details` alanı oyuncunun yazdığı adı taşır: mesaj seçimini etkilemez
+  assert.equal(
+    displayNameErrorText({ code: '23514', message: 'new row violates check constraint "profiles_display_name_safe"', details: 'Failing row contains (uzun satır)' }),
+    'Görünen ad 2-20 karakter olmalı ve geçersiz karakter içermemeli.'
+  );
+
   // Tablo CHECK kısıtı (23514)
   assert.equal(
     displayNameErrorText({ code: '23514', message: 'new row for relation "profiles" violates check constraint "profiles_display_name_safe"' }),
@@ -427,7 +474,7 @@ test('display_name ve bulut kaydı sunucu hataları Türkçe mesajlara doğru e�
     /64 KB/
   );
   assert.match(
-    saveErrorText({ status: 413, message: 'Payload Too Large' }),
+    saveErrorText({ status: 413, message: '<html>nginx</html>' }),
     /64 KB/
   );
 

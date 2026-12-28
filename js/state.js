@@ -55,7 +55,6 @@ export function localTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 export function todayStr() { return serverDay || localTodayStr(); }
-export function getServerDay() { return serverDay; }
 export function setServerDay(day) {
   if (!isDate(day)) return false;
   const changed = serverDay !== day;
@@ -402,7 +401,7 @@ export function clearRun() {
 }
 /* Demirci molasında yapılan alışveriş koşuyu bozmaz: yeni güç damgalanır. */
 export function restampRun() {
-  if (sandboxBackup !== null) return;
+  if (sandboxBackup !== null || game.rankedMode) return; // sıralamalı koşunun molası, kenarda duran normal koşuya güç katmaz
   try {
     const run = JSON.parse(localStorage.getItem(RUN_KEY));
     if (run) localStorage.setItem(RUN_KEY, JSON.stringify({ ...run, power: powerOf(save) }));
@@ -539,8 +538,6 @@ export const game = {
   runBuffs: freshRunBuffs()
 };
 
-export function isRanked() { return !!game.rankedMode; }
-export function setRankedMode(on) { game.rankedMode = !!on; }
 export function runCardCount(buffs = game.runBuffs) {
   return Object.values(buffs.picks).reduce((sum, level) => sum + level, 0);
 }

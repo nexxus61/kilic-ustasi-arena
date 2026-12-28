@@ -386,7 +386,7 @@ function refreshLobby() {
 
 /* ==================== ALT EKRANLAR ==================== */
 function renderDaily() {
-  refreshServerDay(); // 5 dk önbellekli, çevrimdışı/eski şemada sessizce yerel güne düşer
+  refreshServerDay();
   ensureDailyReset();
   const claimedToday = dailyClaimed();
   const week = DAILY_REWARDS.length;
@@ -927,7 +927,7 @@ function start() {
   for (const node of document.querySelectorAll('[data-ico]')) node.outerHTML = ICON[node.dataset.ico]; // sabit sayfadaki simgeler
   bindUi({
     showBattle, hideBattle, showStageClear, showEnd, showIntro,
-    showLobby() { endCamp(); showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
+    showLobby() { endCamp(); showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); refreshServerDay(); },
     ftueDone() { setDisplay('ftueBanner', 'none'); },
     frame: updateHud, idle: idleFrame
   });
@@ -943,7 +943,7 @@ function start() {
     },
     onOutdated() { showToast(`🚀 ${OUTDATED_TEXT}`); checkQuietly(); },
     onSaveError(text) { showToast(`⚠️ ${text}`); },
-    onServerDay() { refreshOpenScreen(); }
+    onServerDay() { refreshLobby(); if (activeScreenId() === 'scrDaily') renderDaily(); }
   });
   initAccount({ showScreen, activeScreenId, showToast });
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });

@@ -353,7 +353,7 @@ function fall() {
   if (!game.isMirror && !game.breathUsed && save.masteries.includes('last_breath')) { takeLastBreath(); return; }
   player.hp = 0; persist(false);
   noteLoss();
-  if (!game.isMirror) clearRun(); // yenilgi koşuyu bitirir; canlanırsa yeniden yazılır
+  if (!game.isMirror && !game.rankedMode) clearRun(); // yenilgi koşuyu bitirir; canlanırsa yeniden yazılır
   if (game.isMirror) openEnd('🪞 YENİLDİN!', 'Gölge hâlin seni alt etti. Uyarılarını izle, taktiğini değiştirip tekrar dene.', false);
   else openEnd('💀 YENİLDİN!', `${game.stage}. bölümde düştün. Kazandığın +${game.earnedGold} 🪙 kasana kaydedildi!${resolveNote()}`, false);
 }
@@ -824,7 +824,7 @@ function winMirror() {
 function nextTier() {
   const { mirrorLvl: level, mirrorTierIdx: tier, mirrorLook } = game;
   if (level === TRUE_MIRROR.level || tier + 1 >= MIRROR_TIERS.length) return null;
-  return { name: MIRROR_TIERS[tier + 1], go: () => startMirror(level, tier + 1, mirrorLook) };
+  return { name: MIRROR_TIERS[tier + 1], go: () => startMirror(level, tier + 1, mirrorLook, { ranked: game.rankedMode }) };
 }
 
 /* ==================== BÖLÜM AKIŞI ==================== */
@@ -930,7 +930,7 @@ export function startMirror(level, tierIdx, look = null, opts = null) {
   ensureDailyReset();
   resetCombatState();
   game.rankedMode = Boolean(opts?.ranked);
-  clearRun(); // düello kartsız başlar: arayüz, süren koşu varsa önce sorar
+  if (!game.rankedMode) clearRun(); // düello kartsız başlar: arayüz, süren koşu varsa önce sorar
   game.mirrorLook = isSandbox() ? look : null;
   game.isMirror = true; game.mirrorLvl = level; game.mirrorTierIdx = tierIdx; game.revivedThisStage = true;
   game.runBuffs = freshRunBuffs();

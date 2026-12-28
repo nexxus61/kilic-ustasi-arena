@@ -8,8 +8,7 @@
  * ==========================================================================*/
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import {
-  SCHEMA_VERSION, save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox,
-  getServerDay, setServerDay, clearServerDay
+  SCHEMA_VERSION, save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox, setServerDay, clearServerDay
 } from './state.js';
 
 const SUPABASE_JS = './vendor/supabase-js-2.121.0.js'; // depodaki tam sürüm: çalışma anında dış siteden kod alınmaz
@@ -21,12 +20,13 @@ const DEBOUNCE_MS = 1500;
 const REQUEST_TIMEOUT_MS = 15000;
 const RETRY_MIN_MS = 30000, RETRY_MAX_MS = 300000;
 const ROLE_FRESH_MS = 30000;
-const SERVER_DAY_TTL_MS = 5 * 60 * 1000;   // sunucu günü önbellek süresi
+const SERVER_DAY_TTL_MS = 300000;
+const SERVER_DAY_DB = 2;                   // get_server_day() bu veritabanı sürümünden beri var (supabase/002_hardening.sql)
 const SIGN_OUT_WAIT_MS = 5000;
 const MAX_STAMP = Date.UTC(9999, 11, 31);  // bozuk bir kayıttaki uçuk damga tarih hatasına yol açmasın
 const DEVICE_KEYS = ['gfx', 'shakeOn', 'hapticOn', 'musicOn', 'sfxOn']; // cihazın ayarları: buluttan gelen kayıt bunları değiştirmez
 const DISPLAY_NAME_MIN = 2, DISPLAY_NAME_MAX = 20;
-const FORBIDDEN_NAME_RE = /[\u0000-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202E\u202F\u205F\u2060-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]/;
+const FORBIDDEN_NAME_RE = /[\u0000-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E0FFF}]/u; // 002_hardening.sql → c_forbidden ile aynı
 const ISO_DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 export const OUTDATED_TEXT = 'Yeni sürüm mevcut, oyunu güncelle.';
 
@@ -44,8 +44,8 @@ let displayName = '';
 let conflict = null;    // { remote, stamp }: oyuncunun seçimini bekleyen bulut kopyası
 let outdated = false;   // buluttaki kaydı oyunun daha yeni bir sürümü yazdı: güncellenene kadar buluta yazılmaz
 let saveError = null;   // boyut (>64 KB) veya sunucu doğrulama hatası metni
-let serverDayAt = -Infinity;
-let serverDayUnsupported = false; // 002_hardening.sql henüz canlıda değilse gereksiz RPC çağrısı tekrarlanmaz
+let dbVersion = 0;      // profildeki db_version; 002_hardening.sql canlıda değilse 0
+let serverDayAt = -Infinity; // sunucu gününün en son istendiği an
 let connecting = false, working = 0, unreachable = false, leaving = false;
 let syncedAt = null;    // buluttakiyle aynı olduğu bilinen yerel kaydın damgası
 let pushTimer = null;
@@ -66,8 +66,8 @@ function status() {
   if (!configured) return 'guest';
   if (conflict) return 'conflict';
   if (outdated) return 'outdated';
-  if (saveError) return 'error';
   if (!online() || (unreachable && !working)) return 'offline';
+  if (saveError) return 'error';
   if (working || connecting || pushTimer !== null) return 'syncing';
   return isGuest() ? 'guest' : 'synced';
 }
@@ -126,7 +126,7 @@ function errorText(err) {
 /* Sunucudan dönen görünen ad kısıt/benzersizlik hatalarını anlaşılır Türkçe mesaja çevirir. */
 export function displayNameErrorText(err) {
   if (isNetworkError(err)) return 'Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.';
-  const code = err?.code, msg = `${err?.message || ''} ${err?.details || ''} ${err?.hint || ''}`;
+  const code = err?.code, msg = err?.message || ''; // `details` oyuncunun yazdığı adı da taşır, eşleştirmeye girmez
   if (code === '23505' || /profiles_display_name_lower_uniq|duplicate key/i.test(msg)) {
     return 'Bu görünen ad zaten kullanılıyor. Başka bir ad seç.';
   }
@@ -145,8 +145,8 @@ export function displayNameErrorText(err) {
 /* Bulut kaydı yazarken boyut (>64 KB) veya doğrulama hatası gelirse kullanıcıya gösterilecek uyarı metni; ağ hatalarında null. */
 export function saveErrorText(err) {
   if (!err || isNetworkError(err)) return null;
-  const code = err?.code, msg = `${err?.message || ''} ${err?.details || ''} ${err?.hint || ''}`;
-  if (err?.status === 413 || /player_saves_size_check|pg_column_size|octet_length|65536|64 kb|payload too large|boyut/i.test(msg)) {
+  const code = err?.code, msg = err?.message || '';
+  if (err?.status === 413 || /player_saves_size_check|too large/i.test(msg)) {
     return 'Bulut kaydı 64 KB boyut sınırını aştı. Kaydın bu cihazda güvende; Ayarlar’dan kayıt kodu yedeği al.';
   }
   if (code === '42501') {
@@ -163,37 +163,31 @@ const fail = err => ({ ok: false, taken: TAKEN.has(err?.code), text: errorText(e
 const NOT_READY = { ok: false, text: 'Sunucuya bağlı değilsin. İnternet gelince tekrar dene.' };
 
 /* ==================== SUNUCU GÜNÜ RPC ==================== */
-/* 002_hardening.sql henüz canlıda değilse RPC bulunamaz: hata sessizce yakalanır, yerel ileri-tarih koruması sürer. */
+/* 002_hardening.sql canlıda değilse RPC hiç çağrılmaz: tarayıcı, yakalanan bir 404'ü bile konsola hata yazar. Sütun var
+ * ama fonksiyon yoksa (`unsupported`) bir daha denenmez. Sunucu günü yokken yerel ileri-tarih koruması sürer. */
 export async function fetchServerDay(rpcCall) {
   try {
-    const { data, error } = await rpcCall('get_server_day');
-    if (error) {
-      const msg = `${error?.message || ''} ${error?.details || ''}`;
-      const unsupported = error?.code === 'PGRST202' || error?.code === '42883' || error?.status === 404
-        || /could not find the function|does not exist/i.test(msg);
-      return { ok: false, day: null, unsupported };
-    }
+    const { data, error, status } = await rpcCall('get_server_day');
+    if (error) return { ok: false, day: null, unsupported: error.code === 'PGRST202' || error.code === '42883' || status === 404 };
     if (typeof data === 'string' && ISO_DAY_RE.test(data)) return { ok: true, day: data, unsupported: false };
     return { ok: false, day: null, unsupported: false };
   } catch {
     return { ok: false, day: null, unsupported: false };
   }
 }
-export async function syncServerDay(rpcCall, { onDay = hooks.onServerDay } = {}) {
+export async function syncServerDay(rpcCall) {
   const res = await fetchServerDay(rpcCall);
-  if (!res.ok) return res;
-  if (setServerDay(res.day)) onDay?.(res.day);
+  /* Eskimiş gün saklanmaz: gece yarısını kaçıran bir kopya ödülü kapalı tutardı. */
+  if (!res.ok) clearServerDay(); else if (setServerDay(res.day)) hooks.onServerDay();
   return res;
 }
+/* Lobiye dönünce, Günlük ekranında ve sayfaya geri gelince çağrılır; savaş içinden çağrılmaz. */
 export async function refreshServerDay(force = false) {
-  if (!configured || !client || !user || !online() || serverDayUnsupported) return getServerDay();
-  if (!force && performance.now() - serverDayAt < SERVER_DAY_TTL_MS && getServerDay()) return getServerDay();
-  const id = user.id;
+  if (!client || !user || !online() || dbVersion < SERVER_DAY_DB) return;
+  if (!force && performance.now() - serverDayAt < SERVER_DAY_TTL_MS) return;
+  serverDayAt = performance.now(); // yanıt beklenirken gelen ikinci çağrı istek açmasın
   const res = await syncServerDay(name => client.rpc(name));
-  if (user?.id !== id) return null;
-  if (res.unsupported) { serverDayUnsupported = true; return null; }
-  if (res.ok) { serverDayAt = performance.now(); return res.day; }
-  return getServerDay();
+  if (res.unsupported) dbVersion = 0;
 }
 
 /* ==================== BAĞLANTI ==================== */
@@ -266,17 +260,13 @@ function applySession(session) {
   if (user && !user.is_anonymous) writeMeta({ ...readMeta(), noGuest: true });
   if (switched) {
     role = null; displayName = ''; conflict = null; outdated = false; saveError = null; syncedAt = null;
-    serverDayAt = -Infinity; clearServerDay();
+    dbVersion = 0; serverDayAt = -Infinity; clearServerDay();
     cancelPush();
     if (hadUser) forgetSync();
-    if (user) {
-      queue(async () => { await loadProfile(); await reconcile(); });
-      refreshServerDay(true);
-    }
+    if (user) queue(async () => { await loadProfile(); refreshServerDay(); await reconcile(); });
   } else if (upgraded) {
     role = null;
     queue(async () => { await loadProfile(); await push(); });
-    refreshServerDay();
   }
   emit();
 }
@@ -284,7 +274,7 @@ function applySession(session) {
 async function loadProfile() {
   const id = user?.id;
   if (!id) return;
-  const { data, error } = await client.from('profiles').select('display_name,role').eq('id', id).maybeSingle();
+  const { data, error } = await client.from('profiles').select('*').eq('id', id).maybeSingle(); // `*`: db_version eski şemada yoktur, adıyla istemek hata verirdi
   if (user?.id !== id) return; // bu sırada çıkış yapıldı
   if (error) throw error;      // doğrulanamayan rol null kalır
   let verified = data?.role ?? null;
@@ -297,6 +287,7 @@ async function loadProfile() {
   }
   role = verified; roleAt = performance.now();
   displayName = data?.display_name ?? '';
+  dbVersion = data?.db_version ?? 0;
   emit();
 }
 
@@ -352,11 +343,11 @@ function rowOf(s) {
 async function write(expected, retry = true) {
   const id = user.id, at = save.updatedAt, progress = progressOf(save), row = rowOf(save);
   const table = client.from(SAVES);
-  const { data, error } = await (expected === null
+  const { data, error, status: http } = await (expected === null
     ? table.insert({ user_id: id, ...row })
     : table.update(row).eq('user_id', id).eq('client_updated_at', expected).lte('schema_version', SCHEMA_VERSION)
   ).select('client_updated_at');
-  if (error && error.code !== '23505') throw error;
+  if (error && error.code !== '23505') throw Object.assign(error, { status: http }); // 413'ün gövdesi kod taşımaz
   if (user?.id !== id) return;
   if (error || data.length === 0) {
     if (!retry) throw new Error('Bulut kaydı sürekli değişiyor');
@@ -438,8 +429,7 @@ export function flushCloudSave() {
 }
 export function cloudResumed() {
   leaving = false;
-  if (online()) { resync(); refreshServerDay(); }
-  else if (performance.now() - serverDayAt >= SERVER_DAY_TTL_MS) clearServerDay();
+  if (online()) { resync(); refreshServerDay(true); } else clearServerDay(); // uykuda geçen süre sayaca yansımayabilir
 }
 
 /* checkRole: "player" görünen rol de yeniden okunur (yetki oyun açıkken verilmiş olabilir). */
@@ -473,7 +463,7 @@ export async function syncNow() {
   const ok = await resync(true);
   if (conflict) return { ok: false, conflict: true, text: 'Bulutta farklı bir kayıt var. Hangisini kullanacağını seç.' };
   if (outdated) return { ok: false, text: OUTDATED_TEXT };
-  if (saveError) return { ok: false, text: saveError };
+  if (saveError && !unreachable) return { ok: false, text: saveError };
   return ok ? done('Kaydın bulutla eşitlendi.') : { ok: false, text: 'Sunucuya ulaşılamadı. İlerlemen cihazında güvende.' };
 }
 
@@ -489,7 +479,7 @@ export async function resolveConflict(choice) {
   const ok = await queue(push);
   if (conflict) return { ok: false, conflict: true, text: 'Buluttaki kayıt bu sırada yeniden değişti. Tekrar seç.' };
   if (outdated) return { ok: false, text: OUTDATED_TEXT };
-  if (saveError) return { ok: false, text: saveError };
+  if (saveError && !unreachable) return { ok: false, text: saveError };
   return ok ? done('Seçtiğin kayıt cihaza ve buluta yazıldı.')
     : { ok: true, text: 'Seçtiğin kayıt cihaza yazıldı; internet gelince buluta da yazılacak.' };
 }
@@ -558,7 +548,7 @@ export function setDisplayName(raw) {
     /* Yalnızca display_name gönderilir: 002_hardening.sql diğer sütunların güncellemesini kapatır. */
     const { data, error } = await client.from('profiles')
       .update({ display_name: check.name }).eq('id', user.id).select('display_name');
-    if (error) return { ok: false, taken: error.code === '23505', text: displayNameErrorText(error) };
+    if (error) return { ok: false, text: displayNameErrorText(error) };
     if (!data.length) return fail(null);
     displayName = data[0].display_name; emit();
     return done('✏️ Görünen adın güncellendi.');
@@ -634,10 +624,7 @@ function finishRedirect(error, session) {
 export function startCloud() {
   if (!configured) return;
   readRedirectError();
-  window.addEventListener('online', () => { unreachable = false; emit(); if (client) { resync(); refreshServerDay(); } else connect(true); });
-  window.addEventListener('offline', () => {
-    if (performance.now() - serverDayAt >= SERVER_DAY_TTL_MS) clearServerDay();
-    emit();
-  });
+  window.addEventListener('online', () => { unreachable = false; emit(); if (client) { resync(); refreshServerDay(true); } else connect(true); });
+  window.addEventListener('offline', () => { clearServerDay(); emit(); });
   connect();
 }
