@@ -463,7 +463,7 @@ function renderMirror() {
     + `<br><br>🪞 <b>Rakibin:</b> O an kuşandığın kostümün gölgesiyle ve onun zayıflatılmış yeteneğiyle dövüşür. Mesafesini ayarlar, çevrende döner, kombo yapar; ileri kademelerde ATIL, DÖN ve ultini de kullanır. `
     + `🧬 <b>Savaş DNA'na uyar:</b> Çok atılıyorsan vuruşunu geciktirip peşinden atılır, çok dönüyorsan DÖN hazırken uzak durur, hep saldırıyorsan daha sık kaçıp döner.`
     + `<br>⚔️ <b>Kılıç Çarpışması:</b> Kırmızı dilimin kenarı beyazlayınca vur; ikiniz de hasar almazsınız, ayna sersemler. 🔥 Yanarsan ATIL söndürür. `
-    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık işlemez.`;
+    + `Düelloda Zaman Dondurma aynayı en çok ${DUEL.freeze} sn durdurur, Kıyamet Meteoru ${METEOR.mirrorDmg} kat vurur, Kan Kılıcı ${pct(DUEL.lifesteal)} işler; Kararlılık ve Demir İrade'nin hasar azaltması işlemez (kalkanı durur).`;
 
   const stats = snap => snap ? `<p class="val small">Kayıtlı güç: ⚔️ Sv.${snap.dmgLv} • 🛡️ Sv.${snap.hpLv}</p>` : '';
 

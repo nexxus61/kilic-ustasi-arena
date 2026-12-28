@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
-  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP,
+  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
   forgeCrit, forgeDmg, forgeHp, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
 import { levelsOf } from './costumes.js';
@@ -427,7 +427,10 @@ export function resolveNow() { return resolveCounts() ? resolveCut(game.losses) 
 /* Ekrandaki gösterge: "🔥 Kararlılık -%14" veya boş metin. */
 export function resolveText() { return resolveCounts() && game.losses >= RESOLVE.shownAt ? `🔥 Kararlılık -%${Math.round(resolveNow() * 100)}` : ''; }
 /* Oyuncunun aldığı hasarın çarpanı: Kararlılık ve Demir İrade. */
-export function hurtMult() { return (1 - resolveNow()) * (save.masteries.includes('iron_will') ? 1 - IRON_WILL_CUT : 1); }
+export function hurtMult() {
+  const cut = !save.masteries.includes('iron_will') ? 0 : game.isMirror ? DUEL.ironWillCut : IRON_WILL_CUT;
+  return (1 - resolveNow()) * (1 - cut);
+}
 /* Her dalga ve Ayna Düellosu başında yenilenen kalkan (Kalkan Küresi + Demir İrade). */
 export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)

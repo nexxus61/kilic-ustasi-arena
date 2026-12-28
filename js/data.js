@@ -25,7 +25,7 @@ export const PULL_GUARD = 0.45;                        // Çekim Kasırgası: ra
 /* Kan Kılıcı: kritik başına can, saniyede geri gelen hak ve birikebilen en çok hak (maksimum canın oranı).
  * Sınır olmasaydı yüksek kritikle can, alınan hasardan hızlı dolardı. */
 export const LIFESTEAL = { hit: 0.04, perSec: 0.06, pool: 0.09 };
-export const IRON_WILL_CUT = 0.12;                     // Demir İrade: alınan her hasardan düşen oran
+export const IRON_WILL_CUT = 0.12;                     // Demir İrade: bölümlerde alınan her hasardan düşen oran (düelloda DUEL.ironWillCut)
 export const FREEZE_TIME = 5;                          // Zaman Dondurma süresi (sn)
 /* Kıyamet Meteoru: her rakibe bir meteor düşer; `radius` içindeki rakip mermileri de yok olur. */
 export const METEOR = { dmg: 8, mirrorDmg: 3, radius: 122, stun: 1.5, bossStun: 0.75 };
@@ -60,8 +60,9 @@ export const WARP = { wind: 0.80, radius: 250, time: 2, move: 0.55, atk: 0.75 };
 /* Kılıç Çarpışması: aynanın kesiği inmeden önceki son an. touch: parmağın gecikme payı; gap: önceki savuruştan beri geçmesi gereken süre. */
 export const CLASH = { window: 0.12, touch: 0.05, gap: 0.30, cd: 1.2, stagger: 0.55, invuln: 0.20, stop: 0.04, next: 0.10 };
 export const clashWindow = touch => CLASH.window + (touch ? CLASH.touch : 0);
-/* Düelloya özel kurallar. passiveCap: tek bir gölge yeteneğinin götürebileceği en çok can (maksimum canın oranı). */
-export const DUEL = { passiveCap: 0.12, lifesteal: 0.4, freeze: 2 };
+/* Düelloya özel kurallar. passiveCap: tek bir gölge yeteneğinin götürebileceği en çok can (maksimum canın oranı).
+ * ironWillCut: Demir İrade'nin düellodaki hasar azaltması; 0, çünkü `hits` onsuz ayarlandı (kalkanı aynen gelir). */
+export const DUEL = { passiveCap: 0.12, lifesteal: 0.4, freeze: 2, ironWillCut: 0 };
 /* Savaş DNA'sının yorumu: ortalama oyuncunun atılma/saldırı ve kasırga/saldırı oranı, sahte vuruş sayısı ve uç sınırlar.
  * Sahte vuruşlar, az oynamış oyuncunun birkaç hareketinden uç bir profil çıkmasını önler. */
 export const DNA_NORM = { dash: 0.08, spin: 0.055, prior: 400, min: 0.6, max: 1.6, strong: 1.2 };
@@ -163,7 +164,7 @@ export const MASTERY_POOL = [
   { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür, ${dec1(SPIN_DMG.pull)} kat hasar vurur ve rakipleri içine çeker; dönerken ${PULL_GUARD.toLocaleString('tr-TR')} sn hasar almazsın.` },
   { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}). Ayna Düellosu'nda etkisi %${pct(DUEL.lifesteal)}.` },
   { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Rakip ve bölüm altınları kalıcı +%25 artar.' },
-  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
+  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Bölümlerde aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
 ];
 
 export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
