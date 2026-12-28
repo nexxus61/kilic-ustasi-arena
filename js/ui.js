@@ -316,7 +316,7 @@ const guardFight = then => guardRun('Yeni bir savaşa başlıyorsun.', 'Başla v
 function refreshRunButton() {
   const run = readRun();
   $('btnResume').hidden = $('runNote').hidden = !run;
-  if (run) $('btnResume').textContent = `🃏 KOŞUYA DEVAM ET (${runLabel(run)})`;
+  if (run) $('btnResume').replaceChildren('🃏 KOŞUYA DEVAM ET', Object.assign(document.createElement('small'), { textContent: ` (${runLabel(run)})` }));
   $('btnPlay').textContent = save.maxStage === 1 && !save.ftueDone ? '⚔️ HEMEN İLK SAVAŞA BAŞLA'
     : `⚔️ ${run ? 'YENİ KOŞU' : 'DEVAM ET'}: BÖLÜM ${save.maxStage}`;
 }

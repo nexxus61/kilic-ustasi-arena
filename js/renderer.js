@@ -147,7 +147,7 @@ function drawFighters() {
 
 /* ==================== EKRAN DIŞI UYARISI ==================== */
 /* Ekranın dışından oyuncuya gelen mermi: geleceği kenarda kısa kırmızı ok. Yaklaştıkça belirginleşir. */
-const INCOMING = { time: 1.4, miss: 90, inset: 26, max: 6 }; // kaç sn önceden, yolun oyuncuya en çok ne kadar uzağı, kenar payı, en çok ok
+const INCOMING = { time: 2.6, miss: 90, inset: 26, max: 6 }; // kaç sn önceden, yolun oyuncuya en çok ne kadar uzağı, kenar payı, en çok ok
 function drawIncoming() {
   if (view.frozen) return;
   const halfW = viewW / 2 / zoom, halfH = viewH / 2 / zoom, inset = INCOMING.inset / zoom, size = view.edge * 1.15;

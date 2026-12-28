@@ -45,6 +45,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Kayıt şeması eski sürümün bozacağı biçimde değişirse `SCHEMA_VERSION` artırılır: eski sürüm o kaydı buluta geri yazmaz, güncelleme ister.
 - Gün yalnızca ileri gider: ödül ve görev denetimi `dailyClaimed()` / `ensureDailyReset()` ile yapılır, tarih eşitliğiyle değil.
 - Kod yükleme, sıfırlama ve geri alma `ui.js` → `replaceAfterAsk`'tan geçer: önce sorar, eskisini `kilic_ustasi_backup_v1`'e yazar.
+- Süren koşu `kilic_ustasi_run_v1`'dedir (yalnızca bu cihaz; kayda, buluta ve `progressOf()`'a girmez). `game.js` → `checkpoint` bölüm ve dalga başında,
+  duraklatınca ve bölüm sonunda yazar; kare başına yazılmaz. Kart çarpanı dosyadan okunmaz, kademelerden hesaplanır. Can da saklanır: çıkıp dönmek savaşı yenilemez.
+- Koşudaki `power` damgası satın alımlarla uyuşmazsa koşu geçersizdir. Güç satan veya başka savaş başlatan yeni bir düğme `ui.js` → `guardRun`'dan geçer
+  (önce sorar, sonra siler); bölge finali molasında sormaz, damgayı yeniler.
+- Günlük sayaç eklersen (`adUse` gibi) `resetDailyIfNeeded` içinde ileri-tarih kuralıyla sıfırlanır.
 - `save` canlı bağdır: başka modülde kopyasını saklama. Tamamlanan oyuncu işlemi `persist(true)`, savaş içi
   biriken değer `persistThrottled()` ile yazılır.
 - İçeriği değişmeyen kayda yeni `updatedAt` verilmez. Sandbox'ın "bayt bayt aynı" garantisi buna dayanır.
@@ -52,6 +57,8 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## Kostümler ve tanıtımlar
 
 - Kostüm yeteneğinin bütün sayıları ve bedelleri `js/costumes.js`'tedir; mağaza, savaş ve admin oradan okur. Başka yere sayı yazma.
+- Kostümler fiyat sırasıyla güçlenir (Sv. 1 ve Sv. 5: tek hedef, kalabalık, bölüm geçme). Bir yeteneği değiştirince on kostümü birlikte ölç.
+- Sersemletme (`daze`), Gölge perdesi (`veil`) ve süpernova yenilemesi bölümler içindir; aynaya karşı işlemez (`DUEL.costumeGuard`).
 - Yetenek hasarı `bindPassives`'teki `strike` ile verilir: kritik, kombo, rün veya başka bir yetenek tetiklemez.
 - `costumeLevels` her kostüm için 1–5'tir ve kostüm kaldırılsa da silinmez. Yükseltme yokken `progressOf()` metni v1.0.x ile aynı kalır.
 - Boss saldırıları `data.js` → `BOSS_KITS` satırından okunur (yelpaze, sarsıntı, hamle, yavaşlatma); savaş, uyarı çizimi ve tanıtım sahnesi aynı satırı kullanır.
@@ -66,14 +73,18 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 
 - Zorluk eğrileri (`STAGE_CURVE`), boss çarpanları ve öfkesi, ulti, ustalık ve kart sayıları `js/data.js`'tedir. Açıklama metinleri aynı
   sabitlerden üretilir; `game.js`'e veya metne ikinci kez sayı yazma.
+- Altın: Bereket seviyeleri toplanır, Midas Mührü ve Altın Ustalığı üstüne ayrı ayrı çarpılır (`goldMult`). Demirci bedeli `forgeCost`'tan okunur.
+- İlk Kesim Ödülü (`BOSS_FIRST_CLEAR`) boss başına bir kezdir; altın çarpanından ve reklamla katlanan bonustan etkilenmez.
+- Ustalık havuzu haklardan (6) büyüktür ve seçilmemişlerin hepsi sunulur. Yeni ustalık sona eklenir, kimliği değişmez.
 - Demirci `max` değerleri düşürülmez: `normalizeSave` eski seviyeleri kırpar. Fiyat değişince altın iadesi yapılmaz.
 - Denge değişikliğini gerçek motoru çalıştıran bir simülasyonla doğrula; simülasyon dosyaları repoya girmez.
+- Okçu ve büyücü yalnızca `AI_TUNING.shooter` menzilinde ve ekran içindeyken nişan alır (`renderer.js` → `inView`); dışarıdan gelen mermiyi `drawIncoming` gösterir.
 - Kararlılık (`game.losses`) yalnızca bellektedir: kayda, buluta veya `progressOf()`'a girmez. Ayna Düellosu ve Sandbox'ta ne sayılır ne uygulanır.
 - Zafer nefesi: son vuruşta ödül hemen işlenip kaydedilir (`settleClear` / `winMirror`), sonuç ekranı `beginVictory` süresi dolunca açılır. `game.mode`
   bu sırada `playing` / `mirror` kalır; savaş eylemi ve hasar `isActive()`'e değil `canAct()`'e bakar. Son rakiple aynı karede ölen oyuncu kazanır (`battleWon`).
-- Lobiye veya Demirci'ye çıkan yeni bir düğme koşuyu bitiriyorsa `leaveRun()`'dan geçer: kartlar sorulmadan silinmez.
+- Lobiye veya Demirci'ye çıkan yeni bir düğme `leaveRun()`'dan geçer: koşu kayıtlı değilse kartlar sorulmadan silinmez.
 - Demirci molası `FORGE_STOPS` bölümlerinin sonundadır: `game.mode` `'upgrade'` kalır ve `runBuffs` sıfırlanmaz. Moladan tek çıkış
-  "Savaşa Dön"dür; başka her lobiye dönüş koşuyu eskisi gibi bitirir.
+  "Savaşa Dön"dür; lobiye dönülünce koşu kayıtlı kalır, ama oradaki alışveriş onu bitirir.
 - `atkTimer`'ın eksi artanı sonraki savuruşa taşınır; saldırı hızı kare hızına bağlı değildir. `clearInputs()` yürüme tuşlarını bırakmaz, yalnızca `blur` bırakır.
 - Basılı saldırı `attackHolds` kümesinde parmak başına tutulur ve `clearInputs()` ile boşalır. Yeni bir saldırı girişi `doAttack()`'ı değil `pressAttack()`'ı çağırır.
 
@@ -83,7 +94,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   `mirror.js` ses ve hasarı `bindMirror` ile alır; `draw-mirror.js` yalnızca okur.
 - Ayna, oyuncunun **o an** kuşandığı kostümü ve seviyesini taşır. Anlık görüntüye (`snapshots`) yeni alan eklenmez; `normalizeSave` bilinmeyeni siler.
 - Savaş DNA'sı aynanın uyarı süresini değiştirmez. Saldırı, ATIL ve DÖN yalnızca rakip `DUEL_RANGE` içindeyken sayılır.
-- Aynanın her saldırısı ve gölge yeteneği önce uyarılır; oyuncu hiçbir zaman tam kilitlenmez. Tek bir gölge yeteneği maksimum canın %12'sini aşamaz, yanmayı ATIL söndürür.
+- Aynanın her saldırısı ve gölge yeteneği önce uyarılır; oyuncu hiçbir zaman tam kilitlenmez. Tek bir gölge yeteneği maksimum canın %12'sini aşamaz, yanmayı ATIL söndürür (tutuşma darbesi `flare` geri gelmez, tavana dahildir).
 - Düelloya özel kurallar yalnızca `DUEL`'dedir: Kan Kılıcı ×0,4, Zaman Dondurma en çok 2 sn, **Demir İrade'nin %12 hasar azaltması düelloda işlemez** (kalkanı gelir,
   bölümlerde azaltma aynen sürer). Kararlılık da işlemez. Bunlar değişirse mağaza/ustalık metni ve Ayna ekranının açıklaması aynı sabitten güncellenir.
 - Kılıç Çarpışması bilinçli bir basış ister: basılı tutulan tuşun kendi savuruşu (`doAttack(true)`) sayılmaz. Dokunmatik payı `player.touch`'tan okunur.
@@ -166,6 +177,8 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
 - `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
+- Koşuya Devam Et: bölüm sonunda ve savaş ortasında sekme yenileme, aynı kartların sunulması, lobide Demirci/Rün/Kostüm/bölüm/Ayna onayı, molada onaysız
+  alışveriş, yenilgide silinme; ustalık sıfırlama; İlk Kesim'in bir kez verilmesi; reklam haklarının bitmesi.
 - Ara boss tanıtımları; 40/80/120/160 molasında kartların korunması; Kararlılık göstergesi (Ayna ve Sandbox'ta yok); VUR basılıyken joystick.
 - Ayna Düellosu: her kademede kesik, ileri kademelerde ATIL/DÖN/ULTİ; çarpışma (klavye ve dokunmatik), yanmanın ATIL ile sönmesi, Zaman Çarpıtma'dan kaçış, "Sonraki Kademe".
 - 1/45/85/125/165. bölüm ve Ayna arenasında uyarıların okunması; en yoğun savaşta ses tepe değerinin 1,0'ın altında kalması.
