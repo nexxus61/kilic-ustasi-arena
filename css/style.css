@@ -84,6 +84,11 @@ html, body {
   font-size: 10px; background: rgba(224,72,72,0.22); border: 1px solid rgba(224,72,72,0.55);
   padding: 2px 6px; border-radius: 6px; color: #ffb3b3; font-weight: 700;
 }
+#hudTraps { display: contents; } /* Kararlılık ve tuzaklar aynı satırı paylaşır */
+.resolve-pill {
+  font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; white-space: nowrap;
+  color: #ffd996; background: rgba(255,140,50,0.22); border: 1px solid rgba(255,160,70,0.6);
+}
 .hud-tc {
   position: absolute; top: calc(10px + var(--sat)); left: 50%; transform: translateX(-50%);
   background: rgba(20,15,26,0.86); border: 1px solid rgba(245,196,81,0.38);
@@ -285,6 +290,18 @@ html, body {
 .choice h3 { margin: 0 0 4px; color: var(--gold-hi); }
 .choice p { margin: 0; color: var(--dim); font-size: 12px; }
 .choice:hover { border-color: var(--gold-hi); transform: translateY(-2px); }
+.choice[aria-pressed="true"] { border-color: #3cd070; background: rgba(60,208,112,0.16); box-shadow: 0 0 0 1px #3cd070; }
+.choice[aria-pressed="true"] h3::after { content: ' ✓'; color: #9effbf; }
+/* Demirci molası: bölge finalindeki iki yol ve alışveriş ekranlarındaki çubuk */
+.stop-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+.stop-row .btn-play { flex: 1 1 260px; margin: 0; padding: 13px 14px; font-size: 15px; }
+.stop-row .btn-play.forge { color: #eee0ff; background: linear-gradient(180deg, #8a5be0, #4a2596); border-color: #c9adff; box-shadow: 0 8px 24px rgba(120,70,220,0.4); }
+.stop-row [aria-disabled="true"] { opacity: 0.5; }
+.btn-back.fight { color: #06210f; background: linear-gradient(180deg, #8df5b3, #2fae63); border-color: #c4ffd9; font-weight: 900; }
+.camp-bar { margin-bottom: 14px; padding: 10px 12px; border-radius: 13px; border: 1px solid #b794ff; background: rgba(120,70,220,0.18); }
+.camp-bar p { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #eee0ff; }
+.camp-bar .tabs { margin: 0; }
+.camp-bar .tab { flex: 1 1 88px; min-height: 44px; }
 .note { margin-top: 12px; font-size: 12px; color: var(--dim); text-align: center; line-height: 1.5; }
 /* Her bağlantının kendi çerçevesi ve arada boşluğu var: parmak komşusuna basmasın. */
 .legal-links { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; }
@@ -605,7 +622,7 @@ textarea.save-box {
 @media (max-width: 600px) {
   .hud-tc { left: calc(10px + var(--sal)); transform: none; padding: 5px 11px; }
   .hud-tl { top: calc(64px + var(--sat)); max-width: calc(100vw - 20px - var(--sal) - var(--sar)); }
-  #comboBadge { top: calc(156px + var(--sat)); }
+  #comboBadge { top: calc(168px + var(--sat)); } /* panel, Kararlılık açıkken iki satıra iner */
   #ftueBanner { bottom: calc(212px + var(--sab)); width: max-content; }
   .in-battle #sandboxBar { top: calc(190px + var(--sat)); }
 }

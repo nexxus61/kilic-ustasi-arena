@@ -1,10 +1,10 @@
 /* ============================================================================
- * draw-enemy.js — 24 rakip ve boss'un görünümü, hareketi ve saldırı uyarısı. Savaş ile
+ * draw-enemy.js — Rakip ve bossların görünümü, hareketi ve saldırı uyarısı. Savaş ile
  * tanıtım kartı aynı çizimi kullanır. Durumu yalnızca okur.
  * Yerel birim draw-hero.js ile aynıdır: ayaklar y=17, gövde merkezi (0,0), baş (0,-16).
  * Yalnızca data.js, draw-kit.js ve draw-hero.js'i import eder.
  * ==========================================================================*/
-import { ENEMIES, AI_TUNING, lungeLength } from './data.js';
+import { ENEMIES, AI_TUNING, bossKit, dashTuning, isEnraged, lungeLength, slamWindup } from './data.js';
 import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp, spriteOf } from './draw-kit.js';
 import { drawLegs } from './draw-hero.js';
 
@@ -207,6 +207,46 @@ const LOOKS = [
     head(c) { ink(c, 'M-10.6,-12 Q-12,-28 1,-28.6 Q13,-28 11.6,-13 L9,-4 L2,-1 L-7,-4 Z', '#fff7dc'); ink(c, 'M-6,-18.4 L1.4,-15.4 L-1,-13 L-5,-14 Z M11.6,-18.4 L4.6,-15.4 L6.8,-13 L10.4,-14 Z', '#7cf3ff', '#e8a91c', 1.3); ink(c, 'M3,-13 L3,-4 M-3,-8 Q3,-5 9,-8', null, '#e8a91c', 1.4); ink(c, 'M3,-24 L5.4,-20 L3,-16.6 L0.6,-20 Z', '#7cf3ff', INK, 1); ink(c, 'M-11,-21 L-15,-36 L-7,-29 L-4,-44 L2,-30 L8,-46 L9,-29 L17,-37 L12,-21 Q1,-26 -11,-21 Z', '#ffd43b'); ink(c, 'M-4,-40 L-3,-29 M8,-42 L7,-29', null, '#fff7dc', 1.2); },
     rear(c) { ink(c, 'M-11.4,-12 Q-12,-28 0,-28.6 Q12,-28 11.4,-12 L6,-2 L-6,-2 Z', '#f3e6c0'); ink(c, 'M-11,-20 L-15,-36 L-7,-29 L-3,-45 L2,-30 L7,-45 L8,-29 L15,-36 L11,-20 Q0,-16 -11,-20 Z', '#ffd43b'); },
     weapon(c) { shaft(c, -14, 5, '#e8a91c', 4); disc(c, -15, 0, 3.4, '#7cf3ff', INK, 1.3); ink(c, 'M4,0 Q-2,-14 14,-17 Q9,-9 12,-6 L12,6 Q9,9 14,17 Q-2,14 4,0 Z', '#ffd43b'); disc(c, 8, 0, 3, '#7cf3ff', INK, 1.1); ink(c, 'M12,-5.6 L46,-6 L60,0 L46,6 L12,5.6 Z', '#ffffff'); ink(c, 'M14,0 L52,0', null, '#7cf3ff', 2.6); }
+  },
+  { // 24 ARA BOSS Taş Avlu Muhafızı — mazgallı kule miğfer, örme taş gövde, kale kapısı kalkan, sütun topuz
+    pose: 'blade', heavy: true, legs: '#565e6e', legW: 8, shards: ['#8f97a8', '#565e6e'], eye: '#ffb84a', aura: '#ffc06a', wide: 1.05,
+    torso(c) { ink(c, 'M-14,-8 Q0,-14 14,-8 L15.4,9 Q0,16.4 -15.4,9 Z', '#8f97a8'); ink(c, 'M4,-11.6 Q10,-10.4 14,-8 L15.4,9 Q9,12.6 3,13.2 Z', SHADE, null); ink(c, 'M-14.4,-2.4 L14.4,-2.4 M-15,3.4 L15,3.4 M-6,-11 L-6,-2.4 M4,-11.6 L4,-2.4 M-11,-2.4 L-11,3.4 M-1,-2.4 L-1,3.4 M9,-2.4 L9,3.4 M-6,3.4 L-6,12.4 M5,3.4 L5,12.8', null, '#565e6e', 1.5); ink(c, 'M-13.6,-8 Q-10,-3.4 -7,-7.4 Q-4,-3.6 -1,-8.6 Q2,-6 4,-11.4 Q-6,-13 -13.6,-8 Z', '#6fa04e', INK, 1.1); ink(c, 'M-15,4.6 Q0,11 15,4.6 L15.4,8.4 Q0,15 -15.4,8.4 Z', '#5a3a22', INK, 1.2); disc(c, 0, 10, 3.2, '#ffc06a', INK, 1.2); both(c, k => { ink(k, 'M7,-10 L8.6,-20 L13,-20 L13.4,-16 L17,-16 L17.4,-20 L22.4,-20 L25,-4 Q17,4 10,0 Z', '#a7aebd'); ink(k, 'M10,-10 L23,-10 M16.4,-15.6 L16.4,-10 M13,-10 L13,-2 M20,-10 L20,-1.6', null, '#565e6e', 1.3); }); },
+    head(c) { ink(c, 'M-10.4,-28 L11.6,-28 L11,-4 L-9.8,-4 Z', '#a7aebd'); ink(c, 'M5,-28 L11.6,-28 L11,-4 L5.4,-4 Z', SHADE, null); ink(c, 'M-10,-23.4 L11.4,-23.4 M-1,-28 L-1,-23.4', null, '#565e6e', 1.3); ink(c, 'M-13.4,-27 L-13.4,-39 L-7.4,-39 L-7.4,-34 L-2.6,-34 L-2.6,-39 L3.8,-39 L3.8,-34 L8.6,-34 L8.6,-39 L14.6,-39 L14.6,-27 Z', '#8f97a8'); ink(c, 'M-13,-31 L14,-31 M-5,-31 L-5,-27 M6,-31 L6,-27', null, '#565e6e', 1.2); ink(c, 'M-6.4,-20.4 L11.4,-20.4 L11.2,-14.8 L-6.4,-14.8 Z', DARK, INK, 1.2); oval(c, -1.4, -17.6, 2.5, 1.7, '#ffb84a'); oval(c, 6.8, -17.6, 2.5, 1.7, '#ffb84a'); ink(c, 'M-3.4,-4 L-3.4,-9 Q2.8,-14.4 9,-9 L9,-4 Z', '#2a2f3a', INK, 1.1); ink(c, 'M0,-11 L0,-4 M3,-11.8 L3,-4 M6,-11 L6,-4', null, '#ffc06a', 1.1); },
+    rear(c) { ink(c, 'M-10.6,-28 L10.6,-28 L10.4,-4 L-10.4,-4 Z', '#8f97a8'); ink(c, 'M-10.4,-22 L10.4,-22 M-10.4,-16 L10.4,-16 M-10.4,-10 L10.4,-10 M-3,-28 L-3,-22 M4,-22 L4,-16 M-4,-16 L-4,-10 M3,-10 L3,-4', null, '#565e6e', 1.3); ink(c, 'M-14,-27 L-14,-39 L-8,-39 L-8,-34 L-3,-34 L-3,-39 L3,-39 L3,-34 L8,-34 L8,-39 L14,-39 L14,-27 Z', '#a7aebd'); ink(c, 'M-10,-8 Q-6,-12 -3,-8 Q0,-11 2,-4 L-10,-4 Z', '#6fa04e', INK, 1); },
+    weapon(c) { shaft(c, -14, 22, '#5a3a22', 4.6); ink(c, 'M17,-7 L23,-7 L23,7 L17,7 Z', '#ffc06a'); ink(c, 'M23,-13 L29,-15 L29,-10.4 L45,-10.4 L45,-15 L52,-13 L52,13 L45,15 L45,10.4 L29,10.4 L29,15 L23,13 Z', '#a7aebd'); ink(c, 'M29,-10.4 L45,-10.4 L45,10.4 L29,10.4 Z', '#8f97a8', INK, 1.3); ink(c, 'M29,-4 L45,-4 M29,3.4 L45,3.4', null, '#565e6e', 1.6); ink(c, 'M45,-12 Q49,-8 45.6,-4 L52,-3 L52,-13 Z', '#6fa04e', INK, 1); },
+    off: { col: '#8f97a8', paint(c) { ink(c, 'M-13,-14 L-13,-21 L-8,-21 L-8,-17.4 L-3,-17.4 L-3,-21 L3,-21 L3,-17.4 L8,-17.4 L8,-21 L13,-21 L13,14 Q0,23 -13,14 Z', '#8f97a8'); ink(c, 'M-8.6,13 L-8.6,-4 Q0,-15 8.6,-4 L8.6,13 Q0,18 -8.6,13 Z', '#5a3a22', INK, 1.4); ink(c, 'M-4.4,-8 L-4.4,15 M0,-9.4 L0,16 M4.4,-8 L4.4,15 M-8.6,0 L8.6,0 M-8.6,8 L8.6,8', null, '#ffc06a', 1.4); } }
+  },
+  { // 25 ARA BOSS Buzul Bekçisi — buz boynuzlu kürk başlık, donmuş sakal, buzul mızrak
+    pose: 'spear', heavy: true, legs: '#2b5f86', legW: 7, shards: ['#7fdcff', '#e8fbff'], eye: '#ffffff', cape: ['#2b5f86', '#dff6ff', 27], aura: '#7fdcff', wide: 1.04,
+    back(c) { both(c, k => { ink(k, 'M4,-6 L16,-32 L19,-15 L30,-27 L27,-8 L37,-9 L24,5 L8,6 Z', '#a9ecff'); ink(k, 'M8,-3 L16,-26 M14,0 L27,-20 M16,3 L31,-6', null, '#ffffff', 1.3); }); },
+    torso(c) { trunk(c, '#3f7ea6', '#274e6e'); ink(c, 'M0,-7 L5,0 L0,8 L-5,0 Z', '#a9ecff', INK, 1.3); ink(c, 'M0,-7 L0,8 M-5,0 L5,0', null, '#ffffff', 1.1); ink(c, 'M-10,8 L-9,18 L-5,12 L-2,20 L1,12 L5,19 L7,12 L10,17 L10.6,8 Z', '#a9ecff', INK, 1.3); both(c, k => ink(k, 'M4,-10 Q8,-16 13,-14 Q19,-16 20,-10 Q25,-7 21,-2 Q21,3 15,1 Q11,3 7,-2 Z', '#eef9ff')); },
+    head(c) { ink(c, 'M-7,-25 Q-22,-26 -22,-43 L-17,-36 L-16,-47 L-10,-35 Q-6,-31 -3,-28 Z M9,-25 Q24,-26 25,-43 L19,-36 L19,-47 L12,-35 Q8,-31 5,-28 Z', '#a9ecff'); ink(c, 'M-19,-37 Q-16,-30 -8,-27 M21,-37 Q18,-30 10,-27', null, '#ffffff', 1.3); ink(c, 'M-13,-9 Q-16,-16 -13,-20 Q-13,-28 -5,-29 Q1,-33 7,-29 Q15,-28 14,-20 Q17,-14 13,-8 Q10,-4 6,-5 L-6,-5 Q-11,-4 -13,-9 Z', '#eef9ff'); ink(c, 'M-7,-12 Q-8,-23 2.4,-23 Q12,-23 10.6,-12 Q9,-7 2,-7 Q-6,-7 -7,-12 Z', '#1b3f5c', INK, 1.2); ink(c, 'M-4.6,-18.6 L1,-16 L-3.6,-14 Z M10,-18.6 L4.6,-16 L9,-14 Z', '#ffffff', null); ink(c, 'M-6,-11 Q2,-14 10,-11 L8.6,-3 L6.4,-6 L4.6,2 L2,-4 L-0.6,3 L-2.4,-5 L-5,-2 Z', '#cdf4ff', INK, 1.3); },
+    rear(c) { ink(c, 'M-7,-25 Q-22,-26 -23,-43 L-17,-36 L-16,-47 L-10,-35 Q-6,-31 -3,-28 Z M7,-25 Q22,-26 23,-43 L17,-36 L16,-47 L10,-35 Q6,-31 3,-28 Z', '#a9ecff'); ink(c, 'M-13,-9 Q-16,-16 -13,-20 Q-13,-29 -5,-30 Q0,-33 5,-30 Q13,-29 13,-20 Q16,-16 13,-9 Q8,-2 0,-3 Q-8,-2 -13,-9 Z', '#dff1fb'); ink(c, 'M-6,-26 Q-3,-18 -7,-10 M1,-28 Q3,-18 0,-8 M8,-24 Q8,-16 6,-9', null, '#9cc4dc', 1.4); },
+    weapon(c) { shaft(c, -24, 26, '#5f8fae', 3.6); ink(c, 'M4,-3 L6,3 M11,-3 L13,3', null, '#dff6ff', 2.2); ink(c, 'M23,-4 L26,-15 L33,-6 L40,-11 L41,-5 L60,0 L41,5 L40,11 L33,6 L26,15 L23,4 Z', '#bff1ff'); ink(c, 'M27,0 L55,0 M31,-3 L39,-7', null, '#ffffff', 1.6); }
+  },
+  { // 26 ARA BOSS Kızıl Komutan — boynuzlu sorguçlu miğfer, sırtta sancaklar, çift kılıç
+    pose: 'blade', dual: true, legs: '#4a0f1a', legW: 6, shards: ['#e0314b', '#2a1018'], eye: '#ffd36b', cape: ['#8f1226', '#ffb84a', 28], aura: '#ff3b55', lean: 0.08,
+    back(c) { both(c, k => { ink(k, 'M5,-2 L17,-50', null, INK, 4.6); ink(k, 'M5,-2 L17,-50', null, '#c9972c', 2.4); ink(k, 'M16,-48 Q26,-52 38,-46 L33,-38 L38,-30 Q26,-34 12.4,-30 Z', '#e0314b', INK, 1.5); ink(k, 'M23,-46 L27,-40 L23,-34 L19,-40 Z', '#ffb84a', INK, 1); ink(k, 'M15,-50 L17.6,-55 L19.4,-49 Z', '#ffe9b0', INK, 1.1); }); },
+    torso(c) { trunk(c, '#b51c36', '#2a1018'); ink(c, 'M-8,-6 L0,1 L8,-6 L8,-1 L0,7 L-8,-1 Z', '#ffb84a', INK, 1.3); ink(c, 'M-10.6,7.6 L-13,17 L-7,13 L-5,18 L0,13.6 L5,18 L7,13 L13,17 L10.6,7.6 Q0,12 -10.6,7.6 Z', '#6e1024', INK, 1.4); ink(c, 'M-8,10 L-9,15 M0,10.6 L0,13 M8,10 L9,15', null, '#ffb84a', 1.4); both(c, k => { ink(k, 'M5,-11 L17,-18 L25,-12 L21,-9 L24,-3 L17,-2 L16,4 Q10,3 6.4,-2 Z', '#d1263f'); ink(k, 'M9,-9 L20,-12 M10,-4 L18,-5', null, '#ffb84a', 1.7); }); },
+    head(c) { ink(c, 'M-11,-20 Q-24,-34 -8,-45 Q8,-50 15,-41 Q7,-42 5,-34 L4,-26 Q-5,-28 -11,-20 Z', '#ff5a4a'); ink(c, 'M-8,-26 Q-13,-34 -4,-41 M-2,-28 Q-5,-36 4,-42', null, '#8f1226', 1.5); ink(c, 'M-7,-24 Q-17,-22 -21,-32 Q-12,-32 -5,-28 Z M11,-24 Q20,-22 25,-33 Q15,-33 8,-28 Z', '#ffe9b0'); ink(c, 'M-10.4,-12 Q-12,-28 1,-28.6 Q13,-28 11.6,-14 L10,-4 L6,-1.4 L4,-7 L0,-7 L-3,-1.6 L-8,-4 Z', '#c41f3a'); ink(c, 'M5.4,-28 Q13,-26 11.6,-14 L10,-4 L6,-1.4 L5,-7 Z', SHADE, null); ink(c, 'M-6.4,-19 L2.4,-15.6 L11.4,-19 L10.6,-13 L4,-11 L1,-11 L-5,-13 Z', DARK, INK, 1.1); ink(c, 'M-4.4,-16.8 L0.6,-14.6 L-3,-13.4 Z M10,-16.8 L5,-14.6 L8.8,-13.4 Z', '#ffd36b', null); ink(c, 'M2.4,-28.6 L2.4,-17', null, '#ffb84a', 2); },
+    rear(c) { ink(c, 'M-7,-24 Q-17,-22 -22,-33 Q-12,-32 -5,-28 Z M7,-24 Q17,-22 22,-33 Q12,-32 5,-28 Z', '#ffe9b0'); ink(c, 'M-11,-12 Q-12,-28.6 0,-28.6 Q12,-28.6 11,-12 L8,-3 L-8,-3 Z', '#a81a32'); ink(c, 'M-4,-45 Q6,-48 6,-36 L5,-4 Q0,2 -5,-4 Z', '#ff5a4a'); ink(c, 'M0,-42 L0,-4', null, '#8f1226', 1.6); },
+    weapon(c) { shaft(c, -9, 4, '#2a1018', 4); disc(c, -10, 0, 2.8, '#ffb84a', INK, 1.2); ink(c, 'M3,-10 L7,-7 L7,7 L3,10 L1,0 Z', '#ffb84a'); ink(c, 'M7,-4.6 Q28,-10 48,-14 Q44,2 28,6 Q16,7 7,5 Z', '#f3dfe2'); ink(c, 'M10,2.6 Q30,3 43,-9', null, '#e0314b', 2); }
+  },
+  { // 27 ARA BOSS Mahzen Gölgesi — çok gözlü karanlık, kopuk zincirler, uzun pençeler; ayakları yok
+    pose: 'fists', legs: null, hover: 6, shards: ['#7a5cff', '#130a26'], eye: '#c9b6ff', aura: '#7a5cff', claw: '#d9ccff', wing: true,
+    back(c) { both(c, k => { ink(k, 'M3,-8 Q18,-22 16,-44 Q27,-32 25,-18 Q34,-24 38,-36 Q42,-14 28,-3 Q36,-3 42,3 Q24,14 6,8 Z', '#1d1038'); ink(k, 'M8,-6 Q21,-20 20,-34 M12,-1 Q28,-10 35,-24 M12,4 Q26,6 34,3', null, '#5b3fd0', 1.7); }); },
+    torso(c) { trunk(c, '#22123f', null, RAGS); ink(c, 'M-8,-5 Q0,3 8,-5', null, '#7a5cff', 2.2); for (const [x, y, r] of [[-4.6, 3, 2], [4, 5, 2.4], [-1, 9, 1.7]]) { oval(c, x, y, r * 1.5, r, '#c9b6ff'); disc(c, x, y, r * 0.5, '#130a26'); } for (const [x, y] of [[-12, -4], [-14, 0], [-13.4, 4.4], [12, -4], [14, 0], [13.4, 4.4]]) { c.beginPath(); c.arc(x, y, 2.5, 0, TAU); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#9aa0b8'; c.lineWidth = 1.5; c.stroke(); } both(c, k => ink(k, 'M4,-9 Q13,-18 21,-15 Q17,-11 20,-6 Q15,-6 14,1 L8,1 Z', '#321a5c')); },
+    head(c) { ink(c, 'M-12,-8 Q-16,-22 -9,-31 Q-14,-39 -10,-48 Q-5,-40 -1,-34 Q2,-42 9,-49 Q10,-39 8,-32 Q17,-25 13,-9 Q10,-2 5,-5 L2,1 L-2,-5 Q-9,-1 -12,-8 Z', '#321a5c'); ink(c, 'M-8,-13 Q-8,-26 2,-26 Q12.4,-25 11,-12 Q8,-6 2,-6 Q-5,-6 -8,-13 Z', '#07030f', null); ink(c, 'M-5.6,-18 L1,-14.8 L-4,-12.6 Z M11,-18 L4.8,-14.8 L9.6,-12.6 Z', '#c9b6ff', null); ink(c, 'M0.4,-22.6 Q2.8,-25 5.2,-22.6 Q2.8,-20.2 0.4,-22.6 Z', '#ff6bd6', null); ink(c, 'M-3,-10 L-1.4,-7.8 L0.4,-10 L2.4,-7.6 L4.4,-10 L6.2,-7.8 L8,-10', null, '#7a5cff', 1.3); },
+    rear(c) { ink(c, 'M-12.4,-8 Q-16,-24 -8,-32 Q-14,-39 -10,-48 Q-4,-40 0,-34 Q4,-40 10,-48 Q14,-39 8,-32 Q16,-24 12.4,-8 Q6,0 0,-2 Q-6,0 -12.4,-8 Z', '#2a164e'); ink(c, 'M0,-32 Q-3,-18 0,-4 M-7,-26 Q-9,-16 -6,-7 M7,-26 Q9,-16 6,-7', null, '#5b3fd0', 1.5); }
+  },
+  { // 28 ARA BOSS İlahi Muhafız — kılıç tüylü kanatlar, hale, kuleli miğfer, güneş mızrağı ve kule kalkan
+    pose: 'spear', legs: '#d9a437', legW: 6, hover: 2, shards: ['#ffe08a', '#ffffff'], eye: '#7cf3ff', cape: ['#4f7fd6', '#ffe08a', 25], aura: '#ffe08a', wing: true,
+    back(c) { both(c, k => { for (const [a, l] of [[-0.95, 44], [-0.62, 48], [-0.28, 44], [0.06, 36]]) { k.save(); k.translate(5, -8); k.rotate(a); ink(k, `M2,-4 L${l - 9},-4.6 L${l},0 L${l - 9},4.6 L2,4 Z`, '#ffffff', INK, 1.5); ink(k, `M5,0 L${l - 8},0`, null, '#e8a91c', 1.5); k.restore(); } }); c.lineWidth = 5.4; c.strokeStyle = INK; c.beginPath(); c.ellipse(1, -40, 15, 5, 0, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffe08a'; c.stroke(); },
+    torso(c) { trunk(c, '#fff4d6', '#d9a437'); ink(c, 'M-9,-6 L0,4 L9,-6 L9,-1 L0,10 L-9,-1 Z', '#4f7fd6', INK, 1.3); disc(c, 0, 0, 3.6, '#7cf3ff', INK, 1.3); ink(c, 'M-10.8,8 L-12.6,18 L-6,14.4 L0,19 L6,14.4 L12.6,18 L10.8,8 Q0,12.6 -10.8,8 Z', '#ffe08a', INK, 1.4); ink(c, 'M0,11.6 L0,17 M-7,10.6 L-8.6,15 M7,10.6 L8.6,15', null, '#b9791a', 1.4); both(c, k => { ink(k, 'M5,-11 Q13,-20 23,-15 L25,-5 Q18,3 8,0 Z', '#ffe08a'); ink(k, 'M9,-9 Q15,-14 21,-11 M11,-4 Q16,-7 21,-5', null, '#fff7dc', 1.7); }); },
+    head(c) { ink(c, 'M-10.4,-12 Q-12,-28 1,-28.6 Q13,-28 11.6,-13 L9.4,-3 L2.4,-0.6 L-7,-3 Z', '#fff4d6'); ink(c, 'M5,-28.4 Q13,-27 11.6,-13 L9.4,-3 L4,-1.2 Z', SHADE, null); ink(c, 'M-11,-20 Q1,-25.6 12,-20 L11.6,-15.8 Q1,-21 -10.8,-15.8 Z', '#ffe08a', INK, 1.3); ink(c, 'M-6,-15.6 L1.6,-13.6 L0,-11 L-5,-11.8 Z M11.4,-15.6 L4.4,-13.6 L6,-11 L10.4,-11.8 Z', '#7cf3ff', INK, 1); ink(c, 'M2.8,-12 L2.8,-2.4', null, '#b9791a', 1.6); ink(c, 'M-2,-24 L1.4,-36 L4.8,-24 L1.4,-20 Z', '#4f7fd6', INK, 1.3); ink(c, 'M-10,-22 L-20,-33 L-6,-28 Z M11,-22 L22,-33 L8,-28 Z', '#ffe08a', INK, 1.3); },
+    rear(c) { ink(c, 'M-10,-22 L-21,-33 L-6,-28 Z M10,-22 L21,-33 L6,-28 Z', '#ffe08a', INK, 1.3); ink(c, 'M-11.2,-12 Q-12,-28.6 0,-28.6 Q12,-28.6 11.2,-12 L7,-2 L-7,-2 Z', '#f0e2bc'); ink(c, 'M-11.4,-18 Q0,-13 11.4,-18 M0,-28 L0,-3', null, '#b9791a', 1.8); },
+    weapon(c) { shaft(c, -26, 30, '#d9a437', 3.4); disc(c, 29, 0, 6.6, '#ffe08a', INK, 1.4); for (const a of [-1.9, -1.1, 1.1, 1.9]) { c.save(); c.translate(29, 0); c.rotate(a); ink(c, 'M6,-2.4 L13,0 L6,2.4 Z', '#ffc93c', INK, 1.1); c.restore(); } ink(c, 'M35,-5 L41,-7 L61,0 L41,7 L35,5 Z', '#ffffff'); ink(c, 'M37,0 L55,0', null, '#7cf3ff', 2); disc(c, 29, 0, 2.8, '#7cf3ff', INK, 1); },
+    off: { col: '#ffe08a', paint(c) { ink(c, 'M0,-23 L12,-17 L13,8 Q8,18 0,23 Q-8,18 -13,8 L-12,-17 Z', '#ffe08a'); ink(c, 'M0,-18.6 L8.8,-14 L9.6,7 Q6,14 0,18 Q-6,14 -9.6,7 L-8.8,-14 Z', '#fff4d6', '#b9791a', 1.4); ink(c, 'M0,-14 L3,-4 L9,-1 L3,2 L0,13 L-3,2 L-9,-1 L-3,-4 Z', '#4f7fd6', INK, 1.2); disc(c, 0, -1, 2.8, '#7cf3ff', INK, 1.1); } }
   }
 ];
 
@@ -234,12 +274,13 @@ export const STRIKE = 0.24;    // vuruş pozunun süresi (en.atk buradan geriye 
 
 /* 0…1: hamleye ne kadar kaldı. Yalnızca var olan sayaçlardan okunur. */
 function windupOf(en, d) {
-  if (en.ai === 'dasher') return en.phase === 'windup' ? 1 - Math.max(0, en.phaseT) / AI_TUNING.dasher.windup : 0;
+  if (en.stun > 0) return 0;
+  if (en.phase === 'windup') return 1 - Math.max(0, en.phaseT) / dashTuning(en).windup;
+  if (en.phase !== 'stalk' || en.ai === 'dasher') return 0;
   if (en.ai === 'ranged' || en.ai === 'mage') return en.cd < SHOT_AIM ? 1 - Math.max(0, en.cd) / SHOT_AIM : 0;
-  if (en.ai === 'boss') return en.slamT > 0 ? 1 - en.slamT / AI_TUNING.boss.slamWindup : en.cd < RING_AIM ? 1 - Math.max(0, en.cd) / RING_AIM : 0;
+  if (en.ai === 'boss') return en.slamT > 0 ? 1 - en.slamT / slamWindup(en.id) : en.cd < RING_AIM ? 1 - Math.max(0, en.cd) / RING_AIM : 0;
   return Math.max(0, Math.min(1, 1 - (d - en.r - 18) / NEAR));
 }
-export const isEnraged = en => en.ai === 'boss' && en.hp < en.maxHp * 0.5;
 
 /* Yerdeki uyarılar: bütün karakterlerin altında çizilir. v: { t, px, py, frozen } */
 export function drawTelegraph(c, en, v) {
@@ -247,8 +288,8 @@ export function drawTelegraph(c, en, v) {
   const dx = v.px - en.x, dy = v.py - en.y, d = Math.hypot(dx, dy), w = windupOf(en, d);
   if (w <= 0) return;
   c.save(); c.translate(en.x, en.y); c.lineCap = 'round';
-  if (en.ai === 'dasher') {
-    const len = lungeLength(en) + en.r, locked = en.phaseT <= AI_TUNING.dasher.lockAt;
+  if (en.phase === 'windup') {
+    const len = lungeLength(en) + en.r, locked = en.phaseT <= dashTuning(en).lockAt;
     c.rotate(en.aim);
     c.fillStyle = locked ? 'rgba(255,70,50,0.46)' : 'rgba(255,90,70,0.20)';
     c.beginPath(); c.moveTo(0, -en.r * 0.8); c.lineTo(len - 14, -en.r * 0.5); c.lineTo(len + 6, 0); c.lineTo(len - 14, en.r * 0.5); c.lineTo(0, en.r * 0.8); c.closePath(); c.fill();
@@ -263,11 +304,16 @@ export function drawTelegraph(c, en, v) {
     for (let k = -fan; k <= fan; k++) { const b = a + k * 0.25; c.beginPath(); c.moveTo(Math.cos(b) * (en.r + 10), Math.sin(b) * (en.r + 10)); c.lineTo(Math.cos(b) * len, Math.sin(b) * len); c.stroke(); }
     c.setLineDash([]);
   } else if (en.ai === 'boss' && en.slamT > 0) {
-    const R = en.r + AI_TUNING.boss.slamReach;
-    disc(c, 0, 0, R, 'rgba(255,120,40,0.15)', '#ff8c42', 4); disc(c, 0, 0, R * w, 'rgba(255,80,40,0.28)');
-    c.strokeStyle = 'rgba(255,210,150,0.85)'; c.lineWidth = 3; c.beginPath();
+    const R = en.r + AI_TUNING.boss.slamReach, ice = bossKit(en.id).chill > 0;
+    disc(c, 0, 0, R, ice ? 'rgba(92,200,255,0.17)' : 'rgba(255,120,40,0.15)', ice ? '#5cc8ff' : '#ff8c42', 4); disc(c, 0, 0, R * w, ice ? 'rgba(60,150,255,0.30)' : 'rgba(255,80,40,0.28)');
+    c.strokeStyle = ice ? 'rgba(220,245,255,0.9)' : 'rgba(255,210,150,0.85)'; c.lineWidth = 3; c.beginPath();
     for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + v.t * 0.5; c.moveTo(Math.cos(a) * (R - 16), Math.sin(a) * (R - 16)); c.lineTo(Math.cos(a) * (R - 4), Math.sin(a) * (R - 4)); }
     c.stroke();
+  } else if (en.ai === 'boss' && bossKit(en.id).fan) { // yelpaze: her merminin gideceği çizgi
+    const { fan, spread } = bossKit(en.id), a = Math.atan2(dy, dx), from = en.r + 12, to = from + 60 + w * 170;
+    c.strokeStyle = `rgba(255,130,80,${(0.25 + w * 0.55).toFixed(2)})`; c.lineWidth = 2.4 + w * 2.4; c.setLineDash([12, 9]); c.lineDashOffset = -v.t * 60; c.beginPath();
+    for (let k = 0; k < fan; k++) { const b = a + (k - (fan - 1) / 2) * spread; c.moveTo(Math.cos(b) * from, Math.sin(b) * from); c.lineTo(Math.cos(b) * to, Math.sin(b) * to); }
+    c.stroke(); c.setLineDash([]);
   } else if (en.ai === 'boss') { // mermi halkasının çıkacağı 8 yön: atış anındaki açı şimdiden bellidir
     const at = v.t + Math.max(0, en.cd), from = en.r * 1.5, to = from + 26 + w * 34;
     c.strokeStyle = `rgba(255,190,90,${(0.3 + w * 0.6).toFixed(2)})`; c.lineWidth = 3 + w * 2; c.beginPath();
@@ -309,10 +355,10 @@ function orbitSwords(c, n, t, front) {
 /* v: { t, px, py, frozen, rich, res(ölçek) }. Tüm animasyon mevcut durumdan türetilir. */
 export function drawEnemy(c, en, v) {
   const L = LOOKS[en.id], p = PARTS[en.id], dx = v.px - en.x, dy = v.py - en.y;
-  const committed = en.ai === 'dasher' && (en.phase === 'windup' || en.phase === 'lunge');
+  const committed = en.phase === 'windup' || en.phase === 'lunge';
   const dir = committed ? en.aim : Math.atan2(dy, dx), flip = Math.cos(dir) < 0 ? -1 : 1, back = Math.sin(dir) < -0.6;
   const w = v.frozen ? 0 : windupOf(en, Math.hypot(dx, dy)), hit = Math.max(0, en.atk) / STRIKE;
-  const rage = isEnraged(en), lunging = en.phase === 'lunge', dazed = en.phase === 'recover';
+  const rage = isEnraged(en), lunging = en.phase === 'lunge', dazed = en.phase === 'recover' || en.stun > 0;
   const scale = en.r / 16 * ART_SCALE, res = v.res(scale), tint = en.flash > FLASH_FLOOR ? TINT.flash : v.frozen ? TINT.frozen : TINT.none;
   const t = v.frozen ? en.seed : v.t + en.seed, move = v.frozen ? 0 : en.move;
   const hover = L.hover ? L.hover + Math.sin(t * 2.6) * 2 : 0, bob = L.legs ? Math.abs(Math.sin(en.walk)) * (L.heavy ? 2.6 : 1.8) * move : 0;

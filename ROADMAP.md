@@ -8,7 +8,8 @@
 | 2 | Hesap, bulut kayıt, admin modu | ✅ Tamamlandı |
 | 2.5 | v1.0.x cilası: güncelleme düğmesi, admin girişi, platform uyumu | ✅ Tamamlandı |
 | 3A | v1.1.0: kostüm yetenekleri ve yükseltme, yeni çizimler, tanıtım kartları, vuruş hissi | ✅ Tamamlandı |
-| 3B | v1.2.0: Akıllı Ayna Düellosu AI ve 200 bölüm dengeleme | ⏭️ Sıradaki |
+| 3B-1 | v1.2.0: 200 bölüm dengesi, 5 ara boss, Kararlılık, Demirci molası, dokunmatik saldırı | ✅ Tamamlandı |
+| 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ⏭️ Sıradaki |
 | 4 | Liderlik tablosu ve Online PvP mimarisi | 📋 Planlandı |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
@@ -47,9 +48,22 @@ Açık kalanlar:
 Açık kalanlar:
 - [ ] Gerçek düşük segment Android telefonda ve iPhone'da kare hızı ölçümü.
 
-## Faz 3B — v1.2.0: Akıllı Ayna ve denge ⏭️
-- [ ] 200 bölümün ekonomi ve zorluk dengesi: altın kazancı, demirci maliyeti, rakip gücü eğrisi. Kostüm yetenekleri ve yükseltme bedelleri de hesaba katılır.
-- [ ] Akıllı Ayna: Savaş DNA'sı (saldırı, atılma, kasırga alışkanlığı) aynanın gerçek davranışını belirlesin. Bugün yalnızca hızını etkiliyor.
+## Faz 3B-1 — v1.2.0: Denge ve ara bosslar ✅
+- 1–200 can, hasar ve hız eğrileri; ana boss can çarpanları; %50'nin altında gerçekten hızlanan boss; 80. bölüm sarsıntısına +0,12 sn.
+- 40, 60, 120, 140 ve 180. bölümlerde kendi çizimi, saldırı düzeni ve tanıtım kartı olan 5 ara boss: her 20 bölümde bir boss.
+- Demirci, kostüm ve yükseltme bedelleri; 8 kostümün güç değerleri; Kan Kılıcı ve Geniş Yay tavanları; Çekim Kasırgası, Demir İrade ve Kıyamet Meteoru.
+- Kararlılık: art arda yenilgide alınan hasar azalır (yalnızca bellekte; Ayna ve Sandbox'ta kapalı).
+- 40/80/120/160. bölüm sonunda koşu kartları korunarak Demirci molası.
+- VUR ve sol tık basılı tutulabilir, 120 ms giriş tamponu; Savaş DNA'sı boşa sallanan kılıcı saymaz.
+
+Açık kalanlar:
+- [ ] Denge, gerçek oyuncu verisiyle bir kez daha gözden geçirilsin (şimdilik bot simülasyonuna dayanır).
+
+## Faz 3B-2 — v1.3.0: Akıllı Ayna, Clash, temalar ve ses ⏭️
+- [ ] Akıllı Ayna AI (`js/mirror.js`): Savaş DNA'sı (saldırı, atılma, kasırga alışkanlığı) aynanın gerçek davranışını belirlesin. Bugün yalnızca hızını etkiliyor.
+- [ ] Kılıç Çarpışması (Clash).
+- [ ] 5 Arena Teması: Taş Avlu, Buzul, Kızıl Hisar, Mahzen, Altın Zirve (40'ar bölüm).
+- [ ] Prosedürel ses: Web Audio ile yeni ses motoru, dış ses dosyası olmadan.
 
 ## Faz 4 — Liderlik tablosu ve Online PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.

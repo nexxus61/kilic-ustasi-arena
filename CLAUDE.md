@@ -11,7 +11,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
 3. **Import yönü tek yönlü:** `config, update, data, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
    Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
-4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir.
+4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir. Ayrıntısı: *Denge, Kararlılık ve mola*.
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
 6. Kod ve yorumlar mevcut üsluba uyar: Türkçe, kısa, "ne" değil "neden".
 
@@ -44,10 +44,24 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Kostüm yeteneğinin bütün sayıları ve bedelleri `js/costumes.js`'tedir; mağaza, savaş ve admin oradan okur. Başka yere sayı yazma.
 - Yetenek hasarı `bindPassives`'teki `strike` ile verilir: kritik, kombo, rün veya başka bir yetenek tetiklemez.
 - `costumeLevels` her kostüm için 1–5'tir ve kostüm kaldırılsa da silinmez. Yükseltme yokken `progressOf()` metni v1.0.x ile aynı kalır.
+- Boss saldırıları `data.js` → `BOSS_KITS` satırından okunur (yelpaze, sarsıntı, hamle, yavaşlatma); savaş, uyarı çizimi ve tanıtım sahnesi aynı satırı kullanır.
+  Ara boss `mid: true` taşır; ana boss can çarpanını almaz.
 - Yeni rakip veya tuzak eklersen: `data.js`, `draw-enemy.js` / `draw-hazard.js` görünümü ve `intros.js` metni birlikte gelir.
   İlk çıktığı bölüm `stage` alanından okunur, elle ikinci kez yazılmaz.
 - Tanıtım açıkken `game.mode === 'intro'`'dur: sayaçlar durur, HUD kapalıdır. `seenIntros` yalnızca "Savaşa Başla"da yazılır.
-  Alanı olmayan eski kayıtta geçilmiş bölümlerin unsurları görülmüş sayılır.
+  Alanı olmayan eski kayıtta geçilmiş bölümlerin unsurları, v1.1.0 kaydında da geçilmiş bölümlerin ara bossları görülmüş sayılır.
+  Boş `seenIntros` bilerek sıfırlama demektir, doldurulmaz.
+
+## Denge, Kararlılık ve mola
+
+- Zorluk eğrileri (`STAGE_CURVE`), boss çarpanları ve öfkesi, ulti, ustalık ve kart sayıları `js/data.js`'tedir. Açıklama metinleri aynı
+  sabitlerden üretilir; `game.js`'e veya metne ikinci kez sayı yazma.
+- Demirci `max` değerleri düşürülmez: `normalizeSave` eski seviyeleri kırpar. Fiyat değişince altın iadesi yapılmaz.
+- Denge değişikliğini gerçek motoru çalıştıran bir simülasyonla doğrula; simülasyon dosyaları repoya girmez.
+- Kararlılık (`game.losses`) yalnızca bellektedir: kayda, buluta veya `progressOf()`'a girmez. Ayna Düellosu ve Sandbox'ta ne sayılır ne uygulanır.
+- Demirci molası `FORGE_STOPS` bölümlerinin sonundadır: `game.mode` `'upgrade'` kalır ve `runBuffs` sıfırlanmaz. Moladan tek çıkış
+  "Savaşa Dön"dür; başka her lobiye dönüş koşuyu eskisi gibi bitirir.
+- Basılı saldırı `attackHolds` kümesinde parmak başına tutulur ve `clearInputs()` ile boşalır. Yeni bir saldırı girişi `doAttack()`'ı değil `pressAttack()`'ı çağırır.
 
 ## Çizim ve performans
 
@@ -108,5 +122,6 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
 - `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
+- Ara boss tanıtımları; 40/80/120/160 molasında kartların korunması; Kararlılık göstergesi (Ayna ve Sandbox'ta yok); VUR basılıyken joystick.
 - Her kostümün yeteneği tetiklenmeli, Sv. 1 → 5 güçlenmeli; tanıtım ilk girişte açılmalı, ikincide açılmamalı.
 - 320×568'den 1920×1080'e dikey, yatay ve çentikli ekranlarda taşma, çakışma veya basılamayan düğme olmaması.

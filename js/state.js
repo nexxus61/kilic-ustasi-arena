@@ -4,10 +4,10 @@
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
-  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, CRIT_CAP, forgeDmg, forgeSpd, mirrorKey
+  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, forgeDmg, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
 import { levelsOf } from './costumes.js';
-import { isIntroId, introsBehind } from './intros.js';
+import { isIntroId, introsBehind, withPassedMidBosses } from './intros.js';
 import { FxPool } from './fx.js';
 
 /* ==================== KAYIT ANAHTARLARI ==================== */
@@ -116,7 +116,8 @@ export function normalizeSave(raw) {
   merged.ownedSkins = [...new Set([0, ...uniqueValid(raw.ownedSkins, isSkinId), merged.skinId])];
   merged.costumeLevels = levelsOf(raw.costumeLevels);
   /* v1.0.x kaydında bu alan yoktur: oyuncu zaten geçtiği bölümlerin rakipleriyle bölünmesin. */
-  merged.seenIntros = Array.isArray(raw.seenIntros) ? uniqueValid(raw.seenIntros, isIntroId) : introsBehind(merged.maxStage);
+  merged.seenIntros = Array.isArray(raw.seenIntros)
+    ? withPassedMidBosses(uniqueValid(raw.seenIntros, isIntroId), merged.maxStage) : introsBehind(merged.maxStage);
   merged.shakeOn = raw.shakeOn !== false;
   merged.hapticOn = raw.hapticOn !== false;
   merged.runes = uniqueValid(raw.runes, id => RUNES.some(r => r.id === id));
@@ -286,6 +287,7 @@ function replaceSave(next, showNotice = true) {
   saveReplaced = true;
   next.updatedAt = Math.max(next.updatedAt, save.updatedAt);
   save = next;
+  game.losses = 0;
   persist(showNotice);
 }
 /* Seçilen bulut kopyası veya admin düzenlemesi: cihazdaki tüm kopyalara yazılır. */
@@ -360,6 +362,7 @@ export const game = {
   stage: save.maxStage, wave: 1,
   earnedGold: 0, lastClearBonus: 0,
   revivedThisStage: false, doubledThisClear: false, adRunning: false,
+  losses: 0, // Kararlılık sayacı: yalnızca bellekte durur
   ambient: 0, freezeTimer: 0, shakeT: 0, shakeDur: 1, shakeMag: 0, hitStop: 0, timeDebt: 0,
   combo: 0, comboT: 0, hitCount: 0, ftueHits: 0,
   enemies: [], projectiles: [], slashes: [], floats: [],
@@ -376,6 +379,7 @@ export const player = {
   hp: 120, maxHp: 120, shield: 0, slowT: 0, combo: 0, comboReset: 0,
   atkTimer: 0, swingDur: 0, swingStart: 0, swingEnd: 0,
   charge: 0,  // özel yeteneği dolduran isabetli savuruş sayısı
+  leech: LIFESTEAL.pool, // Kan Kılıcı'nın kalan can çalma hakkı (maksimum canın oranı)
   shadowT: 0, // Gölge Adımı: garantili kritik için kalan süre
   dashCd: 0, dashT: 0, dashVx: 0, dashVy: 0, spinCd: 0, spinT: 0, ultCd: 0, invuln: 0,
   kbT: 0, kbVx: 0, kbVy: 0
@@ -409,6 +413,17 @@ export function goldMult() {
     + (save.runes.includes('midas_seal') ? 0.25 : 0)
     + (save.masteries.includes('double_gold') ? 0.25 : 0);
 }
+/* Kararlılık yalnızca gerçek bölümlerde işler: Ayna Düellosu ve Sandbox sayılmaz, hasarı da azalmaz. */
+const resolveCounts = () => !game.isMirror && !isSandbox();
+export function noteLoss() { if (resolveCounts()) game.losses++; }
+export function undoLoss() { if (resolveCounts()) game.losses = Math.max(0, game.losses - 1); }
+export function noteWin() { if (resolveCounts()) game.losses = Math.max(0, game.losses - RESOLVE.win); }
+export function resetLosses() { game.losses = 0; }
+export function resolveNow() { return resolveCounts() ? resolveCut(game.losses) : 0; }
+/* Ekrandaki gösterge: "🔥 Kararlılık -%14" veya boş metin. */
+export function resolveText() { return resolveCounts() && game.losses >= RESOLVE.shownAt ? `🔥 Kararlılık -%${Math.round(resolveNow() * 100)}` : ''; }
+/* Oyuncunun aldığı hasarın çarpanı: Kararlılık ve Demir İrade. */
+export function hurtMult() { return (1 - resolveNow()) * (save.masteries.includes('iron_will') ? 1 - IRON_WILL_CUT : 1); }
 /* Her dalga ve Ayna Düellosu başında yenilenen kalkan (Kalkan Küresi + Demir İrade). */
 export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)
