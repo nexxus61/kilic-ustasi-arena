@@ -82,10 +82,10 @@ const pct = ratio => Math.round(ratio * 100);
 
 /* ==================== 1–200 DENGE EĞRİSİ ==================== */
 /* Temel formülün üstüne gelen çarpanlar: [bölüm, çarpan]. Aradaki bölümler doğrusal hesaplanır.
- * Rakip sayısı, altın ve tuzak hasarı bu eğriden etkilenmez. */
+ * Rakip sayısı, altın ve tuzak hasarı bu eğriden etkilenmez. dmg'nin 199 → 200 düşüşü bilerek: finalin zorluğu kendi ayarındadır. */
 export const STAGE_CURVE = {
   hp:  [[1, 1], [12, 1], [25, 1.10], [45, 1.40], [70, 1.70], [130, 1.90], [180, 1.75], [200, 1.70]],
-  dmg: [[1, 1], [70, 1], [130, 0.86], [180, 0.74], [200, 0.70]],
+  dmg: [[1, 1], [59, 1], [65, 1.11], [70, 1.11], [130, 0.95], [160, 0.865], [180, 0.815], [199, 0.77], [200, 0.67]],
   spd: [[1, 1], [70, 1], [130, 1.12], [180, 1.20], [200, 1.25]]
 };
 export function curveAt(points, stage) {

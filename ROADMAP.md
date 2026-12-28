@@ -95,13 +95,13 @@ Açık kalanlar:
 - Kostüm merdiveni fiyat sırasına oturdu: delip geçen ve mermi kesen yapraklar, sersemleten zincir şimşek, geniş ve çabuk Gölge Adımı. Son üç
   kostümün bedeli %27–29 indi.
 - Ayna: Gerçek Ayna yumuşadı, Kalfa ve Usta sıkılaştı; Zaman Çarpıtma vurur, Cehennem gölgesinin tutuşma darbesi vardır.
-- 180. bölümden sonra Kararlılık tavanı %60; son bossun canı −%18.
+- 60–199. bölümlerde rakip hasarı %10 kadar arttı. 180. bölümden sonra Kararlılık tavanı %60; son bossun canı −%18, hasarı −%4.
 - Okçu ve büyücü ekran dışından ateş etmez; dışarıdan gelen mermiyi kenarda kırmızı ok gösterir.
 - 10 ustalık, 6 hak, ücretsiz sıfırlama.
 - "Koşuya Devam Et": kartlar sekme kapanınca ve lobiye dönünce saklanır; lobiden alışveriş veya başka savaş, sorarak sıfırlar.
 
 Açık kalanlar:
-- [ ] Yeni denge gerçek oyuncu verisiyle gözden geçirilsin (bot simülasyonunda ortalama oyuncunun kariyer yenilgisi belirgin azaldı).
+- [ ] Yeni denge gerçek oyuncu verisiyle gözden geçirilsin (bot simülasyonunda kariyer yenilgisi: Ortalama yaklaşık 6, Acemi yaklaşık 300).
 
 ## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.
