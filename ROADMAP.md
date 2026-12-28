@@ -10,7 +10,9 @@
 | 3A | v1.1.0: kostüm yetenekleri ve yükseltme, yeni çizimler, tanıtım kartları, vuruş hissi | ✅ Tamamlandı |
 | 3B-1 | v1.2.0: 200 bölüm dengesi, 5 ara boss, Kararlılık, Demirci molası, dokunmatik saldırı | ✅ Tamamlandı |
 | 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ✅ Tamamlandı |
-| 4 | Liderlik Tablosu ve Online/Asenkron PvP | ⏭️ Sıradaki |
+| 3B-3 | v1.3.1: güvenlik ve kayıt sertleştirmesi, zafer nefesi, titreşme düğmesi, teknik temizlik | ✅ Tamamlandı |
+| 3B-4 | v1.3.2: ekonomi, kostüm ve boss dengesi | ⏭️ Sıradaki |
+| 4 | Liderlik Tablosu ve Online/Asenkron PvP | 📋 Planlandı |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
 ## Faz 0 — Modüler PWA ✅
@@ -60,8 +62,8 @@ Açık kalanlar:
 - [ ] Denge, gerçek oyuncu verisiyle bir kez daha gözden geçirilsin (şimdilik bot simülasyonuna dayanır).
 
 ## Faz 3B-2 — v1.3.0: Akıllı Ayna, Clash, temalar ve ses ✅
-- Akıllı Ayna AI (`js/mirror.js`): mesafe koruma ve çevrede dönme, uyarılı kombo, ATIL, DÖN ve ulti; 6 kademe. Savaş DNA'sı uyarı süresini, mesafeyi
-  ve kaçınma sıklığını belirler. Rakip, kuşanılan kostümün gölgesiyle ve zayıflatılmış yeteneğiyle dövüşür.
+- Akıllı Ayna AI (`js/mirror.js`): mesafe koruma ve çevrede dönme, uyarılı kombo, ATIL, DÖN ve ulti; 6 kademe. Savaş DNA'sı mesafeyi, peşinden
+  atılmayı ve kaçınma sıklığını belirler. Rakip, kuşanılan kostümün gölgesiyle ve zayıflatılmış yeteneğiyle dövüşür.
 - Kılıç Çarpışması: aynanın kesiği inmeden hemen önce vurulursa iki taraf da hasar almaz, ayna sersemler. Zaman Çarpıtma: aynanın kilitlemeyen, yavaşlatan ultisi.
 - Zaferden sonra "Sonraki Kademe"; rakibin ATIL / DÖN / ULTİ göstergeleri can çubuğunun altında, tuvalde.
 - 5 Arena Teması (Taş Avlu, Buzul Tapınak, Kızıl Hisar, Gölge Mahzen, Altın Zirve; 40'ar bölüm) ve Ayna Arenası; her zeminde okunan ortak saldırı uyarısı.
@@ -72,7 +74,25 @@ Açık kalanlar:
 - [ ] Ayna kademelerinin kazanma oranları gerçek oyuncu verisiyle gözden geçirilsin (şimdilik bot simülasyonuna dayanır).
 - [ ] Kılıç Çarpışması penceresinin ve ses dengesinin gerçek telefonda denenmesi.
 
-## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP ⏭️
+## Faz 3B-3 — v1.3.1: Sertleştirme ve temizlik ✅
+- Güvenlik: başka siteden kayıt sokulabilen `window.name` yedeği kalktı; dar içerik güvenlik politikası (CSP); Supabase kütüphanesi
+  sabit sürümle depoda.
+- Bulut: son eşitlemeden beri ilerlemeyen cihazda sahte çakışma penceresi açılmaz; buluttan gelen kayıt cihazın ses, grafik ve titreşme
+  ayarını değiştirmez; daha yeni sürümün kaydı ezilmez.
+- Kayıt: uçuk tarih, altın ve görüntü değerleri kırpılır; tanınmayan içerik korunur; saat geri alınarak günlük ödül yenilenemez; kod yükleme
+  ve sıfırlama öncesi karşılaştırma, yedek ve "Son İşlemi Geri Al".
+- Zafer nefesi: ödül son vuruşta kaydedilir, sonuç ekranı 0,75–1,05 sn sonra açılır; aynı karede ölen oyuncu kazanır.
+- Savaş DNA'sı uyarı süresini uzatmaz ve boşa atılan ATIL/DÖN'ü saymaz. Saldırı hızı 30, 60 ve 120 Hz'de aynıdır.
+- Uyarı alanları hasar alanlarıyla birebir; büyük retina ekranda "Yüksek" kalite arena süslerini korur.
+- Titreşme / sarsıntı düğmesi, koşu kartı uyarısı, satır içi SVG simgeler, erişilebilir adlar, "hareketi azalt" tercihi.
+
+Açık kalanlar:
+- [ ] Boş kutu görünen simgelerin eski bir Android telefonda, arena süslerinin gerçek iPad'de gözle doğrulanması.
+
+## Faz 3B-4 — v1.3.2: Ekonomi, kostüm ve boss dengesi ⏭️
+- [ ] v1.3.0 denetim raporunda bu sürüme bırakılan denge maddeleri.
+
+## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.
 - [ ] Online PvP mimari kararı. Öncelikli aday: asenkron **"Gölge Arena"** — oyuncu, Supabase profilinden okunan başka bir
   oyuncunun gölgesiyle (donanım + Savaş DNA'sı) dövüşür; gerçek zamanlı sunucu gerekmez.

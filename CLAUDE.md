@@ -7,9 +7,10 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## Değişmez kurallar
 
 1. **Derleme yok.** Vite, Webpack, npm paketi veya TypeScript ekleme. Saf HTML, CSS ve `type="module"`.
-   Tek dış bağımlılık, `js/cloud.js`'in çalışma anında `import()` ettiği `@supabase/supabase-js@2` (esm.sh).
+   Tek dış bağımlılık, `js/vendor/` altındaki sürümü sabit `@supabase/supabase-js` dosyasıdır; `js/cloud.js` internet varken `import()` eder.
+   Çalışma anında dış siteden kod yüklenmez. Yükseltince dosya adı, `cloud.js` → `SUPABASE_JS`, `sw.js` ve README birlikte değişir.
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
-3. **Import yönü tek yönlü:** `config, update, data, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, mirror, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
+3. **Import yönü tek yönlü:** `config, update, data, icons, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, mirror, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
    Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindMirror` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
 4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir. Ayrıntısı: *Denge, Kararlılık ve mola*.
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
@@ -24,9 +25,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Yeni sürüm iner ve **bekler**: `install` içinde koşulsuz `skipWaiting()` çağırma. Oyuncu güncelleyince `js/update.js`
   `SKIP_WAITING` mesajını yollar ve sayfayı yeniler. Tek istisna, güncelleme düğmesi olmayan v6 ve öncesidir.
 - Güncelleme yolu `localStorage`, IndexedDB ve bulut kaydına dokunmaz.
-- Yalnızca oyunun kendi dosyaları önbellekten sunulur. `supabase.co`, `esm.sh`, Google ve tüm dış kökenler
+- Yalnızca oyunun kendi dosyaları önbellekten sunulur. `supabase.co`, Google ve tüm dış kökenler
   service worker'dan geçmez; çalışma anında önbelleğe hiçbir yanıt yazılmaz.
 - `ignoreSearch: true` kalmalı: Google dönüşündeki `?code=…` aynı sayfayı bulmalı.
+- `index.html`'deki CSP dardır: satır içi `onclick` yazılmaz, `'unsafe-inline'` betik izni eklenmez. İki satır içi betikten biri değişirse
+  `sha256-…` özeti de yenilenir (tarayıcı konsolu yenisini yazar); Supabase adresi değişirse `connect-src` de değişir.
 
 ## Kayıt geri uyumluluğu
 
@@ -35,6 +38,13 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   Alan silme veya anlamını değiştirme.
 - İlerleme sayılan yeni bir alan `progressOf()` içine de eklenir; yoksa çakışma penceresi farkı görmez.
   Admin'in düzenleyeceği bir alansa `js/admin.js` → `EDIT_KEYS` ve `describeChanges` de güncellenir.
+- Dışarıdan gelen kayda güvenilmez: `normalizeSave` uçuk `updatedAt`'i, altını (`GOLD_CAP`) ve görüntü seviyelerini kırpar. Kayıt `window.name` gibi
+  başka sitenin yazabildiği bir yerden okunmaz. `pvpUnlocked` yalnızca Gerçek Ayna zaferinden türer.
+- Tanınmayan kostüm, rün, ustalık ve ulti kimliği silinmez (yeni sürümden gelmiş olabilir); ek alanlar toplam 4 KB'a kadar taşınır. Savaş ve
+  mağaza bu yüzden `save.skinId` / `save.ultId` yerine `skin()` ve `ult()` okur.
+- Kayıt şeması eski sürümün bozacağı biçimde değişirse `SCHEMA_VERSION` artırılır: eski sürüm o kaydı buluta geri yazmaz, güncelleme ister.
+- Gün yalnızca ileri gider: ödül ve görev denetimi `dailyClaimed()` / `ensureDailyReset()` ile yapılır, tarih eşitliğiyle değil.
+- Kod yükleme, sıfırlama ve geri alma `ui.js` → `replaceAfterAsk`'tan geçer: önce sorar, eskisini `kilic_ustasi_backup_v1`'e yazar.
 - `save` canlı bağdır: başka modülde kopyasını saklama. Tamamlanan oyuncu işlemi `persist(true)`, savaş içi
   biriken değer `persistThrottled()` ile yazılır.
 - İçeriği değişmeyen kayda yeni `updatedAt` verilmez. Sandbox'ın "bayt bayt aynı" garantisi buna dayanır.
@@ -59,8 +69,12 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Demirci `max` değerleri düşürülmez: `normalizeSave` eski seviyeleri kırpar. Fiyat değişince altın iadesi yapılmaz.
 - Denge değişikliğini gerçek motoru çalıştıran bir simülasyonla doğrula; simülasyon dosyaları repoya girmez.
 - Kararlılık (`game.losses`) yalnızca bellektedir: kayda, buluta veya `progressOf()`'a girmez. Ayna Düellosu ve Sandbox'ta ne sayılır ne uygulanır.
+- Zafer nefesi: son vuruşta ödül hemen işlenip kaydedilir (`settleClear` / `winMirror`), sonuç ekranı `beginVictory` süresi dolunca açılır. `game.mode`
+  bu sırada `playing` / `mirror` kalır; savaş eylemi ve hasar `isActive()`'e değil `canAct()`'e bakar. Son rakiple aynı karede ölen oyuncu kazanır (`battleWon`).
+- Lobiye veya Demirci'ye çıkan yeni bir düğme koşuyu bitiriyorsa `leaveRun()`'dan geçer: kartlar sorulmadan silinmez.
 - Demirci molası `FORGE_STOPS` bölümlerinin sonundadır: `game.mode` `'upgrade'` kalır ve `runBuffs` sıfırlanmaz. Moladan tek çıkış
   "Savaşa Dön"dür; başka her lobiye dönüş koşuyu eskisi gibi bitirir.
+- `atkTimer`'ın eksi artanı sonraki savuruşa taşınır; saldırı hızı kare hızına bağlı değildir. `clearInputs()` yürüme tuşlarını bırakmaz, yalnızca `blur` bırakır.
 - Basılı saldırı `attackHolds` kümesinde parmak başına tutulur ve `clearInputs()` ile boşalır. Yeni bir saldırı girişi `doAttack()`'ı değil `pressAttack()`'ı çağırır.
 
 ## Ayna Düellosu
@@ -68,6 +82,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Rakibin aklı `js/mirror.js`'tedir; kademe tablosu (`MIRROR_AI`), `WARP`, `CLASH`, `DUEL` ve `DNA_NORM` `js/data.js`'te, gölge katsayıları `costumes.js` → `shadow`'dadır.
   `mirror.js` ses ve hasarı `bindMirror` ile alır; `draw-mirror.js` yalnızca okur.
 - Ayna, oyuncunun **o an** kuşandığı kostümü ve seviyesini taşır. Anlık görüntüye (`snapshots`) yeni alan eklenmez; `normalizeSave` bilinmeyeni siler.
+- Savaş DNA'sı aynanın uyarı süresini değiştirmez. Saldırı, ATIL ve DÖN yalnızca rakip `DUEL_RANGE` içindeyken sayılır.
 - Aynanın her saldırısı ve gölge yeteneği önce uyarılır; oyuncu hiçbir zaman tam kilitlenmez. Tek bir gölge yeteneği maksimum canın %12'sini aşamaz, yanmayı ATIL söndürür.
 - Düelloya özel kurallar yalnızca `DUEL`'dedir: Kan Kılıcı ×0,4, Zaman Dondurma en çok 2 sn, **Demir İrade'nin %12 hasar azaltması düelloda işlemez** (kalkanı gelir,
   bölümlerde azaltma aynen sürer). Kararlılık da işlemez. Bunlar değişirse mağaza/ustalık metni ve Ayna ekranının açıklaması aynı sabitten güncellenir.
@@ -78,13 +93,17 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 
 - Dış görsel yok: karakter parçaları `draw-kit.js` → `part()` ile bir kez çizilip saklanır, savaşta yalnızca kopyalanır.
 - `shadowBlur` ve kare başına gradient kullanma; ışıma için `glow()` var.
+- Uyarı alanı hasarın değdiği yere kadar çizilir: yarıçaplar `data.js`'ten okunur (`slamRadius`, `MIRROR_AI.cut`, `PLAYER_R`), çizime elle sayı yazılmaz.
 - Bütün rakip ve tuzak uyarıları `draw-kit.js` → `warnArea` / `warnDisc` / `warnLines` ile çizilir (koyu alt katman, dolgu, açık kenar). Arena zeminleri nötr kalır;
   kırmızı ve doygun renk yalnızca duvar süslerinde olabilir, yoksa uyarılar okunmaz.
 - Zemin `draw-arena.js` önbelleğinden `zoom × dpr` çözünürlükte, tam piksele ve ölçeklenmeden kopyalanır; yalnızca `applySize` veya tema değişiminde kurulur.
-  32 MB'ı aşan ekranda önbellek kapanır, sade zemin çizilir.
+  32 MB'ı aşacak ekranda önbellek tavana sığan ölçekte kurulur ve büyütülerek çizilir; kapatılmaz, arena süsleri kaybolmaz.
 - Parçacıklar yalnızca `game.fx` havuzundan üretilir; kapasite sabittir. Yazı, şimşek ve gölge kopyalarının da üst sınırı vardır.
 - Hit-stop en çok 40 ms'dir; kaybedilen süre `timeDebt` ile geri ödenir, saldırı beklemesi gerçek süreyle işler.
 - Kare hızı uzun süre düşerse `guardPace` kaliteyi geçici indirir; oyuncunun kayıtlı ayarını değiştirmez.
+- 🪙, 🪞 ve 🩸 eski cihazlarda boş kutu görünür: metinde yazılır ama ekrana `icons.js` → `rich()` (düz metin) veya `withIcons()` (oyunun kendi
+  HTML kalıbı) ile basılır; tuvale yazılmaz. Unicode 11 ve sonrası başka emoji ekleme.
+- Titreşme düğmesi `shakeOn` ile `hapticOn`'u birlikte çevirir; `gfx`, `shakeOn`, `hapticOn`, `musicOn`, `sfxOn` cihazındır, buluttan gelen kayıt değiştirmez.
 - Mağaza ve tanıtım sahneleri savaştaki çizim fonksiyonlarını kullanır; ayrı bir önizleme çizimi yazma.
 
 ## Ses
@@ -100,7 +119,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 - Buluta yazma yalnızca güvenli anlarda ve gecikmeli olur: `persist(true)`, yenilgi, lobiye dönüş, sayfadan çıkış,
   `online` olayı. Savaş içinden bulut çağrısı ekleme.
 - **Farklı bir bulut kaydı sessizce ezilmez.** Bulut hâlâ bu cihazın son eşitlediği kopyaysa yazılır; değilse ve
-  ilerleme farklıysa seçim oyuncuya sorulur. Yazma `client_updated_at` damgasıyla koşulludur.
+  ilerleme farklıysa seçim oyuncuya sorulur. Bu cihaz son eşitlemeden beri ilerlemediyse sorulmaz, bulut alınır. Yazma `client_updated_at` damgasıyla koşulludur.
 - Kalıcı hesaptan çıkınca veya hesap silinince kendiliğinden misafir hesabı açılmaz.
 
 ## Admin ve güvenlik
@@ -118,7 +137,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   her şey RLS veya veritabanı fonksiyonuyla korunur.** Oyuncu kendi kaydındaki altını değiştirebilir: çevrimiçi
   yarışma eklenirse sonuçlar sunucuda doğrulanmalı.
 - Yalnızca *publishable* anahtar repoya girer. `service_role` / *secret* anahtar asla.
-- Sandbox açıkken `localStorage`, IndexedDB, `window.name` ve buluta oyun kaydı yazılmaz. Kaydı yazan yeni bir yol
+- Sandbox açıkken `localStorage`, IndexedDB ve buluta oyun kaydı yazılmaz. Kaydı yazan yeni bir yol
   eklersen `isSandbox()` denetimini de ekle.
 - Oyuncunun yazdığı metin (görünen ad, e-posta) yalnızca `textContent` ile gösterilir, `innerHTML` ile değil.
 - Veritabanı değişikliği yeni bir `supabase/00N_*.sql` dosyasıyla gelir.
@@ -133,13 +152,17 @@ Geliştirici ve veri sorumlusu yalnızca Hüseyin Kadıoğlu'dur; metinler tekil
 
 Repoda otomatik test paketi yoktur. Her değişiklikten sonra oyunu tarayıcıda **alt dizinden** sun ve dene
 (repo klasörünün bir üstünde `python3 -m http.server 8000` → `http://localhost:8000/kilic-ustasi-arena/`).
-Tarayıcı otomasyonu kullanırsan Supabase ve esm.sh isteklerini taklit et: test, canlı veritabanında hesap açmasın.
+Tarayıcı otomasyonu kullanırsan Supabase isteklerini taklit et: test, canlı veritabanında hesap açmasın.
 
 Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 
 - Çevrimdışı açılış ve bir bölümün oynanması; eski sürümden yeni `VERSION`'a geçiş (düğmeyle, bildirimle, kayıt bayt bayt
   aynı); `?code=…` ile açılış.
 - Eski ve bozuk kayıtla açılış; yenileme sonrası ilerlemenin durması; iki sekme.
+- Başka kökenden `window.open(adres, 'KUA_SAVE_V2:…')` ile açılınca kaydın değişmemesi; bütün ekranlarda ve bulut girişinde sıfır CSP hatası.
+- Kod yükleme, sıfırlama ve "Son İşlemi Geri Al"; saat ileri-geri alınınca ödülün yenilenmemesi; daha yeni şemalı bulut kaydının ezilmemesi.
+- İki cihaz: yalnızca biri ilerlediyse pencere çıkmadan eşitlenir, ikisi de ilerlediyse pencere çıkar.
+- Zafer nefesi: havadaki mermi, tuzak ve yanma öldürmez; nefeste Esc, sekme gizleme ve döndürme; ödül tam bir kez verilir.
 - Misafir → e-posta/Google bağlama (kimlik ve kayıt aynı), giriş, çakışma penceresinin iki seçeneği, çıkış, silme.
 - `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.

@@ -1,10 +1,10 @@
 /* ============================================================================
- * state.js — Kalıcı kayıt (localStorage + IndexedDB + window.name yedeği) ve
- * anlık oyun durumu. Yalnızca veri modüllerini ve fx.js'i import eder; DOM'a dokunmaz.
+ * state.js — Kalıcı kayıt (localStorage + IndexedDB) ve anlık oyun durumu.
+ * Yalnızca veri modüllerini ve fx.js'i import eder; DOM'a dokunmaz.
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
-  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
+  TRUE_MIRROR, PLAYER_R, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
   forgeCrit, forgeDmg, forgeHp, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
 import { levelsOf } from './costumes.js';
@@ -15,8 +15,11 @@ import { FxPool } from './fx.js';
 const SAVE_KEY = 'kilic_ustasi_final_v1';
 /* Daha önceki tek dosyalık sürümlerin anahtarları: yalnızca okunur, en güncel kayıt seçilir. */
 const OTHER_KEYS = ['kilic_ustasi_arena_save_v2', 'kilic_ustasi_arena_v200'];
-const WIN_PREFIX = 'KUA_SAVE_V2:';
+const BACKUP_KEY = 'kilic_ustasi_backup_v1'; // kayıt kodu yüklenmeden veya sıfırlanmadan önceki kayıt
 const IDB_NAME = 'KilicUstasiArenaDB';
+
+/* v1.3.0 ve öncesi window.name'e de yedek yazardı. O alanı oyunu açan yabancı bir site doldurabilir: okunmaz, silinir. */
+try { if (window.name.startsWith('KUA_SAVE_V2:')) window.name = ''; } catch { /* yok say */ }
 
 /* ==================== UTF-8 GÜVENLİ BASE64 ==================== */
 function toBase64Utf8(str) {
@@ -33,6 +36,15 @@ function fromBase64Utf8(b64) {
 }
 
 /* ==================== KAYIT ŞEMASI ==================== */
+export const SCHEMA_VERSION = 3;
+export const GOLD_CAP = 999999999999;
+const DAY_MS = 86400000;
+const EXTRA_BYTES = 4096;  // tanınmayan alanların toplamı bunu aşamaz
+const EXTRA_IDS = 64;      // liste başına saklanan tanınmayan kimlik sayısı
+
+/* Cihazda "hareketi azalt" açıksa oyuncu kendisi seçene kadar ekran sarsılmaz. */
+const calmDevice = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+
 export function todayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -40,7 +52,7 @@ export function todayStr() {
 
 function defaultSave() {
   return {
-    v: 3,
+    v: SCHEMA_VERSION,
     updatedAt: 0,
     gold: 0,
     maxStage: 1,
@@ -58,7 +70,7 @@ function defaultSave() {
     ftueDone: false,
     seenIntros: [], // görülen rakip/boss/tuzak tanıtımları
     gfx: 'high',
-    shakeOn: true,
+    shakeOn: !calmDevice(),
     hapticOn: true,
     musicOn: true,
     sfxOn: true,
@@ -70,63 +82,99 @@ function defaultSave() {
   };
 }
 
+/* Gün yalnızca ileri gider: cihaz saatini geri almak görevleri ve ödülü yenilemez (YYYY-AA-GG metin olarak sıralanır). */
 function resetDailyIfNeeded(obj) {
   const t = todayStr();
-  if (obj.questDate !== t) {
+  if (t > obj.questDate) {
     obj.questDate = t;
     obj.quests = { kills: 0, stages: 0, combo: 0 };
     obj.questsClaimed = {};
   }
 }
+export function dailyClaimed(s = save) { return s.lastDailyDate >= todayStr(); }
 
 /* Bozuk/elle değiştirilmiş alanlar oyuna NaN veya var olmayan içerik sokmasın. */
 function toCount(v) { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; }
+const forgeMax = key => FORGE_ITEMS.find(it => it.key === key).max;
 const asObject = v => (v && typeof v === 'object' ? v : {});
 const isSkinId = id => Number.isInteger(id) && id >= 0 && id < SKINS.length;
-function uniqueValid(list, isValid) { return Array.isArray(list) ? [...new Set(list.filter(isValid))] : []; }
+const isDate = v => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
+/* Bu sürümün tanımadığı ama yeni bir sürümden gelmiş olabilecek kimlikler silinmez, yalnızca biçimi denetlenir. */
+const isSkinLike = id => Number.isInteger(id) && id >= 0 && id < 1000;
+const isIdLike = id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id);
+function uniqueIds(list, isKnown, isLike = isKnown) {
+  let spare = EXTRA_IDS;
+  return Array.isArray(list) ? [...new Set(list.filter(id => isKnown(id) || (isLike(id) && spare-- > 0)))] : [];
+}
 function countsOf(shape, raw) {
   const out = {};
   for (const key of Object.keys(shape)) out[key] = toCount(asObject(raw)[key]);
   return out;
 }
+/* { kimlik: true } biçimindeki alanlar. */
+function flagsOf(raw, pattern) {
+  return Object.fromEntries(Object.entries(asObject(raw)).filter(([k, on]) => on && pattern.test(k)).slice(0, 500).map(([k]) => [k, true]));
+}
+/* Kopyaları karşılaştırırken: uçuk damga en çok yarını gösterir, bozuk damga hiçbir kaydı yenemez. */
+const stampOf = v => Math.min(toCount(v), Date.now() + DAY_MS);
+/* Kayda yazılan damga. Damgasız kayıt çok eski sürümdendir (0); bozuk damga şimdiyle değişir. */
+function ownStamp(v) { return v === undefined || (v !== null && Number(v) >= 0) ? stampOf(v) : Date.now(); }
+
+/* Sonraki sürümlerin eklediği alanlar, toplam boyutu sınırlı olarak aynen taşınır. */
+function keepExtras(merged, raw) {
+  let room = EXTRA_BYTES;
+  for (const key of Object.keys(raw)) {
+    if (key in merged || raw[key] === undefined) continue; // `in`: __proto__ ve constructor da elenir
+    const size = new TextEncoder().encode(JSON.stringify([key, raw[key]])).length;
+    if (size > room) continue; // şişkin bir alan, küçükleri de yanında götürmesin
+    room -= size;
+    merged[key] = raw[key];
+  }
+}
 
 export function normalizeSave(raw) {
   const def = defaultSave();
   if (!raw || typeof raw !== 'object') return def;
-  const merged = Object.assign(defaultSave(), raw);
+  const merged = defaultSave();
+  for (const key of Object.keys(def)) if (raw[key] !== undefined) merged[key] = raw[key];
+  keepExtras(merged, raw);
   merged.v = def.v;
-  merged.updatedAt = toCount(raw.updatedAt);
-  merged.gold = toCount(raw.gold);
+  merged.updatedAt = ownStamp(raw.updatedAt);
+  merged.gold = Math.min(GOLD_CAP, toCount(raw.gold));
   merged.maxStage = Math.max(1, Math.min(MAX_STAGE, toCount(raw.maxStage)));
   merged.dailyStreak = toCount(raw.dailyStreak);
   merged.forge = countsOf(def.forge, raw.forge);
   for (const it of FORGE_ITEMS) merged.forge[it.key] = Math.min(it.max, merged.forge[it.key]);
   merged.dna = countsOf(def.dna, raw.dna);
   merged.quests = countsOf(def.quests, raw.quests);
-  merged.questsClaimed = { ...asObject(raw.questsClaimed) };
-  merged.mirrorCleared = { ...asObject(raw.mirrorCleared) };
+  merged.questsClaimed = flagsOf(raw.questsClaimed, /^[\w-]{1,40}$/);
+  merged.mirrorCleared = flagsOf(raw.mirrorCleared, /^\d{1,4}_\d{1,2}$/);
   merged.snapshots = {};
   for (const [lv, snap] of Object.entries(asObject(raw.snapshots))) {
-    if (!snap || typeof snap !== 'object') continue;
+    if (!/^\d{1,4}$/.test(lv) || !snap || typeof snap !== 'object') continue;
     merged.snapshots[lv] = {
-      dmgLv: toCount(snap.dmgLv), hpLv: toCount(snap.hpLv), skinId: isSkinId(snap.skinId) ? snap.skinId : 0
+      dmgLv: Math.min(forgeMax('dmg'), toCount(snap.dmgLv)), hpLv: Math.min(forgeMax('hp'), toCount(snap.hpLv)),
+      skinId: isSkinLike(snap.skinId) ? snap.skinId : 0
     };
   }
-  merged.skinId = isSkinId(raw.skinId) ? raw.skinId : 0;
+  merged.skinId = isSkinLike(raw.skinId) ? raw.skinId : 0;
   /* Liste eksikse sıfırlanmaz: geçerli kostümler, başlangıç kostümü ve kuşanılan korunur. */
-  merged.ownedSkins = [...new Set([0, ...uniqueValid(raw.ownedSkins, isSkinId), merged.skinId])];
+  merged.ownedSkins = [...new Set([0, ...uniqueIds(raw.ownedSkins, isSkinId, isSkinLike), merged.skinId])];
   merged.costumeLevels = levelsOf(raw.costumeLevels);
   /* v1.0.x kaydında bu alan yoktur: oyuncu zaten geçtiği bölümlerin rakipleriyle bölünmesin. */
   merged.seenIntros = Array.isArray(raw.seenIntros)
-    ? withPassedMidBosses(uniqueValid(raw.seenIntros, isIntroId), merged.maxStage) : introsBehind(merged.maxStage);
-  merged.shakeOn = raw.shakeOn !== false;
-  merged.hapticOn = raw.hapticOn !== false;
-  merged.runes = uniqueValid(raw.runes, id => RUNES.some(r => r.id === id));
-  merged.masteries = uniqueValid(raw.masteries, id => MASTERY_POOL.some(m => m.id === id));
-  if (!ULTS.some(u => u.id === merged.ultId)) merged.ultId = null;
+    ? withPassedMidBosses(uniqueIds(raw.seenIntros, isIntroId, isIdLike), merged.maxStage) : introsBehind(merged.maxStage);
+  merged.shakeOn = typeof raw.shakeOn === 'boolean' ? raw.shakeOn : def.shakeOn;
+  for (const key of ['hapticOn', 'musicOn', 'sfxOn']) merged[key] = raw[key] !== false;
+  merged.ftueDone = !!raw.ftueDone;
+  merged.runes = uniqueIds(raw.runes, id => RUNES.some(r => r.id === id), isIdLike);
+  merged.masteries = uniqueIds(raw.masteries, id => MASTERY_POOL.some(m => m.id === id), isIdLike);
+  if (!isIdLike(merged.ultId)) merged.ultId = null;
   if (!['low', 'med', 'high'].includes(merged.gfx)) merged.gfx = def.gfx;
-  /* PvP kilidinin tek koşulu Gerçek Ayna zaferidir. */
-  if (merged.mirrorCleared[mirrorKey(TRUE_MIRROR.level, TRUE_MIRROR.tier)]) merged.pvpUnlocked = true;
+  /* PvP kilidinin tek kaynağı Gerçek Ayna zaferidir; alan yalnızca onun kopyasıdır. */
+  merged.pvpUnlocked = !!merged.mirrorCleared[mirrorKey(TRUE_MIRROR.level, TRUE_MIRROR.tier)];
+  if (!isDate(merged.lastDailyDate)) merged.lastDailyDate = '';
+  if (!isDate(merged.questDate)) merged.questDate = ''; // günü bilinmeyen sayaç bugüne sayılmaz
   resetDailyIfNeeded(merged);
   return merged;
 }
@@ -135,6 +183,7 @@ export function normalizeSave(raw) {
  * ses/grafik ayarı, kuşanılan kostüm, görülen tanıtımlar ve günlük sayaçlar fark yaratmaz. Normalleştirilmiş kayıt bekler. */
 export function progressOf(s) {
   const levels = SKINS.map(sk => s.costumeLevels[sk.id]);
+  const unknown = Object.entries(s.costumeLevels).filter(([id, lv]) => !SKINS[id] && lv > 1); // yeni sürümün kostümleri
   return JSON.stringify([
     s.gold, s.maxStage, FORGE_ITEMS.map(it => s.forge[it.key]),
     [...s.ownedSkins].sort((a, b) => a - b), [...s.runes].sort(), [...s.masteries].sort(), s.ultId,
@@ -142,7 +191,7 @@ export function progressOf(s) {
     Object.entries(s.snapshots).map(([lv, x]) => [lv, x.dmgLv, x.hpLv, x.skinId]),
     !!s.pvpUnlocked, s.dailyStreak,
     /* Yükseltme yokken alan hiç eklenmez: v1.0.x'in cihazda sakladığı son eşitleme metni geçerli kalır. */
-    ...(levels.some(lv => lv > 1) ? [levels] : [])
+    ...(levels.some(lv => lv > 1) || unknown.length ? [levels] : []), ...(unknown.length ? [unknown] : [])
   ]);
 }
 const EMPTY_PROGRESS = progressOf(defaultSave());
@@ -157,7 +206,7 @@ let idbInstance = null; // eski kopya okunana kadar boş kalır: okunmadan üzer
 function newerSave(a, b) {
   if (!a || typeof a !== 'object') return b;
   if (!b || typeof b !== 'object') return a;
-  const ta = a.updatedAt || 0, tb = b.updatedAt || 0;
+  const ta = stampOf(a.updatedAt), tb = stampOf(b.updatedAt);
   if (ta !== tb) return ta > tb ? a : b;
   return (b.maxStage || 1) > (a.maxStage || 1) ? b : a;
 }
@@ -177,11 +226,6 @@ function readLocalSync() {
       if (raw) best = newerSave(best, JSON.parse(raw));
     } catch { /* bozuk kayıt: diğer anahtarlara devam et */ }
   }
-  try {
-    if (typeof window.name === 'string' && window.name.startsWith(WIN_PREFIX)) {
-      best = newerSave(best, JSON.parse(window.name.slice(WIN_PREFIX.length)));
-    }
-  } catch { /* yok say */ }
   return normalizeSave(best);
 }
 
@@ -203,10 +247,10 @@ let lastPersistTime = 0;
 let lastJson = save.updatedAt > 0 ? JSON.stringify(save) : '';
 export function persist(showNotice = false) {
   if (sandboxBackup !== null) { // Sandbox: hiçbir kalıcı kopyaya yazılmaz
-    if (showNotice) notify('🧪 Sandbox: kalıcı kayıt kapalı');
+    if (showNotice) notify('⚗️ Sandbox: kalıcı kayıt kapalı');
     return;
   }
-  if (!Number.isFinite(save.gold)) save.gold = 0;
+  save.gold = Number.isFinite(save.gold) ? Math.min(GOLD_CAP, save.gold) : 0;
   let json = JSON.stringify(save);
   if (json !== lastJson) { // değişmeyen kayıt "daha yeni" görünmesin
     /* Cihaz saati geri alınsa bile son yazılan kayıt her zaman en yeni damgayı taşır. */
@@ -214,7 +258,6 @@ export function persist(showNotice = false) {
     json = lastJson = JSON.stringify(save);
   }
   try { localStorage.setItem(SAVE_KEY, json); storageDiag.ls = true; } catch { storageDiag.ls = false; }
-  try { window.name = WIN_PREFIX + json; } catch { /* yok say */ }
   if (idbInstance) {
     try { idbInstance.transaction('saves', 'readwrite').objectStore('saves').put(save, 'main'); }
     catch { storageDiag.idb = false; }
@@ -276,7 +319,7 @@ export function adoptNewerLocalSave() {
   if (sandboxBackup !== null) return false; // sandbox'tan çıkarken yeniden bakılır
   try {
     const other = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!other || toCount(other.updatedAt) <= save.updatedAt) return false;
+    if (!other || stampOf(other.updatedAt) <= save.updatedAt) return false;
     save = normalizeSave(other);
     lastJson = JSON.stringify(save); // aynı kopya: yeniden damgalanmasın
     return true;
@@ -295,11 +338,26 @@ function replaceSave(next, showNotice = true) {
 export function adoptSave(raw) { replaceSave(normalizeSave(raw), false); }
 export function resetSave() { replaceSave(defaultSave()); }
 export function exportSaveCode() { return toBase64Utf8(JSON.stringify(save)); }
-/* Geçersiz kodda hata fırlatır; mevcut kayda dokunmaz. */
-export function importSaveCode(code) {
+/* Koddaki kaydı okur, mevcut kayda dokunmaz. Geçersiz kodda hata fırlatır. */
+export function readSaveCode(code) {
   const parsed = JSON.parse(fromBase64Utf8(code));
   if (!parsed || !Number.isFinite(Number(parsed.gold)) || toCount(parsed.maxStage) < 1) throw new Error('Geçersiz kayıt');
-  replaceSave(normalizeSave(parsed));
+  return normalizeSave(parsed);
+}
+export function loadSave(next) { replaceSave(next); }
+
+/* ==================== GERİ ALMA YEDEĞİ ==================== */
+/* Yalnızca bu cihazda, tek kopya durur. Yazılamadıysa false döner. */
+export function backupSave() {
+  if (sandboxBackup !== null) return false;
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: Date.now(), save })); return true; } catch { return false; }
+}
+/* { at, save } veya null */
+export function readBackup() {
+  try {
+    const b = JSON.parse(localStorage.getItem(BACKUP_KEY));
+    return b && b.save && typeof b.save === 'object' ? { at: toCount(b.at), save: normalizeSave(b.save) } : null;
+  } catch { return null; }
 }
 
 /* ==================== SANDBOX (ADMIN TEST MODU) ==================== */
@@ -365,6 +423,7 @@ export const game = {
   earnedGold: 0, lastClearBonus: 0,
   revivedThisStage: false, doubledThisClear: false, adRunning: false,
   losses: 0, // Kararlılık sayacı: yalnızca bellekte durur
+  victoryT: 0, victoryDone: null, // zafer nefesi: son vuruştan sonra sonuç ekranına kalan süre ve o ekranı açan işlev
   ambient: 0, freezeTimer: 0, shakeT: 0, shakeDur: 1, shakeMag: 0, hitStop: 0, timeDebt: 0,
   combo: 0, comboT: 0, hitCount: 0, ftueHits: 0,
   enemies: [], projectiles: [], slashes: [], floats: [],
@@ -377,7 +436,7 @@ export const game = {
 };
 
 export const player = {
-  x: ARENA_W / 2, y: ARENA_H / 2, r: 18, vx: 0, vy: 0, angle: 0, walk: 0, move: 0,
+  x: ARENA_W / 2, y: ARENA_H / 2, r: PLAYER_R, vx: 0, vy: 0, angle: 0, walk: 0, move: 0,
   hp: 120, maxHp: 120, shield: 0, slowT: 0, combo: 0, comboReset: 0,
   atkTimer: 0, swingDur: 0, swingStart: 0, swingEnd: 0,
   charge: 0,  // özel yeteneği dolduran isabetli savuruş sayısı
@@ -399,8 +458,10 @@ export const embers = Array.from({ length: 36 }, () => ({
 export function isActive() { return game.mode === 'playing' || game.mode === 'mirror'; }
 
 /* ==================== TÜRETİLMİŞ DEĞERLER ==================== */
+/* Savaşta ve vitrinde kullanılan kostüm: kayıttaki kimliği bu sürüm tanımıyorsa (yeni sürümden gelmiş) temel kostüm. */
 export function skin() { return SKINS[save.skinId] || SKINS[0]; }
-export function skinLevel(id = save.skinId) { return save.costumeLevels[id] || 1; }
+export function skinLevel(id = skin().id) { return save.costumeLevels[id] || 1; }
+export function ult() { return ULTS.find(u => u.id === save.ultId) || null; }
 export function cdr() { return Math.max(0.45, 1 - save.forge.cdr * 0.03); }
 export function maxHp() { return Math.round(forgeHp(save.forge.hp) + game.runBuffs.bonusHp); }
 export function dmg() {

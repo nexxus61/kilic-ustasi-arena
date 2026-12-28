@@ -11,8 +11,9 @@ import {
 } from './data.js';
 import { MAX_COSTUME_LEVEL, levelsOf, upgradeCost } from './costumes.js';
 import { INTROS, introsFor } from './intros.js';
+import { rich } from './icons.js';
 import {
-  save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, resetLosses, todayStr
+  GOLD_CAP, save, skin, ult, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, resetLosses, todayStr, dailyClaimed
 } from './state.js';
 import {
   startStage, startMirror, leaveBattle, goToLobby, refreshPlayerStats, addRunCard, clearRunCards, springTrap
@@ -20,7 +21,6 @@ import {
 import { dnaStyle } from './mirror.js';
 import { isAdmin, syncNow, requestCloudSave } from './cloud.js';
 
-const GOLD_LIMIT = 999999999999;
 const DNA_LIMIT = 999999999;
 const STREAK_LIMIT = 9999;
 const PAUSE_KEY = 'kilic_ustasi_admin_pause_v1'; // bu cihazın görünüm tercihi: oyun kaydına girmez, yetki vermez
@@ -49,8 +49,9 @@ const mirrorLook = () => ({
 });
 
 /* ==================== DOM YARDIMCILARI ==================== */
-function el(tag, props = {}, ...children) {
+function el(tag, { textContent, ...props } = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
+  if (textContent !== undefined) rich(node, textContent);
   node.append(...children.filter(c => c !== null));
   return node;
 }
@@ -88,7 +89,7 @@ function toggleItem(list, id) {
 function takeSnapshot(t, level) { t.snapshots[level] = { dmgLv: t.forge.dmg, hpLv: t.forge.hp, skinId: t.skinId }; }
 function setClear(t, key, on) {
   if (on) t.mirrorCleared[key] = true; else delete t.mirrorCleared[key];
-  if (on && key === TRUE_KEY) t.pvpUnlocked = true; // oyundaki kuralla aynı
+  if (key === TRUE_KEY) t.pvpUnlocked = on; // PvP kilidinin tek kaynağı bu zaferdir
 }
 
 let mirrorsOpen = false;
@@ -102,7 +103,7 @@ function saveCards(t, changed, typed, ref = null) {
 
   function section(title, keys, body, undo = () => { for (const k of keys) t[k] = clone(ref[k]); }) {
     const node = card(title(), ...body);
-    live.push(() => { node.firstChild.textContent = title(); });
+    live.push(() => { rich(node.firstChild, title()); });
     if (ref) {
       const back = button('↩ Geri Al', () => { undo(); changed(); }, 'adm-chip adm-undo');
       const refresh = () => { back.disabled = keys.every(k => canon(t[k]) === canon(ref[k])); };
@@ -128,9 +129,9 @@ function saveCards(t, changed, typed, ref = null) {
     ]);
   }
 
-  const gold = numberInput(pick.gold, 0, GOLD_LIMIT, 'Altın miktarı');
-  gold.oninput = () => { pick.gold = clampInt(gold.value, 0, GOLD_LIMIT) ?? 0; };
-  const setGold = fn => () => { t.gold = clampInt(fn(pick.gold), 0, GOLD_LIMIT); changed(); };
+  const gold = numberInput(pick.gold, 0, GOLD_CAP, 'Altın miktarı');
+  gold.oninput = () => { pick.gold = clampInt(gold.value, 0, GOLD_CAP) ?? 0; };
+  const setGold = fn => () => { t.gold = clampInt(fn(pick.gold), 0, GOLD_CAP); changed(); };
 
   const setForge = (key, lv, max) => { t.forge[key] = Math.max(0, Math.min(max, lv)); changed(); };
   const allForge = fn => () => { for (const it of FORGE_ITEMS) t.forge[it.key] = fn(it); changed(); };
@@ -169,7 +170,7 @@ function saveCards(t, changed, typed, ref = null) {
       el('div', { className: 'adm-levels' }, ...SKINS.map(sk => {
         const lv = t.costumeLevels[sk.id], cost = upgradeCost(sk.id, lv);
         const to = (label, n, off = false) => button(label, () => { t.costumeLevels[sk.id] = n; changed(); }, 'adm-chip', off);
-        const name = el('span', { textContent: `${sk.name} Sv. ${lv}/${MAX_COSTUME_LEVEL}`, title: cost === null ? 'Usta seviyesi' : `Oyuncu bedeli: ${fmt(cost)} 🪙` });
+        const name = el('span', { textContent: `${sk.name} Sv. ${lv}/${MAX_COSTUME_LEVEL}`, title: cost === null ? 'Usta seviyesi' : `Oyuncu bedeli: ${fmt(cost)} altın` });
         return el('div', { className: 'adm-forge' }, name, row(
           to('−1', lv - 1, lv <= 1), to('+1', lv + 1, lv >= MAX_COSTUME_LEVEL), to('Sv. 1', 1), to(`Sv. ${MAX_COSTUME_LEVEL}`, MAX_COSTUME_LEVEL)));
       })),
@@ -188,18 +189,14 @@ function saveCards(t, changed, typed, ref = null) {
       ...ULTS.map(u => toggle(u.name, t.ultId === u.id, () => { t.ultId = u.id; changed(); })))]),
 
     section(() => '⚔️ Online PvP Kilidi', ['pvpUnlocked'], [
-      text('Kapatınca Gerçek Ayna zaferi de kaldırılır; o zafer kilidi her açılışta yeniden açar.'),
-      row(toggle(t.pvpUnlocked ? '🔓 Açık' : '🔒 Kapalı', t.pvpUnlocked, () => {
-        t.pvpUnlocked = !t.pvpUnlocked;
-        if (!t.pvpUnlocked) setClear(t, TRUE_KEY, false);
-        changed();
-      }))
-    ], () => { setClear(t, TRUE_KEY, !!ref.mirrorCleared[TRUE_KEY]); t.pvpUnlocked = ref.pvpUnlocked; }),
+      text('Kilidi yalnızca Gerçek Ayna zaferi açar: burada açıp kapatmak o zaferi de ekler veya kaldırır.'),
+      row(toggle(t.pvpUnlocked ? '🔓 Açık' : '🔒 Kapalı', t.pvpUnlocked, () => { setClear(t, TRUE_KEY, !t.pvpUnlocked); changed(); }))
+    ], () => setClear(t, TRUE_KEY, ref.pvpUnlocked)),
 
     section(() => `🎁 Günlük Ödül: ${t.dailyStreak} alındı • sırada Gün ${nextDay() + 1} (+${DAILY_REWARDS[nextDay()]} 🪙)`,
       ['dailyStreak', 'lastDailyDate', 'quests', 'questsClaimed'], [
         ...stepper('Toplam alınan günlük ödül', () => t.dailyStreak, n => { t.dailyStreak = n; }, 0, STREAK_LIMIT, [-1, 1], [['0', 0]]),
-        row(toggle('Bugünkü ödül alındı', t.lastDailyDate === today, () => { t.lastDailyDate = t.lastDailyDate === today ? '' : today; changed(); })),
+        row(toggle('Bugünkü ödül alındı', dailyClaimed(t), () => { t.lastDailyDate = dailyClaimed(t) ? '' : today; changed(); })),
         ...QUEST_DEFS.map(q => {
           const full = (t.quests[q.id] || 0) >= q.target;
           return el('div', { className: 'adm-quest' }, el('span', { textContent: `${q.name} ${Math.min(q.target, t.quests[q.id] || 0)}/${q.target}` }),
@@ -211,7 +208,7 @@ function saveCards(t, changed, typed, ref = null) {
         })
       ]),
 
-    section(() => `🧬 Savaş DNA: ${fmt(t.dna.attacks + t.dna.dashes + t.dna.spins)}`, ['dna'], [
+    section(() => `🔬 Savaş DNA: ${fmt(t.dna.attacks + t.dna.dashes + t.dna.spins)}`, ['dna'], [
       ...DNA_FIELDS.map(([key, name]) => {
         const input = numberInput(t.dna[key], 0, DNA_LIMIT, `${name} sayısı`);
         input.oninput = () => { const n = input.value === '' ? null : clampInt(input.value, 0, DNA_LIMIT); if (n !== null) { t.dna[key] = n; onType(); } };
@@ -241,9 +238,7 @@ function saveCards(t, changed, typed, ref = null) {
           return b;
         }))))
   ], () => {
-    /* Gerçek Ayna zaferi PvP kilidini de açmıştı: ikisi birlikte döner. */
-    if (!!t.mirrorCleared[TRUE_KEY] !== !!ref.mirrorCleared[TRUE_KEY]) t.pvpUnlocked = ref.pvpUnlocked;
-    t.snapshots = clone(ref.snapshots); t.mirrorCleared = clone(ref.mirrorCleared);
+    t.snapshots = clone(ref.snapshots); t.mirrorCleared = clone(ref.mirrorCleared); t.pvpUnlocked = ref.pvpUnlocked;
   });
   mirrors.classList.add('adm-full');
   return [...cards, mirrors];
@@ -256,7 +251,7 @@ function startSandbox() {
   pick.stage = save.maxStage;
   document.body.classList.add('sandbox-on');
   nodes.bar.hidden = false;
-  app.showToast('🧪 Sandbox açık: gerçek kaydın kilitlendi.');
+  app.showToast('⚗️ Sandbox açık: gerçek kaydın kilitlendi.');
   renderAdmin();
 }
 /* Deneme savaşı biter, gerçek kayıt bellekteki yedekten olduğu gibi döner. Panelden çıkıldıysa panel açık kalır. */
@@ -277,9 +272,9 @@ function stopSandbox() {
 
 function sandboxCards() {
   if (!isSandbox()) {
-    return [el('div', { className: 'card adm-full' }, el('h3', { textContent: '🧪 Geçici Test Modu' }),
+    return [el('div', { className: 'card adm-full' }, el('h3', { textContent: '⚗️ Geçici Test Modu' }),
       text('Gerçek kaydının yedeği bellekte tutulur; sandbox açıkken cihaza ve buluta hiçbir şey yazılmaz. Çıkınca veya sayfa yenilenince gerçek kaydın aynen döner.'),
-      button('🧪 SANDBOX\'I BAŞLAT', startSandbox, 'btn-play'))];
+      button('⚗️ SANDBOX\'I BAŞLAT', startSandbox, 'btn-play'))];
   }
   const changed = () => { if (game.mode !== 'lobby') refreshPlayerStats(); app.refreshLobby(); renderAdmin(); };
   const paused = game.mode === 'paused';
@@ -313,7 +308,7 @@ function sandboxCards() {
   const style = dnaStyle(save.dna), n2 = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 
   return [
-    el('div', { className: 'card adm-full' }, el('h3', { textContent: '🧪 Sandbox Açık' }),
+    el('div', { className: 'card adm-full' }, el('h3', { textContent: '⚗️ Sandbox Açık' }),
       text('Buradaki hiçbir değişiklik kaydedilmez.' + (paused ? ' Duraklatılan savaş artık deneme savaşıdır.' : '')),
       row(button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'btn-buy'))),
     card('⚔️ Bölüm Başlat', row(stage, wave),
@@ -328,12 +323,12 @@ function sandboxCards() {
       select(ALL_MIRRORS.map(m => [m.level, m.level === TRUE_MIRROR.level ? '200 — Gerçek Ayna' : `${m.level}. bölüm`]), pick.mirror,
         v => { pick.mirror = Number(v); renderAdmin(); }, 'Ayna bölümü'),
       select(tiers.map(x => [x.tier, x.name]), pick.tier, v => { pick.tier = Number(v); }, 'Zorluk kademesi')),
-    el('label', { className: 'adm-label' }, 'Ayna Kostümü', select([[SAME, `Kuşandığım (${SKINS[save.skinId].name})`], ...SKINS.map(sk => [sk.id, `${sk.name} Sv. ${save.costumeLevels[sk.id]}`])],
+    el('label', { className: 'adm-label' }, 'Ayna Kostümü', select([[SAME, `Kuşandığım (${skin().name})`], ...SKINS.map(sk => [sk.id, `${sk.name} Sv. ${save.costumeLevels[sk.id]}`])],
       pick.mirrorSkin, v => { pick.mirrorSkin = v; }, 'Ayna kostümü')),
-    el('label', { className: 'adm-label' }, 'Ayna Ultisi', select([[SAME, `Benimki (${ULTS.find(u => u.id === save.ultId)?.name ?? 'Yok'})`], ['', 'Yok'], ...ULTS.map(u => [u.id, u.name])],
+    el('label', { className: 'adm-label' }, 'Ayna Ultisi', select([[SAME, `Benimki (${ult()?.name ?? 'Yok'})`], ['', 'Yok'], ...ULTS.map(u => [u.id, u.name])],
       pick.mirrorUlt, v => { pick.mirrorUlt = v; }, 'Ayna ultisi')),
     text(`Ayna ultiyi ${MIRROR_TIERS[MIRROR_AI.ultCd.findIndex(v => v !== null)]} kademesinden itibaren, canı azalınca kullanır. Kostüm seviyesi aşağıdaki “Kostüm Seviyeleri”nden gelir.`),
-    text(`🧬 DNA yorumu: atılma ${n2(style.evade)} • kasırga ${n2(style.spin)} • saldırganlık ${n2(style.aggr)} (1: ortalama). Sayıları aşağıdaki Savaş DNA kartından değiştir.`),
+    text(`🔬 DNA yorumu: atılma ${n2(style.evade)} • kasırga ${n2(style.spin)} • saldırganlık ${n2(style.aggr)} (1: ortalama). Sayıları aşağıdaki Savaş DNA kartından değiştir.`),
     button('▶ Düelloyu Başlat', duel, 'btn-play')),
     card('🛡️ Hileler', row(...CHEATS.map(([key, label]) => toggle(label, cheat(key), () => { toggleCheat(key); renderAdmin(); })))),
     card('🔥 Kararlılık',
@@ -384,12 +379,12 @@ function describeChanges(from, to) {
     const diff = [...b.filter(x => !a.includes(x)).map(x => `+${name(x)}`), ...a.filter(x => !b.includes(x)).map(x => `−${name(x)}`)];
     if (diff.length) out.push(`${label}: ${diff.join(', ')}`);
   };
-  const nameIn = items => id => items.find(it => it.id === id)?.name ?? id;
+  const nameIn = items => id => items.find(it => it.id === id)?.name ?? id, skinName = nameIn(SKINS); // tanınmayan kimlik olduğu gibi görünür
   value('🪙 Altın', fmt(from.gold), fmt(to.gold));
   value('🏛️ En yüksek bölüm', from.maxStage, to.maxStage);
   for (const it of FORGE_ITEMS) value(it.name, from.forge[it.key], to.forge[it.key]);
-  list('✨ Kostüm', from.ownedSkins, to.ownedSkins, nameIn(SKINS));
-  value('✨ Kuşanılan', SKINS[from.skinId].name, SKINS[to.skinId].name);
+  list('✨ Kostüm', from.ownedSkins, to.ownedSkins, skinName);
+  value('✨ Kuşanılan', skinName(from.skinId), skinName(to.skinId));
   for (const sk of SKINS) value(`⬆ ${sk.name}`, `Sv. ${from.costumeLevels[sk.id]}`, `Sv. ${to.costumeLevels[sk.id]}`);
   if (canon(from.seenIntros) !== canon(to.seenIntros)) out.push(`📣 Görülen tanıtım: ${from.seenIntros.length} → ${to.seenIntros.length}`);
   list('💍 Rün', from.runes, to.runes, nameIn(RUNES));
@@ -397,10 +392,10 @@ function describeChanges(from, to) {
   value('⚡ Ulti', nameIn(ULTS)(from.ultId) ?? 'Yok', nameIn(ULTS)(to.ultId) ?? 'Yok');
   const cleared = s => Object.keys(s.mirrorCleared).filter(k => s.mirrorCleared[k]);
   list('🪞 Ayna zaferi', cleared(from), cleared(to), k => k.replace('_', '. bölüm/'));
-  const shots = s => Object.entries(s.snapshots).map(([lv, x]) => `${lv}: ⚔️${x.dmgLv} 🛡️${x.hpLv} ${SKINS[x.skinId].name}`);
+  const shots = s => Object.entries(s.snapshots).map(([lv, x]) => `${lv}: ⚔️${x.dmgLv} 🛡️${x.hpLv} ${skinName(x.skinId)}`);
   list('📸 Ayna görüntüsü', shots(from), shots(to), x => x);
   value('⚔️ Online PvP', from.pvpUnlocked ? 'Açık' : 'Kapalı', to.pvpUnlocked ? 'Açık' : 'Kapalı');
-  const daily = s => (s.lastDailyDate === todayStr() ? 'alındı' : 'alınmadı');
+  const daily = s => (dailyClaimed(s) ? 'alındı' : 'alınmadı');
   value('🎁 Alınan günlük ödül', from.dailyStreak, to.dailyStreak);
   value('🎁 Bugünkü ödül', daily(from), daily(to));
   for (const q of QUEST_DEFS) {
@@ -408,7 +403,7 @@ function describeChanges(from, to) {
     value(q.name, from.quests[q.id], to.quests[q.id]);
     value(q.name, claimed(from), claimed(to));
   }
-  for (const [key, name] of DNA_FIELDS) value(`🧬 DNA ${name}`, fmt(from.dna[key]), fmt(to.dna[key]));
+  for (const [key, name] of DNA_FIELDS) value(`🔬 DNA ${name}`, fmt(from.dna[key]), fmt(to.dna[key]));
   return out;
 }
 
@@ -443,7 +438,7 @@ function restoreBackup() {
 
 function editorCards() {
   if (isSandbox()) {
-    return [el('div', { className: 'card adm-full' }, el('h3', { textContent: '🧪 Önce Sandbox\'tan çık' }),
+    return [el('div', { className: 'card adm-full' }, el('h3', { textContent: '⚗️ Önce Sandbox\'tan çık' }),
       text('Kalıcı düzenleme gerçek kayıt üzerinde yapılır; sandbox açıkken kapalıdır.'),
       row(button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'btn-buy')))];
   }
@@ -472,7 +467,7 @@ function editorCards() {
   return [
     el('div', { className: 'card adm-full adm-warn' }, el('h3', { textContent: '⚠️ Değişiklikler kendi admin hesabına kalıcı olarak işlenir' }),
       text('Aşağıdan ekle, azalt veya kaldır; “Değişiklikleri Kaydet”e basana kadar gerçek kayda hiçbir şey yazılmaz.'),
-      text(`🛟 Değişiklik öncesi yedek (${new Date(backup.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}): Bölüm ${backup.data.maxStage} • ${fmt(backup.data.gold)} 🪙 • ${backup.data.ownedSkins.length} kostüm. Sayfa yenilenene kadar bellekte durur.`, 'val'),
+      text(`⛑️ Değişiklik öncesi yedek (${new Date(backup.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}): Bölüm ${backup.data.maxStage} • ${fmt(backup.data.gold)} 🪙 • ${backup.data.ownedSkins.length} kostüm. Sayfa yenilenene kadar bellekte durur.`, 'val'),
       row(restoreTop, refreshBackup)),
     ...saveCards(draft, renderAdmin, summarize, base),
     el('div', { className: 'card adm-full' }, el('h3', { textContent: '📝 Bekleyen Değişiklikler' }), note, list),
@@ -483,7 +478,7 @@ function editorCards() {
 /* ==================== PANEL ==================== */
 export function renderAdmin() {
   if (!nodes) return;
-  nodes.tabs.replaceChildren(...[['sandbox', '🧪 Sandbox (Geçici)'], ['editor', '💾 Kalıcı Hesap Düzenleyici']].map(([id, label]) => {
+  nodes.tabs.replaceChildren(...[['sandbox', '⚗️ Sandbox (Geçici)'], ['editor', '💾 Kalıcı Hesap Düzenleyici']].map(([id, label]) => {
     const b = button(label, () => { tab = id; renderAdmin(); }, 'seg-btn' + (tab === id ? ' active' : ''));
     b.dataset.tab = id;
     return b;
@@ -517,7 +512,7 @@ function mount() {
   const screen = el('div', { id: 'scrAdmin', className: 'screen' }, el('div', { className: 'container' },
     el('div', { className: 'hdr' }, el('h2', { textContent: '🛠️ Admin Paneli' }), button('← Geri Dön', closePanel, 'btn-back')), tabs, body));
   /* Yalnızca sandbox açıkken görünür; panele her ekrandan dönüş buradandır. */
-  const bar = el('div', { id: 'sandboxBar', hidden: true }, el('b', { textContent: '🧪 SANDBOX' }),
+  const bar = el('div', { id: 'sandboxBar', hidden: true }, el('b', { textContent: '⚗️ SANDBOX' }),
     button('🛠️ Panel', openPanel, 'adm-exit adm-open'), button('↩ Sandbox\'tan Çık & Gerçek Kayda Dön', stopSandbox, 'adm-exit'));
   document.body.append(screen, bar);
   nodes = { screen, body, tabs, bar };

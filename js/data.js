@@ -5,6 +5,7 @@
 
 export const ARENA_W = 2200;
 export const ARENA_H = 1400;
+export const PLAYER_R = 18; // oyuncunun yarıçapı: uyarılar, gövdenin değdiği yeri de kapsar
 export const MAX_STAGE = 200;
 export const WAVES_PER_STAGE = 2;
 
@@ -51,6 +52,8 @@ export const MIRROR_AI = {
   trueHp: 1.25,
   ease: 0.55,        // 100. bölümden önceki aynalar daha yumuşak vurur
   late: 0.25,        // 100. bölümden sonrakiler daha sert
+  /* Kesik: ayna `step` kadar ileri atılır; dilimin yarı açısı `half`. `near` kadar yakındaki oyuncuya her yönden değer. */
+  cut: { reach: 96, finisher: 115, step: 14, half: 0.95, near: 42 },
   spin: { wind: 0.62, dmg: 1.35, radius: 145 },
   meteor: { wind: 1.0, dmg: 2, radius: 120 },
   clones: { n: 4, first: 0.9, gap: 0.95, dmg: 0.55 }
@@ -134,7 +137,7 @@ export const SKINS = [
 export const FORGE_ITEMS = [
   { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.33, max:30, val:lv=>`+%${pctOver(forgeDmg(lv)/forgeDmg(0))} Hasar` },
   { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.32, max:30, val:lv=>`+${forgeHp(lv)-forgeHp(0)} Can` },
-  { key:'spd',  name:'🥾 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
+  { key:'spd',  name:'👟 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
   { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.40, max:20, val:lv=>`%${pct(forgeCrit(lv))} Kritik` },
   { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${dec1(lv*0.6)}/sn` },
   { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.38, max:25, val:lv=>`+%${lv*12} Altın` },
@@ -258,7 +261,7 @@ export const AI_TUNING = {
     slamCd: 5.5,       // alan saldırısı aralığı
     slamFirst: 3.2,
     slamWindup: 0.95,  // kaçış için uyarı süresi
-    slamReach: 150,    // yarıçap = boss.r + slamReach
+    slamReach: 150,    // yarıçap: slamRadius()
     slamRange: 430,    // oyuncu bu mesafedeyse saldırır
     slamDmg: 1.35,
     ringShots: 8
@@ -290,6 +293,8 @@ const BOSS_KITS = {
 };
 const KIT_OF = ENEMIES.map(e => (e.ai === 'boss' ? { ...MAIN_BOSS, ...BOSS_KITS[e.id] } : null));
 export const bossKit = id => KIT_OF[id];
+/* Sarsıntının hasar verdiği yarıçap; uyarı, dalga ve tanıtım sahnesi de bunu çizer. */
+export const slamRadius = en => en.r + AI_TUNING.boss.slamReach + PLAYER_R * 0.5;
 export const slamWindup = id => AI_TUNING.boss.slamWindup + KIT_OF[id].slamLead;
 
 const AI_LABELS = {

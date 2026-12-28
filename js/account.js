@@ -6,8 +6,9 @@
 import { save, game, isSandbox } from './state.js';
 import {
   cloudInfo, takeNotice, syncNow, resolveConflict, registerEmail, signInEmail, continueWithGoogle,
-  setDisplayName, signOut, deleteAccount
+  setDisplayName, signOut, deleteAccount, OUTDATED_TEXT
 } from './cloud.js';
+import { withIcons } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');
@@ -17,7 +18,8 @@ const when = ms => ms > 0
 
 const CONFIRM_DELAY_MS = 900;
 const STATUS_TEXT = {
-  guest: 'Misafir', synced: '✅ Eşitlendi', offline: '📴 Çevrimdışı', syncing: '🔄 Eşitleniyor', conflict: '⚠️ Seçim Bekliyor'
+  guest: 'Misafir', synced: '✅ Eşitlendi', offline: '📴 Çevrimdışı', syncing: '🔄 Eşitleniyor', conflict: '⚠️ Seçim Bekliyor',
+  outdated: '🚀 Güncelle'
 };
 
 let app = null;            // { showScreen, showToast, activeScreenId }
@@ -53,6 +55,7 @@ async function run(action) {
 function infoText(c) {
   if (!c.configured) return 'Bulut kayıt bu sürümde kapalı. İlerlemen bu cihazda saklanıyor.';
   if (c.status === 'conflict') return 'Bulutta farklı bir kayıt var. Seçim yapana kadar buluta hiçbir şey yazılmaz.';
+  if (c.status === 'outdated') return `${OUTDATED_TEXT} Buluttaki kaydın oyunun daha yeni bir sürümünden; o kayıt değişmesin diye güncelleyene kadar ilerlemen yalnızca bu cihazda saklanır.`;
   const last = c.lastSync ? ` Son eşitleme: ${when(c.lastSync)}.` : '';
   if (c.status === 'offline') return `Sunucuya ulaşılamıyor. İlerlemen bu cihazda güvende, bağlantı gelince eşitlenir.${last}`;
   if (!c.signedIn) return 'Giriş yapmadın. İlerlemen yalnızca bu cihazda saklanıyor.';
@@ -81,7 +84,7 @@ function renderDelete(c) {
   $('deleteCard').hidden = !c.signedIn;
   if (!c.signedIn) deleteStep = 0;
   $('deleteText').textContent = [
-    `${c.guest ? 'Misafir hesabını' : 'Hesabını'} ve buluttaki oyun kaydını kalıcı olarak siler. Bu cihazdaki kayıt kalır; onu Ayarlar → Sıfırla ile silebilirsin.`,
+    `${c.guest ? 'Misafir hesabını' : 'Hesabını'} ve buluttaki oyun kaydını kalıcı olarak siler. Bu cihazdaki kayıt kalır; ilerlemeni Ayarlar → Sıfırla ile baştan başlatabilirsin.`,
     '1/2 — Hesabın, görünen adın ve buluttaki kaydın silinecek. Bu işlem geri alınamaz. Devam edilsin mi?',
     `2/2 — SON ONAY: ${c.email || 'Misafir hesabın'} kalıcı olarak silinsin mi?`
   ][deleteStep];
@@ -110,7 +113,7 @@ export function renderAccount() {
 function setMode(next) { mode = next; message(''); renderAccount(); }
 
 export function openAccount() {
-  if (isSandbox()) { app.showToast('🧪 Sandbox açıkken hesap işlemleri kapalı.'); return; }
+  if (isSandbox()) { app.showToast('⚗️ Sandbox açıkken hesap işlemleri kapalı.'); return; }
   deleteStep = 0;
   message('');
   renderAccount();
@@ -118,14 +121,19 @@ export function openAccount() {
 }
 
 /* ==================== KAYIT ÇAKIŞMASI ==================== */
+/* Kaydın bir bakışta karşılaştırılan özeti; yalnızca sayı içerir. Kayıt kodu onayı da bunu kullanır. */
+export function saveFacts(s) {
+  return withIcons(`<dl><dt>Bölüm</dt><dd>${s.maxStage}</dd><dt>Altın</dt><dd>${fmt(s.gold)} 🪙</dd>
+    <dt>Demirci</dt><dd>Toplam Sv. ${Object.values(s.forge).reduce((a, lv) => a + lv, 0)}</dd>
+    <dt>Kostüm</dt><dd>${s.ownedSkins.length}</dd><dt>Rün</dt><dd>${s.runes.length}</dd><dt>Ustalık</dt><dd>${s.masteries.length}</dd>
+    <dt>Son güncelleme</dt><dd>${when(s.updatedAt)}</dd></dl>`);
+}
 function conflictCard(title, s, newer, choice, label) {
   const card = document.createElement('div');
   card.className = 'conflict-card';
   card.dataset.choice = choice;
   card.innerHTML = `<h4>${title}</h4>${newer ? '<span class="newer">🕒 Daha yeni</span>' : '<span class="newer off">Daha eski</span>'}
-    <dl><dt>Bölüm</dt><dd>${s.maxStage}</dd><dt>Altın</dt><dd>${fmt(s.gold)} 🪙</dd>
-    <dt>Kostüm</dt><dd>${s.ownedSkins.length}</dd><dt>Son güncelleme</dt><dd>${when(s.updatedAt)}</dd></dl>
-    <button class="btn-buy" type="button">${label}</button>`;
+    ${saveFacts(s)}<button class="btn-buy" type="button">${label}</button>`;
   card.querySelector('button').onclick = () => choose(choice);
   return card;
 }

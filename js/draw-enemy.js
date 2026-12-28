@@ -4,7 +4,7 @@
  * Yerel birim draw-hero.js ile aynıdır: ayaklar y=17, gövde merkezi (0,0), baş (0,-16).
  * Yalnızca data.js, draw-kit.js ve draw-hero.js'i import eder.
  * ==========================================================================*/
-import { ENEMIES, AI_TUNING, bossKit, dashTuning, isEnraged, lungeLength, slamWindup } from './data.js';
+import { ENEMIES, bossKit, dashTuning, isEnraged, lungeLength, slamRadius, slamWindup } from './data.js';
 import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp, spriteOf, warnArea, warnDisc, warnLines } from './draw-kit.js';
 import { drawLegs } from './draw-hero.js';
 
@@ -20,7 +20,6 @@ const both = (c, paint) => { paint(c); c.save(); c.scale(-1, 1); paint(c); c.res
 function trunk(c, col, belt, shape = BODY) { ink(c, shape, col); if (shape === BODY) ink(c, BODY_SHADE, SHADE, null); if (belt) ink(c, 'M-11.2,3.6 Q0,7.8 11.2,3.6 L11.5,7.4 Q0,11.8 -11.5,7.4 Z', belt, INK, 1.2); }
 const head = (c, col, r = 9.4) => disc(c, 0, -16, r, col, INK);
 function eyes(c, col, y = -15.4, w = 1.8, h = 2) { oval(c, -1.8, y, w, h, col); oval(c, 5.4, y, w, h, col); }
-function slits(c, col) { ink(c, 'M-5,-17.4 L1,-15 L0,-13 L-4,-14 Z M10,-17.4 L4,-15 L5.2,-13 L9,-14 Z', col, null); }
 const shaft = (c, from, to, col, w = 3) => { c.beginPath(); c.moveTo(from, 0); c.lineTo(to, 0); c.strokeStyle = INK; c.lineWidth = w + 2.4; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
 const LAUREL = 'M-10,-20 Q-13,-26 -9,-30 Q-8,-26 -6,-25 Q-7,-30 -3,-32 Q-3,-28 -1,-26 L2,-26 Q3,-30 5,-32 Q7,-29 6,-25 Q9,-26 10,-30 Q13,-26 10.4,-20 Q0,-25 -10,-20 Z';
 
@@ -303,7 +302,7 @@ export function drawTelegraph(c, en, v) {
     c.beginPath(); for (let k = -fan; k <= fan; k++) { const b = a + k * 0.25; c.moveTo(Math.cos(b) * (en.r + 10), Math.sin(b) * (en.r + 10)); c.lineTo(Math.cos(b) * len, Math.sin(b) * len); }
     warnLines(c, '#ff5a3c', 2 + w * 1.6, 0.3 + w * 0.6, px); c.setLineDash([]);
   } else if (en.ai === 'boss' && en.slamT > 0) {
-    const R = en.r + AI_TUNING.boss.slamReach, ice = bossKit(en.id).chill > 0;
+    const R = slamRadius(en), ice = bossKit(en.id).chill > 0;
     warnDisc(c, 0, 0, R, ice ? 'rgba(92,200,255,0.28)' : 'rgba(255,120,40,0.28)', px); disc(c, 0, 0, R - 4, null, ice ? '#5cc8ff' : '#ff8c42', 4);
     disc(c, 0, 0, (R - 4) * w, ice ? 'rgba(60,150,255,0.34)' : 'rgba(255,80,40,0.34)');
     c.strokeStyle = ice ? 'rgba(220,245,255,0.9)' : 'rgba(255,210,150,0.85)'; c.lineWidth = 3; c.beginPath();

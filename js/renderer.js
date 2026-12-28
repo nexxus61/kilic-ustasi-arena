@@ -65,7 +65,7 @@ function setPose(o, angle, walk, move, id, lv, alpha) {
 }
 
 function poseSwing(alpha) {
-  setPose(player, player.angle, player.walk, player.move, save.skinId, skinLevel(), alpha);
+  setPose(player, player.angle, player.walk, player.move, skin().id, skinLevel(), alpha);
   if (player.spinT > 0) { pose.swinging = true; pose.swing = view.t * 28; }
   else if (player.swingDur > 0) {
     const t = 1 - player.swingDur / 0.2;
@@ -97,12 +97,14 @@ function poseMirror(bot) {
     pose.swinging = true; pose.swing = bot.kind === 'spin' ? view.t * (6 + w * 16) : side * (1.1 + w * 0.9 + (w > 0.75 ? Math.sin(view.t * 60) * 0.06 : 0));
   }
 }
+const fading = () => Math.min(1, game.victoryT * 1.4);
 function drawMirrorBot(bot) {
   const tint = bot.flash > FLASH_FLOOR ? TINT.flash : view.frozen ? TINT.frozen : TINT.shadow, res = view.res(1.22);
   poseMirror(bot);
   const { x, y } = pose, charged = bot.shadowT > 0;
-  if (view.rich) { ctx.globalAlpha = charged ? 0.8 : 0.5; glow(ctx, x, y, charged ? 78 : 66, charged ? '#ff4fd8' : '#8b5cf6'); ctx.globalAlpha = 1; } // ayna olduğu her kostümde belli olsun
+  if (view.rich) { ctx.globalAlpha = (charged ? 0.8 : 0.5) * (bot.hp > 0 ? 1 : fading()); glow(ctx, x, y, charged ? 78 : 66, charged ? '#ff4fd8' : '#8b5cf6'); ctx.globalAlpha = 1; } // ayna olduğu her kostümde belli olsun
   if (bot.inv > 0) pose.alpha = 0.55; // atılırken dokunulmaz
+  if (bot.hp <= 0) pose.alpha = fading(); // zafer nefesinde dağılır
   drawHero(ctx, pose, res, view.rich, tint);
   if (bot.st === 'stag') for (let i = 0; i < 3; i++) { const a = view.t * 6 + i * 2.1; disc(ctx, x + Math.cos(a) * 15, y - 44 + Math.sin(a) * 4.5, 2.6, '#ffe066', INK, 1.1); }
 }
@@ -110,6 +112,7 @@ function drawMirrorBot(bot) {
 function drawReflections() {
   for (const o of [game.mirrorBot, player]) {
     const bot = o !== player;
+    if (bot && o.hp <= 0) continue;
     if (bot) poseMirror(o); else poseSwing(1);
     pose.alpha = 0.16;
     ctx.save(); ctx.translate(0, 2 * (pose.y + 24)); ctx.scale(1, -1);
@@ -123,7 +126,8 @@ const order = [], byFeet = (a, b) => a.y + a.r - b.y - b.r;
 function drawFighters() {
   order.length = 0;
   for (const en of game.enemies) if (onScreen(en, 150)) order.push(en);
-  if (game.mirrorBot) order.push(game.mirrorBot);
+  const bot = game.mirrorBot;
+  if (bot && (bot.hp > 0 || game.victoryT > 0)) order.push(bot);
   if (game.mode === 'playing' || game.mode === 'mirror' || game.mode === 'paused' || game.mode === 'intro') order.push(player);
   order.sort(byFeet);
   let drawn = false, covered = false;
@@ -182,9 +186,9 @@ export function render() {
     disc(ctx, q.x, q.y, 10 + u * 22, null, 'rgba(255,110,85,0.8)', 3); disc(ctx, q.x, q.y, 8 * (1 - u) + 2, 'rgba(255,110,85,0.5)');
   }
   for (const en of game.enemies) drawTelegraph(ctx, en, view);
-  for (const cl of game.clones) drawHero(ctx, setPose(cl, cl.angle, view.t * 13, 1, save.skinId, 1, 0.55), view.res(1.22), false, TINT.none, true);
+  for (const cl of game.clones) drawHero(ctx, setPose(cl, cl.angle, view.t * 13, 1, skin().id, 1, 0.55), view.res(1.22), false, TINT.none, true);
   drawFighters();
-  if (bot) { drawDuelOver(ctx, bot, player, view); drawDuelPlate(ctx, bot, view); }
+  if (bot) { drawDuelOver(ctx, bot, player, view); if (bot.hp > 0) drawDuelPlate(ctx, bot, view); }
   for (const s of game.slashes) drawSlash(ctx, s, view.t, view.rich);
   for (const b of game.bolts) drawBolt(ctx, b, view.rich);
   for (const p of game.projectiles) if (onScreen(p, 60)) drawProjectile(ctx, p, view);

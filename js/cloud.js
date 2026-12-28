@@ -7,9 +7,9 @@
  * farklıysa üzerine yazılmaz; seçim oyuncuya bırakılır (conflict).
  * ==========================================================================*/
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox } from './state.js';
+import { SCHEMA_VERSION, save, normalizeSave, progressOf, hasProgress, adoptSave, isSandbox } from './state.js';
 
-const SUPABASE_JS = 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_JS = './vendor/supabase-js-2.121.0.js'; // depodaki tam sürüm: çalışma anında dış siteden kod alınmaz
 const META_KEY = 'kilic_ustasi_cloud_v1';  // bu cihazın son eşitlemesi; oyun kaydının parçası değildir
 const AUTH_KEY = 'kilic_ustasi_auth_v1';   // Supabase oturumu (kütüphane yazar)
 const OAUTH_KEY = 'kilic_ustasi_oauth';    // Google'a gidip dönerken hangi işlemin yapıldığı
@@ -20,6 +20,8 @@ const RETRY_MIN_MS = 30000, RETRY_MAX_MS = 300000;
 const ROLE_FRESH_MS = 30000;
 const SIGN_OUT_WAIT_MS = 5000;
 const MAX_STAMP = Date.UTC(9999, 11, 31);  // bozuk bir kayıttaki uçuk damga tarih hatasına yol açmasın
+const DEVICE_KEYS = ['gfx', 'shakeOn', 'hapticOn', 'musicOn', 'sfxOn']; // cihazın ayarları: buluttan gelen kayıt bunları değiştirmez
+export const OUTDATED_TEXT = 'Yeni sürüm mevcut, oyunu güncelle.';
 
 const configured = /^https:\/\/.+/.test(SUPABASE_URL) && !!SUPABASE_PUBLISHABLE_KEY;
 const redirectTo = window.location.origin + window.location.pathname;
@@ -33,12 +35,13 @@ let role = null;        // yalnızca sunucudan gelen profil satırıyla dolar; h
 let roleAt = 0;         // rolün sunucudan en son okunduğu an
 let displayName = '';
 let conflict = null;    // { remote, stamp }: oyuncunun seçimini bekleyen bulut kopyası
+let outdated = false;   // buluttaki kaydı oyunun daha yeni bir sürümü yazdı: güncellenene kadar buluta yazılmaz
 let connecting = false, working = 0, unreachable = false, leaving = false;
 let syncedAt = null;    // buluttakiyle aynı olduğu bilinen yerel kaydın damgası
 let pushTimer = null;
 let notice = null;      // Google dönüşünün sonucu: { kind, text }
 
-const hooks = { onChange() {}, onAdopted() {} };
+const hooks = { onChange() {}, onAdopted() {}, onOutdated() {} };
 export function bindCloud(handlers) { Object.assign(hooks, handlers); }
 function emit() { hooks.onChange(); }
 
@@ -48,10 +51,11 @@ const online = () => navigator.onLine !== false;
 /* Admin yetkisinin TEK kaynağı. */
 export function isAdmin() { return user !== null && !isGuest() && role === 'admin'; }
 
-/* 'conflict' | 'syncing' | 'offline' | 'guest' | 'synced' */
+/* 'conflict' | 'outdated' | 'syncing' | 'offline' | 'guest' | 'synced' */
 function status() {
   if (!configured) return 'guest';
   if (conflict) return 'conflict';
+  if (outdated) return 'outdated';
   if (!online() || (unreachable && !working)) return 'offline';
   if (working || connecting || pushTimer !== null) return 'syncing';
   return isGuest() ? 'guest' : 'synced';
@@ -124,7 +128,7 @@ function cloudFetch(input, init = {}) {
 let loadAttempt = 0, lastLoadAt = -Infinity;
 /* Bazı tarayıcılar başarısız import'u hatırlar: sonraki denemeler başka adres kullanır. */
 function loadLibrary() {
-  const url = loadAttempt === 0 ? SUPABASE_JS : `${SUPABASE_JS}?bundle&retry=${loadAttempt}`;
+  const url = loadAttempt === 0 ? SUPABASE_JS : `${SUPABASE_JS}?retry=${loadAttempt}`;
   loadAttempt++;
   return import(url);
 }
@@ -182,7 +186,7 @@ function applySession(session) {
   user = next;
   if (user && !user.is_anonymous) writeMeta({ ...readMeta(), noGuest: true });
   if (switched) {
-    role = null; displayName = ''; conflict = null; syncedAt = null;
+    role = null; displayName = ''; conflict = null; outdated = false; syncedAt = null;
     cancelPush();
     if (hadUser) forgetSync();
     if (user) queue(async () => { await loadProfile(); await reconcile(); });
@@ -250,14 +254,14 @@ function rowOf(s) {
   };
 }
 
-/* Buluttaki satır beklenen damgayı taşıyorsa yazar. Araya başka cihaz girdiyse yazmaz, yeniden karşılaştırır.
- * expected === null: satır henüz yok. */
+/* Buluttaki satır beklenen damgayı taşıyorsa ve daha yeni bir sürüm yazmadıysa yazar. Araya başka cihaz girdiyse
+ * yazmaz, yeniden karşılaştırır. expected === null: satır henüz yok. */
 async function write(expected, retry = true) {
   const id = user.id, at = save.updatedAt, progress = progressOf(save), row = rowOf(save);
   const table = client.from(SAVES);
   const { data, error } = await (expected === null
     ? table.insert({ user_id: id, ...row })
-    : table.update(row).eq('user_id', id).eq('client_updated_at', expected)
+    : table.update(row).eq('user_id', id).eq('client_updated_at', expected).lte('schema_version', SCHEMA_VERSION)
   ).select('client_updated_at');
   if (error && error.code !== '23505') throw error;
   if (user?.id !== id) return;
@@ -275,9 +279,17 @@ async function reconcile(retry = true) {
   if (isSandbox()) return;
   const id = user.id;
   const { data: row, error } = await client.from(SAVES)
-    .select('save_data,client_updated_at').eq('user_id', id).maybeSingle();
+    .select('save_data,schema_version,client_updated_at').eq('user_id', id).maybeSingle();
   if (error) throw error;
   if (user?.id !== id || isSandbox()) return;
+
+  /* Yeni sürümün kaydı ne yorumlanır ne ezilir: oyuncu güncelleyene kadar cihazdaki kayıtla oynar. */
+  if (row && row.schema_version > SCHEMA_VERSION) {
+    conflict = null;
+    if (!outdated) { outdated = true; hooks.onOutdated(); }
+    return;
+  }
+  outdated = false;
 
   if (!row) { conflict = null; if (hasProgress(save)) await write(null, retry); else syncedAt = save.updatedAt; return; }
 
@@ -292,13 +304,15 @@ async function reconcile(retry = true) {
   /* Bulut hâlâ bu cihazın son eşitlediği kopya: yerel kayıt onun devamıdır, kaybolan bir şey olmaz. */
   const continues = meta.userId === id && (meta.stamp === stamp || meta.progress === remoteProgress);
   if (continues || !hasProgress(remote)) { conflict = null; await write(stamp, retry); return; }
+  /* Bulut başka cihazda ilerledi, bu cihaz ise son eşitlemeden beri hiç ilerlemedi: seçilecek bir şey yok. */
+  if (meta.userId === id && meta.progress === progressOf(save)) { conflict = null; takeRemote(remote, stamp); return; }
   /* Yeni cihaz: yerelde kaybedilecek ilerleme yok. */
   if (!hasProgress(save)) { conflict = null; takeRemote(remote, stamp); return; }
   conflict = { remote, stamp };
 }
 
 function takeRemote(remote, stamp) {
-  adoptSave(remote);
+  adoptSave({ ...remote, ...Object.fromEntries(DEVICE_KEYS.map(k => [k, save[k]])) });
   rememberSync(stamp, progressOf(save));
   syncedAt = save.updatedAt;
   hooks.onAdopted();
@@ -306,7 +320,7 @@ function takeRemote(remote, stamp) {
 
 /* Son eşitlemeden beri olan ilerlemeyi yazar; ek okuma yapmaz. */
 async function push() {
-  if (isSandbox() || conflict || syncedAt === save.updatedAt) return;
+  if (isSandbox() || conflict || outdated || syncedAt === save.updatedAt) return;
   const meta = readMeta();
   if (meta.userId === user.id && meta.stamp) await write(meta.stamp);
   else await reconcile();
@@ -317,7 +331,7 @@ function cancelPush() { clearTimeout(pushTimer); pushTimer = null; }
 export function requestCloudSave() {
   if (!configured || isSandbox()) return;
   if (!client) { connect(); return; } // bağlanınca zaten karşılaştırılır
-  if (!user || conflict || syncedAt === save.updatedAt) return;
+  if (!user || conflict || outdated || syncedAt === save.updatedAt) return;
   cancelPush();
   pushTimer = setTimeout(() => { pushTimer = null; if (online()) queue(push); else emit(); }, DEBOUNCE_MS);
   emit();
@@ -325,7 +339,7 @@ export function requestCloudSave() {
 /* Oyundan çıkarken beklemeden yazar. */
 export function flushCloudSave() {
   leaving = true;
-  if (!client || !user || conflict || isSandbox() || syncedAt === save.updatedAt || !online()) return;
+  if (!client || !user || conflict || outdated || isSandbox() || syncedAt === save.updatedAt || !online()) return;
   cancelPush();
   queue(push);
 }
@@ -363,6 +377,7 @@ export async function syncNow() {
   cancelPush();
   const ok = await resync(true);
   if (conflict) return { ok: false, conflict: true, text: 'Bulutta farklı bir kayıt var. Hangisini kullanacağını seç.' };
+  if (outdated) return { ok: false, text: OUTDATED_TEXT };
   return ok ? done('Kaydın bulutla eşitlendi.') : { ok: false, text: 'Sunucuya ulaşılamadı. İlerlemen cihazında güvende.' };
 }
 
@@ -377,6 +392,7 @@ export async function resolveConflict(choice) {
   emit();
   const ok = await queue(push);
   if (conflict) return { ok: false, conflict: true, text: 'Buluttaki kayıt bu sırada yeniden değişti. Tekrar seç.' };
+  if (outdated) return { ok: false, text: OUTDATED_TEXT };
   return ok ? done('Seçtiğin kayıt cihaza ve buluta yazıldı.')
     : { ok: true, text: 'Seçtiğin kayıt cihaza yazıldı; internet gelince buluta da yazılacak.' };
 }

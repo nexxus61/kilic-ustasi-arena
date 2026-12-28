@@ -27,7 +27,10 @@ html, body {
   position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
   display: block; z-index: 1; touch-action: none;
 }
-/* Düğme genişliği sabittir: emoji yazı tipi cihazdan cihaza değişse de #pauseBtn payı (192px) tutar. */
+/* icons.js'in satır içi simgeleri: yazıyla birlikte büyür, satırın hizasında durur. */
+.ico { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+
+/* Düğme genişliği sabittir: emoji yazı tipi cihazdan cihaza değişse de geniş ekrandaki #pauseBtn payı (238px) tutar. */
 #topRightTools {
   position: fixed; top: calc(10px + var(--sat)); right: calc(10px + var(--sar)); z-index: 70;
   display: flex; gap: 6px;
@@ -40,6 +43,7 @@ html, body {
 }
 .tool-btn:active { transform: scale(0.93); }
 .tool-btn.off { opacity: 0.45; }
+.tool-btn .ico { width: 18px; height: 18px; vertical-align: -4px; }
 
 #toast {
   position: fixed; bottom: calc(18px + var(--sab)); left: 50%; transform: translateX(-50%) translateY(20px);
@@ -66,7 +70,7 @@ html, body {
 .hud-tl {
   position: absolute; top: calc(10px + var(--sat)); left: calc(10px + var(--sal));
   background: rgba(20,15,26,0.84); border: 1px solid rgba(245,196,81,0.38);
-  border-radius: 13px; padding: 8px 12px; min-width: 215px; backdrop-filter: blur(6px);
+  border-radius: 13px; padding: 8px 12px; min-width: 215px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   max-width: calc(50vw - 90px - var(--sal)); /* ortadaki dalga paneline taşma */
 }
 .hud-row { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 12px; font-weight: 800; gap: 0 10px; }
@@ -99,7 +103,7 @@ html, body {
 #waveTitle { font-size: 13px; font-weight: 900; color: var(--gold); }
 #waveSub { font-size: 11px; color: var(--dim); }
 #pauseBtn {
-  pointer-events: auto; position: absolute; top: calc(10px + var(--sat)); right: calc(192px + var(--sar));
+  pointer-events: auto; position: absolute; top: calc(10px + var(--sat)); right: calc(238px + var(--sar));
   background: linear-gradient(180deg, rgba(48,36,58,0.94), rgba(20,15,25,0.95));
   color: var(--gold-hi); border: 1px solid rgba(245,196,81,0.52);
   border-radius: 11px; min-width: 40px; min-height: 40px; padding: 7px 12px; font-size: 14px; font-weight: 800;
@@ -166,7 +170,7 @@ html, body {
   background: var(--panel); border: 1px solid var(--border);
   border-radius: 20px; padding: 20px;
   box-shadow: 0 16px 48px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,230,160,0.16);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .hero { text-align: center; margin-bottom: 14px; }
 .hero h1 {
@@ -413,12 +417,15 @@ textarea.save-box {
 .danger-card { border-color: rgba(224,72,72,0.45); }
 .btn-buy:disabled, .btn-eq:disabled, .btn-back:disabled, .seg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Kayıt çakışması: iki kopya her ekran genişliğinde yan yana durur */
-#conflictModal {
+/* Kayıt çakışması ve onay penceresi: iki kopya her ekran genişliğinde yan yana durur */
+#conflictModal, #askModal {
   position: fixed; inset: 0; z-index: 85; background: rgba(8,6,12,0.92); overflow-y: auto; display: none;
   padding: calc(16px + var(--sat)) calc(12px + var(--sar)) calc(16px + var(--sab)) calc(12px + var(--sal));
 }
-#conflictModal.active { display: flex; }
+#conflictModal.active, #askModal.active { display: flex; }
+#askModal { z-index: 88; }
+.ask-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ask-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13px; }
 .conflict-box {
   margin: auto; width: 100%; max-width: 560px; background: #1c1526; border: 2px solid var(--gold);
   border-radius: 18px; padding: 18px 14px; text-align: center;
@@ -435,6 +442,8 @@ textarea.save-box {
 .conflict-card dt { color: var(--dim); font-size: 11px; }
 .conflict-card dd { margin: 0 0 6px; font-weight: 800; color: var(--gold-hi); overflow-wrap: anywhere; }
 .conflict-card .btn-buy { padding: 11px 6px; }
+.undo-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(245,196,81,0.22); }
+.undo-row .small { margin-top: 6px; }
 .newer { font-size: 11px; font-weight: 800; color: #9effbf; }
 .newer.off { color: var(--dim); font-weight: 600; }
 
@@ -525,9 +534,9 @@ textarea.save-box {
 @media (orientation: landscape) and (max-height: 480px) {
   #scrIntro { padding-top: calc(8px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
   .intro-box { max-width: 640px; padding: 10px 14px; }
-  .intro-box h2, #introSub { text-align: left; margin-right: 180px; } /* sağ üstte araç düğmeleri var */
+  .intro-box h2, #introSub { text-align: left; margin-right: 226px; } /* sağ üstte araç düğmeleri var */
   .intro-box h2 { font-size: 17px; }
-  #introSub { margin: 0 180px 6px 0; font-size: 12px; }
+  #introSub { margin: 0 226px 6px 0; font-size: 12px; }
   .intro-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .intro-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .intro-cvs { height: 100%; min-height: 176px; }
@@ -620,18 +629,22 @@ textarea.save-box {
   .wd-show { grid-template-columns: minmax(0, 1fr); padding: 10px; }
   .wd-stage { min-height: 0; height: clamp(210px, 58vw, 320px); }
 }
-/* Dikey telefon: 1. satır dalga + duraklat + araçlar, 2. satır can paneli (üst üste binmesin). */
+/* Telefon: beş araç düğmesinin yanında yer kalmaz, duraklat onların altına iner. */
+@media (max-width: 720px) {
+  #pauseBtn { top: calc(58px + var(--sat)); right: calc(10px + var(--sar)); }
+  .in-battle #sandboxBar { right: calc(60px + var(--sar)); }
+}
+/* Dikey telefon: 1. satır dalga + araçlar, 2. satır can paneli + duraklat (üst üste binmesin). */
 @media (max-width: 600px) {
   .hud-tc { left: calc(10px + var(--sal)); transform: none; padding: 5px 11px; }
-  .hud-tl { top: calc(64px + var(--sat)); max-width: calc(100vw - 20px - var(--sal) - var(--sar)); }
+  .hud-tl { top: calc(64px + var(--sat)); max-width: calc(100vw - 70px - var(--sal) - var(--sar)); }
   #comboBadge { top: calc(168px + var(--sat)); } /* panel, Kararlılık açıkken iki satıra iner */
   #ftueBanner { bottom: calc(212px + var(--sab)); width: max-content; }
-  .in-battle #sandboxBar { top: calc(190px + var(--sat)); }
+  .in-battle #sandboxBar { top: calc(190px + var(--sat)); right: calc(10px + var(--sar)); }
 }
 @media (max-width: 350px) {
   #topRightTools { gap: 3px; }
   .tool-btn { width: 34px; }
-  #pauseBtn { right: calc(158px + var(--sar)); padding: 7px 9px; }
   .hud-tc { padding: 5px 8px; }
   .in-battle #sandboxBar { width: 112px; }
 }
@@ -645,5 +658,5 @@ textarea.save-box {
 @media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
   .hud-tl { max-width: 250px; }
   #comboBadge { top: calc(18px + var(--sat)); left: calc(160px + var(--sal)); transform: none; }
-  .in-battle #sandboxBar { top: calc(54px + var(--sat)); }
+  .in-battle #sandboxBar { top: calc(54px + var(--sat)); right: calc(60px + var(--sar)); }
 }

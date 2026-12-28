@@ -3,7 +3,7 @@
  * Aynı bölümde birden fazlası varsa hepsi tek pencerede yan yana durur. Savaş, "Savaşa Başla"ya
  * basılana kadar beklemededir (game.mode === 'intro'). ui.js'i import etmez.
  * ==========================================================================*/
-import { save, skinLevel, game } from './state.js';
+import { skin, skinLevel, game } from './state.js';
 import { enemyScene, trapScene } from './preview.js';
 import { dropSprites } from './draw-kit.js';
 
@@ -17,7 +17,7 @@ function introCard(x) {
   canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', `${x.name} canlı önizlemesi`);
   info.innerHTML = `<span class="intro-badge">${x.badge}</span><h3>${x.name}</h3><p>${x.tip}</p>`;
   node.append(canvas, info);
-  scenes.push((x.kind === 'trap' ? trapScene : enemyScene)(canvas, x.refId, save.skinId, skinLevel()));
+  scenes.push((x.kind === 'trap' ? trapScene : enemyScene)(canvas, x.refId, skin().id, skinLevel()));
   return node;
 }
 

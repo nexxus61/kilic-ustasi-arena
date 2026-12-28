@@ -1,13 +1,14 @@
 /* ============================================================================
  * draw-arena.js — Beş arena teması ve Ayna arenası: zemin, ızgara, duvar ve çevre süsleri. Zemin renkleri bilerek
  * nötrdür; kimliği ızgara, sınır ve kenar süsleri verir, uyarılar ve mermiler her temada aynı netlikte okunur.
- * Zemin bir kez, ekranın gerçek çözünürlüğünde (zoom × dpr) hazırlanır ve ölçeklenmeden kopyalanır.
+ * Zemin bir kez, ekranın gerçek çözünürlüğünde (zoom × dpr) hazırlanır ve ölçeklenmeden kopyalanır; yalnızca
+ * önbellek MAX_BYTES'ı aşacaksa (büyük retina) daha düşük çözünürlükte hazırlanıp büyütülerek çizilir.
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { ARENA_W as W, ARENA_H as H } from './data.js';
 import { TAU, disc, glow, ink } from './draw-kit.js';
 
-const MAX_BYTES = 32 * 1024 * 1024; // aşan ekranda (büyük retina) önbellek kurulmaz, sade zemin her karede çizilir
+const MAX_BYTES = 32 * 1024 * 1024, MAX_K = Math.sqrt(MAX_BYTES / (W * H * 4)); // önbelleğin bellek tavanı ve karşılığı olan ölçek
 const EDGE = 52;                    // sınır çizgisinin yeri; dışı duvardır
 const hash = n => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -168,23 +169,22 @@ const LAMPS = [
 
 /* ==================== ZEMİN ÖNBELLEĞİ ==================== */
 let floor = null, active = THEMES[0], built = ''; // built: önbellekteki tema ve çözünürlük
+let grown = false, rx = 1, ry = 1;                 // grown: önbellek küçük tutuldu; bir pikseli ekranda rx × ry piksel
 
 function plain(c, t) {
   c.fillStyle = t.floor; c.fillRect(0, 0, W, H);
   c.strokeStyle = t.line; c.lineWidth = 2; c.stroke(t.grid);
   c.strokeStyle = t.edge; c.lineWidth = 8; c.strokeRect(EDGE, EDGE, W - EDGE * 2, H - EDGE * 2);
 }
-/* Yalnızca ekran boyutu/çözünürlüğü veya tema değişince çağrılır. k: oyun birimi başına ekran pikseli. */
-export function prepareFloor(id, k) {
+/* Yalnızca ekran boyutu/çözünürlüğü veya tema değişince çağrılır. screenK: oyun birimi başına ekran pikseli. */
+export function prepareFloor(id, screenK) {
   active = THEMES[id];
-  const w = Math.ceil(W * k), h = Math.ceil(H * k), key = `${id}@${k}`;
+  grown = screenK > MAX_K;
+  /* Tavandaki ölçekte aşağı yuvarlanır: bir piksel fazlası da bellek sınırını aşardı. */
+  const k = Math.min(screenK, MAX_K), key = `${id}@${k}`, whole = grown ? Math.floor : Math.ceil, w = whole(W * k), h = whole(H * k);
+  rx = W * screenK / w; ry = H * screenK / h;
   if (floor && built === key) return; // yalnızca pencere değişti (adres çubuğu): zemin aynı
   built = key;
-  if (w * h * 4 > MAX_BYTES) {
-    if (floor) floor.width = floor.height = 0; // bellek hemen bırakılır
-    floor = null;
-    return;
-  }
   if (!floor) floor = document.createElement('canvas');
   floor.width = w; floor.height = h;
   const c = floor.getContext('2d', { alpha: false });
@@ -207,6 +207,14 @@ export function floorCovers(ox, oy, k, vw, vh) { return ox <= 0 && oy <= 0 && ox
 /* c'nin dönüşümü (k, ox, oy) olarak kurulmuş olmalı. */
 export function drawFloor(c, ox, oy, vw, vh) {
   if (!floor) { plain(c, active); return; }
+  if (grown) { // yalnızca görünen parça büyütülür
+    const x0 = Math.max(0, -ox / rx), y0 = Math.max(0, -oy / ry), x1 = Math.min(floor.width, (vw - ox) / rx), y1 = Math.min(floor.height, (vh - oy) / ry);
+    if (x1 <= x0 || y1 <= y0) return;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
+    c.drawImage(floor, x0, y0, x1 - x0, y1 - y0, ox + x0 * rx, oy + y0 * ry, (x1 - x0) * rx, (y1 - y0) * ry);
+    c.restore();
+    return;
+  }
   const sx = Math.max(0, -ox), sy = Math.max(0, -oy), w = Math.min(floor.width - sx, vw - Math.max(0, ox)), h = Math.min(floor.height - sy, vh - Math.max(0, oy));
   if (w <= 0 || h <= 0) return;
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);

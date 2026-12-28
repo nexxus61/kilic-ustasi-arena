@@ -89,7 +89,10 @@ export function clampLevel(v) {
 /* Kayıttaki alan: her kostümün seviyesi (kimlik → 1…5). Eksik veya bozuk değer Sv. 1 sayılır. */
 export function levelsOf(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  return Object.fromEntries(SKINS.map(sk => [sk.id, clampLevel(src[sk.id])]));
+  const out = Object.fromEntries(SKINS.map(sk => [sk.id, clampLevel(src[sk.id])]));
+  /* Bu sürümün tanımadığı kostümlerin seviyesi de saklanır. */
+  for (const id of Object.keys(src)) if (!(id in out) && /^\d{1,3}$/.test(id)) out[id] = clampLevel(src[id]);
+  return out;
 }
 
 /* Sv. n → n+1 bedeli: kostümün değerinin artan bir oranı. Son seviyede null. */

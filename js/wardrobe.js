@@ -4,7 +4,8 @@
  * ==========================================================================*/
 import { SKINS } from './data.js';
 import { KITS, MAX_COSTUME_LEVEL, upgradeCost, kitRows } from './costumes.js';
-import { save, persist, skinLevel, isSandbox } from './state.js';
+import { save, persist, skin, skinLevel, isSandbox } from './state.js';
+import { rich } from './icons.js';
 import { heroScene } from './preview.js';
 import { dropSprites } from './draw-kit.js';
 import { tone, buzz } from './audio.js';
@@ -25,7 +26,7 @@ const statRows = (id, lv) => `<dl class="kit-rows">${kitRows(id, lv).map(r =>
 
 /* ==================== İŞLEMLER ==================== */
 function buyOrWear(id) {
-  if (save.skinId === id) return;
+  if (skin().id === id) return;
   if (!owns(id)) {
     const { price } = SKINS[id];
     if (save.gold < price) return;
@@ -57,10 +58,10 @@ function finish(id) {
 }
 
 function actionButton(id) {
-  const b = document.createElement('button'), own = owns(id), worn = save.skinId === id;
+  const b = document.createElement('button'), own = owns(id), worn = skin().id === id;
   b.type = 'button';
   b.className = own ? 'btn-eq' : 'btn-buy';
-  b.textContent = worn ? '✓ KUŞANILDI' : own ? 'KUŞAN' : `AL 🪙 ${fmt(SKINS[id].price)}`;
+  rich(b, worn ? '✓ KUŞANILDI' : own ? 'KUŞAN' : `AL 🪙 ${fmt(SKINS[id].price)}`);
   b.disabled = worn || (!own && save.gold < SKINS[id].price);
   b.onclick = e => { e.stopPropagation(); buyOrWear(id); };
   return b;
@@ -68,7 +69,7 @@ function actionButton(id) {
 function upgradeButton(id) {
   const b = document.createElement('button'), lv = skinLevel(id), cost = upgradeCost(id, lv);
   b.type = 'button'; b.className = 'btn-up';
-  b.textContent = cost === null ? '★ USTA' : `⬆ Sv. ${lv + 1} • 🪙 ${fmt(cost)}`;
+  rich(b, cost === null ? '★ USTA' : `⬆ Sv. ${lv + 1} • 🪙 ${fmt(cost)}`);
   b.disabled = !owns(id) || cost === null || save.gold < cost;
   if (cost !== null) b.setAttribute('aria-label', `${SKINS[id].name}: Sv. ${lv + 1} seviyesine yükselt, ${fmt(cost)} altın`);
   b.onclick = e => { e.stopPropagation(); upgrade(id); };
@@ -90,9 +91,9 @@ function renderInfo() {
   $('wdLevel').innerHTML = `${levelTag(lv)}${pips(lv)}`;
   $('wdDesc').textContent = sk.desc;
   $('wdKit').innerHTML = `<h4>${kit.icon} ${kit.passive}</h4><p>${kit.how}</p>${statRows(selected, lv)}`;
-  $('wdHint').textContent = !owns(selected) ? 'Satın alınca Sv. 1 ile başlar ve hemen kuşanılır.'
+  rich($('wdHint'), !owns(selected) ? 'Satın alınca Sv. 1 ile başlar ve hemen kuşanılır.'
     : cost === null ? 'Bu kostüm ustalık seviyesinde: yeteneği ve parıltısı en üst düzeyde.'
-      : save.gold < cost ? `Sonraki seviye için ${fmt(cost - save.gold)} 🪙 daha gerekiyor.` : 'Yükseltmek yeteneği güçlendirir, aurayı ve kılıç izini zenginleştirir.';
+      : save.gold < cost ? `Sonraki seviye için ${fmt(cost - save.gold)} 🪙 daha gerekiyor.` : 'Yükseltmek yeteneği güçlendirir, aurayı ve kılıç izini zenginleştirir.');
   $('wdActions').replaceChildren(actionButton(selected), upgradeButton(selected));
   $('btnWdMax').textContent = showMax ? '↩ Şu anki hâli' : '★ Sv. 5 hâli';
   $('btnWdMax').setAttribute('aria-pressed', showMax);
@@ -123,7 +124,7 @@ function refreshCards() {
   for (const cd of cards) {
     const sk = SKINS[cd.id], kit = KITS[cd.id], lv = skinLevel(cd.id), foot = document.createElement('div');
     cd.scene.setLevel(lv);
-    cd.node.classList.toggle('worn', save.skinId === cd.id);
+    cd.node.classList.toggle('worn', skin().id === cd.id);
     cd.info.innerHTML = `<h3>${sk.name} <span class="tier" style="color:${sk.fx}">${sk.tier}</span></h3>
       <p class="wd-line">${levelTag(lv)}${pips(lv)}</p><p><b class="kit-name">${kit.icon} ${kit.passive}</b> — ${kit.how}</p>${statRows(cd.id, lv)}`;
     foot.className = 'foot wd-foot';
@@ -135,7 +136,7 @@ function refreshCards() {
 /* Mağaza açılınca ve kayıt dışarıdan değişince çağrılır. */
 export function renderWardrobe() {
   if (!cards) buildCards();
-  if (!stage) select(save.skinId, false); else { renderInfo(); syncStage(); }
+  if (!stage) select(skin().id, false); else { renderInfo(); syncStage(); }
   refreshCards();
 }
 /* Mağazaya her girişte kuşanılan kostüm vitrinde durur. */
