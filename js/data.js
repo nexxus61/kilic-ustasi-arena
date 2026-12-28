@@ -20,18 +20,18 @@ export const CRIT_CARD_STEP = 0.12;                    // Ölümcül Darbe kart�
 const pctOver = ratio => Math.round((ratio - 1) * 100);
 const dec1 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 
-/* fx: kesiğin ana rengi, fx2: ortasındaki ikinci renk. finisherBolt: 3. kombo darbesine inen görsel şimşek. */
+/* fx: kesiğin ana rengi, fx2: ikinci rengi. Görünüm draw-hero.js'te, özel yetenek ve seviyeler costumes.js'tedir. */
 export const SKINS = [
-  { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', body:'#7c7268', cape:'#5a4e45', trim:'#a59a8e', blade:'#bfc5cc', fx:'#cfd6de', fx2:'#8f97a1', glow:0, desc:'Sade başlangıç kıyafeti; gri, parıltısız kesikler.' },
-  { id:1, name:'Demir Muhafız', price:600, tier:'Nadir', body:'#5a6b82', cape:'#2c466b', trim:'#c6d8ee', blade:'#e0f0ff', fx:'#7ecbff', fx2:'#ffffff', glow:1, desc:'Çelik zırh ve gümüş-mavi kesikler.' },
-  { id:2, name:'Kızıl Samuray', price:2400, tier:'Destansı', body:'#8f1d24', cape:'#c92a2a', trim:'#f5c451', blade:'#ffdede', fx:'#ff4b5c', fx2:'#ffb3c1', glow:2, desc:'Kızıl kesik yayları ve sakura pembesi izler.' },
-  { id:3, name:'Zümrüt Avcı', price:6800, tier:'Destansı', body:'#1d6b47', cape:'#144d33', trim:'#8dffb5', blade:'#b8ffda', fx:'#3cd070', fx2:'#a8ff78', glow:3, desc:'Zümrüt ve açık yeşil rüzgâr kesikleri.' },
-  { id:4, name:'Fırtına Şövalyesi', price:18000, tier:'Efsanevi', body:'#243a73', cape:'#1a2a54', trim:'#70e1ff', blade:'#e0faff', fx:'#48d1ff', fx2:'#fff275', glow:4, finisherBolt:true, desc:'Mavi-sarı kesikler; 3. kombo darbesine şimşek iner (görsel efekt).' },
-  { id:5, name:'Cehennem Lordu', price:44000, tier:'Efsanevi', body:'#3d1212', cape:'#9e1b1b', trim:'#ff8c24', blade:'#ffd066', fx:'#ff5500', fx2:'#ffdd33', glow:5, desc:'Lav turuncusu ve alev sarısı kesikler.' },
-  { id:6, name:'Gölge İmparatoru', price:98000, tier:'Mitik', body:'#211238', cape:'#4c1d95', trim:'#d8b4fe', blade:'#f3e8ff', fx:'#b06cff', fx2:'#ff4fd8', glow:6, desc:'Boyut yırtan mor-pembe yarıklar.' },
-  { id:7, name:'Kozmik İlah', price:210000, tier:'İlahi', body:'#15193d', cape:'#312e81', trim:'#ffe28a', blade:'#ffffff', fx:'#60f5ff', fx2:'#ff7ae5', glow:7, desc:'Yörünge yıldızları ve camgöbeği-pembe galaksi kesikleri.' },
-  { id:8, name:'Güneş Ejderi', price:360000, tier:'Ebedi', body:'#5c2808', cape:'#d97706', trim:'#fff3b0', blade:'#ffffff', fx:'#ffbe2e', fx2:'#ff5924', glow:8, desc:'Yörünge korları ve altın-turuncu ejder ateşi kesikleri.' },
-  { id:9, name:'Hiçlik Hükümdarı', price:550000, tier:'Aşkın', body:'#0d0b18', cape:'#3b0764', trim:'#f0abfc', blade:'#ffffff', fx:'#e879f9', fx2:'#38bdf8', glow:9, desc:'En üst kademe; fuşya-mavi prizmatik süpernova kesikleri.' }
+  { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', fx:'#cfd6de', fx2:'#8f97a1', desc:'Yol tozuna bulanmış pelerin, deri başlık ve sade çelik kılıç.' },
+  { id:1, name:'Demir Muhafız', price:600, tier:'Nadir', fx:'#7ecbff', fx2:'#ffffff', desc:'Tüylü kapalı miğfer, plaka zırh ve geniş muhafız kılıcı.' },
+  { id:2, name:'Kızıl Samuray', price:2400, tier:'Destansı', fx:'#ff4b5c', fx2:'#ffb3c1', desc:'Hilal boynuzlu kabuto, kızıl zırh ve ince katana.' },
+  { id:3, name:'Zümrüt Avcı', price:6800, tier:'Destansı', fx:'#3cd070', fx2:'#a8ff78', desc:'Yaprak kapüşon, orman pelerini ve yaprak biçimli kılıç.' },
+  { id:4, name:'Fırtına Şövalyesi', price:18000, tier:'Efsanevi', fx:'#48d1ff', fx2:'#fff275', desc:'Kanatlı mavi miğfer ve şimşek gibi kırılan kılıç.' },
+  { id:5, name:'Cehennem Lordu', price:44000, tier:'Efsanevi', fx:'#ff5500', fx2:'#ffdd33', desc:'Alev taçlı boynuzlar, lav çatlaklı zırh ve dalgalı alev kılıcı.' },
+  { id:6, name:'Gölge İmparatoru', price:98000, tier:'Mitik', fx:'#b06cff', fx2:'#ff4fd8', desc:'Dikenli karanlık taç, gölge duman ve çift hilal kılıç.' },
+  { id:7, name:'Kozmik İlah', price:210000, tier:'İlahi', fx:'#60f5ff', fx2:'#ff7ae5', desc:'Gezegen halkası, yıldızlı kaftan ve kristal kılıç.' },
+  { id:8, name:'Güneş Ejderi', price:360000, tier:'Ebedi', fx:'#ffbe2e', fx2:'#ff5924', desc:'Altın ejder miğferi, kanatlar, güneş kursu ve kor kılıcı.' },
+  { id:9, name:'Hiçlik Hükümdarı', price:550000, tier:'Aşkın', fx:'#e879f9', fx2:'#38bdf8', desc:'Prizma halesi, hiçlik gözü ve kırık boyutlardan dövülmüş kılıç.' }
 ];
 
 export const FORGE_ITEMS = [

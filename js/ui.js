@@ -15,12 +15,14 @@ import {
   importSaveCode, storageDiag, todayStr, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
   pickUlt, isSandbox, game, player, skin, isActive
 } from './state.js';
-import { ensureAudio, suspendAudio, resumeAudio } from './audio.js';
-import { resize, drawSkinPreview } from './renderer.js';
+import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
+import { resize } from './renderer.js';
 import {
   bindUi, initInput, startLoop, startStage, startMirror, mirrorSnapshot, retry, resumeBattle,
-  pauseBattle, pauseForMenu, leaveBattle, goToLobby, revive, doubleClearGold
+  pauseBattle, pauseForMenu, beginBattle, resetPace, leaveBattle, goToLobby, revive, doubleClearGold
 } from './game.js';
+import { initWardrobe, renderWardrobe, openWardrobe, closeWardrobe, stepWardrobe } from './wardrobe.js';
+import { openEncounter, renderEncounter, closeEncounter, stepEncounter } from './encounter.js';
 import { bindCloud, startCloud, cloudInfo, requestCloudSave, flushCloudSave, cloudResumed, refreshRole } from './cloud.js';
 import { initAccount, refreshAccount, renderAccount } from './account.js';
 import { initAdmin, refreshAdmin, renderAdmin, closePanel } from './admin.js';
@@ -30,12 +32,19 @@ const fmt = n => n.toLocaleString('tr-TR');
 const setDisplay = (id, value) => { $(id).style.display = value; };
 
 /* ==================== EKRAN GEÇİŞLERİ ==================== */
-function hideScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); }
+let current = 'scrLobby'; // açık ekranın kimliği, savaşta null: her karede DOM taranmasın
+function hideScreens() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); current = null; }
 function showScreen(id) {
-  hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0;
+  hideScreens(); $(id).classList.add('active'); $(id).scrollTop = 0; current = id;
+  if (id !== 'scrSkins') closeWardrobe();
   if (id === 'scrSettings' || id === 'scrAccount') refreshRole(); // admin düğmesi burada: yetki sunucuda değişmiş olabilir
 }
-function activeScreenId() { const s = document.querySelector('.screen.active'); return s ? s.id : null; }
+const activeScreenId = () => current;
+/* Savaş dışında her karede: yalnızca açık ekranın canlı sahneleri işler. */
+function idleFrame(dt) {
+  if (document.hidden) return;
+  if (current === 'scrSkins') stepWardrobe(dt); else if (current === 'scrIntro') stepEncounter(dt);
+}
 
 function makeCard(html, cls = '') {
   const d = document.createElement('div');
@@ -98,6 +107,7 @@ function updateHud() {
 /* ==================== SAVAŞ EKRANI KANCALARI ==================== */
 function showBattle() {
   hideScreens();
+  closeWardrobe(); closeEncounter();
   refreshAdmin();
   updateHud();
   document.body.classList.add('in-battle');
@@ -115,6 +125,15 @@ function hideBattle() {
 const TAP_GUARD_MS = 450;
 let tapGuardUntil = 0;
 function guardTaps() { tapGuardUntil = performance.now() + TAP_GUARD_MS; }
+
+/* Savaş, tanıtım kapatılana kadar bekler; Ayarlar'a gidip dönülse de kart aynı yerde durur. */
+function showIntro(list) {
+  openEncounter(list);
+  showScreen('scrIntro');
+  refreshAdmin();
+  guardTaps();
+  $('btnIntroStart').focus({ preventScroll: true });
+}
 
 function showStageClear({ title, sub, choices }) {
   $('upgTitle').textContent = title;
@@ -312,32 +331,6 @@ function renderRunes() {
   }));
 }
 
-function renderSkins() {
-  $('skinGold').textContent = fmt(save.gold);
-  fillGrid('skinGrid', SKINS.map(sk => {
-    const own = save.ownedSkins.includes(sk.id), equipped = save.skinId === sk.id;
-    const action = equipped ? '<button class="btn-eq" disabled>✓ KUŞANILDI</button>'
-      : own ? '<button class="btn-eq">KUŞAN</button>'
-        : `<button class="btn-buy" ${save.gold < sk.price ? 'disabled' : ''}>AL</button>`;
-    const card = makeCard(`<canvas class="prev-cvs"></canvas>
-      <h3>${sk.name} <span style="font-size:11px;color:${sk.fx}">[${sk.tier}]</span></h3><p>${sk.desc}</p>
-      <div class="foot"><span>${own ? 'SAHİPSİN' : '🪙 ' + fmt(sk.price)}</span>${action}</div>`);
-    drawSkinPreview(card.querySelector('canvas'), sk);
-    if (!equipped) {
-      card.querySelector('button').onclick = () => {
-        if (!save.ownedSkins.includes(sk.id)) {
-          if (save.gold < sk.price) return;
-          save.gold -= sk.price;
-          save.ownedSkins.push(sk.id);
-        }
-        save.skinId = sk.id;
-        persist(true); renderSkins(); refreshLobby();
-      };
-    }
-    return card;
-  }));
-}
-
 function spacedGrid(cards) {
   const grid = document.createElement('div');
   grid.className = 'grid spaced-grid';
@@ -425,6 +418,10 @@ function renderGuide() {
 }
 
 function renderSettings() {
+  $('setShake').checked = save.shakeOn;
+  $('setHaptic').checked = canVibrate && save.hapticOn;
+  $('setHaptic').disabled = !canVibrate;
+  $('hapticNote').hidden = canVibrate;
   document.querySelectorAll('#gfxRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gfx === save.gfx));
   $('storageStatus').innerHTML =
     `LocalStorage: <b>${storageDiag.ls ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
@@ -434,7 +431,7 @@ function renderSettings() {
 
 const SCREEN_RENDERERS = {
   scrDaily: renderDaily, scrStages: openStages, scrForge: renderForge, scrRunes: renderRunes,
-  scrSkins: renderSkins, scrMastery: renderMastery, scrMirror: renderMirror, scrShop: renderShop,
+  scrSkins: openWardrobe, scrIntro: renderEncounter, scrMastery: renderMastery, scrMirror: renderMirror, scrShop: renderShop,
   scrGuide: renderGuide, scrSettings: renderSettings, scrAccount: renderAccount, scrAdmin: renderAdmin
 };
 
@@ -516,6 +513,7 @@ function refreshOpenScreen() {
   refreshLobby();
   const id = activeScreenId();
   if (id === 'scrStages') renderStages(); // openStages seçili sekmeyi değiştirirdi
+  else if (id === 'scrSkins') renderWardrobe(); // vitrindeki seçim kalsın
   else SCREEN_RENDERERS[id]?.();
 }
 /* Kayıt sıfırlandı, yüklendi veya buluttan geldi: yarım kalan savaş artık geçersiz, lobiye dönülür. */
@@ -580,8 +578,11 @@ function wireButtons() {
   };
 
   document.querySelectorAll('#gfxRow .seg-btn').forEach(b => {
-    b.onclick = () => { save.gfx = b.dataset.gfx; resize(); persist(true); renderSettings(); };
+    b.onclick = () => { save.gfx = b.dataset.gfx; resetPace(); resize(); persist(true); renderSettings(); };
   });
+  $('setShake').onchange = e => { save.shakeOn = e.target.checked; persist(true); };
+  $('setHaptic').onchange = e => { save.hapticOn = e.target.checked; persist(true); buzz(30); };
+  $('btnIntroStart').onclick = beginBattle;
   $('btnForceSave').onclick = () => { persist(true); renderSettings(); };
   $('btnResetSave').onclick = () => {
     if (blockedBySandbox()) return;
@@ -647,6 +648,13 @@ function wireLifecycle() {
   window.addEventListener('click', e => {
     if (game.adRunning || performance.now() < tapGuardUntil) { e.preventDefault(); e.stopPropagation(); }
   }, { capture: true });
+  /* Tanıtım kartında Boşluk/Enter savaşı başlatır. Basılı tutulan saldırı tuşu kartı okunmadan kapatmasın. */
+  window.addEventListener('keydown', e => {
+    if (current !== 'scrIntro' || game.adRunning || (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter')) return;
+    if (document.activeElement?.closest('#topRightTools')) return; // odaktaki araç düğmesi kendi işini yapsın
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat && performance.now() >= tapGuardUntil) { ensureAudio(); beginBattle(); }
+  }, { capture: true });
   /* Sesin tek açılış noktası. iOS sesi yalnızca kullanıcı hareketinde (touchend/click) açar. */
   for (const type of ['touchend', 'click']) {
     document.addEventListener(type, ensureAudio, { capture: true, passive: true });
@@ -656,10 +664,10 @@ function wireLifecycle() {
 /* ==================== BAŞLANGIÇ ==================== */
 function start() {
   bindUi({
-    showBattle, hideBattle, showStageClear, showEnd,
+    showBattle, hideBattle, showStageClear, showEnd, showIntro,
     showLobby() { showScreen('scrLobby'); refreshLobby(); refreshAdmin(); requestCloudSave(); },
     ftueDone() { setDisplay('ftueBanner', 'none'); },
-    frame: updateHud
+    frame: updateHud, idle: idleFrame
   });
   setSaveNotifier(showToast);
   setSafePointListener(requestCloudSave);
@@ -674,6 +682,7 @@ function start() {
   });
   initAccount({ showScreen, activeScreenId, showToast });
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });
+  initWardrobe({ showToast, refreshLobby });
   initUpdate(refreshUpdateNotice);
   resize();
   renderStaticCounts();

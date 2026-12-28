@@ -1,5 +1,5 @@
 /* ============================================================================
- * audio.js — Web Audio müzik ve efekt yönetimi. Yalnızca state.js'i import eder.
+ * audio.js — Web Audio müzik ve efekt yönetimi, mobil titreşim. Yalnızca state.js'i import eder.
  * ==========================================================================*/
 import { save } from './state.js';
 
@@ -74,4 +74,18 @@ function playNote() {
     o.start(t); o.stop(t + 0.75);
     step++;
   } catch { /* yok say */ }
+}
+
+/* ==================== TİTREŞİM ==================== */
+/* iOS Safari ve masaüstünde yoktur; orada sessizce hiçbir şey yapmaz. */
+export const canVibrate = typeof navigator.vibrate === 'function' && matchMedia('(pointer: coarse)').matches;
+let buzzUntil = 0;
+export function buzz(ms) {
+  if (!canVibrate || !save.hapticOn) return;
+  /* Sayfaya hiç dokunulmadan titreşim istemek tarayıcıda uyarı yazdırır. */
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+  const now = performance.now();
+  if (now < buzzUntil) return; // art arda vuruşlar tek uzun vızıltıya dönüşmesin
+  buzzUntil = now + ms + 70;
+  try { navigator.vibrate(ms); } catch { /* yok say */ }
 }

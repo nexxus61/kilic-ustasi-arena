@@ -9,6 +9,8 @@ import {
   MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES,
   MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey
 } from './data.js';
+import { MAX_COSTUME_LEVEL, levelsOf, upgradeCost } from './costumes.js';
+import { INTROS, introsFor } from './intros.js';
 import {
   save, game, adoptSave, isSandbox, cheat, toggleCheat, enterSandbox, exitSandbox, todayStr
 } from './state.js';
@@ -156,6 +158,23 @@ function saveCards(t, changed, typed, ref = null) {
         SKINS.filter(sk => t.ownedSkins.includes(sk.id)).map(sk => [sk.id, sk.name]), t.skinId,
         v => { t.skinId = Number(v); changed(); }, 'Kuşanılan kostüm'))]
     }),
+    section(() => `⬆ Kostüm Seviyeleri (${SKINS.filter(sk => t.costumeLevels[sk.id] >= MAX_COSTUME_LEVEL).length}/${SKINS.length} usta)`, ['costumeLevels'], [
+      text('Seviye, kostüm kaldırılsa da saklanır; yeniden açılınca kaldığı yerden sürer.'),
+      el('div', { className: 'adm-levels' }, ...SKINS.map(sk => {
+        const lv = t.costumeLevels[sk.id], cost = upgradeCost(sk.id, lv);
+        const to = (label, n, off = false) => button(label, () => { t.costumeLevels[sk.id] = n; changed(); }, 'adm-chip', off);
+        const name = el('span', { textContent: `${sk.name} Sv. ${lv}/${MAX_COSTUME_LEVEL}`, title: cost === null ? 'Usta seviyesi' : `Oyuncu bedeli: ${fmt(cost)} 🪙` });
+        return el('div', { className: 'adm-forge' }, name, row(
+          to('−1', lv - 1, lv <= 1), to('+1', lv + 1, lv >= MAX_COSTUME_LEVEL), to('Sv. 1', 1), to(`Sv. ${MAX_COSTUME_LEVEL}`, MAX_COSTUME_LEVEL)));
+      })),
+      row(button('Tüm Kostümleri Sv. 5 Yap', () => { for (const sk of SKINS) t.costumeLevels[sk.id] = MAX_COSTUME_LEVEL; changed(); }),
+        button('Kostüm Seviyelerini Sıfırla (Sv. 1)', () => { t.costumeLevels = levelsOf(null); changed(); }))
+    ]),
+    section(() => `📣 Tanıtım Kartları (${t.seenIntros.length}/${INTROS.length} görüldü)`, ['seenIntros'], [
+      text('Görülmemiş tanıtım, rakibin veya tuzağın ilk çıktığı bölüme girince açılır.'),
+      row(button('Görülen Tanıtımları Sıfırla', () => { t.seenIntros = []; changed(); }, 'adm-chip', !t.seenIntros.length),
+        button('Tümünü Görülmüş Say', () => { t.seenIntros = INTROS.map(x => x.id); changed(); }, 'adm-chip', t.seenIntros.length === INTROS.length))
+    ]),
     listSection('💍 Rünler', RUNES, 'runes', ids => { t.runes = ids; }),
     listSection('🌟 Ustalıklar', MASTERY_POOL, 'masteries', ids => { t.masteries = ids; }),
 
@@ -264,7 +283,9 @@ function sandboxCards() {
   const bossInfo = text('');
   const showBoss = () => {
     const boss = BOSSES.find(b => b.stage === pick.stage);
-    bossInfo.textContent = boss ? `👑 2. dalgada boss: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.';
+    const fresh = introsFor(pick.stage, save.seenIntros);
+    bossInfo.textContent = (boss ? `👑 2. dalgada boss: ${boss.name}` : 'Bu bölümde boss yok; 2. dalga normal rakiplerle başlar.')
+      + (fresh.length ? ` 📣 Tanıtım açılacak: ${fresh.map(x => x.name).join(', ')}.` : '');
   };
   /* Yazıldıkça okunur; kutudan çıkınca yeniden çizilseydi basılan düğme parmağın altından değişirdi. */
   stage.oninput = () => { if (stage.value !== '') { pick.stage = clampInt(stage.value, 1, MAX_STAGE) ?? pick.stage; showBoss(); } };
@@ -302,7 +323,7 @@ function sandboxCards() {
 /* ==================== KALICI HESAP DÜZENLEYİCİ ==================== */
 /* Düzenlenen alanlar. Ses/grafik gibi ayarlar taslağa girmez, kaydederken güncel hâlleri korunur. */
 const EDIT_KEYS = [
-  'gold', 'maxStage', 'skinId', 'ownedSkins', 'forge', 'runes', 'masteries', 'ultId', 'snapshots', 'mirrorCleared', 'pvpUnlocked',
+  'gold', 'maxStage', 'skinId', 'ownedSkins', 'costumeLevels', 'seenIntros', 'forge', 'runes', 'masteries', 'ultId', 'snapshots', 'mirrorCleared', 'pvpUnlocked',
   'dna', 'dailyStreak', 'lastDailyDate', 'questDate', 'quests', 'questsClaimed' // questDate: dünkü görevler bugüne sayılmasın
 ];
 const editable = s => clone(Object.fromEntries(EDIT_KEYS.map(k => [k, s[k]])));
@@ -336,6 +357,8 @@ function describeChanges(from, to) {
   for (const it of FORGE_ITEMS) value(it.name, from.forge[it.key], to.forge[it.key]);
   list('✨ Kostüm', from.ownedSkins, to.ownedSkins, nameIn(SKINS));
   value('✨ Kuşanılan', SKINS[from.skinId].name, SKINS[to.skinId].name);
+  for (const sk of SKINS) value(`⬆ ${sk.name}`, `Sv. ${from.costumeLevels[sk.id]}`, `Sv. ${to.costumeLevels[sk.id]}`);
+  if (canon(from.seenIntros) !== canon(to.seenIntros)) out.push(`📣 Görülen tanıtım: ${from.seenIntros.length} → ${to.seenIntros.length}`);
   list('💍 Rün', from.runes, to.runes, nameIn(RUNES));
   list('🌟 Ustalık', from.masteries, to.masteries, nameIn(MASTERY_POOL));
   value('⚡ Ulti', nameIn(ULTS)(from.ultId) ?? 'Yok', nameIn(ULTS)(to.ultId) ?? 'Yok');
@@ -449,8 +472,8 @@ function openPanel() {
 export function closePanel() {
   const target = returnTo;
   returnTo = null;
-  /* Bölüm sonu ve duraklatma ekranları ancak o savaş hâlâ sürüyorsa, Hesap ise sandbox kapalıyken anlamlıdır. */
-  const gone = game.mode === 'lobby' && (target === 'scrEnd' || target === 'scrUpgrade');
+  /* Bölüm sonu, duraklatma ve tanıtım ekranları ancak o savaş hâlâ sürüyorsa, Hesap ise sandbox kapalıyken anlamlıdır. */
+  const gone = game.mode === 'lobby' && (target === 'scrEnd' || target === 'scrUpgrade' || target === 'scrIntro');
   if (!target || gone || (target === 'scrAccount' && isSandbox())) goToLobby();
   else app.openScreen(target);
   if (!isSandbox()) removePanel();
@@ -483,7 +506,7 @@ function setPauseEntry(on) {
 }
 
 const entryButton = () => button('🛠️ Admin Paneli', openPanel, 'm-btn wide');
-const pauseSwitch = () => el('label', { className: 'adm-switch' },
+const pauseSwitch = () => el('label', { className: 'switch' },
   el('input', { type: 'checkbox', role: 'switch', checked: pauseEntry, onchange: e => setPauseEntry(e.target.checked) }),
   el('span', { textContent: 'Duraklatma menüsünde Admin kısayolunu göster' }));
 

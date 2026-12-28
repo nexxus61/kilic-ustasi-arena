@@ -7,15 +7,24 @@
 import {
   ARENA_W, ARENA_H, MAX_STAGE, WAVES_PER_STAGE, ENEMIES, ULTS, CRIT_ARC, AI_TUNING,
   MASTERY_MILESTONES, ULT_STAGE, MIRROR_LEVELS, TRUE_MIRROR, SPIN_RADIUS, SLOW_FACTOR, FREEZE_ATK_SPEED,
-  RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, TRAPS, lungeLength, mirrorKey, mirrorReward, trapsAt
+  RUN_CARDS, CRIT_CAP, CRIT_CARD_STEP, SPARE_GOLD_RATIO, TRAPS, SKINS, lungeLength, mirrorKey, mirrorReward, trapsAt
 } from './data.js';
 import {
   save, persist, persistThrottled, ensureDailyReset, game, player, camera, embers, isActive,
   pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
-  freshRunBuffs, skin, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, isSandbox, cheat
+  freshRunBuffs, skin, skinLevel, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, dropGfx, isSandbox, cheat
 } from './state.js';
-import { ensureAudio, tone } from './audio.js';
-import { canvas, render } from './renderer.js';
+import { introsFor } from './intros.js';
+import { spawnHazards, stepHazard } from './hazards.js';
+import { makeBolt, burst, ring, impact, dashTrail, dashStart, shatter, P } from './fx.js';
+import { STRIKE, enemyShards, enemySprite, isEnraged } from './draw-enemy.js';
+import { shotLook } from './draw-hazard.js';
+import {
+  bindPassives, finisherMult, sureCrit, onSwordHit, onSwing, onDashStart, onDashMove, onDashEnd, steerBlade,
+  tickBurn, updatePassives, onKill, killGoldMult, resetPassives
+} from './passives.js';
+import { ensureAudio, tone, buzz } from './audio.js';
+import { canvas, render, resize } from './renderer.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -30,8 +39,10 @@ const ui = {
   showLobby() {},
   showStageClear() {},
   showEnd() {},         // { title, desc, isPause, canRevive }
+  showIntro() {},       // ilk kez karşılaşılan rakip, boss ve tuzaklar
   ftueDone() {},
-  frame() {}            // her karede (HUD güncellemesi)
+  frame() {},           // savaşta her karede (HUD güncellemesi)
+  idle() {}             // savaş dışında her karede (mağaza ve tanıtım sahneleri); saniye alır
 };
 export function bindUi(handlers) { Object.assign(ui, handlers); }
 
@@ -147,40 +158,31 @@ function nearestEnemy(from, maxD, skip = null) {
   }
   return best;
 }
-function addFx(x, y, col, n = 8, speed = 180) {
-  const gp = gfxProfile();
-  const count = Math.max(1, Math.round(n * gp.pMult));
-  for (let i = 0; i < count; i++) {
-    if (game.particles.length >= gp.maxParticles) game.particles.shift();
-    const a = Math.random() * TAU, s = (0.3 + Math.random() * 0.8) * speed;
-    game.particles.push({
-      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-      life: 0.35, maxLife: 0.35, col, r: 2.5 + Math.random() * 3
-    });
-  }
+function addFx(x, y, col, n = 8, speed = 180) { burst(game.fx, P.GLOW, x, y, col, n, speed, 0.35, 8); }
+/* big: kritik ve yetenek yazıları. Dolu listede en eski yazının nesnesi yeniden kullanılır. */
+const MAX_FLOATS = 28;
+function addFloat(x, y, txt, col = '#fff', big = false) {
+  const f = game.floats.length >= MAX_FLOATS ? game.floats.shift() : {};
+  f.x = x; f.y = y; f.txt = txt; f.col = col; f.big = big; f.life = f.max = big ? 0.95 : 0.75;
+  game.floats.push(f);
 }
-function addFloat(x, y, txt, col = '#fff') {
-  if (game.floats.length >= 28) game.floats.shift();
-  game.floats.push({ x, y, txt, col, life: 0.75 });
+/* { x, y, angle, arc, reach, life, dir, id, lv, col, col2 }; id < 0: kostüme ait olmayan kesik. */
+function addSlash(s) { s.maxLife = s.life; game.slashes.push(s); }
+/* Hafif bir vuruş titremesi, sürmekte olan güçlü sarsıntıyı kesmez. */
+function shake(t, mag) {
+  if (!save.shakeOn || (game.shakeT > 0 && game.shakeMag * game.shakeT / game.shakeDur > mag)) return;
+  game.shakeT = game.shakeDur = t; game.shakeMag = mag;
 }
-/* col2: kesiğin ortasındaki ikinci renk (kostümün fx2 rengi); verilmezse tek renk çizilir. */
-function addSlash(x, y, angle, arc, reach, life, col, glow, col2 = null) {
-  game.slashes.push({ x, y, angle, arc, reach, life, maxLife: life, col, glow, col2 });
+/* Vuruş anında dünya kısacık donar. Kaybedilen süre timeDebt'te birikip hemen ardından geri ödenir (bkz. worldStep). */
+let lastStop = 0;
+function hitStop(sec) {
+  if (game.ambient - lastStop < 0.09) return;
+  lastStop = game.ambient; game.hitStop = sec;
 }
-function shake(t, mag) { game.shakeT = t; game.shakeMag = mag; }
 
-/* İki nokta arasında kırıklı şimşek çizgisi üretir. */
-function addBolt(a, b, col = '#48d1ff') {
+function addBolt(a, b, col = '#48d1ff', width = 1) {
   if (game.bolts.length >= 24) game.bolts.shift();
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-  const segs = Math.max(4, Math.round(len / 26)), nx = -dy / len, ny = dx / len;
-  const pts = [[a.x, a.y]];
-  for (let i = 1; i < segs; i++) {
-    const t = i / segs, off = (Math.random() - 0.5) * 30;
-    pts.push([a.x + dx * t + nx * off, a.y + dy * t + ny * off]);
-  }
-  pts.push([b.x, b.y]);
-  game.bolts.push({ pts, col, life: 0.26, maxLife: 0.26 });
+  game.bolts.push(makeBolt(a, b, col, width));
 }
 
 /* ==================== DÖVÜŞ ==================== */
@@ -231,39 +233,49 @@ function chainLightning(source, raw) {
   if (visited.size > 1) tone(980, 0.12, 'sawtooth', 0.035, -620);
 }
 
-/* Vuruş işlediyse true döner. */
-function hitEnemy(en, raw) {
-  if (en.hp <= 0) return false; // aynı karede zincir veya başka bir vuruşla ölmüş olabilir
-  const isCrit = Math.random() < critChance();
-  const full = raw * (isCrit ? 2 : 1);
-  const val = damageEnemy(en, full);
-  if (save.runes.includes('frost_ring')) en.slow = 2.0;
-  if (save.runes.includes('flame_edge')) en.hp -= Math.round(val * 0.15);
+/* Rakibe veya ayna rakibine vuruş; işlediyse true döner. critMul > 0: garantili kritik ve çarpanı.
+ * sword: vuruş kılıçtan (savuruş veya kasırga) geldiyse kostüm yeteneği de işler. */
+function landHit(target, raw, critMul = 0, sword = false, finisher = false) {
+  if (!target || target.hp <= 0) return false; // aynı karede zincir veya başka bir vuruşla ölmüş olabilir
+  const bot = target === game.mirrorBot, isCrit = critMul > 0 || Math.random() < critChance();
+  const full = raw * (isCrit ? critMul || 2 : 1), a = Math.atan2(target.y - player.y, target.x - player.x);
+  const val = bot ? damageBot(target, full) : damageEnemy(target, full);
+  if (save.runes.includes('frost_ring')) target.slow = 2.0;
+  if (save.runes.includes('flame_edge')) target.hp -= Math.round(val * 0.15);
   lifestealOnCrit(isCrit);
-  if (isCrit && save.runes.includes('crit_arc')) chainLightning(en, full);
-  addFx(en.x, en.y, isCrit ? '#ffe89e' : skin().fx, isCrit ? 11 : 6, 170);
-  addFloat(en.x, en.y - en.r - 6, isCrit ? `💥${val}` : `${val}`, isCrit ? '#ffe89e' : '#fff');
+  if (!bot && isCrit && save.runes.includes('crit_arc')) chainLightning(target, full);
+  if (sword) onSwordHit(target, raw, a, finisher);
+
+  /* Temas noktası hedefin oyuncuya bakan yüzüdür. Kalabalıkta ilk üç hedeften sonra parçacıklar seyrelir. */
+  const q = ++swingHits > 3 ? 0.45 : 1;
+  impact(game.fx, save.skinId, skinLevel(), target.x - Math.cos(a) * target.r * 0.5, target.y - Math.sin(a) * target.r * 0.5, a, isCrit, q);
+  recoil(target, a, isCrit || finisher ? 11 : 6);
+  if (isCrit) { hitStop(0.040); shake(0.14, 4); buzz(18); }
+  else if (finisher) { hitStop(0.034); shake(0.10, 2.4); buzz(12); }
+  else hitStop(0.024);
+  addFloat(target.x, target.y - target.r - 6, isCrit ? `💥${val}` : `${val}`, isCrit ? '#ffe89e' : '#fff', isCrit);
   tone(isCrit ? 430 : 180, 0.1, 'triangle', 0.06, -70);
   bumpCombo();
   return true;
 }
+let swingHits = 0; // aynı anda vurulan hedef sayısı (yalnızca efekt yoğunluğu için)
 
-/* Vuruş işlediyse true döner. */
-function hitMirrorBot(raw) {
-  const bot = game.mirrorBot;
-  if (!bot || bot.hp <= 0) return false;
-  const isCrit = Math.random() < critChance();
-  const val = Math.max(1, cheat('oneHit') ? bot.hp : Math.round(raw * (isCrit ? 2 : 1)));
+/* Darbe tepkisi: çizimde kısa süreli kayma. Rakibin gerçek konumu değişmez. */
+function recoil(t, a, amount) { t.kx = Math.cos(a) * amount; t.ky = Math.sin(a) * amount; }
+
+function damageBot(bot, raw) {
+  const val = Math.max(1, cheat('oneHit') ? bot.hp : Math.round(raw));
   bot.hp -= val; bot.flash = 0.14;
-  if (save.runes.includes('frost_ring')) bot.slow = 2.0;
-  if (save.runes.includes('flame_edge')) bot.hp -= Math.round(val * 0.15);
-  lifestealOnCrit(isCrit);
-  addFx(bot.x, bot.y, isCrit ? '#ffe89e' : skin().fx, isCrit ? 12 : 8, 190);
-  addFloat(bot.x, bot.y - 26, isCrit ? `💥${val}` : `-${val}`, isCrit ? '#ffe89e' : '#fff');
-  tone(isCrit ? 430 : 190, 0.1, 'triangle', 0.06, -70);
-  bumpCombo();
-  return true;
+  return val;
 }
+/* Kostüm yeteneği hasarı: kritik, kombo ve rün işletmez. */
+function strike(target, raw, col) {
+  if (target.hp <= 0) return 0;
+  const val = target === game.mirrorBot ? damageBot(target, raw) : damageEnemy(target, raw);
+  addFloat(target.x + (Math.random() - 0.5) * 22, target.y - target.r - 18, `${val}`, col);
+  return val;
+}
+bindPassives({ strike, nearest: nearestEnemy, bolt: addBolt, say: (x, y, txt, col) => addFloat(x, y, txt, col, true), slash: addSlash, sound: tone });
 
 /* Vuruş gerçekten işlediyse true döner (dokunulmazlıkta false). */
 function hurtPlayer(amt) {
@@ -274,7 +286,7 @@ function hurtPlayer(amt) {
     player.shield -= absorbed; rem -= absorbed;
     if (rem <= 0) addFloat(player.x, player.y - 26, `🛡️-${absorbed}`, '#9ecbff');
   }
-  player.invuln = 0.42; shake(0.16, 6.5);
+  player.invuln = 0.42; shake(0.16, 6.5); buzz(rem > 0 ? 34 : 14);
   if (rem > 0) {
     player.hp -= rem;
     addFloat(player.x, player.y - 26, `-${rem}`, '#ff6b6b');
@@ -309,44 +321,36 @@ function doAttack() {
 
   const sk = skin();
   const reach = (finisher ? 115 : 96) * game.runBuffs.wide;
-  addSlash(player.x, player.y, player.angle, arc, reach, 0.22, sk.fx, sk.glow, sk.fx2);
-  if (finisher && sk.finisherBolt) addFinisherBolt(near, reach, sk);
+  addSlash({ x: player.x, y: player.y, angle: player.angle, arc, reach, life: 0.24, dir, id: sk.id, lv: skinLevel(), col: sk.fx, col2: sk.fx2 });
   tone(220 + player.combo * 60, 0.12, 'triangle', 0.08, -90);
   save.dna.attacks++;
   checkFtueProgress();
 
-  let landed = false;
-  const base = dmg() * (finisher ? 1.55 : 1.0);
+  let hit = null, hitD = Infinity; // en yakın isabet: yetenekler oradan başlar
+  const base = dmg() * (finisher ? 1.55 * finisherMult() : 1.0), sure = sureCrit();
+  swingHits = 0;
   for (const en of game.enemies) {
     const d = dist(en, player);
     if (d > reach + en.r) continue;
     let diff = Math.atan2(en.y - player.y, en.x - player.x) - player.angle;
     while (diff > Math.PI) diff -= TAU;
     while (diff < -Math.PI) diff += TAU;
-    if ((Math.abs(diff) <= arc * 0.6 || d < en.r + 24) && hitEnemy(en, base)) landed = true;
+    if ((Math.abs(diff) <= arc * 0.6 || d < en.r + 24) && landHit(en, base, sure, true, finisher) && d < hitD) { hit = en; hitD = d; }
   }
-  if (bot && dist(bot, player) <= reach + bot.r && hitMirrorBot(base)) landed = true;
+  if (bot && dist(bot, player) <= reach + bot.r && landHit(bot, base, sure, true, finisher)) hit = bot;
   /* Kan Yakutu: boşa sallanan kılıç sayılmaz; aynı savuruşta kaç rakip vurulursa vurulsun 1 sayılır. */
-  if (landed && ++game.hitCount % 8 === 0 && save.runes.includes('vamp_gem')) {
+  if (hit && ++game.hitCount % 8 === 0 && save.runes.includes('vamp_gem')) {
     player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.06));
     addFloat(player.x, player.y - 28, '+Can', '#3cd070');
   }
   if (finisher && save.masteries.includes('sword_wave')) {
     game.projectiles.push({
-      fromPlayer: true, x: player.x, y: player.y,
+      fromPlayer: true, look: 'wave', x: player.x, y: player.y,
       vx: Math.cos(player.angle) * 540, vy: Math.sin(player.angle) * 540,
       r: 17, dmg: base * 0.75, life: 0.85, col: sk.fx, hitSet: new Set() // delici: her hedefe bir kez vurur
     });
   }
-}
-
-/* Fırtına Şövalyesi'nin 3. darbesi: menzildeki hedefe, yoksa kesiğin ucuna inen şimşek. Hasar vermez. */
-function addFinisherBolt(target, reach, sk) {
-  const hit = target && dist(target, player) <= reach + target.r ? target : {
-    x: player.x + Math.cos(player.angle) * reach * 0.8, y: player.y + Math.sin(player.angle) * reach * 0.8
-  };
-  addBolt({ x: hit.x + (Math.random() - 0.5) * 120, y: hit.y - 320 }, hit, sk.fx2);
-  addFx(hit.x, hit.y, sk.fx2, 10, 220);
+  onSwing(hit, finisher, reach);
 }
 
 function doDash() {
@@ -355,8 +359,10 @@ function doDash() {
   player.invuln = Math.max(player.invuln, 0.28); // canlanma korumasını kısaltma
   const ang = Math.hypot(player.vx, player.vy) > 10 ? Math.atan2(player.vy, player.vx) : player.angle;
   player.dashVx = Math.cos(ang) * spd() * 2.8; player.dashVy = Math.sin(ang) * spd() * 2.8;
+  player.dashA = ang; player.ghostT = 0;
+  onDashStart();
   save.dna.dashes++;
-  addFx(player.x, player.y, skin().fx, 9, 170);
+  dashStart(game.fx, save.skinId, skinLevel(), player.x, player.y, ang);
   tone(340, 0.13, 'sine', 0.07, 150);
 }
 
@@ -374,21 +380,26 @@ function doSpin() {
   const hasPull = save.masteries.includes('spin_pull');
   const r = (hasPull ? SPIN_RADIUS.pull : SPIN_RADIUS.base) * game.runBuffs.wide;
   const d = dmg() * 2.1;
-  addSlash(player.x, player.y, 0, TAU, r, 0.35, sk.fx, sk.glow + 1, sk.fx2);
-  addFx(player.x, player.y, sk.fx2, 18, 260);
-  shake(0.18, 6);
+  addSlash({ x: player.x, y: player.y, angle: player.angle, arc: TAU, reach: r, life: 0.38, dir: 1, id: sk.id, lv: skinLevel(), col: sk.fx, col2: sk.fx2 });
+  addFx(player.x, player.y, sk.fx2, 12, 260);
+  shake(0.18, 6); buzz(20);
   tone(260, 0.28, 'triangle', 0.08, 180);
   save.dna.spins++;
+  let hit = null, hitD = Infinity;
+  const sure = sureCrit();
+  swingHits = 0;
   for (const en of game.enemies) {
-    if (dist(en, player) > r + en.r) continue;
+    const near = dist(en, player);
+    if (near > r + en.r) continue;
     if (hasPull) pullToPlayer(en);
-    hitEnemy(en, d);
+    if (landHit(en, d, sure, true) && near < hitD) { hit = en; hitD = near; }
   }
   const bot = game.mirrorBot;
   if (bot && dist(bot, player) <= r + bot.r) {
     if (hasPull) pullToPlayer(bot);
-    hitMirrorBot(d);
+    if (landHit(bot, d, sure, true)) hit = bot;
   }
+  onSwing(hit, false, r);
 }
 
 function doUlt() {
@@ -396,68 +407,29 @@ function doUlt() {
   const u = ULTS.find(x => x.id === save.ultId);
   if (!u) return;
   player.ultCd = u.cd * cdr();
-  shake(0.3, 10);
+  shake(0.3, 10); buzz(40);
+  swingHits = 0;
   tone(520, 0.3, 'triangle', 0.08, 240);
   if (u.id === 'meteor') {
-    addFloat(player.x, player.y - 34, '☄️ KIYAMET METEORU!', '#ffe89e');
-    for (const en of game.enemies) { hitEnemy(en, dmg() * 4.4); addFx(en.x, en.y, '#ff6b2b', 12, 240); }
-    hitMirrorBot(dmg() * 3.0);
+    addFloat(player.x, player.y - 34, '☄️ KIYAMET METEORU!', '#ffe89e', true);
+    for (const en of game.enemies) { landHit(en, dmg() * 4.4); addFx(en.x, en.y, '#ff6b2b', 12, 240); ring(game.fx, en.x, en.y, 10, 90, 0.3, '#ffd27a'); }
+    landHit(game.mirrorBot, dmg() * 3.0);
   } else if (u.id === 'freeze') {
     game.freezeTimer = 5.0;
-    addFloat(player.x, player.y - 34, '⏳ ZAMAN DONDU!', '#74efff');
+    addFloat(player.x, player.y - 34, '⏳ ZAMAN DONDU!', '#74efff', true);
+    ring(game.fx, player.x, player.y, 20, 620, 0.5, '#74efff');
     addFx(player.x, player.y, '#74efff', 20, 260);
   } else if (u.id === 'shadow') {
-    addFloat(player.x, player.y - 34, '👥 GÖLGE ORDUSU!', '#d8b4fe');
+    addFloat(player.x, player.y - 34, '👥 GÖLGE ORDUSU!', '#d8b4fe', true);
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * TAU;
-      game.clones.push({ x: player.x + Math.cos(a) * 55, y: player.y + Math.sin(a) * 55, life: 8, cd: 0.25 });
+      game.clones.push({ x: player.x + Math.cos(a) * 55, y: player.y + Math.sin(a) * 55, angle: a, life: 8, cd: 0.25 });
     }
   }
 }
 
 /* ==================== TUZAKLAR ==================== */
-function triggerTrap(tr) {
-  const dmgVal = Math.round(14 + game.stage * 0.42);
-  const jitter = range => (Math.random() - 0.5) * range;
-  const tx = clampX(player.x + jitter(160), 130), ty = clampY(player.y + jitter(160), 130);
-  const base = { dmg: dmgVal, col: tr.col };
-  switch (tr.kind) {
-    case 'flame':
-    case 'laser':
-      game.hazards.push({ ...base, kind: tr.kind, y: clampY(player.y, 100), warn: 1.25, active: 0.75 });
-      break;
-    case 'saw': {
-      const a = Math.random() * TAU;
-      game.hazards.push({ ...base, kind: 'saw', x: tx, y: ty, rot: 0, vx: Math.cos(a) * 290, vy: Math.sin(a) * 290, r: 30, warn: 0.85, active: 4.2 });
-      break;
-    }
-    case 'storm':
-    case 'solar':
-      for (let i = 0; i < 3; i++) {
-        game.hazards.push({
-          ...base, kind: 'circle',
-          x: clampX(tx + jitter(220), 120), y: clampY(ty + jitter(220), 120),
-          r: 78, warn: 1.15 + (tr.kind === 'storm' ? i * 0.24 : 0), active: 0.45 // solar: eşzamanlı
-        });
-      }
-      break;
-    case 'quake':
-      game.hazards.push({ ...base, kind: 'quake', x: tx, y: ty, r: 24, maxR: 150, warn: 1.0, active: 0.9 });
-      break;
-    case 'soul':
-      game.hazards.push({ ...base, kind: 'soul', x: tx, y: ty, r: 140, minR: 32, warn: 1.1, active: 1.2 });
-      break;
-    default: {
-      const lingering = tr.kind === 'frost' || tr.kind === 'poison' || tr.kind === 'vortex';
-      game.hazards.push({
-        ...base, kind: 'circle', x: tx, y: ty,
-        r: (tr.kind === 'meteor' || tr.kind === 'vortex') ? 105 : 86,
-        warn: 1.2, active: lingering ? 2.4 : 0.48,
-        pull: tr.kind === 'vortex', slow: tr.kind === 'frost'
-      });
-    }
-  }
-}
+function triggerTrap(tr) { spawnHazards(tr, player.x, player.y, Math.round(14 + game.stage * 0.42), game.hazards); }
 
 function updateTraps(dt) {
   if (game.freezeTimer > 0) return; // Zaman Dondurma: sayaçlar durur, donmuş tuzak zarar vermez ve çekmez
@@ -469,25 +441,18 @@ function updateTraps(dt) {
   }
   for (let i = game.hazards.length - 1; i >= 0; i--) {
     const h = game.hazards[i];
-    if (h.kind === 'saw') h.rot += dt * 12;
-    if (h.warn > 0) { h.warn -= dt; continue; }
-    h.active -= dt;
+    if (!stepHazard(h, dt)) {
+      if (h.warn <= 0 && (h.look === 'meteor' || h.look === 'quake')) shake(0.22, 6);
+      continue;
+    }
     if (h.kind === 'flame' || h.kind === 'laser') {
       if (Math.abs(player.y - h.y) < 32) hurtPlayer(h.dmg);
     } else {
       const d = dist(player, h);
-      if (h.kind === 'saw') {
-        h.x += h.vx * dt; h.y += h.vy * dt;
-        if (h.x < 78 || h.x > ARENA_W - 78) { h.vx *= -1; h.x = clampX(h.x, 78); }
-        if (h.y < 78 || h.y > ARENA_H - 78) { h.vy *= -1; h.y = clampY(h.y, 78); }
-        if (d < h.r + player.r) hurtPlayer(h.dmg);
-      } else if (h.kind === 'quake') {
-        h.r = Math.min(h.maxR, h.r + 145 * dt);
-        if (Math.abs(d - h.r) < 22) hurtPlayer(h.dmg);
-      } else if (h.kind === 'soul') {
-        h.r = Math.max(h.minR, h.r - 92 * dt);
-        if (d < h.r) hurtPlayer(h.dmg);
-      } else {
+      if (h.kind === 'saw') { if (d < h.r + player.r) hurtPlayer(h.dmg); }
+      else if (h.kind === 'quake') { if (Math.abs(d - h.r) < 22) hurtPlayer(h.dmg); }
+      else if (h.kind === 'soul') { if (d < h.r) hurtPlayer(h.dmg); }
+      else {
         if (h.pull && d < h.r * 1.45 && d > 10) {
           player.x += ((h.x - player.x) / d) * 95 * dt;
           player.y += ((h.y - player.y) / d) * 95 * dt;
@@ -507,20 +472,24 @@ function updateTraps(dt) {
 function spawnEnemy(q) {
   const t = q.tpl, stage = game.stage, hp = Math.round(t.hp * q.scale);
   game.enemies.push({
-    ai: t.ai, col: t.col, r: t.r, x: q.x, y: q.y, hp, maxHp: hp,
+    id: t.id, ai: t.ai, col: t.col, r: t.r, x: q.x, y: q.y, hp, maxHp: hp,
     dmg: Math.round(t.dmg * (1 + stage * 0.042)), spd: t.spd, cd: 1.1 + Math.random(),
     flash: 0, slow: 0, gold: Math.round((t.ai === 'boss' ? 48 : 8) * (1 + stage * 0.1)),
     phase: 'stalk', phaseT: 0, aim: 0,                      // dasher
     stepT: Math.random() * 3,                               // tank
-    slamCd: AI_TUNING.boss.slamFirst, slamT: 0              // boss
+    slamCd: AI_TUNING.boss.slamFirst, slamT: 0,             // boss
+    burnT: 0, burnDps: 0,                                   // Cehennem Ateşi
+    walk: Math.random() * 6, move: 0, atk: 0, kx: 0, ky: 0, seed: Math.random() * 10, enraged: false // yalnızca görünüm
   });
+  ring(game.fx, q.x, q.y, 6, t.r * 2.4, 0.3, t.col);
 }
 
 function shootAt(en, angle, speed, r, damage, life, col) {
   game.projectiles.push({
     fromPlayer: false, x: en.x, y: en.y,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, dmg: damage, life, col
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, dmg: damage, life, col, look: shotLook(en.id, en.ai)
   });
+  en.atk = STRIKE;
 }
 function moveAlong(en, ux, uy, speed, dt) { en.x += ux * speed * dt; en.y += uy * speed * dt; }
 
@@ -548,7 +517,7 @@ const BEHAVIORS = {
     const before = Math.floor(en.stepT);
     en.stepT += dt * 1.25;
     moveAlong(en, ux, uy, s * (0.30 + 0.86 * Math.abs(Math.sin(en.stepT * Math.PI))), dt);
-    if (Math.floor(en.stepT) !== before && d < 420) addFx(en.x, en.y + en.r * 0.7, '#8d7a68', 4, 70);
+    if (Math.floor(en.stepT) !== before && d < 420) burst(game.fx, P.SMOKE, en.x, en.y + en.r, '#8d7a68', 3, 60, 0.45, 12);
   },
 
   /* Yaklaş → nişan al (dur) → kilitli yöne kısa hamle → sersemle. */
@@ -558,7 +527,7 @@ const BEHAVIORS = {
     if (en.phase === 'windup') {
       if (en.phaseT > t.lockAt) en.aim = Math.atan2(uy, ux);
       if (en.phaseT <= 0) {
-        en.phase = 'lunge'; en.phaseT = t.lunge;
+        en.phase = 'lunge'; en.phaseT = t.lunge; en.atk = t.lunge;
         addFx(en.x, en.y, en.col, 5, 130);
         tone(300, 0.1, 'sine', 0.035, 160);
       }
@@ -604,21 +573,41 @@ function keepDistance(en, ux, uy, d, s, dt) {
 }
 
 function bossSlam(en, radius) {
-  addSlash(en.x, en.y, 0, TAU, radius / 0.82, 0.38, '#ff8c42', 5);
-  addFx(en.x, en.y, '#ff8c42', 22, 420);
-  shake(0.32, 11);
+  en.atk = STRIKE;
+  addSlash({ x: en.x, y: en.y, angle: 0, arc: TAU, reach: radius, life: 0.38, dir: 1, id: -1, lv: 5, col: '#ff8c42', col2: '#ffe0a8' });
+  ring(game.fx, en.x, en.y, en.r, radius, 0.3, '#ffcf8a');
+  addFx(en.x, en.y, '#ff8c42', 16, 420);
+  burst(game.fx, P.DUST, en.x, en.y, '#8d7a68', 10, 380, 0.5, 5);
+  shake(0.32, 11); buzz(45);
   tone(95, 0.35, 'sawtooth', 0.09, -40);
   if (dist(en, player) < radius + player.r * 0.5) hurtPlayer(en.dmg * AI_TUNING.boss.slamDmg);
 }
 
 function killEnemy(i) {
-  const en = game.enemies[i];
-  const g = Math.max(1, Math.round(en.gold * goldMult()));
+  const en = game.enemies[i], boss = en.ai === 'boss', [col, col2] = enemyShards(en.id);
+  const g = Math.max(1, Math.round(en.gold * goldMult() * killGoldMult()));
   game.earnedGold += g; save.gold += g;
   save.quests.kills = (save.quests.kills || 0) + 1;
-  addFx(en.x, en.y, en.col, 12, 200);
+  shatter(game.fx, enemySprite(en.id, 2), en.x, en.y, en.r * (boss ? 3 : 2.6), col, col2, Math.atan2(en.y - player.y, en.x - player.x), boss);
+  if (boss) { shake(0.5, 12); buzz(70); tone(80, 0.6, 'sawtooth', 0.09, -30); }
   game.enemies.splice(i, 1);
+  onKill(en);
   persistThrottled();
+}
+
+/* Yalnızca görünümü besleyen alanlar: yürüyüş, vuruş pozu, darbe tepkisi ve boss öfkesi. */
+function animateEnemy(en, px, py, dt) {
+  const v = dt > 0 ? Math.hypot(en.x - px, en.y - py) / dt : 0;
+  en.move += ((v > 12 ? 1 : 0) - en.move) * Math.min(1, dt * 10);
+  en.walk += Math.min(v, 260) * dt * 0.085;
+  if (en.atk > 0) en.atk -= dt;
+  const k = Math.max(0, 1 - dt * 16); en.kx *= k; en.ky *= k;
+  if (!en.enraged && isEnraged(en)) {
+    en.enraged = true;
+    addFloat(en.x, en.y - en.r * 2.6, '🔥 ÖFKELENDİ!', '#ff8a6a', true);
+    ring(game.fx, en.x, en.y, 20, 200, 0.45, '#ff3b2a'); addFx(en.x, en.y, '#ff3b2a', 16, 300);
+    shake(0.3, 7); tone(120, 0.5, 'sawtooth', 0.07, 160);
+  }
 }
 
 function updateEnemies(dt) {
@@ -627,15 +616,19 @@ function updateEnemies(dt) {
     const en = game.enemies[i];
     if (en.flash > 0) en.flash -= dt;
     if (en.slow > 0) en.slow -= dt;
+    tickBurn(en, dt);
     if (en.hp <= 0) { killEnemy(i); continue; }
 
+    const px = en.x, py = en.y;
     const dx = player.x - en.x, dy = player.y - en.y, d = Math.hypot(dx, dy) || 1;
     const slow = en.slow > 0 ? (en.ai === 'tank' ? AI_TUNING.tank.slowFactor : SLOW_FACTOR) : 1;
     if (edt > 0) BEHAVIORS[en.ai](en, dx / d, dy / d, d, en.spd * slow, edt); // donukken karar da almaz
     en.x = clampX(en.x); en.y = clampY(en.y);
+    animateEnemy(en, px, py, edt);
 
     if (edt > 0 && isActive() && dist(en, player) < en.r + player.r - 2) { // donmuş düşmana değmek zararsız
       const landed = hurtPlayer(en.dmg);
+      if (landed) en.atk = STRIKE;
       if (landed && en.ai === 'tank') {
         player.kbT = 0.14;
         player.kbVx = (dx / d) * AI_TUNING.tank.knockback;
@@ -670,7 +663,8 @@ function createMirrorBot(level, tierIdx) {
     dmg: Math.round((11 + level * 0.45 + dmgBonus) * mult),
     spd: isTrue ? 295 : (195 + tierIdx * 24),
     skinId: snap ? snap.skinId : 6,
-    cd: 0.9, spinCd: 4.5, flash: 0, slow: 0
+    skinLv: isTrue ? skinLevel() : 1, // yalnızca görünüm; ayna kostüm yeteneğini kopyalamaz
+    cd: 0.9, spinCd: 4.5, flash: 0, slow: 0, burnT: 0, burnDps: 0, move: 0, swing: 0, swingDir: 1, kx: 0, ky: 0
   };
 }
 
@@ -680,26 +674,33 @@ function updateMirrorBot(dt) {
   const tier = game.mirrorTierIdx;
   if (m.flash > 0) m.flash -= dt;
   if (m.slow > 0) m.slow -= dt;
+  tickBurn(m, dt);
   if (m.hp <= 0) { winMirror(); return; }
   if (game.freezeTimer > 0) return;
 
   const dx = player.x - m.x, dy = player.y - m.y, d = Math.hypot(dx, dy) || 1;
   const dodgeBias = save.dna.dashes > save.dna.attacks * 0.25 ? 1.18 : 1.0;
   m.angle = Math.atan2(dy, dx);
+  if (m.swing > 0) m.swing -= dt;
+  m.move += ((d > 66 ? 1 : 0) - m.move) * Math.min(1, dt * 10);
+  const k = Math.max(0, 1 - dt * 16); m.kx *= k; m.ky *= k;
   const slow = m.slow > 0 ? SLOW_FACTOR : 1;
   if (d > 66) { moveAlong(m, dx / d, dy / d, m.spd * dodgeBias * slow, dt); m.walk += dt * 12; }
   m.x = clampX(m.x); m.y = clampY(m.y);
   m.cd -= dt; m.spinCd -= dt;
   if (m.spinCd <= 0 && d < 145 && tier >= 2) {
     m.spinCd = Math.max(3.4, 5.5 - tier * 0.4);
-    addSlash(m.x, m.y, 0, TAU, 135, 0.32, '#b06cff', 4);
+    addSlash({ ...botSlash(m), angle: 0, arc: TAU, reach: 135, life: 0.32 });
     hurtPlayer(m.dmg * 1.25);
   } else if (m.cd <= 0 && d < 112) {
     m.cd = Math.max(0.52, 1.25 - tier * 0.16);
-    addSlash(m.x, m.y, m.angle, 1.5, 96, 0.2, '#d8b4fe', 3);
+    m.swing = 0.2; m.swingDir *= -1;
+    addSlash({ ...botSlash(m), angle: m.angle, arc: 1.5, reach: 96, life: 0.2 });
     hurtPlayer(m.dmg);
   }
 }
+
+function botSlash(m) { const sk = SKINS[m.skinId]; return { x: m.x, y: m.y, dir: m.swingDir, id: sk.id, lv: m.skinLv, col: sk.fx, col2: sk.fx2 }; }
 
 function winMirror() {
   const { mirrorLvl: level, mirrorTierIdx: tier } = game;
@@ -718,12 +719,14 @@ function winMirror() {
 /* ==================== BÖLÜM AKIŞI ==================== */
 function resetCombatState() {
   clearInputs();
-  for (const k of ['enemies', 'projectiles', 'slashes', 'particles', 'floats', 'hazards', 'spawnQueue', 'clones', 'bolts', 'activeTraps', 'trapTimers']) game[k] = [];
-  game.freezeTimer = 0; game.combo = 0; game.comboT = 0; game.hitCount = 0; game.ftueHits = 0; game.shakeT = 0;
+  for (const k of ['enemies', 'projectiles', 'slashes', 'floats', 'hazards', 'spawnQueue', 'clones', 'bolts', 'activeTraps', 'trapTimers']) game[k] = [];
+  game.freezeTimer = 0; game.combo = 0; game.comboT = 0; game.hitCount = 0; game.ftueHits = 0; game.shakeT = 0; game.hitStop = 0; game.timeDebt = 0;
+  game.fx.clear(); for (const g of game.ghosts) g.life = 0;
+  resetPassives();
   game.isMirror = false; game.mirrorBot = null;
   Object.assign(player, {
     vx: 0, vy: 0, angle: 0, combo: 0, comboReset: 0, atkTimer: 0, swingDur: 0, slowT: 0, shield: 0,
-    dashCd: 0, dashT: 0, spinCd: 0, spinT: 0, ultCd: 0, invuln: 0.45, kbT: 0
+    dashCd: 0, dashT: 0, spinCd: 0, spinT: 0, ultCd: 0, invuln: 0.45, kbT: 0, move: 0
   });
 }
 
@@ -739,10 +742,29 @@ export function startStage(s, resetRun = true, wave = 1) {
   camera.x = player.x; camera.y = player.y;
   game.activeTraps = trapsAt(game.stage);
   game.trapTimers = game.activeTraps.map((t, i) => 4 + i * 3);
+  beginWave();
+  /* İlk kez karşılaşılan rakip/tuzak varsa savaş, oyuncu kartı kapatana kadar başlamaz. */
+  const fresh = introsFor(game.stage, save.seenIntros);
+  if (fresh.length > 0) {
+    game.mode = 'intro';
+    ui.hideBattle();
+    persist(false);
+    ui.showIntro(fresh);
+    return;
+  }
   game.mode = 'playing';
   ui.showBattle();
   persist(false);
-  beginWave();
+}
+
+/* Tanıtım kartındaki "Savaşa Başla": gösterilenler görülmüş sayılır, sayaçlar şimdi işlemeye başlar. */
+export function beginBattle() {
+  if (game.mode !== 'intro') return;
+  for (const x of introsFor(game.stage, save.seenIntros)) save.seenIntros.push(x.id);
+  clearInputs();
+  game.mode = 'playing';
+  persist(false);
+  ui.showBattle();
 }
 
 function beginWave() {
@@ -776,7 +798,7 @@ function startNextWave() {
     player.shield = shield;
     addFloat(player.x, player.y - 52, `🛡️ Kalkan ${shield}`, '#9ecbff');
   }
-  addFloat(player.x, player.y - 34, `DALGA ${game.wave}!`, '#ffe89e');
+  addFloat(player.x, player.y - 34, `DALGA ${game.wave}!`, '#ffe89e', true);
   beginWave();
 }
 
@@ -978,7 +1000,8 @@ export function revive() {
   camera.x = player.x; camera.y = player.y;
   game.mode = 'playing';
   ui.showBattle();
-  addFloat(player.x, player.y - 30, '✨ CANLANDIN!', '#3cd070');
+  addFloat(player.x, player.y - 30, '✨ CANLANDIN!', '#3cd070', true);
+  ring(game.fx, player.x, player.y, 10, 130, 0.5, '#8dffb5');
 }
 
 export function doubleClearGold() {
@@ -1019,12 +1042,27 @@ export function springTrap(id) {
 }
 
 /* ==================== GÜNCELLEME ==================== */
-function tickTimers(dt) {
-  for (const k of ['atkTimer', 'swingDur', 'slowT', 'spinT', 'invuln', 'kbT']) if (player[k] > 0) player[k] -= dt;
-  for (const k of ['dashCd', 'spinCd', 'ultCd']) if (player[k] > 0) player[k] = cheat('noCd') ? 0 : Math.max(0, player[k] - dt);
+/* Hit-stop sırasında dünya neredeyse durur; borç ardından hafif hızlı akışla kapanır. Böylece düşman, tuzak ve
+ * yetenek süreleri toplamda kısalmaz veya uzamaz. */
+function worldStep(dt) {
+  if (game.hitStop > 0) {
+    const held = Math.min(dt, game.hitStop) * 0.9;
+    game.hitStop -= dt; game.timeDebt += held;
+    return dt - held;
+  }
+  const repay = Math.min(game.timeDebt, dt * 0.25);
+  game.timeDebt -= repay;
+  return dt + repay;
+}
+
+/* real: gerçek süre. Saldırı ve yetenek beklemeleri hit-stop'ta da işler; basılan tuş hiçbir zaman yutulmaz. */
+function tickTimers(dt, real) {
+  for (const k of ['swingDur', 'slowT', 'spinT', 'invuln', 'kbT']) if (player[k] > 0) player[k] -= dt;
+  if (player.atkTimer > 0) player.atkTimer -= real;
+  for (const k of ['dashCd', 'spinCd', 'ultCd']) if (player[k] > 0) player[k] = cheat('noCd') ? 0 : Math.max(0, player[k] - real);
   /* 3'lü kombo: süre içinde yeni vuruş gelmezse zincir baştan başlar. */
   if (player.comboReset > 0) {
-    player.comboReset -= dt;
+    player.comboReset -= real;
     if (player.comboReset <= 0) { player.comboReset = 0; player.combo = 0; }
   }
   if (game.freezeTimer > 0) game.freezeTimer -= dt;
@@ -1045,10 +1083,19 @@ function updatePlayer(dt) {
   if (player.dashT > 0) {
     player.dashT -= dt;
     player.x += player.dashVx * dt; player.y += player.dashVy * dt;
-    if (player.dashT <= 0 && save.masteries.includes('dash_nova')) {
-      addFx(player.x, player.y, skin().fx2, 12, 220);
-      for (const en of game.enemies) if (dist(en, player) < 125) hitEnemy(en, dmg() * 1.1);
-      if (game.mirrorBot && dist(game.mirrorBot, player) < 125) hitMirrorBot(dmg() * 1.1);
+    player.move = 1;
+    dashTrail(game.fx, save.skinId, skinLevel(), player.x, player.y, player.dashA, 0.5);
+    leaveGhost(dt);
+    onDashMove();
+    if (player.dashT <= 0) {
+      onDashEnd();
+      if (save.masteries.includes('dash_nova')) {
+        addFx(player.x, player.y, skin().fx2, 12, 220);
+        ring(game.fx, player.x, player.y, 12, 125, 0.25, skin().fx2);
+        swingHits = 0;
+        for (const en of game.enemies) if (dist(en, player) < 125) landHit(en, dmg() * 1.1);
+        if (game.mirrorBot && dist(game.mirrorBot, player) < 125) landHit(game.mirrorBot, dmg() * 1.1);
+      }
     }
   } else {
     const m = Math.hypot(mx, my);
@@ -1059,11 +1106,22 @@ function updatePlayer(dt) {
       if (player.swingDur <= 0) player.angle = Math.atan2(ny, nx);
       player.walk += dt * 13;
     } else { player.vx = 0; player.vy = 0; }
+    player.move += ((m > 0.05 ? 1 : 0) - player.move) * Math.min(1, dt * 12);
     if (player.kbT > 0) { player.x += player.kbVx * dt; player.y += player.kbVy * dt; }
   }
   player.x = clampX(player.x); player.y = clampY(player.y);
   camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
   camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
+}
+
+/* Atılma sırasında geride kalan gölge kopyalar. */
+let nextGhost = 0;
+function leaveGhost(dt) {
+  player.ghostT -= dt;
+  if (player.ghostT > 0) return;
+  player.ghostT = 0.028;
+  const g = game.ghosts[nextGhost = (nextGhost + 1) % game.ghosts.length];
+  g.x = player.x; g.y = player.y; g.angle = player.dashA; g.walk = player.walk; g.life = 0.3;
 }
 
 function updateClones(dt) {
@@ -1073,10 +1131,11 @@ function updateClones(dt) {
     const target = game.mirrorBot || nearestEnemy(player, 650);
     if (target) {
       const a = Math.atan2(target.y - cl.y, target.x - cl.x);
+      cl.angle = a;
       cl.x += Math.cos(a) * 260 * dt; cl.y += Math.sin(a) * 260 * dt;
       if (dist(target, cl) < 54 && cl.cd <= 0) {
-        cl.cd = 0.45;
-        if (target === game.mirrorBot) hitMirrorBot(dmg() * 0.6); else hitEnemy(target, dmg() * 0.7);
+        cl.cd = 0.45; swingHits = 0;
+        landHit(target, dmg() * (target === game.mirrorBot ? 0.6 : 0.7));
       }
     }
     if (cl.life <= 0) game.clones.splice(i, 1);
@@ -1096,16 +1155,23 @@ function updateProjectiles(dt) {
   for (let i = game.projectiles.length - 1; i >= 0; i--) {
     const p = game.projectiles[i];
     if (!p.fromPlayer && game.freezeTimer > 0) continue; // donmuş mermi durur ve değince zarar vermez
+    if (p.seeker) steerBlade(p, dt);
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (p.fromPlayer) {
+    if (p.seeker) {
+      if (p.target && p.target.hp > 0 && dist(p.target, p) < p.target.r + p.r) {
+        strike(p.target, p.dmg, '#b6ffcf');
+        impact(game.fx, 3, skinLevel(3), p.x, p.y, Math.atan2(p.vy, p.vx), false, 0.6);
+        p.life = 0;
+      }
+    } else if (p.fromPlayer) {
       for (const en of game.enemies) {
         if (p.hitSet.has(en) || dist(en, p) >= en.r + p.r) continue;
         p.hitSet.add(en);
-        hitEnemy(en, p.dmg);
+        swingHits = 0; landHit(en, p.dmg);
       }
       if (bot && !p.hitSet.has(bot) && dist(bot, p) < bot.r + p.r) {
         p.hitSet.add(bot);
-        hitMirrorBot(p.dmg);
+        swingHits = 0; landHit(bot, p.dmg);
       }
     } else if (dist(player, p) < player.r + p.r) {
       hurtPlayer(p.dmg); p.life = 0;
@@ -1115,24 +1181,31 @@ function updateProjectiles(dt) {
   }
 }
 
+/* Süresi bitenleri yerinde ayıklar: her karede yeni dizi üretilmez. */
+function expire(list, dt) {
+  let n = 0;
+  for (const x of list) if ((x.life -= dt) > 0) list[n++] = x;
+  list.length = n;
+}
 function updateEffects(dt) {
-  game.slashes = game.slashes.filter(s => (s.life -= dt) > 0);
-  game.bolts = game.bolts.filter(b => (b.life -= dt) > 0);
-  game.particles = game.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
-  game.floats = game.floats.filter(f => { f.y -= 36 * dt; f.life -= dt; return f.life > 0; });
+  expire(game.slashes, dt); expire(game.bolts, dt); expire(game.floats, dt);
+  for (const f of game.floats) f.y -= 36 * dt;
+  for (const g of game.ghosts) if (g.life > 0) g.life -= dt;
+  game.fx.update(dt);
 }
 
-function update(dt) {
+function update(real) {
+  const gp = gfxProfile(), dt = isActive() ? worldStep(real) : real;
   game.ambient += dt;
-  const count = gfxProfile().embers;
-  for (let i = 0; i < count; i++) {
+  game.fx.tune(gp.maxParticles, gp.pMult);
+  for (let i = 0; i < gp.embers; i++) {
     const em = embers[i];
     em.y -= em.s * dt;
     if (em.y < 30) { em.y = ARENA_H - 30; em.x = Math.random() * ARENA_W; }
   }
-  if (game.shakeT > 0) game.shakeT -= dt; // savaş dışında da söner: yenilgi/duraklatma ekranı titremesin
+  if (game.shakeT > 0) game.shakeT -= real; // savaş dışında da söner: yenilgi/duraklatma ekranı titremesin
   if (!isActive()) {
-    if (game.mode !== 'paused') { // duraklatmada kamera sabit kalır, devam edince zıplamaz
+    if (game.mode !== 'paused' && game.mode !== 'intro') { // savaş sürecekse kamera sabit kalır, devam edince zıplamaz
       updateEffects(dt);
       camera.x = ARENA_W / 2 + Math.cos(game.ambient * 0.22) * 180;
       camera.y = ARENA_H / 2 + Math.sin(game.ambient * 0.18) * 110;
@@ -1140,28 +1213,48 @@ function update(dt) {
     return;
   }
 
-  tickTimers(dt);
+  tickTimers(dt, real);
   updatePlayer(dt);
   updateClones(dt);
+  updatePassives(dt);
   /* Aşağıdaki adımların her biri savaşı bitirebilir. */
   for (const step of [updateMirrorBot, updateSpawns, updateTraps, updateEnemies, updateProjectiles]) {
     step(dt);
     if (!isActive()) return;
   }
-  updateEffects(dt);
+  updateEffects(real); // kıvılcımlar hit-stop'ta donmaz, darbe canlı kalır
 
   if (!game.isMirror && game.enemies.length === 0 && game.spawnQueue.length === 0) {
     if (game.wave < WAVES_PER_STAGE) startNextWave(); else stageClear();
   }
 }
 
+/* Kare hızı koruması: savaşta kareler uzun süre 60 FPS'in altında kalırsa çizim kalitesi bir kademe iner.
+ * İnince hızlanmadıysa sorun çizim değildir (ör. pil tasarrufunun 30 FPS sınırı): kalite geri verilir ve bir daha denenmez. */
+const PACE_WINDOW_MS = 1800, PACE_SETTLE_MS = 500, PACE_SLOW_MS = 22, PACE_GAIN = 0.9;
+const pace = { wait: PACE_SETTLE_MS, n: 0, sum: 0, before: 0, steps: 0, off: false };
+export function resetPace() { Object.assign(pace, { wait: PACE_SETTLE_MS, n: 0, sum: 0, before: 0, steps: 0, off: false }); dropGfx(0); }
+function guardPace(ms) {
+  if (pace.off || ms > 250) return; // sekme arkadaydı
+  if (pace.wait > 0) { pace.wait -= ms; return; }
+  pace.n++; pace.sum += ms;
+  if (pace.sum < PACE_WINDOW_MS) return;
+  const avg = pace.sum / pace.n;
+  pace.wait = PACE_SETTLE_MS; pace.n = pace.sum = 0;
+  if (pace.before > 0 && avg > pace.before * PACE_GAIN) { pace.steps--; pace.off = true; }
+  else if (avg > PACE_SLOW_MS && pace.steps < 2) { pace.steps++; pace.before = avg; }
+  else { pace.before = 0; return; }
+  dropGfx(pace.steps); resize();
+}
+
 let lastT = 0;
 function loop(now) {
   try {
     const dt = clamp((now - lastT) / 1000, 0, 0.05);
+    if (isActive()) guardPace(now - lastT);
     lastT = now;
     update(dt);
-    if (isActive()) ui.frame();
+    if (isActive()) ui.frame(); else ui.idle(dt);
     render();
   } catch (err) { console.error('Döngü hatası:', err); }
   requestAnimationFrame(loop);
