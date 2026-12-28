@@ -64,7 +64,7 @@ const currentTheme = () => (game.isMirror ? MIRROR_THEME : arenaAt(game.stage));
  * k, ox, oy: dünya → tuval pikseli dönüşümü. halo, light, trim, body: grafik seviyesinin çizdikleri (quality.js). */
 const view = {
   t: 0, px: 0, py: 0, frozen: false, edge: 1, zoom: 1, clash: 0, span: [0, ARENA_W], top: 0, bottom: ARENA_H,
-  k: 1, ox: 0, oy: 0, halo: true, light: true, trim: true, body: 2,
+  k: 1, ox: 0, oy: 0, flipY: false, halo: true, light: true, trim: true, body: 2,
   res: scale => Math.max(2, Math.min(7, Math.ceil(scale * zoom * dpr)))
 };
 const onScreen = (o, pad) => o.x > view.span[0] - pad && o.x < view.span[1] + pad && o.y > view.top - pad && o.y < view.bottom + pad;
@@ -139,6 +139,7 @@ function drawMirrorBot(bot) {
 }
 /* Ayna arenasının cam zemini: iki dövüşçünün soluk yansıması. */
 function drawReflections() {
+  view.flipY = true;
   for (const o of [game.mirrorBot, player]) {
     const bot = o !== player;
     if (bot && o.hp <= 0) continue;
@@ -148,6 +149,7 @@ function drawReflections() {
     drawHero(ctx, pose, view.res(1.22), view, bot ? TINT.shadow : TINT.none, true);
     ctx.restore();
   }
+  view.flipY = false;
 }
 
 /* Aşağıdaki karakter öndedir: rakipler ve oyuncu ayak hizasına göre çizilir. Dizi yeniden kullanılır. */

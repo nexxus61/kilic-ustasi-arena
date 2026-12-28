@@ -37,6 +37,8 @@ const SAW = part([-42, -42, 84, 84], c => {
 const ROCK = part([-34, -34, 68, 68], c => { ink(c, 'M-26,-10 L-14,-27 L8,-29 L26,-15 L29,8 L14,27 L-10,28 L-28,12 Z', '#5c3a2a', INK, 2.6); ink(c, 'M-14,-27 L-6,-8 L-28,12 M-6,-8 L14,-4 L26,-15 M14,-4 L8,16 L14,27 M8,16 L-10,28', null, '#ff922b', 3); ink(c, 'M-6,-8 L14,-4 L8,16', null, '#ffe066', 1.6); });
 
 /* ==================== ALANLAR ==================== */
+/* Tuzağın yarıçapı kadar büyüyen, boyu sabit ışıma. */
+function spot(c, h, v, k, col) { if (!v.k) { glow(c, 0, 0, h.r * k, col); return; } c.save(); halo(c, v, h.x, h.y, h.r * k, col); c.restore(); }
 /* Etkinken çizilen kısım. a: 0→1 etkin sürenin geçen oranı. */
 const ACTIVE = {
   spike(c, h, t, a, v) {
@@ -57,7 +59,7 @@ const ACTIVE = {
   },
   meteor(c, h, t, a, v) {
     const f = 1 - a; disc(c, 0, 0, h.r, 'rgba(60,20,8,0.6)', '#ff922b', 5);
-    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ff922b'); glow(c, 0, 0, h.r * 0.9, '#ffe066'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; spot(c, h, v, 1.5, '#ff922b'); spot(c, h, v, 0.9, '#ffe066'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
     c.globalAlpha = f; c.strokeStyle = '#ffbe5a'; c.lineWidth = 7; c.beginPath();
     for (let i = 0; i < 9; i++) { const q = i * TAU / 9; c.moveTo(Math.cos(q) * h.r * 0.4, Math.sin(q) * h.r * 0.4); c.lineTo(Math.cos(q) * h.r * (0.6 + a * 0.4), Math.sin(q) * h.r * (0.6 + a * 0.4)); }
     c.stroke(); c.globalAlpha = 1; stamp(c, ROCK, v.res(1));
@@ -69,7 +71,7 @@ const ACTIVE = {
     c.strokeStyle = '#ffd43b'; c.lineWidth = 13; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.stroke();
     c.strokeStyle = '#fff6c2'; c.lineWidth = 3; c.beginPath();
     for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + step, r = h.r * 0.9; c.moveTo(0, 0); c.lineTo(Math.cos(q) * r * 0.5 + 8, Math.sin(q) * r * 0.5 - 6); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.stroke();
-    if (v.light) { c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, h.r * 1.2, '#ffe066'); c.globalCompositeOperation = 'source-over'; }
+    if (v.light) { c.globalCompositeOperation = 'lighter'; spot(c, h, v, 1.2, '#ffe066'); c.globalCompositeOperation = 'source-over'; }
   },
   poison(c, h, t, a) {
     disc(c, 0, 0, h.r, 'rgba(30,90,30,0.55)', '#8ce99a', 3);
@@ -86,7 +88,7 @@ const ACTIVE = {
     const f = 1 - a * 0.6; c.save(); c.rotate(t * 2); c.beginPath();
     for (let i = 0; i < 24; i++) { const q = i * TAU / 24, r = h.r * (i % 2 ? 1 : 0.76); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.closePath(); c.fillStyle = '#ff922b'; c.fill(); c.restore();
     disc(c, 0, 0, h.r * 0.72, '#ffd43b'); disc(c, 0, 0, h.r * 0.42 * f, '#fffbe0'); c.strokeStyle = '#ffe89e'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, h.r, 0, TAU); c.stroke();
-    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ffb52e'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; spot(c, h, v, 1.5, '#ffb52e'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   }
 };
 /* Girdabın çekmeye başladığı sınır: hasar alanından geniştir. */

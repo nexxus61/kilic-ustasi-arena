@@ -5,7 +5,7 @@
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { SKINS } from './data.js';
-import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, warm } from './draw-kit.js';
+import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, warm, warmFlat } from './draw-kit.js';
 
 const HERO_SCALE = 1.22; // çarpışma yarıçapı değişmeden karakter ekranda daha okunur
 
@@ -411,6 +411,12 @@ function drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, shine) {
   stamp(c, p.blade, res, tint); c.restore();
   disc(c, x, y, 3.4, boots, INK, 1.4);
 }
+/* exact: ölçeklenmeden kopyalanabilir. Ayna zeminindeki yansıma (v.flipY) ters çizildiği için kopyalanamaz. */
+function heroPart(c, part, v, exact, x, y, dx, dy, flip, res, tint) {
+  if (!part) return;
+  if (exact) { c.save(); stampFlat(c, part, v, x + dx * flip * HERO_SCALE, y + dy * HERO_SCALE, HERO_SCALE, flip, tint); c.restore(); return; }
+  c.translate(dx, dy); stamp(c, part, res, tint); c.translate(-dx, -dy);
+}
 /* h: { x, y, angle, swing, swinging, walk, move, id, lv, alpha, t }
  * res: hazır görüntü çözünürlüğü (0: vektör). v: { halo, light, trim, k, ox, oy }. bare: yalnızca gövde (gölge izi, gölge ordusu). */
 export function drawHero(c, h, res, v, tint = 0, bare = false) {
@@ -444,13 +450,13 @@ export function drawHero(c, h, res, v, tint = 0, bare = false) {
     c.restore();
     return;
   }
+  const exact = v.k > 0 && !v.flipY, y = h.y - bob * HERO_SCALE;
   c.save(); c.scale(flip, 1);
-  if (!back) { if (p.back) stamp(c, p.back, res, tint); if (plain) drawCape(c, look.cape, dark, t, h.move, false); }
+  if (!back) { heroPart(c, p.back, v, exact, h.x, y, 0, 0, flip, res, tint); if (plain) drawCape(c, look.cape, dark, t, h.move, false); }
   if (plain) drawLegs(c, h.walk, h.move, boots);
-  stamp(c, p.torso, res, tint);
-  if (back) { if (plain) drawCape(c, look.cape, dark, t, h.move, true); if (p.back) stamp(c, p.back, res, tint); }
-  c.translate(h.move * 0.8, Math.sin(h.walk * 2) * h.move * 0.5);
-  stamp(c, back ? p.rear : p.head, res, tint);
+  heroPart(c, p.torso, v, exact, h.x, y, 0, 0, flip, res, tint);
+  if (back) { if (plain) drawCape(c, look.cape, dark, t, h.move, true); heroPart(c, p.back, v, exact, h.x, y, 0, 0, flip, res, tint); }
+  heroPart(c, back ? p.rear : p.head, v, exact, h.x, y, h.move * 0.8, Math.sin(h.walk * 2) * h.move * 0.5, flip, res, tint);
   c.restore();
   if (!bladeUp) drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, shine);
   if (!bare && v.trim) orbit(c, id, lv, t, v.light, true);
@@ -458,8 +464,11 @@ export function drawHero(c, h, res, v, tint = 0, bare = false) {
 }
 /* Karakterin görüntülerini savaş başlamadan sıraya alır. */
 export function warmHero(id, v, tints) {
-  const p = PARTS[id], res = v.res(HERO_SCALE);
-  for (const tint of tints) for (const k of v.body ? ['back', 'rear', 'head', 'torso', 'blade'] : ['blade']) warm(p[k], res, tint);
+  const p = PARTS[id];
+  for (const tint of tints) {
+    warm(p.blade, v.res(HERO_SCALE), tint);
+    for (const k of v.body ? ['back', 'rear', 'head', 'torso'] : ['behind', 'front']) warmFlat(p[k], v, HERO_SCALE, tint);
+  }
 }
 export const GHOST = TINT.ghost;
 

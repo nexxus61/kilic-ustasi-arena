@@ -5,7 +5,7 @@
  * Yalnızca data.js, draw-kit.js ve draw-hero.js'i import eder.
  * ==========================================================================*/
 import { ENEMIES, bossKit, dashTuning, isEnraged, lungeLength, slamRadius, slamWindup } from './data.js';
-import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, spriteOf, warm, warnArea, warnDisc, warnLines } from './draw-kit.js';
+import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, spriteOf, warm, warmFlat, warnArea, warnDisc, warnLines } from './draw-kit.js';
 import { drawLegs } from './draw-hero.js';
 
 const ART_SCALE = 1.22;
@@ -275,10 +275,11 @@ export const enemyShards = id => LOOKS[id].shards;
 export function enemySprite(id, res) { return spriteOf(PARTS[id].torso, Math.max(2, res)); }
 /* Rakibin görüntülerini doğmadan önce sıraya alır. frozen: Zaman Dondurma kullanılabilir. */
 export function warmEnemy(id, v, frozen) {
-  const p = PARTS[id], L = LOOKS[id], res = v.res(ENEMIES[id].r / 16 * ART_SCALE);
+  const p = PARTS[id], L = LOOKS[id], scale = ENEMIES[id].r / 16 * ART_SCALE, res = v.res(scale);
   for (const tint of frozen ? [TINT.frozen, TINT.flash, TINT.none] : [TINT.flash, TINT.none]) {
     warm(p.weapon, res, tint);
-    if (v.body) for (const k of ['back', 'rear', 'head', 'torso']) warm(p[k], res, tint);
+    if (v.body) for (const k of ['back', 'rear', 'head', 'torso']) { warm(p[k], res, tint); warmFlat(p[k], v, scale, tint); }
+    else { warmFlat(p.behind, v, scale, tint); warmFlat(p.front, v, scale, tint); }
   }
   warm(p.off, res);
   if (v.body && L.rim) for (const k of ['back', 'rear', 'head', 'torso']) warm(p[k], res, TINT.rim);
@@ -377,7 +378,7 @@ function orbitSwords(c, n, t, front, res) {
 
 /* ==================== RAKİBİN PARÇALARI ==================== */
 /* Çizilmekte olan rakibin pozu. Nesne yeniden kullanılır: kare başına kapanış veya nesne üretilmez. */
-const P = { L: null, p: null, dir: 0, flip: 1, w: 0, hit: 0, res: 2, tint: 0, move: 0, t: 0, ang: 0, push: 0, hx: 0, hy: 0, fx: 0, fy: 0, sway: 0 };
+const P = { L: null, p: null, dir: 0, flip: 1, w: 0, hit: 0, res: 2, tint: 0, move: 0, t: 0, ang: 0, push: 0, hx: 0, hy: 0, fx: 0, fy: 0, sway: 0, exact: false, v: null, x: 0, y: 0, scale: 1 };
 
 function hold(c, x, y, angle, off) {
   c.save(); c.translate(x, y); c.rotate(angle); if (P.flip < 0) c.scale(1, -1); if (off) c.translate(off, 0); stamp(c, P.p.weapon, P.res, P.tint); c.restore();
@@ -411,6 +412,7 @@ function drawWeapon(c) {
 function drawBackPart(c, tone) {
   const { p, L, t } = P;
   if (!p.back) return;
+  if (!P.sway && !L.wing && !L.swords) { bodyPart(c, p.back, tone); return; }
   c.save(); if (P.sway) c.transform(1, 0, P.sway, 1, 0, 0); if (L.wing || L.swords) c.scale(1 + Math.sin(t * 4) * 0.06, 1); stamp(c, p.back, P.res, tone); c.restore();
 }
 function drawEnemyCape(c) {
@@ -422,22 +424,31 @@ function drawEnemyCape(c) {
   c.beginPath(); c.moveTo(-14 + s, y - 4); c.quadraticCurveTo(s, y - 1, 8 + s, y - 5); c.strokeStyle = L.cape[1]; c.lineWidth = 1.7; c.stroke();
 }
 
+/* Gövde parçası. Rakip dik duruyorsa ekrandaki boyutundan, ölçeklenmeden kopyalanır; eğilen veya ezilen gövde dönüşümle çizilir. */
+function bodyPart(c, part, tone, dx = 0, dy = 0) {
+  if (P.exact) { c.save(); stampFlat(c, part, P.v, P.x + dx * P.flip * P.scale, P.y + dy * P.scale, P.scale, P.flip, tone); c.restore(); return; }
+  c.translate(dx, dy); stamp(c, part, P.res, tone); c.translate(-dx, -dy);
+}
 /* Bütün parçalar ayrı ayrı oynar: eğilme, ezilme, baş sallama, pelerin, sallanan sırt. */
 function drawFullBody(c, en, v, scale, back, up, lift, lunging, dazed, rage) {
-  const { L, p, w, hit, res, tint, move, t, flip } = P;
+  const { L, p, w, hit, tint, move, t, flip } = P;
   /* Darbe tepkisi: vuruş yönünde kısa itilme ve ezilme (yalnızca görüntü, konum değişmez). */
   c.translate(en.kx / scale, en.ky / scale - lift);
   const squash = en.flash > 0 ? 0.08 : 0, crouch = en.ai === 'boss' && en.slamT > 0 ? w * 0.1 : w * 0.05;
-  c.scale((L.wide || 1) * (L.slim || 1) * (1 + squash + crouch), 1 - squash - crouch);
+  const wide = (L.wide || 1) * (L.slim || 1), press = squash + crouch;
+  c.scale(wide * (1 + press), 1 - press);
   const lean = (v.body > 1 ? (L.lean || 0) * move - w * 0.12 : 0) + (lunging ? 0.3 : 0) + (dazed ? Math.sin(t * 14) * 0.1 : 0) + hit * 0.14;
-  if (Math.abs(lean) > 0.006) c.rotate(lean * flip); // döndürülen görüntü 3 kat yavaş çizilir: gözle görülmeyen eğim atlanır
+  const upright = Math.abs(lean) < 0.012; // gözle görülmeyen eğim uygulanmaz: döndürülen görüntü birebir kopyanın 10 katı sürer
+  if (!upright) c.rotate(lean * flip);
+  P.exact = v.k > 0 && upright && wide === 1 && press < 0.012;
+  P.v = v; P.scale = scale; P.x = en.x + en.kx; P.y = en.y + en.ky - lift * scale;
   P.sway = v.body > 1 ? Math.sin(t * 3 + 1) * 0.05 + move * Math.sin(en.walk) * 0.05 : 0;
 
   const nodX = move, nodY = Math.sin(en.walk * 2) * move * 0.6 + w * 0.8, head = back ? p.rear : p.head;
   if (L.rim && !tint) { // önce bütün gövdenin açık silueti: parçaların arasına çizgi girmez, yalnızca dış kenar parlar
     if (L.rock) for (let side = -1; side <= 1; side += 2) { fistAt(side); disc(c, P.fx, P.fy, 10, L.rim); }
     c.save(); c.scale(flip, 1); drawBackPart(c, TINT.rim); if (L.legs) drawLegs(c, en.walk, move, L.rim, (L.legW || 5) + 3.4, L.rim);
-    stamp(c, p.torso, res, TINT.rim); c.translate(nodX, nodY); stamp(c, head, res, TINT.rim); c.restore();
+    bodyPart(c, p.torso, TINT.rim); bodyPart(c, head, TINT.rim, nodX, nodY); c.restore();
   }
 
   if (L.dual) hold(c, -P.hx * 0.8, P.hy, P.dir + flip * (0.7 + w * 1.2 - hit * 1.8), 0);
@@ -445,11 +456,10 @@ function drawFullBody(c, en, v, scale, back, up, lift, lunging, dazed, rage) {
   c.save(); c.scale(flip, 1);
   if (!back) { drawBackPart(c, tint); drawEnemyCape(c); }
   if (L.legs) drawLegs(c, en.walk, move, tint === TINT.flash ? '#ffffff' : tint ? '#8fe9ff' : L.legs, L.legW || 5);
-  stamp(c, p.torso, res, tint);
+  bodyPart(c, p.torso, tint);
   if (back) { drawEnemyCape(c); drawBackPart(c, tint); }
-  c.translate(nodX, nodY);
-  stamp(c, head, res, tint);
-  if (L.eye && !back && v.halo && !tint) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + w * 0.5; glow(c, 2.4, -15.6, rage ? 13 : 8 + w * 4, rage ? '#ff2a1c' : L.eye); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  bodyPart(c, head, tint, nodX, nodY);
+  if (L.eye && !back && v.halo && !tint) { c.translate(nodX, nodY); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + w * 0.5; glow(c, 2.4, -15.6, rage ? 13 : 8 + w * 4, rage ? '#ff2a1c' : L.eye); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   c.restore();
   if (!up) drawWeapon(c);
   drawShield(c);

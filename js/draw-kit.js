@@ -160,30 +160,46 @@ export function spriteOf(p, res, tint = 0) {
   const slot = res * TINTS + tint;
   return p.cache[slot] || (p.cache[slot] = bake(p, res, tint));
 }
-/* Ekrandaki boyutunda hazırlanıp tam piksele, ölçeklenmeden kopyalanan parça (Düşük ayar). x, y: dünya koordinatı; flip: -1 aynalar.
+/* Ekrandaki boyutunda hazırlanıp tam piksele, ölçeklenmeden kopyalanan parça. İşlemciyle çizen cihazda ölçeklenen kopyadan 4 kat
+ * hızlıdır; aynalanan kopya da yavaş yoldan gittiği için sola bakan hâli ayrıca hazırlanır. x, y: dünya koordinatı; flip: -1 aynalar.
  * Tuvalin dönüşümünü sahneninkine (v) döndürür. */
 export function stampFlat(c, p, v, x, y, scale, flip, tint) {
-  const res = scale * v.k;
+  const res = scale * v.k, slot = tint * 2 + (flip < 0 ? 1 : 0);
   if (p.flatRes !== res) { p.flatRes = res; p.flat.length = 0; }
-  const img = p.flat[tint] || (p.flat[tint] = bake(p, res, tint));
-  c.setTransform(flip, 0, 0, 1, Math.round(v.ox + x * v.k), Math.round(v.oy + y * v.k));
-  c.drawImage(img, Math.round(p.box[0] * res), Math.round(p.box[1] * res));
+  const img = p.flat[slot] || (p.flat[slot] = bakeFlat(p, res, tint, flip)), left = Math.round(p.box[0] * res);
+  c.setTransform(1, 0, 0, 1, Math.round(v.ox + x * v.k), Math.round(v.oy + y * v.k));
+  c.drawImage(img, flip < 0 ? -left - img.width : left, Math.round(p.box[1] * res));
   c.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
+}
+function bakeFlat(p, res, tint, flip) {
+  const img = bake(p, res, tint);
+  if (flip > 0) return img;
+  const out = makeCanvas(img.width, img.height), c = out.getContext('2d');
+  c.translate(img.width, 0); c.scale(-1, 1); c.drawImage(img, 0, 0);
+  return out;
 }
 
 /* ==================== ÖN HAZIRLIK ==================== */
 /* Görüntüler ilk çizildikleri karede hazırlansaydı savaşın ortasında takılma olurdu. Sıraya alınır ve her karede en çok birkaç
  * milisaniye çalışır; sırası gelmeden gereken görüntü yine anında hazırlanır. */
 const jobs = [];
-export function warm(p, res, tint = 0) { if (p && !p.cache[res * TINTS + tint]) jobs.push(p, res, tint); }
+export function warm(p, res, tint = 0) { if (p && !p.cache[res * TINTS + tint]) jobs.push(() => spriteOf(p, res, tint)); }
+/* Birebir kopyanın iki yönü. */
+export function warmFlat(p, v, scale, tint = 0) {
+  const res = scale * v.k;
+  if (!p) return;
+  for (let slot = tint * 2; slot < tint * 2 + 2; slot++) {
+    if (p.flatRes === res && p.flat[slot]) continue;
+    jobs.push(() => {
+      if (p.flatRes !== res) { p.flatRes = res; p.flat.length = 0; }
+      p.flat[slot] ||= bakeFlat(p, res, tint, slot % 2 ? -1 : 1);
+    });
+  }
+}
 export function runWarm(ms) {
   if (!jobs.length) return;
   const end = performance.now() + ms;
-  while (jobs.length) {
-    const tint = jobs.pop(), res = jobs.pop();
-    spriteOf(jobs.pop(), res, tint);
-    if (performance.now() >= end) return;
-  }
+  while (jobs.length) { jobs.pop()(); if (performance.now() >= end) return; }
 }
 
 /* Ekran boyutu veya çözünürlük değişince eski görüntüler bellekte kalmasın. */
