@@ -12,6 +12,7 @@
 | 3B-2 | v1.3.0: Akıllı Ayna AI, Kılıç Çarpışması (Clash), 5 Arena Teması, Prosedürel Ses | ✅ Tamamlandı |
 | 3B-3 | v1.3.1: güvenlik ve kayıt sertleştirmesi, zafer nefesi, titreşme düğmesi, teknik temizlik | ✅ Tamamlandı |
 | 3B-4 | v1.3.2: ekonomi, kostüm ve boss dengesi, yeni ustalıklar, kalıcı koşu kaydı | ✅ Tamamlandı |
+| 3B-5 | v1.3.3: sunucu sertleştirmesi, sunucu günü RPC'si ve Faz 4 kapısı | ✅ Tamamlandı |
 | 4 | Liderlik Tablosu ve Online/Asenkron PvP | ⏭️ Sıradaki |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
@@ -102,6 +103,17 @@ Açık kalanlar:
 
 Açık kalanlar:
 - [ ] Yeni denge gerçek oyuncu verisiyle gözden geçirilsin (bot simülasyonunda kariyer yenilgisi: Ortalama yaklaşık 6, Acemi yaklaşık 300).
+
+## Faz 3B-5 — v1.3.3: Sunucu sertleştirmesi ve Faz 4 kapısı ✅
+- Veritabanı sertleştirmesi (`supabase/002_hardening.sql`): `profiles` üzerinde sütun bazlı `UPDATE` yetkisi (yalnızca `display_name`), 2–20 karakter + yasak karakter (satır sonu/kontrol/görünmez/BiDi) `CHECK` ve tetikleyici doğrulaması, varsayılan `Savaşçı` hariç büyük/küçük harf duyarsız benzersiz ad indeksi.
+- Bulut kaydı koruması: `player_saves` için 64 KB boyut kısıtı (`pg_column_size` + `octet_length`), `gold`/`max_stage`/`snapshots` (`dmgLv`, `hpLv` ≤ 30) sunucu kırpması, `pvpUnlocked` alanının yalnızca `mirrorCleared['200_4'] = true` koşuluna bağlanması ve sunucu `updated_at = now()`.
+- Sunucu günü RPC'si (`get_server_day()`, `Europe/Istanbul`): çevrimiçi oturumda günlük ödül ve görevler sunucu gününü baz alır; çevrimdışı veya `002` canlıda değilken sessizce v1.3.1 yerel ileri-tarih korumasına düşer.
+- Faz 4 hazırlık katmanı: istemciye salt okunur `leaderboard_entries` tablosu ve oyun motorunda `rankedMode` kancası (Kararlılık 0, reklam kapalı, koşu kartı tavanı 10).
+- İstemci hata yönetimi ve kılavuz: NFC normalleştirmeli görünen ad doğrulaması, benzersiz/kısıt ve >64 KB kayıt hataları için anlaşılır Türkçe uyarılar; canlı geçiş, Turnstile ve özel alan adı kontrol listesi [supabase/README.md](supabase/README.md) dosyasında.
+
+Açık kalanlar:
+- [ ] Canlı Supabase'de `supabase/002_hardening.sql` geçişini uygula ve `supabase/README.md` içindeki doğrulama + `VALIDATE CONSTRAINT` adımlarını çalıştır.
+- [ ] Anonim kayıtlar için Cloudflare Turnstile widget + CSP + `privacy.html` güncellemesiyle birlikte Supabase Auth CAPTCHA korumasını aç.
 
 ## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.
