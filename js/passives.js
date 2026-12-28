@@ -11,7 +11,8 @@ import { procFx, gatherFx, echoFx, burnFx, impact } from './fx.js';
 const api = {
   strike() { return 0; },      // (hedef, ham hasar, renk) → verilen hasar
   nearest() { return null; },  // (nokta, menzil, atlanacaklar) → rakip veya null
-  bolt() {}, say() {}, slash() {}, sound() {}
+  bolt() {}, say() {}, slash() {},
+  sound() {}                   // (kostüm kimliği, 'gather') → yeteneğin tınısı
 };
 export function bindPassives(handlers) { Object.assign(api, handlers); }
 
@@ -62,7 +63,7 @@ function land(q) {
     api.strike(target, q.raw, '#f0abfc');
   } else {
     procFx(game.fx, q.id, q.lv, q.x, q.y, q.a, q.radius);
-    api.sound(150, 0.3, 'sawtooth', 0.06, 260);
+    api.sound(q.id);
     strikeAround(q.x, q.y, q.radius, q.raw, '#a5f3ff');
   }
 }
@@ -89,9 +90,13 @@ export function onSwing(hit, finisher, reach) {
   if (hit && id === 6 && player.shadowT > 0) {
     player.shadowT = 0;
     procFx(fx, 6, lv, hit.x, hit.y, angle, 0);
+    api.sound(6);
     api.say(hit.x, hit.y - 44, '🌑 GÖLGE KESİĞİ!', '#ff9be9');
   }
-  if (finisher && id === 0) procFx(fx, 0, lv, x + Math.cos(angle) * reach * 0.6, y + Math.sin(angle) * reach * 0.6, angle, 0);
+  if (finisher && id === 0) {
+    procFx(fx, 0, lv, x + Math.cos(angle) * reach * 0.6, y + Math.sin(angle) * reach * 0.6, angle, 0);
+    if (hit) api.sound(0);
+  }
   if (finisher && id === 2) crimsonWave(kit, lv, reach);
   if (finisher && id === 4) skyBolt(hit, kit, lv, reach);
   if (!hit || !kit.every || ++player.charge < kit.every) return;
@@ -100,13 +105,13 @@ export function onSwing(hit, finisher, reach) {
   if (id === 1) {
     addShield(val('shield'), val('cap'));
     procFx(fx, 1, lv, x, y, angle, kit.radius);
-    api.sound(520, 0.18, 'square', 0.04, -260);
+    api.sound(1);
     strikeAround(x, y, kit.radius, dmg() * val('wave'), '#bfe4ff');
   } else if (id === 3) leafBlades(kit, lv);
   else if (id === 7) {
     const R = val('radius'), { x: cx, y: cy } = hit;
     gatherFx(fx, 7, cx, cy, R);
-    api.sound(620, 0.24, 'sine', 0.05, -420);
+    api.sound(7, 'gather');
     eachTarget(t => {
       const d = Math.hypot(t.x - cx, t.y - cy);
       if (d > 8 && d < R + t.r) shove(t, Math.atan2(cy - t.y, cx - t.x), d * kit.pull);
@@ -115,11 +120,11 @@ export function onSwing(hit, finisher, reach) {
   } else if (id === 8) {
     addShield(val('shield'), val('cap'));
     procFx(fx, 8, lv, x, y, angle, val('radius'));
-    api.sound(130, 0.36, 'sawtooth', 0.07, 210);
+    api.sound(8);
     strikeAround(x, y, val('radius'), dmg() * val('flare'), '#ffe07a');
   } else if (id === 9) {
     procFx(fx, 9, lv, x, y, angle, val('radius'));
-    api.sound(760, 0.4, 'sawtooth', 0.05, -640);
+    api.sound(9);
     strikeAround(x, y, val('radius'), dmg() * val('nova'), '#f5a8ff', t => { t.slow = Math.max(t.slow, kit.slow); });
   }
 }
@@ -136,6 +141,7 @@ function crimsonWave(kit, lv, reach) {
     if (Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) > 1.1 && dist(t, player) > t.r + 24) return;
     api.strike(t, dmg() * val('wave'), '#ff9aa6'); hits++;
   });
+  if (hits) api.sound(2);
   if (!hits || player.hp >= player.maxHp) return;
   const before = player.hp;
   player.hp = Math.min(player.maxHp, player.hp + player.maxHp * val('heal'));
@@ -147,7 +153,7 @@ function skyBolt(hit, kit, lv, reach) {
   const sk = skin(), at = hit || { x: player.x + Math.cos(player.angle) * reach * 0.8, y: player.y + Math.sin(player.angle) * reach * 0.8 };
   api.bolt({ x: at.x + (Math.random() - 0.5) * 120, y: at.y - 330 }, at, sk.fx2, 1.5);
   procFx(game.fx, 4, lv, at.x, at.y, player.angle, 0);
-  api.sound(980, 0.14, 'sawtooth', 0.045, -700);
+  api.sound(4);
   if (!hit) return;
   const seen = new Set([hit]);
   let prev = hit, raw = dmg() * val('bolt');
@@ -167,7 +173,7 @@ function skyBolt(hit, kit, lv, reach) {
 function leafBlades(kit, lv) {
   const n = val('blades'), taken = new Set(), sk = skin();
   procFx(game.fx, 3, lv, player.x, player.y, player.angle, 0);
-  api.sound(700, 0.12, 'triangle', 0.04, 320);
+  api.sound(3);
   for (let i = 0; i < n; i++) {
     const target = api.nearest(player, kit.range, taken) || api.nearest(player, kit.range) || game.mirrorBot;
     if (target) taken.add(target);
@@ -221,7 +227,7 @@ export function updatePassives(dt) {
 export function onKill(en) {
   if (save.skinId !== 5 || !(en.burnT > 0)) return;
   procFx(game.fx, 5, skinLevel(), en.x, en.y, 0, val('radius'));
-  api.sound(110, 0.26, 'sawtooth', 0.06, -40);
+  api.sound(5);
   strikeAround(en.x, en.y, val('radius'), dmg() * val('blast'), '#ffb35a');
 }
 /* Yalnızca rakipten düşen altına işler; bölüm bonusu değişmez. */

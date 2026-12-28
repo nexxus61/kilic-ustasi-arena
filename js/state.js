@@ -4,7 +4,8 @@
  * ==========================================================================*/
 import {
   ARENA_W, ARENA_H, MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_MILESTONES, MASTERY_POOL, ULTS, ULT_STAGE,
-  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, forgeDmg, forgeSpd, mirrorKey, resolveCut
+  TRUE_MIRROR, GUARD_ORB_SHIELD, IRON_WILL_SHIELD, IRON_WILL_CUT, CRIT_CAP, RESOLVE, LIFESTEAL, WARP, DUEL,
+  forgeCrit, forgeDmg, forgeHp, forgeSpd, mirrorKey, resolveCut
 } from './data.js';
 import { levelsOf } from './costumes.js';
 import { isIntroId, introsBehind, withPassedMidBosses } from './intros.js';
@@ -359,6 +360,7 @@ const FX_CAPACITY = 260; // havuz bir kez ayrılır; grafik ayarı bunun ne kada
 export const game = {
   mode: 'lobby', // lobby | intro | playing | mirror | paused | upgrade | ended
   isMirror: false, mirrorLvl: 10, mirrorTierIdx: 0, mirrorBot: null,
+  mirrorLook: null, // Sandbox'ta seçilen ayna kostümü ve ultisi: { skinId, ultId } veya null
   stage: save.maxStage, wave: 1,
   earnedGold: 0, lastClearBonus: 0,
   revivedThisStage: false, doubledThisClear: false, adRunning: false,
@@ -382,7 +384,9 @@ export const player = {
   leech: LIFESTEAL.pool, // Kan Kılıcı'nın kalan can çalma hakkı (maksimum canın oranı)
   shadowT: 0, // Gölge Adımı: garantili kritik için kalan süre
   dashCd: 0, dashT: 0, dashVx: 0, dashVy: 0, spinCd: 0, spinT: 0, ultCd: 0, invuln: 0,
-  kbT: 0, kbVx: 0, kbVy: 0
+  kbT: 0, kbVx: 0, kbVy: 0,
+  /* Yalnızca Ayna Düellosu: Zaman Çarpıtma ve yanma süreleri, önceki savuruştan beri geçen süre, son saldırı girişi parmakla mıydı. */
+  warpT: 0, burnT: 0, burnDps: 0, sinceSwing: 9, touch: false
 };
 
 export const camera = { x: ARENA_W / 2, y: ARENA_H / 2 };
@@ -398,15 +402,15 @@ export function isActive() { return game.mode === 'playing' || game.mode === 'mi
 export function skin() { return SKINS[save.skinId] || SKINS[0]; }
 export function skinLevel(id = save.skinId) { return save.costumeLevels[id] || 1; }
 export function cdr() { return Math.max(0.45, 1 - save.forge.cdr * 0.03); }
-export function maxHp() { return Math.round(115 + save.forge.hp * 24 + game.runBuffs.bonusHp); }
+export function maxHp() { return Math.round(forgeHp(save.forge.hp) + game.runBuffs.bonusHp); }
 export function dmg() {
   return Math.round(forgeDmg(save.forge.dmg) * game.runBuffs.dmg);
 }
 export function spd() {
-  return forgeSpd(save.forge.spd) * game.runBuffs.spd * (player.slowT > 0 ? 0.62 : 1);
+  return forgeSpd(save.forge.spd) * game.runBuffs.spd * (player.slowT > 0 ? 0.62 : 1) * (player.warpT > 0 ? WARP.move : 1);
 }
 export function critChance() {
-  return Math.min(CRIT_CAP, 0.08 + save.forge.crit * 0.03 + game.runBuffs.crit);
+  return Math.min(CRIT_CAP, forgeCrit(save.forge.crit) + game.runBuffs.crit);
 }
 export function goldMult() {
   return 1 + save.forge.gold * 0.12
@@ -423,7 +427,10 @@ export function resolveNow() { return resolveCounts() ? resolveCut(game.losses) 
 /* Ekrandaki gösterge: "🔥 Kararlılık -%14" veya boş metin. */
 export function resolveText() { return resolveCounts() && game.losses >= RESOLVE.shownAt ? `🔥 Kararlılık -%${Math.round(resolveNow() * 100)}` : ''; }
 /* Oyuncunun aldığı hasarın çarpanı: Kararlılık ve Demir İrade. */
-export function hurtMult() { return (1 - resolveNow()) * (save.masteries.includes('iron_will') ? 1 - IRON_WILL_CUT : 1); }
+export function hurtMult() {
+  const cut = !save.masteries.includes('iron_will') ? 0 : game.isMirror ? DUEL.ironWillCut : IRON_WILL_CUT;
+  return (1 - resolveNow()) * (1 - cut);
+}
 /* Her dalga ve Ayna Düellosu başında yenilenen kalkan (Kalkan Küresi + Demir İrade). */
 export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)

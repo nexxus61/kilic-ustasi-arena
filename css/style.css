@@ -302,6 +302,8 @@ html, body {
 .camp-bar p { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #eee0ff; }
 .camp-bar .tabs { margin: 0; }
 .camp-bar .tab { flex: 1 1 88px; min-height: 44px; }
+/* Ayna zaferi: sonraki kademeye tek dokunuşla geçiş */
+.btn-play.next-tier { min-height: 52px; color: #06210f; background: linear-gradient(180deg, #a5ffc9, #35c470 55%, #1c8a4a); border-color: #d2ffe3; box-shadow: 0 8px 24px rgba(50,200,110,0.4); }
 .note { margin-top: 12px; font-size: 12px; color: var(--dim); text-align: center; line-height: 1.5; }
 /* Her bağlantının kendi çerçevesi ve arada boşluğu var: parmak komşusuna basmasın. */
 .legal-links { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; }

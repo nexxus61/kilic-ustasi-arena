@@ -9,8 +9,8 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 1. **Derleme yok.** Vite, Webpack, npm paketi veya TypeScript ekleme. Saf HTML, CSS ve `type="module"`.
    Tek dış bağımlılık, `js/cloud.js`'in çalışma anında `import()` ettiği `@supabase/supabase-js@2` (esm.sh).
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
-3. **Import yönü tek yönlü:** `config, update, data, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
-   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
+3. **Import yönü tek yönlü:** `config, update, data, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, mirror, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
+   Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindMirror` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
 4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir. Ayrıntısı: *Denge, Kararlılık ve mola*.
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
 6. Kod ve yorumlar mevcut üsluba uyar: Türkçe, kısa, "ne" değil "neden".
@@ -18,7 +18,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## `sw.js`: her sürümde
 
 - Yeni yerel dosya eklediysen `ASSETS` listesine yaz. Listede olmayan dosya çevrimdışı oyunu bozar.
-- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v9` → `v10`).
+- **Herhangi bir** yayınlanan dosya değiştiyse `VERSION`'ı bir artır (`kilic-ustasi-v11` → `v12`).
   Artırmazsan oyuncular eski sürümde kalır.
 - Oyuncunun gördüğü sürümün tek kaynağı `js/config.js` → `APP_VERSION`'dır; arayüze elle sürüm yazma.
 - Yeni sürüm iner ve **bekler**: `install` içinde koşulsuz `skipWaiting()` çağırma. Oyuncu güncelleyince `js/update.js`
@@ -63,14 +63,35 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   "Savaşa Dön"dür; başka her lobiye dönüş koşuyu eskisi gibi bitirir.
 - Basılı saldırı `attackHolds` kümesinde parmak başına tutulur ve `clearInputs()` ile boşalır. Yeni bir saldırı girişi `doAttack()`'ı değil `pressAttack()`'ı çağırır.
 
+## Ayna Düellosu
+
+- Rakibin aklı `js/mirror.js`'tedir; kademe tablosu (`MIRROR_AI`), `WARP`, `CLASH`, `DUEL` ve `DNA_NORM` `js/data.js`'te, gölge katsayıları `costumes.js` → `shadow`'dadır.
+  `mirror.js` ses ve hasarı `bindMirror` ile alır; `draw-mirror.js` yalnızca okur.
+- Ayna, oyuncunun **o an** kuşandığı kostümü ve seviyesini taşır. Anlık görüntüye (`snapshots`) yeni alan eklenmez; `normalizeSave` bilinmeyeni siler.
+- Aynanın her saldırısı ve gölge yeteneği önce uyarılır; oyuncu hiçbir zaman tam kilitlenmez. Tek bir gölge yeteneği maksimum canın %12'sini aşamaz, yanmayı ATIL söndürür.
+- Düelloya özel kurallar yalnızca `DUEL`'dedir: Kan Kılıcı ×0,4, Zaman Dondurma en çok 2 sn, **Demir İrade'nin %12 hasar azaltması düelloda işlemez** (kalkanı gelir,
+  bölümlerde azaltma aynen sürer). Kararlılık da işlemez. Bunlar değişirse mağaza/ustalık metni ve Ayna ekranının açıklaması aynı sabitten güncellenir.
+- Kılıç Çarpışması bilinçli bir basış ister: basılı tutulan tuşun kendi savuruşu (`doAttack(true)`) sayılmaz. Dokunmatik payı `player.touch`'tan okunur.
+- Ayna kostümü ve ultisi yalnızca Sandbox'ta seçilebilir (`game.mirrorLook`); kayda girmez.
+
 ## Çizim ve performans
 
 - Dış görsel yok: karakter parçaları `draw-kit.js` → `part()` ile bir kez çizilip saklanır, savaşta yalnızca kopyalanır.
 - `shadowBlur` ve kare başına gradient kullanma; ışıma için `glow()` var.
+- Bütün rakip ve tuzak uyarıları `draw-kit.js` → `warnArea` / `warnDisc` / `warnLines` ile çizilir (koyu alt katman, dolgu, açık kenar). Arena zeminleri nötr kalır;
+  kırmızı ve doygun renk yalnızca duvar süslerinde olabilir, yoksa uyarılar okunmaz.
+- Zemin `draw-arena.js` önbelleğinden `zoom × dpr` çözünürlükte, tam piksele ve ölçeklenmeden kopyalanır; yalnızca `applySize` veya tema değişiminde kurulur.
+  32 MB'ı aşan ekranda önbellek kapanır, sade zemin çizilir.
 - Parçacıklar yalnızca `game.fx` havuzundan üretilir; kapasite sabittir. Yazı, şimşek ve gölge kopyalarının da üst sınırı vardır.
 - Hit-stop en çok 40 ms'dir; kaybedilen süre `timeDebt` ile geri ödenir, saldırı beklemesi gerçek süreyle işler.
 - Kare hızı uzun süre düşerse `guardPace` kaliteyi geçici indirir; oyuncunun kayıtlı ayarını değiştirmez.
 - Mağaza ve tanıtım sahneleri savaştaki çizim fonksiyonlarını kullanır; ayrı bir önizleme çizimi yazma.
+
+## Ses
+
+- Dış ses dosyası yok; yeni efekt `js/audio.js`'teki tarif tablolarına eklenir ve `play()` üzerinden çalar. Aynı anda en çok 24 kaynak, aynı türden 35 ms'de bir başlangıç,
+  biten düğüm `disconnect()` edilir. `destination`'a doğrudan bağlanma: zincir ana kazanç → sınırlayıcı → çıkış.
+- Bağlam çalışmıyorken (sessiz, arka plan, iOS `interrupted`) kaynak oluşturulmaz; yoksa hepsi dönüşte aynı anda çalar.
 
 ## Offline-first ve bulut
 
@@ -123,5 +144,7 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
 - `player` ve misafirde Ayarlar, Hesap ve duraklatmada hiçbir admin öğesinin DOM'da olmaması; admin'de iki düğme, duraklatma
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
 - Ara boss tanıtımları; 40/80/120/160 molasında kartların korunması; Kararlılık göstergesi (Ayna ve Sandbox'ta yok); VUR basılıyken joystick.
+- Ayna Düellosu: her kademede kesik, ileri kademelerde ATIL/DÖN/ULTİ; çarpışma (klavye ve dokunmatik), yanmanın ATIL ile sönmesi, Zaman Çarpıtma'dan kaçış, "Sonraki Kademe".
+- 1/45/85/125/165. bölüm ve Ayna arenasında uyarıların okunması; en yoğun savaşta ses tepe değerinin 1,0'ın altında kalması.
 - Her kostümün yeteneği tetiklenmeli, Sv. 1 → 5 güçlenmeli; tanıtım ilk girişte açılmalı, ikincide açılmamalı.
 - 320×568'den 1920×1080'e dikey, yatay ve çentikli ekranlarda taşma, çakışma veya basılamayan düğme olmaması.

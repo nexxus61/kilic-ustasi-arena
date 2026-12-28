@@ -378,19 +378,22 @@ function drawCape(c, cape, t, stride, back) {
   c.beginPath(); c.moveTo(-w + 1 + sway, y - 2.4); c.quadraticCurveTo(sway, y + 1, w * 0.45 + sway, y - 2.8); c.strokeStyle = edge; c.lineWidth = 1.8; c.stroke();
   if (back) { c.beginPath(); c.moveTo(-3, -5); c.quadraticCurveTo(-4, 2, -4 + sway, y - 5); c.moveTo(3, -5); c.quadraticCurveTo(3, 2, 2 + sway, y - 5); c.strokeStyle = SHADE; c.stroke(); }
 }
-export function drawLegs(c, walk, move, col, w = 5) {
+export function drawLegs(c, walk, move, col, w = 5, line = INK) {
   for (let i = -1; i <= 1; i += 2) {
     const s = Math.sin(walk + (i > 0 ? Math.PI : 0)) * move, x = i * 4.6 + s * 3.6, y = 15.4 - Math.max(0, Math.cos(walk + (i > 0 ? Math.PI : 0)) * move) * 3;
     c.lineCap = 'round';
-    c.beginPath(); c.moveTo(i * 4.4, 8); c.lineTo(x, y); c.strokeStyle = INK; c.lineWidth = w + 2.6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
-    c.beginPath(); c.moveTo(x, y + 0.6); c.lineTo(x + 2.6, y + 0.6); c.strokeStyle = INK; c.lineWidth = w + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = w - 0.8; c.stroke();
+    c.beginPath(); c.moveTo(i * 4.4, 8); c.lineTo(x, y); c.strokeStyle = line; c.lineWidth = w + 2.6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+    c.beginPath(); c.moveTo(x, y + 0.6); c.lineTo(x + 2.6, y + 0.6); c.strokeStyle = line; c.lineWidth = w + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = w - 0.8; c.stroke();
   }
 }
 
+const SHADOW_CAPE = ['#140a30', '#8f7bd0'], SHADOW_BOOTS = '#150b30'; // ayna rakibinin pelerini ve çizmesi
 /* h: { x, y, angle, swing, swinging, walk, move, id, lv, alpha, t }
  * res: hazır görüntü çözünürlüğü (0: vektör). rich: parıltılar. bare: yalnızca gövde (gölge izi, gölge ordusu). */
 export function drawHero(c, h, res, rich, tint = 0, bare = false) {
   const { id, lv, t } = h, p = PARTS[id], look = HEROES[id], sk = SKINS[id];
+  const dark = tint === TINT.shadow, plain = !tint || dark; // plain: parlama ve donma dışında; pelerin ve bacaklar da çizilir
+  const cape = dark ? [...SHADOW_CAPE, look.cape[2], look.cape[3]] : look.cape, boots = dark ? SHADOW_BOOTS : look.boots;
   const back = Math.sin(h.angle) < -0.5, flip = Math.cos(h.angle) < 0 ? -1 : 1;
   const bob = h.move > 0 ? Math.abs(Math.sin(h.walk)) * 1.8 * h.move : Math.sin(t * 2.6) * 0.7;
   /* Boştayken kılıç hafif kalkık durur; savuruşta tam kesik yönünü izler. */
@@ -404,20 +407,20 @@ export function drawHero(c, h, res, rich, tint = 0, bare = false) {
 
   const weapon = () => {
     c.save(); c.translate(Math.cos(aim) * 11, 1 + Math.sin(aim) * 7); c.rotate(aim); if (flip < 0) c.scale(1, -1);
-    if (rich && !tint && id >= 1) {
+    if (rich && plain && id >= 1) {
       const a = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (0.10 + id * 0.018 + lv * 0.055);
       flatGlow(c, look.len * 0.58, 0, look.len * 0.62, 9 + lv * 1.6, sk.fx); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
     }
     stamp(c, p.blade, res, tint); c.restore();
-    disc(c, Math.cos(aim) * 11, 1 + Math.sin(aim) * 7, 3.4, look.boots, INK, 1.4);
+    disc(c, Math.cos(aim) * 11, 1 + Math.sin(aim) * 7, 3.4, boots, INK, 1.4);
   };
 
   if (bladeUp) weapon();
   c.save(); c.scale(flip, 1);
-  if (!back) { if (p.back) stamp(c, p.back, res, tint); if (!tint) drawCape(c, look.cape, t, h.move, false); }
-  if (!tint) drawLegs(c, h.walk, h.move, look.boots);
+  if (!back) { if (p.back) stamp(c, p.back, res, tint); if (plain) drawCape(c, cape, t, h.move, false); }
+  if (plain) drawLegs(c, h.walk, h.move, boots);
   stamp(c, p.torso, res, tint);
-  if (back) { if (!tint) drawCape(c, look.cape, t, h.move, true); if (p.back) stamp(c, p.back, res, tint); }
+  if (back) { if (plain) drawCape(c, cape, t, h.move, true); if (p.back) stamp(c, p.back, res, tint); }
   c.translate(h.move * 0.8, Math.sin(h.walk * 2) * h.move * 0.5);
   stamp(c, back ? p.rear : p.head, res, tint);
   c.restore();

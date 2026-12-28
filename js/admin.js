@@ -7,7 +7,7 @@
  * ==========================================================================*/
 import {
   MAX_STAGE, SKINS, FORGE_ITEMS, RUNES, MASTERY_POOL, ULTS, RUN_CARDS, TRAPS, ENEMIES_BY_STAGE,
-  MIRROR_LEVELS, MIRROR_TIERS, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, mirrorKey, resolveCut
+  MIRROR_LEVELS, MIRROR_TIERS, MIRROR_AI, TRUE_MIRROR, DAILY_REWARDS, QUEST_DEFS, ARENAS, mirrorKey, resolveCut
 } from './data.js';
 import { MAX_COSTUME_LEVEL, levelsOf, upgradeCost } from './costumes.js';
 import { INTROS, introsFor } from './intros.js';
@@ -17,6 +17,7 @@ import {
 import {
   startStage, startMirror, leaveBattle, goToLobby, refreshPlayerStats, addRunCard, clearRunCards, springTrap
 } from './game.js';
+import { dnaStyle } from './mirror.js';
 import { isAdmin, syncNow, requestCloudSave } from './cloud.js';
 
 const GOLD_LIMIT = 999999999999;
@@ -40,7 +41,12 @@ let nodes = null;     // { screen, body, tabs, bar }: panel kuruluyken dolu
 let tab = 'sandbox';  // 'sandbox' | 'editor'
 let returnTo = null;  // panelin açıldığı ekranın kimliği veya null (lobi)
 let saving = false;
-const pick = { stage: 1, wave: 1, mirror: MIRROR_LEVELS[0], tier: 0, gold: 10000 };
+const SAME = 'same'; // ayna seçicilerinde "oyuncununki"
+const pick = { stage: 1, wave: 1, mirror: MIRROR_LEVELS[0], tier: 0, mirrorSkin: SAME, mirrorUlt: SAME, gold: 10000 };
+/* Seçilen ayna kostümü ve ultisi; ikisi de oyuncununkiyse boş kalır. */
+const mirrorLook = () => ({
+  ...(pick.mirrorSkin !== SAME && { skinId: Number(pick.mirrorSkin) }), ...(pick.mirrorUlt !== SAME && { ultId: pick.mirrorUlt || null })
+});
 
 /* ==================== DOM YARDIMCILARI ==================== */
 function el(tag, props = {}, ...children) {
@@ -303,6 +309,8 @@ function sandboxCards() {
   showBoss();
   const tiers = ALL_MIRRORS.find(m => m.level === pick.mirror).tiers;
   if (!tiers.some(x => x.tier === pick.tier)) pick.tier = tiers[0].tier;
+  const duel = () => startMirror(pick.mirror, pick.tier, mirrorLook());
+  const style = dnaStyle(save.dna), n2 = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 
   return [
     el('div', { className: 'card adm-full' }, el('h3', { textContent: '🧪 Sandbox Açık' }),
@@ -314,11 +322,19 @@ function sandboxCards() {
       text('Ara bosslar:'), bossRow(BOSSES.filter(b => b.mid)),
       row(replayIntro),
       button('▶ Bölümü Başlat', () => startStage(pick.stage, false, pick.wave), 'btn-play')), // eklenen koşu kartları korunur
+    card('🏟️ Arena Temaları', text('Dokununca o temada bir bölüm (veya seçili düello) hemen başlar.'),
+      row(...ARENAS.map((a, i) => { const s = i ? a.from + 4 : 1; return button(`${s} • ${a.name}`, () => startStage(s, false, 1)); }), button('🪞 Ayna Arenası', duel))),
     card('🪞 Ayna Düellosu Başlat', row(
       select(ALL_MIRRORS.map(m => [m.level, m.level === TRUE_MIRROR.level ? '200 — Gerçek Ayna' : `${m.level}. bölüm`]), pick.mirror,
         v => { pick.mirror = Number(v); renderAdmin(); }, 'Ayna bölümü'),
       select(tiers.map(x => [x.tier, x.name]), pick.tier, v => { pick.tier = Number(v); }, 'Zorluk kademesi')),
-    button('▶ Düelloyu Başlat', () => startMirror(pick.mirror, pick.tier), 'btn-play')),
+    el('label', { className: 'adm-label' }, 'Ayna Kostümü', select([[SAME, `Kuşandığım (${SKINS[save.skinId].name})`], ...SKINS.map(sk => [sk.id, `${sk.name} Sv. ${save.costumeLevels[sk.id]}`])],
+      pick.mirrorSkin, v => { pick.mirrorSkin = v; }, 'Ayna kostümü')),
+    el('label', { className: 'adm-label' }, 'Ayna Ultisi', select([[SAME, `Benimki (${ULTS.find(u => u.id === save.ultId)?.name ?? 'Yok'})`], ['', 'Yok'], ...ULTS.map(u => [u.id, u.name])],
+      pick.mirrorUlt, v => { pick.mirrorUlt = v; }, 'Ayna ultisi')),
+    text(`Ayna ultiyi ${MIRROR_TIERS[MIRROR_AI.ultCd.findIndex(v => v !== null)]} kademesinden itibaren, canı azalınca kullanır. Kostüm seviyesi aşağıdaki “Kostüm Seviyeleri”nden gelir.`),
+    text(`🧬 DNA yorumu: atılma ${n2(style.evade)} • kasırga ${n2(style.spin)} • saldırganlık ${n2(style.aggr)} (1: ortalama). Sayıları aşağıdaki Savaş DNA kartından değiştir.`),
+    button('▶ Düelloyu Başlat', duel, 'btn-play')),
     card('🛡️ Hileler', row(...CHEATS.map(([key, label]) => toggle(label, cheat(key), () => { toggleCheat(key); renderAdmin(); })))),
     card('🔥 Kararlılık',
       text(`Bu oturumdaki yenilgi serisi: ${game.losses.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} • gerçek savaşta alınan hasar −%${Math.round(resolveCut(game.losses) * 100)}.`),

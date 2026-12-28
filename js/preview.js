@@ -22,7 +22,7 @@ function expire(list, dt) { let n = 0; for (const x of list) if ((x.life -= dt) 
 function createView(canvas, spanW, spanH, lift, tone) {
   const c = canvas.getContext('2d');
   let w = 0, h = 0, dpr = 1, k = 1, backdrop = null, dirty = true;
-  const view = { t: 0, px: 0, py: 0, frozen: false, rich: true, span: [0, ARENA_W], res: s => Math.max(2, Math.min(8, Math.ceil(s * k * dpr))) };
+  const view = { t: 0, px: 0, py: 0, frozen: false, rich: true, edge: 1, span: [0, ARENA_W], res: s => Math.max(2, Math.min(8, Math.ceil(s * k * dpr))) };
   return {
     c, view,
     resize() { dirty = true; },
@@ -30,7 +30,7 @@ function createView(canvas, spanW, spanH, lift, tone) {
       if (dirty || canvas.clientWidth !== w || canvas.clientHeight !== h) {
         dirty = false; w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.round(w * dpr)); canvas.height = Math.max(1, Math.round(h * dpr));
-        k = Math.min(w / spanW, h / spanH);
+        k = Math.min(w / spanW, h / spanH); view.edge = 1 / k;
         backdrop = c.createRadialGradient(w / 2, h * 0.52, 8, w / 2, h * 0.55, Math.max(w, h) * 0.72);
         backdrop.addColorStop(0, tone[0]); backdrop.addColorStop(1, tone[1]);
       }

@@ -1,20 +1,22 @@
 /* ============================================================================
- * renderer.js — Savaş sahnesinin çizimi: kamera, zemin, katman sırası, yazılar.
- * Karakter, rakip, tuzak ve efekt çizimleri draw-*.js ile fx.js'tedir. Durumu yalnızca okur.
+ * renderer.js — Savaş sahnesinin çizimi: kamera, katman sırası, yazılar.
+ * Arena, karakter, rakip, tuzak ve efekt çizimleri draw-*.js ile fx.js'tedir. Durumu yalnızca okur.
  * ==========================================================================*/
-import { ARENA_W, ARENA_H } from './data.js';
+import { ARENA_W, ARENA_H, arenaAt, clashWindow } from './data.js';
 import { KITS } from './costumes.js';
 import { game, player, camera, embers, save, skin, skinLevel, gfxProfile } from './state.js';
-import { TAU, INK, TINT, glow, disc, dropSprites } from './draw-kit.js';
+import { INK, TINT, glow, disc, dropSprites } from './draw-kit.js';
 import { drawBolt } from './fx.js';
+import { MIRROR_THEME, themeOf, prepareFloor, floorCovers, drawFloor, drawLamps, drawMotes } from './draw-arena.js';
 import { drawHero, drawSlash, GHOST } from './draw-hero.js';
-import { drawEnemy, drawTelegraph, bar, FLASH_FLOOR } from './draw-enemy.js';
+import { drawEnemy, drawTelegraph, FLASH_FLOOR } from './draw-enemy.js';
+import { drawDuelGround, drawDuelOver, drawDuelPlate } from './draw-mirror.js';
 import { drawHazard, drawProjectile } from './draw-hazard.js';
 
 export const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let viewW = 1280, viewH = 720, dpr = 1, zoom = 1, backdrop = null;
-let sizeDirty = true, screenDpr = 0;
+let sizeDirty = true, screenDpr = 0, theme = -1;
 
 /* Boyut bir sonraki çizimin başında uygulanır: tuval boşaldığı kare ekrana yansımaz. */
 export function resize() { sizeDirty = true; }
@@ -31,55 +33,27 @@ function applySize() {
   canvas.width = Math.floor(viewW * dpr);
   canvas.height = Math.floor(viewH * dpr);
   zoom = Math.max(0.52, Math.min(1.12, Math.min(viewW / 1380, viewH / 780)));
-  backdrop = ctx.createRadialGradient(viewW * 0.5, viewH * 0.35, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.85);
-  backdrop.addColorStop(0, '#3a2924'); backdrop.addColorStop(0.6, '#1f1622'); backdrop.addColorStop(1, '#0e0a12');
   dropSprites();
+  dressArena();
 }
+/* Temaya bağlı hazırlık: arenanın dışındaki fon ve zemin önbelleği. Yalnızca boyut veya tema değişince çalışır. */
+function dressArena() {
+  theme = currentTheme();
+  const [inner, mid, outer] = themeOf(theme).back;
+  backdrop = ctx.createRadialGradient(viewW * 0.5, viewH * 0.35, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.85);
+  backdrop.addColorStop(0, inner); backdrop.addColorStop(0.6, mid); backdrop.addColorStop(1, outer);
+  prepareFloor(theme, zoom * dpr);
+}
+const currentTheme = () => (game.isMirror ? MIRROR_THEME : arenaAt(game.stage));
 
 /* Çizim modüllerine verilen ortak bağlam; her karede aynı nesne doldurulur.
- * res: karakter parçasının hazır görüntüsü ekrandaki boyutuna en yakın tam çözünürlükten alınır. */
+ * res: karakter parçasının hazır görüntüsü ekrandaki boyutuna en yakın tam çözünürlükten alınır.
+ * edge: ekrandaki 1 pikselin oyun birimi karşılığı (uyarı kenarları her ekranda aynı kalınlıkta görünsün). */
 const view = {
-  t: 0, px: 0, py: 0, frozen: false, rich: true, span: [0, ARENA_W], top: 0, bottom: ARENA_H,
+  t: 0, px: 0, py: 0, frozen: false, rich: true, edge: 1, zoom: 1, clash: 0, span: [0, ARENA_W], top: 0, bottom: ARENA_H,
   res: scale => Math.max(2, Math.min(7, Math.ceil(scale * zoom * dpr)))
 };
 const onScreen = (o, pad) => o.x > view.span[0] - pad && o.x < view.span[1] + pad && o.y > view.top - pad && o.y < view.bottom + pad;
-
-/* ==================== ZEMİN ==================== */
-const TORCHES = [
-  [180, 62], [680, 62], [1100, 62], [1520, 62], [2020, 62],
-  [180, ARENA_H - 62], [1100, ARENA_H - 62], [2020, ARENA_H - 62]
-].map(([x, y]) => ({ x, y }));
-function gridPath(from, step, inset) {
-  const p = new Path2D();
-  for (let x = from; x < ARENA_W - inset; x += step) { p.moveTo(x, inset); p.lineTo(x, ARENA_H - inset); }
-  for (let y = from; y < ARENA_H - inset; y += step) { p.moveTo(inset, y); p.lineTo(ARENA_W - inset, y); }
-  return p;
-}
-const STONE_GRID = gridPath(60, 110, 50), MIRROR_GRID = gridPath(80, 120, 0);
-
-function drawArena(gp) {
-  ctx.lineWidth = 2;
-  if (game.isMirror) {
-    ctx.fillStyle = '#12162b'; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-    ctx.strokeStyle = 'rgba(120,210,255,0.16)'; ctx.stroke(MIRROR_GRID);
-  } else {
-    ctx.fillStyle = '#3a2e28'; ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-    ctx.strokeStyle = 'rgba(0,0,0,0.24)'; ctx.stroke(STONE_GRID);
-    for (const torch of TORCHES) {
-      if (!onScreen(torch, 170)) continue;
-      const { x, y } = torch;
-      ctx.globalAlpha = 0.34 + 0.05 * Math.sin(game.ambient * 7 + x);
-      glow(ctx, x, y, 170, '#ff9a3c');
-      ctx.globalAlpha = 1; disc(ctx, x, y, 7, '#ffb84d');
-    }
-  }
-  ctx.strokeStyle = 'rgba(245,196,81,0.45)'; ctx.lineWidth = 8;
-  ctx.strokeRect(52, 52, ARENA_W - 104, ARENA_H - 104);
-
-  ctx.fillStyle = 'rgba(255,195,90,0.55)'; ctx.beginPath();
-  for (let i = 0; i < gp.embers; i++) { const em = embers[i]; ctx.moveTo(em.x + em.r, em.y); ctx.arc(em.x, em.y, em.r, 0, TAU); }
-  ctx.fill();
-}
 
 /* ==================== KARAKTERLER ==================== */
 /* drawHero'ya verilen nesne yeniden kullanılır. */
@@ -113,13 +87,35 @@ function drawCharge(sk) {
   for (let i = 0; i < need; i++) disc(ctx, player.x + (i - (need - 1) / 2) * 9, player.y + 34, 3, i < player.charge ? sk.fx : 'rgba(0,0,0,0.5)', INK, 1.2);
 }
 
+function poseMirror(bot) {
+  setPose(bot, bot.angle, bot.walk, bot.move, bot.skinId, bot.skinLv, 1); pose.x += bot.kx; pose.y += bot.ky;
+  const side = bot.swingDir;
+  if (bot.spinT > 0) { pose.swinging = true; pose.swing = view.t * 28; }
+  else if (bot.swing > 0) { pose.angle = bot.aim; pose.swinging = true; pose.swing = side * (0.95 - bot.swing / 0.2 * 1.9); }
+  else if (bot.st === 'wind' && !view.frozen) { // hazırlık: kılıç geriye gerilir, son anda titrer
+    const w = 1 - Math.max(0, bot.t) / bot.warn;
+    pose.swinging = true; pose.swing = bot.kind === 'spin' ? view.t * (6 + w * 16) : side * (1.1 + w * 0.9 + (w > 0.75 ? Math.sin(view.t * 60) * 0.06 : 0));
+  }
+}
 function drawMirrorBot(bot) {
-  const x = bot.x + bot.kx, y = bot.y + bot.ky, tint = bot.flash > FLASH_FLOOR ? TINT.flash : view.frozen ? TINT.frozen : TINT.none;
-  if (view.rich) { ctx.globalAlpha = 0.45; glow(ctx, x, y, 66, '#8b5cf6'); ctx.globalAlpha = 1; } // ayna olduğu her kostümde belli olsun
-  setPose(bot, bot.angle, bot.walk, bot.move, bot.skinId, bot.skinLv, 1); pose.x = x; pose.y = y;
-  if (bot.swing > 0) { pose.swinging = true; pose.swing = bot.swingDir * (0.75 - bot.swing / 0.2 * 1.5); }
-  drawHero(ctx, pose, view.res(1.22), view.rich, tint);
-  bar(ctx, bot.x, bot.y - 66, 64, 7, bot.hp / bot.maxHp, '#b06cff');
+  const tint = bot.flash > FLASH_FLOOR ? TINT.flash : view.frozen ? TINT.frozen : TINT.shadow, res = view.res(1.22);
+  poseMirror(bot);
+  const { x, y } = pose, charged = bot.shadowT > 0;
+  if (view.rich) { ctx.globalAlpha = charged ? 0.8 : 0.5; glow(ctx, x, y, charged ? 78 : 66, charged ? '#ff4fd8' : '#8b5cf6'); ctx.globalAlpha = 1; } // ayna olduğu her kostümde belli olsun
+  if (bot.inv > 0) pose.alpha = 0.55; // atılırken dokunulmaz
+  drawHero(ctx, pose, res, view.rich, tint);
+  if (bot.st === 'stag') for (let i = 0; i < 3; i++) { const a = view.t * 6 + i * 2.1; disc(ctx, x + Math.cos(a) * 15, y - 44 + Math.sin(a) * 4.5, 2.6, '#ffe066', INK, 1.1); }
+}
+/* Ayna arenasının cam zemini: iki dövüşçünün soluk yansıması. */
+function drawReflections() {
+  for (const o of [game.mirrorBot, player]) {
+    const bot = o !== player;
+    if (bot) poseMirror(o); else poseSwing(1);
+    pose.alpha = 0.16;
+    ctx.save(); ctx.translate(0, 2 * (pose.y + 24)); ctx.scale(1, -1);
+    drawHero(ctx, pose, view.res(1.22), false, bot ? TINT.shadow : TINT.none, true);
+    ctx.restore();
+  }
 }
 
 /* Aşağıdaki karakter öndedir: rakipler ve oyuncu ayak hizasına göre çizilir. Dizi yeniden kullanılır. */
@@ -157,24 +153,29 @@ function drawFloats() {
 /* ==================== ANA ÇİZİM ==================== */
 export function render() {
   if (sizeDirty || window.devicePixelRatio !== screenDpr) applySize();
+  else if (theme !== currentTheme()) dressArena();
   const gp = gfxProfile();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = backdrop; ctx.fillRect(0, 0, viewW, viewH);
-
   /* Sarsıntı süresi bittikçe söner; ani kesilmez. */
   const k = game.shakeT > 0 && save.shakeOn ? game.shakeMag * game.shakeT / game.shakeDur * 1.3 : 0;
   const halfW = viewW / 2 / zoom, halfH = viewH / 2 / zoom;
   view.t = game.ambient; view.px = player.x; view.py = player.y; view.frozen = game.freezeTimer > 0; view.rich = gp.glow;
+  view.edge = 1 / zoom; view.zoom = zoom; view.clash = clashWindow(player.touch);
   view.span[0] = camera.x - halfW - 20; view.span[1] = camera.x + halfW + 20;
   view.top = camera.y - halfH; view.bottom = camera.y + halfH;
 
-  ctx.save();
-  ctx.translate(viewW / 2 + (Math.random() - 0.5) * k * 2, viewH / 2 + (Math.random() - 0.5) * k * 2);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-camera.x, -camera.y);
+  /* Sahnenin başlangıcı tam piksele oturur: bire bir kopyalanan zemin ile üstündekiler birbirine göre titremez. */
+  const s = zoom * dpr, vw = canvas.width, vh = canvas.height;
+  const ox = Math.round(vw / 2 + (Math.random() - 0.5) * k * 2 * dpr - camera.x * s), oy = Math.round(vh / 2 + (Math.random() - 0.5) * k * 2 * dpr - camera.y * s);
+  ctx.globalAlpha = 1;
+  if (!floorCovers(ox, oy, s, vw, vh)) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = backdrop; ctx.fillRect(0, 0, viewW, viewH); }
 
-  drawArena(gp);
+  ctx.save();
+  ctx.setTransform(s, 0, 0, s, ox, oy);
+  drawFloor(ctx, ox, oy, vw, vh);
+  drawLamps(ctx, game.ambient, onScreen);
+  drawMotes(ctx, embers, gp.embers);
+  const bot = game.mirrorBot;
+  if (bot) { if (view.rich) drawReflections(); drawDuelGround(ctx, bot, view); }
   for (const h of game.hazards) drawHazard(ctx, h, view);
   for (const q of game.spawnQueue) { // doğacağı yer: kapanan halka
     const u = Math.max(0, Math.min(1, q.t / 1.4));
@@ -183,6 +184,7 @@ export function render() {
   for (const en of game.enemies) drawTelegraph(ctx, en, view);
   for (const cl of game.clones) drawHero(ctx, setPose(cl, cl.angle, view.t * 13, 1, save.skinId, 1, 0.55), view.res(1.22), false, TINT.none, true);
   drawFighters();
+  if (bot) { drawDuelOver(ctx, bot, player, view); drawDuelPlate(ctx, bot, view); }
   for (const s of game.slashes) drawSlash(ctx, s, view.t, view.rich);
   for (const b of game.bolts) drawBolt(ctx, b, view.rich);
   for (const p of game.projectiles) if (onScreen(p, 60)) drawProjectile(ctx, p, view);

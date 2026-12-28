@@ -4,7 +4,7 @@
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { ARENA_W } from './data.js';
-import { TAU, INK, ink, disc, oval, glow, part, stamp } from './draw-kit.js';
+import { TAU, INK, WARN_EDGE, ink, disc, oval, glow, part, stamp, warnDisc } from './draw-kit.js';
 
 const ICE = '#74efff'; // Zaman Dondurma sürerken tuzak ve mermi rengi
 const BAND = 32;       // yatay hatların (alev, lazer) hasar veren yarı yüksekliği
@@ -13,11 +13,11 @@ const easeOut = u => 1 - (1 - u) * (1 - u);
 
 /* ==================== ORTAK UYARI ==================== */
 /* Dolan daire: kenara ulaştığı an tuzak tetiklenir. */
-function warnCircle(c, r, w, col, t) {
-  disc(c, 0, 0, r, 'rgba(0,0,0,0.28)');
+function warnCircle(c, r, w, col, t, px) {
+  warnDisc(c, 0, 0, r, null, px);
   c.globalAlpha = 0.34; disc(c, 0, 0, r * w, col); c.globalAlpha = 1;
-  c.lineWidth = 3 + w * 2; c.strokeStyle = col; c.setLineDash([14, 9]); c.lineDashOffset = -t * 40;
-  c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.setLineDash([]);
+  const lw = 3 + w * 2; c.lineWidth = lw; c.strokeStyle = col; c.setLineDash([14, 9]); c.lineDashOffset = -t * 40;
+  c.beginPath(); c.arc(0, 0, r - px - lw / 2, 0, TAU); c.stroke(); c.setLineDash([]);
 }
 function sign(c, w) { // ünlem: tuzağın türü ne olursa olsun aynı "kaç" işareti
   c.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(w * 14));
@@ -114,8 +114,10 @@ function drawBand(c, h, t, w, a, v, frozen) {
   if (len <= 0) return;
   c.save(); c.translate(0, h.y);
   if (w < 1 || frozen) {
-    c.fillStyle = frozen ? 'rgba(116,239,255,0.3)' : `rgba(255,70,60,${(0.12 + w * 0.2).toFixed(2)})`; c.fillRect(x0, -BAND, len, BAND * 2);
-    c.fillStyle = frozen ? ICE : '#ff6a55'; c.fillRect(x0, -BAND - 1.5, len, 3); c.fillRect(x0, BAND - 1.5, len, 3);
+    if (!frozen) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x0, -BAND, len, BAND * 2); }
+    c.fillStyle = frozen ? 'rgba(116,239,255,0.3)' : 'rgba(255,70,60,0.40)'; c.fillRect(x0, -BAND, len, BAND * 2);
+    c.fillStyle = frozen ? ICE : '#ff6a55'; c.fillRect(x0, -BAND, len, 3); c.fillRect(x0, BAND - 3, len, 3);
+    if (!frozen) { const e = 2 * v.edge; c.fillStyle = WARN_EDGE; c.fillRect(x0, -BAND - e, len, e); c.fillRect(x0, BAND, len, e); }
     if (!frozen) { // hattın kaçış yönlerini gösteren oklar
       c.strokeStyle = 'rgba(255,220,200,0.75)'; c.lineWidth = 3; c.beginPath(); const s = (t * 26) % 14;
       for (let x = Math.ceil(x0 / 130) * 130; x < x1; x += 130) { c.moveTo(x - 9, -9 - s); c.lineTo(x, -17 - s); c.lineTo(x + 9, -9 - s); c.moveTo(x - 9, 9 + s); c.lineTo(x, 17 + s); c.lineTo(x + 9, 9 + s); } c.stroke();
@@ -135,7 +137,8 @@ function drawBand(c, h, t, w, a, v, frozen) {
   c.restore();
 }
 
-/* v: { t, frozen, rich, span, res } */
+const ARROW_OUT = 'M44,-8 L92,-8 L92,-19 L120,0 L92,19 L92,8 L44,8 Z'; // testerenin çıkacağı yön
+/* v: { t, frozen, rich, span, res, edge } */
 export function drawHazard(c, h, v) {
   const { t, frozen } = v, w = h.warn > 0 ? Math.min(1, 1 - h.warn / h.warnMax) : 1, a = h.warn > 0 ? 0 : 1 - Math.max(0, h.active) / h.activeMax;
   if (h.kind === 'flame' || h.kind === 'laser') { drawBand(c, h, t, w, a, v, frozen); return; }
@@ -144,24 +147,26 @@ export function drawHazard(c, h, v) {
   if (h.kind === 'saw') {
     oval(c, 4, 12, h.r * 1.15, h.r * 0.7, 'rgba(0,0,0,0.4)');
     if (w < 1 && !frozen) { // çıkacağı yön
-      c.save(); c.rotate(Math.atan2(h.vy, h.vx)); c.globalAlpha = 0.4 + w * 0.6; ink(c, 'M44,-8 L92,-8 L92,-19 L120,0 L92,19 L92,8 L44,8 Z', '#ff6a55', INK, 2.4); c.restore();
+      warnDisc(c, 0, 0, h.r + 8, null, v.edge);
+      c.save(); c.rotate(Math.atan2(h.vy, h.vx)); c.globalAlpha = 0.5 + w * 0.5; ink(c, ARROW_OUT, 'rgba(0,0,0,0.35)', WARN_EDGE, 7); ink(c, ARROW_OUT, '#ff6a55', INK, 2.4); c.restore();
     }
     c.save(); c.rotate(h.rot); c.scale(h.r / 40 * 1.08, h.r / 40 * 1.08); stamp(c, SAW, v.res(1), frozen ? 2 : 0); c.restore();
   } else if (h.kind === 'quake') {
+    if (w < 1 && !frozen) warnDisc(c, 0, 0, h.maxR, null, v.edge);
     if (w < 1 || frozen) { c.globalAlpha = 0.6; c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([10, 10]); c.beginPath(); c.arc(0, 0, h.maxR, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     c.strokeStyle = '#2a1a10'; c.lineWidth = 6; const reach = w < 1 ? h.maxR * 0.5 * w : h.r;
     c.beginPath(); for (let i = 0; i < 7; i++) { const q = i * TAU / 7 + 0.4; c.moveTo(0, 0); for (let k = 1; k <= 4; k++) { const b = q + (hash(i * 5 + k) - 0.5) * 0.5; c.lineTo(Math.cos(b) * reach * k / 4, Math.sin(b) * reach * k / 4); } } c.stroke(); c.strokeStyle = col; c.lineWidth = 2; c.stroke();
     if (w >= 1) { c.beginPath(); c.arc(0, 0, h.r, 0, TAU); c.globalAlpha = 0.42; c.strokeStyle = col; c.lineWidth = 44; c.stroke(); c.globalAlpha = 1; c.strokeStyle = '#ffe0b8'; c.lineWidth = 6; c.stroke(); for (let i = 0; i < 14; i++) { const q = i * TAU / 14 + hash(i); disc(c, Math.cos(q) * h.r, Math.sin(q) * h.r - 7 * Math.abs(Math.sin(t * 13 + i)), 5 + hash(i) * 4, '#8d6a48', INK, 1.6); } }
     else if (!frozen) sign(c, w);
   } else if (h.kind === 'soul') {
-    if (w < 1 && !frozen) warnCircle(c, h.r, w, col, t); else disc(c, 0, 0, h.r, frozen ? 'rgba(116,239,255,0.25)' : 'rgba(10,60,46,0.62)', col, 5);
+    if (w < 1 && !frozen) warnCircle(c, h.r, w, col, t, v.edge); else disc(c, 0, 0, h.r, frozen ? 'rgba(116,239,255,0.25)' : 'rgba(10,60,46,0.62)', col, 5);
     for (let i = 0; i < 8; i++) { // halkayı daraltan hayaletler
       const q = i * TAU / 8 + t * 0.9; c.save(); c.translate(Math.cos(q) * h.r, Math.sin(q) * h.r + Math.sin(t * 5 + i) * 3); if (Math.cos(q) > 0) c.scale(-1, 1); c.globalAlpha = w < 1 ? 0.35 + w * 0.6 : 1;
       ink(c, 'M-10,12 Q-13,-14 1,-15 Q14,-14 11,12 L6,7 L1,13 L-4,7 Z', col, INK, 2); disc(c, 0, -5, 2.3, INK); disc(c, 7, -5, 2.3, INK); ink(c, 'M1,1 L6,1', null, INK, 2); c.restore();
     }
   } else if (w < 1 || frozen) {
     if (frozen) disc(c, 0, 0, h.r, 'rgba(116,239,255,0.3)', ICE, 4);
-    else { warnCircle(c, h.r, w, col, t); if (OMEN[h.look]) OMEN[h.look](c, h, t, w, v); c.globalAlpha = 1; if (h.look !== 'meteor') sign(c, w); }
+    else { warnCircle(c, h.r, w, col, t, v.edge); if (OMEN[h.look]) OMEN[h.look](c, h, t, w, v); c.globalAlpha = 1; if (h.look !== 'meteor') sign(c, w); }
   } else ACTIVE[h.look](c, h, t, a, v);
   c.restore();
 }

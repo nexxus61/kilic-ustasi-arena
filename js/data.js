@@ -11,6 +11,9 @@ export const WAVES_PER_STAGE = 2;
 /* Oyunun (state.js, game.js) ve kart metinlerinin ORTAK sayıları: metin ile gerçek etki ayrışmasın. */
 export const forgeDmg = lv => (22 + lv * 4.2) * (1 + lv * 0.04);
 export const forgeSpd = lv => 250 + lv * 9.5;
+export const forgeHp = lv => 115 + lv * 24;
+export const forgeCrit = lv => 0.08 + lv * 0.03;
+export const SWING_DPS = 4.797;                        // aralıksız 3'lü kombonun saniyedeki hasarı (kılıç hasarının katı)
 export const SPIN_RADIUS = { base: 145, pull: 180 };   // pull: Çekim Kasırgası ustalığıyla
 export const FREEZE_ATK_SPEED = 1.3;                   // Zaman Dondurma sürerken saldırı hızı çarpanı
 export const SLOW_FACTOR = 0.55;                       // Kırağı Rünü'nün hız çarpanı (ağır rakipler: AI_TUNING.tank.slowFactor)
@@ -22,10 +25,47 @@ export const PULL_GUARD = 0.45;                        // Çekim Kasırgası: ra
 /* Kan Kılıcı: kritik başına can, saniyede geri gelen hak ve birikebilen en çok hak (maksimum canın oranı).
  * Sınır olmasaydı yüksek kritikle can, alınan hasardan hızlı dolardı. */
 export const LIFESTEAL = { hit: 0.04, perSec: 0.06, pool: 0.09 };
-export const IRON_WILL_CUT = 0.12;                     // Demir İrade: alınan her hasardan düşen oran
+export const IRON_WILL_CUT = 0.12;                     // Demir İrade: bölümlerde alınan her hasardan düşen oran (düelloda DUEL.ironWillCut)
 export const FREEZE_TIME = 5;                          // Zaman Dondurma süresi (sn)
 /* Kıyamet Meteoru: her rakibe bir meteor düşer; `radius` içindeki rakip mermileri de yok olur. */
 export const METEOR = { dmg: 8, mirrorDmg: 3, radius: 122, stun: 1.5, bossStun: 0.75 };
+
+/* ==================== AYNA DÜELLOSU ==================== */
+/* Rakibin aklı (mirror.js). Sütunlar: Acemi, Kalfa, Usta, Profesyonel, Durdurulamaz, GERÇEK Ayna; null: o kademe kullanmaz. */
+export const MIRROR_AI = {
+  sec:    [7, 10, 13, 17, 21, 32],              // canı: oyuncunun aralıksız vuruşuyla kaç saniyede biter
+  hits:   [14, 11, 7.8, 7.3, 6.7, 7.1],         // oyuncu kaç kesikte düşer
+  wind:   [0.62, 0.54, 0.46, 0.40, 0.34, 0.30], // kesik uyarısı
+  rec:    [0.95, 0.78, 0.62, 0.50, 0.42, 0.36], // kombodan sonra verdiği açık
+  cd:     [1.30, 1.05, 0.85, 0.70, 0.58, 0.48],
+  combo:  [1, 2, 2, 3, 3, 3],
+  spd:    [0.62, 0.72, 0.82, 0.90, 0.96, 1.00], // oyuncunun hızına oranı
+  keep:   [100, 120, 145, 160, 170, 175],       // saldırmazken koruduğu mesafe
+  dodge:  [0, 0.10, 0.22, 0.34, 0.45, 0.55],    // 2. darbeden sonra ATIL ile çıkma olasılığı
+  dashCd: [null, 6.5, 5.2, 4.2, 3.5, 3.0],
+  spinCd: [null, 10, 8, 6.8, 5.8, 5.0],
+  ultCd:  [null, null, 24, 20, 17, 15],
+  poiseFrom: 2,      // bundan önceki kademelerde oyuncunun 3. darbesi hazırlığı böler
+  linkWind: 0.44,    // kombonun devam kesiklerinde en kısa uyarı
+  floor: 0.6,        // eski anlık görüntü, güncel gücün bu oranının altında kalmaz
+  trueHp: 1.25,
+  ease: 0.55,        // 100. bölümden önceki aynalar daha yumuşak vurur
+  late: 0.25,        // 100. bölümden sonrakiler daha sert
+  spin: { wind: 0.62, dmg: 1.35, radius: 145 },
+  meteor: { wind: 1.0, dmg: 2, radius: 120 },
+  clones: { n: 4, first: 0.9, gap: 0.95, dmg: 0.55 }
+};
+/* Zaman Çarpıtma: aynanın dondurma ultisi. Oyuncu hiç kilitlenmez; yavaşlar. */
+export const WARP = { wind: 0.80, radius: 250, time: 2, move: 0.55, atk: 0.75 };
+/* Kılıç Çarpışması: aynanın kesiği inmeden önceki son an. touch: parmağın gecikme payı; gap: önceki savuruştan beri geçmesi gereken süre. */
+export const CLASH = { window: 0.12, touch: 0.05, gap: 0.30, cd: 1.2, stagger: 0.55, invuln: 0.20, stop: 0.04, next: 0.10 };
+export const clashWindow = touch => CLASH.window + (touch ? CLASH.touch : 0);
+/* Düelloya özel kurallar. passiveCap: tek bir gölge yeteneğinin götürebileceği en çok can (maksimum canın oranı).
+ * ironWillCut: Demir İrade'nin düellodaki hasar azaltması; 0, çünkü `hits` onsuz ayarlandı (kalkanı aynen gelir). */
+export const DUEL = { passiveCap: 0.12, lifesteal: 0.4, freeze: 2, ironWillCut: 0 };
+/* Savaş DNA'sının yorumu: ortalama oyuncunun atılma/saldırı ve kasırga/saldırı oranı, sahte vuruş sayısı ve uç sınırlar.
+ * Sahte vuruşlar, az oynamış oyuncunun birkaç hareketinden uç bir profil çıkmasını önler. */
+export const DNA_NORM = { dash: 0.08, spin: 0.055, prior: 400, min: 0.6, max: 1.6, strong: 1.2 };
 
 const pctOver = ratio => Math.round((ratio - 1) * 100);
 const dec1 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
@@ -66,6 +106,17 @@ export const resolveCut = losses => Math.min(RESOLVE.max, RESOLVE.step * Math.ma
 /* Bölge finalleri: bölüm sonunda koşu kartlarını kaybetmeden Demirci'ye uğranabilir. */
 export const FORGE_STOPS = [40, 80, 120, 160];
 
+/* Arena temaları: 40 bölümde bir değişir (görünümleri draw-arena.js'te). Ayna Düellosu'nun kendi arenası vardır. */
+export const ARENAS = [
+  { from: 1, name: 'Taş Avlu' }, { from: 41, name: 'Buzul Tapınak' }, { from: 81, name: 'Kızıl Hisar' },
+  { from: 121, name: 'Gölge Mahzen' }, { from: 161, name: 'Altın Zirve' }
+];
+export function arenaAt(stage) {
+  let i = ARENAS.length - 1;
+  while (i > 0 && stage < ARENAS[i].from) i--;
+  return i;
+}
+
 /* fx: kesiğin ana rengi, fx2: ikinci rengi. Görünüm draw-hero.js'te, özel yetenek ve seviyeler costumes.js'tedir. */
 export const SKINS = [
   { id:0, name:'Acemi Gezgin', price:0, tier:'Temel', fx:'#cfd6de', fx2:'#8f97a1', desc:'Yol tozuna bulanmış pelerin, deri başlık ve sade çelik kılıç.' },
@@ -82,9 +133,9 @@ export const SKINS = [
 
 export const FORGE_ITEMS = [
   { key:'dmg',  name:'⚔️ Kılıç Keskinliği', desc:'Temel kılıç ve yetenek hasarını artırır.', base:75,  mult:1.33, max:30, val:lv=>`+%${pctOver(forgeDmg(lv)/forgeDmg(0))} Hasar` },
-  { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.32, max:30, val:lv=>`+${lv*24} Can` },
+  { key:'hp',   name:'🛡️ Zırh Dayanıklılığı',desc:'Maksimum can puanını kalıcı artırır.',    base:70,  mult:1.32, max:30, val:lv=>`+${forgeHp(lv)-forgeHp(0)} Can` },
   { key:'spd',  name:'🥾 Çeviklik',          desc:'Hareket ve atılma hızını güçlendirir.',   base:90,  mult:1.44, max:15, val:lv=>`+%${dec1((forgeSpd(lv)/forgeSpd(0)-1)*100)} Hız` },
-  { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.40, max:20, val:lv=>`%${8+lv*3} Kritik` },
+  { key:'crit', name:'💥 Kritik Ustalığı',   desc:'2x hasar vuran kritik vuruş şansı.',      base:110, mult:1.40, max:20, val:lv=>`%${pct(forgeCrit(lv))} Kritik` },
   { key:'regen',name:'💚 Yaşam Özü',         desc:'Savaş sırasında saniyede can yeniler.',   base:105, mult:1.44, max:20, val:lv=>`+${dec1(lv*0.6)}/sn` },
   { key:'gold', name:'🪙 Altın Bereketi',    desc:'Rakip ve bölüm altınlarını katlar.',      base:120, mult:1.38, max:25, val:lv=>`+%${lv*12} Altın` },
   { key:'cdr',  name:'🌀 Odaklanma',         desc:'Atılma, Kasırga ve Ulti beklemesini azaltır.', base:135, mult:1.48, max:15, val:lv=>`-%${lv*3} Bekleme` }
@@ -111,15 +162,15 @@ export const MASTERY_POOL = [
   { id:'sword_wave', name:'🌊 Kılıç Şok Dalgası', desc:'3. kombo darbesi ileriye delici enerji dalgası fırlatır.' },
   { id:'dash_nova',  name:'⚡ Atılma Patlaması',  desc:'Atılma bitişinde etrafındaki düşmanlara alan hasarı verir.' },
   { id:'spin_pull',  name:'🌀 Çekim Kasırgası',   desc:`Kasırga menzili %${pctOver(SPIN_RADIUS.pull/SPIN_RADIUS.base)} büyür, ${dec1(SPIN_DMG.pull)} kat hasar vurur ve rakipleri içine çeker; dönerken ${PULL_GUARD.toLocaleString('tr-TR')} sn hasar almazsın.` },
-  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}).` },
+  { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}). Ayna Düellosu'nda etkisi %${pct(DUEL.lifesteal)}.` },
   { id:'double_gold',name:'👑 Altın Ustalığı',    desc:'Rakip ve bölüm altınları kalıcı +%25 artar.' },
-  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
+  { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Bölümlerde aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` }
 ];
 
 export const ULT_STAGE = 100; // Ulti seçimini açan bölüm
 export const ULTS = [
-  { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:18, desc:`Arenadaki her düşmana ${METEOR.dmg} kat hasarlı dev bir meteor düşer; vurduğu rakibi ${dec1(METEOR.stun)} sn (boss: ${METEOR.bossStun.toLocaleString('tr-TR')} sn) sersemletir, geniş alanındaki rakip mermilerini yok eder.` },
-  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`${FREEZE_TIME} sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş hiçbir şey zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın.` },
+  { id:'meteor', name:'☄️ Kıyamet Meteoru', cd:18, desc:`Arenadaki her düşmana ${METEOR.dmg} kat hasarlı dev bir meteor düşer; vurduğu rakibi ${dec1(METEOR.stun)} sn (boss: ${METEOR.bossStun.toLocaleString('tr-TR')} sn) sersemletir, geniş alanındaki rakip mermilerini yok eder. Ayna rakibine ${METEOR.mirrorDmg} kat vurur.` },
+  { id:'freeze', name:'⏳ Zaman Dondurma',  cd:26, desc:`${FREEZE_TIME} sn boyunca düşmanları, mermileri ve tuzakları dondurur; donmuş hiçbir şey zarar vermez, %${pctOver(FREEZE_ATK_SPEED)} daha hızlı saldırırsın. Ayna rakibini en çok ${DUEL.freeze} sn durdurur.` },
   { id:'shadow', name:'👥 Gölge Ordusu',    cd:25, desc:'8 sn boyunca seninle savaşan 3 gölge şövalye çağırır.' }
 ];
 
