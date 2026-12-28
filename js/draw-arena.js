@@ -167,7 +167,7 @@ const LAMPS = [
 ].map(([x, y]) => ({ x, y }));
 
 /* ==================== ZEMİN ÖNBELLEĞİ ==================== */
-let floor = null, active = THEMES[0];
+let floor = null, active = THEMES[0], built = ''; // built: önbellekteki tema ve çözünürlük
 
 function plain(c, t) {
   c.fillStyle = t.floor; c.fillRect(0, 0, W, H);
@@ -177,7 +177,9 @@ function plain(c, t) {
 /* Yalnızca ekran boyutu/çözünürlüğü veya tema değişince çağrılır. k: oyun birimi başına ekran pikseli. */
 export function prepareFloor(id, k) {
   active = THEMES[id];
-  const w = Math.ceil(W * k), h = Math.ceil(H * k);
+  const w = Math.ceil(W * k), h = Math.ceil(H * k), key = `${id}@${k}`;
+  if (floor && built === key) return; // yalnızca pencere değişti (adres çubuğu): zemin aynı
+  built = key;
   if (w * h * 4 > MAX_BYTES) {
     if (floor) floor.width = floor.height = 0; // bellek hemen bırakılır
     floor = null;
