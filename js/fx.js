@@ -18,11 +18,11 @@ export class FxPool {
       img: null, sx: 0, sy: 0, sw: 0, sh: 0
     }));
     this.n = 0; this.next = 0;
-    this.limit = capacity; this.mult = 1;
+    this.limit = capacity; this.mult = 1; this.plain = false;
   }
-  /* Grafik ayarı: etkin üst sınır ve efekt başına yoğunluk. */
-  tune(limit, mult) {
-    this.limit = Math.min(this.items.length, limit); this.mult = mult;
+  /* Grafik ayarı: etkin üst sınır, efekt başına yoğunluk; plain: yetenekler tek net etki halkasıyla gösterilir. */
+  tune(limit, mult, plain = false) {
+    this.limit = Math.min(this.items.length, limit); this.mult = mult; this.plain = plain;
     if (this.n > this.limit) this.n = this.limit;
   }
   clear() { this.n = 0; }
@@ -45,41 +45,60 @@ export class FxPool {
       p.r += p.grow * dt; p.rot += p.vr * dt;
     }
   }
-  /* İki geçiş: önce opak parçalar, sonra ışıklar. Karışım kipi karede yalnızca bir kez değişir. */
-  draw(c, glowOn = true) {
-    for (let i = 0; i < this.n; i++) if (this.items[i].kind < ADD) drawParticle(c, this.items[i]);
-    if (glowOn) c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < this.n; i++) if (this.items[i].kind >= ADD) drawParticle(c, this.items[i]);
+  /* İki geçiş: önce opak parçalar, sonra ışıklar. Karışım kipi karede yalnızca bir kez değişir.
+   * v.k varsa (savaş) ekran dışındaki parçacık çizilmez; yoksa (vitrin) dönüşüm tuvalden okunur. */
+  draw(c, v) {
+    if (!this.n) return;
+    if (v.k) { base.k = v.k; base.x = v.ox; base.y = v.oy; base.l = v.span[0]; base.r = v.span[1]; base.t = v.top; base.b = v.bottom; }
+    else { const m = c.getTransform(); base.k = m.a; base.x = m.e; base.y = m.f; base.l = base.t = -Infinity; base.r = base.b = Infinity; }
+    const { items, n } = this;
+    for (let i = 0; i < n; i++) if (items[i].kind < ADD && seen(items[i])) drawParticle(c, items[i], v.light);
+    if (v.light) c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < n; i++) if (items[i].kind >= ADD && seen(items[i])) drawParticle(c, items[i], v.light);
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
 }
-
-function star4(c, x, y, r, rot) {
-  c.beginPath();
-  for (let k = 0; k < 8; k++) {
-    const a = rot + k * TAU / 8, q = k % 2 ? r * 0.24 : r;
-    if (k) c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else c.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-  }
-  c.closePath(); c.fill();
+const base = { k: 1, x: 0, y: 0, l: 0, r: 0, t: 0, b: 0 }; // çizilen sahnenin dönüşümü ve görünen alanı
+function seen(p) {
+  const pad = p.r + 30;
+  return p.x > base.l - pad && p.x < base.r + pad && p.y > base.t - pad && p.y < base.b + pad;
 }
+/* Dönen küçük parçalar tek adımda yerleştirilir: save/translate/rotate/restore dörtlüsünden ucuzdur. */
+function place(c, p, s) {
+  const k = base.k * s, a = Math.cos(p.rot) * k, b = Math.sin(p.rot) * k;
+  c.setTransform(a, b, -b, a, base.x + p.x * base.k, base.y + p.y * base.k);
+}
+function unplace(c) { c.setTransform(base.k, 0, 0, base.k, base.x, base.y); }
 
-function drawParticle(c, p) {
+/* Birim yarıçaplı biçimler bir kez kurulur. */
+const SHAPE = {
+  [P.STAR]: shape(q => { for (let k = 0; k < 8; k++) { const a = k * TAU / 8, r = k % 2 ? 0.24 : 1; q.lineTo(Math.cos(a) * r, Math.sin(a) * r); } }),
+  [P.SHARD]: shape(q => { q.moveTo(1, 0); q.lineTo(-0.6, 0.6); q.lineTo(-0.35, -0.7); }),
+  [P.LEAF]: shape(q => { q.moveTo(-1, 0); q.quadraticCurveTo(0, -0.8, 1, 0); q.quadraticCurveTo(0, 0.8, -1, 0); }),
+  [P.PETAL]: shape(q => q.ellipse(0, 0, 1, 0.55, 0, 0, TAU))
+};
+function shape(draw) { const q = new Path2D(); draw(q); q.closePath(); return q; }
+
+function drawParticle(c, p, light) {
   const t = p.life / p.max, r = Math.max(0.1, p.r);
   switch (p.kind) {
-    case P.GLOW: c.globalAlpha = t; glow(c, p.x, p.y, r * (0.5 + t * 0.5), p.col); break;
-    case P.SMOKE: c.globalAlpha = t * 0.5; glow(c, p.x, p.y, r * (1.6 - t * 0.6), p.col); break;
+    case P.GLOW:
+      if (light) { c.globalAlpha = t; glow(c, p.x, p.y, r * (0.5 + t * 0.5), p.col); break; }
+      c.globalAlpha = t * 0.7; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, Math.min(16, r * 0.4), 0, TAU); c.fill(); break; // sade ayar: ışıma yerine küçük benek
+    case P.SMOKE:
+      if (light) { c.globalAlpha = t * 0.5; glow(c, p.x, p.y, r * (1.6 - t * 0.6), p.col); break; }
+      c.globalAlpha = t * 0.3; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, r * 0.6, 0, TAU); c.fill(); break;
     case P.DUST:
       c.globalAlpha = t * 0.8; c.fillStyle = p.col;
       c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fill(); break;
     case P.SPARK:
       c.globalAlpha = Math.min(1, t * 1.6); c.strokeStyle = p.col; c.lineWidth = r;
       c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.055, p.y - p.vy * 0.055); c.stroke(); break;
-    case P.STAR: c.globalAlpha = t; c.fillStyle = p.col; star4(c, p.x, p.y, r * (0.4 + t * 0.6), p.rot); break;
     case P.RING:
       c.globalAlpha = t * 0.85; c.strokeStyle = p.col; c.lineWidth = 1 + t * 6;
       c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.stroke(); break;
-    case P.ZAP: { // rot: yön, r: uzunluk; kırıklar vr'den türetilir (kareden kareye titremez)
+    case P.ZAP: { // rot: yön, r: uzunluk; kırıklar sw'den türetilir (kareden kareye titremez)
       const nx = -Math.sin(p.rot), ny = Math.cos(p.rot), dx = Math.cos(p.rot) * r, dy = Math.sin(p.rot) * r, k = p.sw;
       c.globalAlpha = t; c.strokeStyle = p.col; c.lineWidth = 1 + t * 2;
       c.beginPath(); c.moveTo(p.x, p.y);
@@ -89,21 +108,17 @@ function drawParticle(c, p) {
     }
     case P.RIFT: // boyut yarığı: incelip kapanan mercek
       c.globalAlpha = Math.min(1, t * 1.5);
-      c.save(); c.translate(p.x, p.y); c.rotate(p.rot);
+      place(c, p, 1);
       c.beginPath(); c.moveTo(-r, 0); c.quadraticCurveTo(0, -r * 0.34 * t, r, 0); c.quadraticCurveTo(0, r * 0.34 * t, -r, 0);
       c.fillStyle = '#0c0616'; c.fill(); c.strokeStyle = p.col; c.lineWidth = 2; c.stroke();
-      c.restore(); break;
-    default: // SHARD, LEAF, PETAL, CHUNK: dönen parçalar
-      c.save(); c.globalAlpha = Math.min(1, t * 2); c.translate(p.x, p.y); c.rotate(p.rot);
-      if (p.kind === P.CHUNK) c.drawImage(p.img, p.sx, p.sy, p.sw, p.sh, -r / 2, -r / 2, r, r);
-      else {
-        c.fillStyle = p.col; c.beginPath();
-        if (p.kind === P.SHARD) { c.moveTo(r, 0); c.lineTo(-r * 0.6, r * 0.6); c.lineTo(-r * 0.35, -r * 0.7); }
-        else if (p.kind === P.LEAF) { c.moveTo(-r, 0); c.quadraticCurveTo(0, -r * 0.8, r, 0); c.quadraticCurveTo(0, r * 0.8, -r, 0); }
-        else c.ellipse(0, 0, r, r * 0.55, 0, 0, TAU);
-        c.fill();
-      }
-      c.restore();
+      unplace(c); break;
+    case P.CHUNK:
+      c.globalAlpha = Math.min(1, t * 2);
+      place(c, p, r); c.drawImage(p.img, p.sx, p.sy, p.sw, p.sh, -0.5, -0.5, 1, 1); unplace(c); break;
+    default: // STAR, SHARD, LEAF, PETAL
+      c.globalAlpha = p.kind === P.STAR ? t : Math.min(1, t * 2);
+      c.fillStyle = p.col;
+      place(c, p, p.kind === P.STAR ? r * (0.4 + t * 0.6) : r); c.fill(SHAPE[p.kind]); unplace(c);
   }
 }
 
@@ -201,6 +216,11 @@ const density = lv => 0.62 + lv * 0.17; // Sv. 1: 0,79 → Sv. 5: 1,47
 
 export function impact(fx, id, lv, x, y, a, crit, q = 1) {
   const sk = SKINS[id], m = density(lv) * q;
+  if (fx.plain) { // sade ayar: darbe yönünde iki kıvılcım; kritik yine yıldız ve halkayla ayrılır
+    spray(fx, P.SPARK, x, y, a, 0.6, sk.fx, 6, 360, 0.22, 3);
+    if (crit) { flash(fx, x, y, 26, '#ffffff'); ring(fx, x, y, 8, 50, 0.2, '#ffe89e'); }
+    return;
+  }
   IMPACTS[id](fx, sk, x, y, a, m);
   if (crit) {
     flash(fx, x, y, 28 + lv * 2, '#ffffff');
@@ -230,6 +250,10 @@ export function dashStart(fx, id, lv, x, y, a) {
 /* Özel yeteneğin tetiklendiği andaki büyük efekt. R: gerçek etki alanı; gördüğün alan vurduğu alandır. */
 export function procFx(fx, id, lv, x, y, a, R) {
   const sk = SKINS[id], m = density(lv);
+  if (fx.plain) { // sade ayar: gerçek alanı gösteren tek halka ve merkezde kısa parlama
+    ring(fx, x, y, R > 0 ? R * 0.35 : 10, R || 54, 0.32, sk.fx); flash(fx, x, y, 34, sk.fx2);
+    return;
+  }
   switch (id) {
     case 0:
       spray(fx, P.SMOKE, x, y, a, 0.8, '#b8a58c', 6 * m, 190, 0.5, 17);
@@ -319,25 +343,36 @@ export function clashFx(fx, x, y, a) {
 }
 
 /* ==================== ŞİMŞEK ==================== */
-/* İki nokta arasında kırıklı çizgi; süresi dolana kadar aynı kırıklarla söner. */
+/* İki nokta arasında kırıklı şerit; süresi dolana kadar aynı kırıklarla söner. Köşelerin dik yönü (nx, ny) bir kez
+ * hesaplanır: şerit her karede kalın çizgi yerine tek dolguyla çizilir. */
 export function makeBolt(a, b, col, width = 1) {
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-  const segs = Math.max(4, Math.round(len / 26)), nx = -dy / len, ny = dx / len, pts = [[a.x, a.y]];
+  const segs = Math.max(4, Math.round(len / 26)), px = -dy / len, py = dx / len, n = segs + 1;
+  const x = new Float32Array(n), y = new Float32Array(n), nx = new Float32Array(n), ny = new Float32Array(n);
+  x[0] = a.x; y[0] = a.y; x[segs] = b.x; y[segs] = b.y;
   for (let i = 1; i < segs; i++) {
     const t = i / segs, off = (Math.random() - 0.5) * 30;
-    pts.push([a.x + dx * t + nx * off, a.y + dy * t + ny * off]);
+    x[i] = a.x + dx * t + px * off; y[i] = a.y + dy * t + py * off;
   }
-  pts.push([b.x, b.y]);
-  return { pts, col, width, life: 0.26, maxLife: 0.26 };
+  for (let i = 0; i < n; i++) {
+    const p = Math.max(0, i - 1), q = Math.min(segs, i + 1), ex = x[q] - x[p], ey = y[q] - y[p], l = Math.hypot(ex, ey) || 1;
+    nx[i] = -ey / l; ny[i] = ex / l;
+  }
+  return { x, y, nx, ny, n, col, width, life: 0.26, maxLife: 0.26 };
 }
-export function drawBolt(c, b, rich) {
+function strip(c, b, half) {
+  const { x, y, nx, ny, n } = b;
+  c.beginPath(); c.moveTo(x[0] + nx[0] * half, y[0] + ny[0] * half);
+  for (let i = 1; i < n; i++) c.lineTo(x[i] + nx[i] * half, y[i] + ny[i] * half);
+  for (let i = n - 1; i >= 0; i--) c.lineTo(x[i] - nx[i] * half, y[i] - ny[i] * half);
+  c.closePath(); c.fill();
+}
+/* glow: çevresindeki geniş, soluk katman. */
+export function drawBolt(c, b, glow) {
   const a = Math.max(0, b.life / b.maxLife);
-  c.lineJoin = c.lineCap = 'round';
-  c.beginPath(); c.moveTo(b.pts[0][0], b.pts[0][1]);
-  for (let i = 1; i < b.pts.length; i++) c.lineTo(b.pts[i][0], b.pts[i][1]);
-  c.strokeStyle = b.col;
-  if (rich) { c.globalAlpha = a * 0.28; c.lineWidth = 16 * b.width; c.stroke(); }
-  c.globalAlpha = a; c.lineWidth = 6 * b.width; c.stroke();
-  c.strokeStyle = '#ffffff'; c.lineWidth = 2 * b.width; c.stroke();
+  c.fillStyle = b.col;
+  if (glow) { c.globalAlpha = a * 0.28; strip(c, b, 8 * b.width); }
+  c.globalAlpha = a; strip(c, b, 3 * b.width);
+  c.fillStyle = '#ffffff'; strip(c, b, b.width);
   c.globalAlpha = 1;
 }

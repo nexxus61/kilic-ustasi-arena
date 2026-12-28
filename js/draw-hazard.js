@@ -4,7 +4,7 @@
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { ARENA_W } from './data.js';
-import { TAU, INK, WARN_EDGE, ink, disc, oval, glow, part, stamp, warnDisc } from './draw-kit.js';
+import { TAU, INK, TINT, WARN_EDGE, ink, disc, oval, glow, halo, part, stamp, warnDisc } from './draw-kit.js';
 
 const ICE = '#74efff'; // Zaman Dondurma sürerken tuzak ve mermi rengi
 const BAND = 32;       // yatay hatların (alev, lazer) hasar veren yarı yüksekliği
@@ -57,10 +57,10 @@ const ACTIVE = {
   },
   meteor(c, h, t, a, v) {
     const f = 1 - a; disc(c, 0, 0, h.r, 'rgba(60,20,8,0.6)', '#ff922b', 5);
-    if (v.rich) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ff922b'); glow(c, 0, 0, h.r * 0.9, '#ffe066'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
-    c.strokeStyle = `rgba(255,190,90,${f.toFixed(2)})`; c.lineWidth = 7; c.beginPath();
+    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ff922b'); glow(c, 0, 0, h.r * 0.9, '#ffe066'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    c.globalAlpha = f; c.strokeStyle = '#ffbe5a'; c.lineWidth = 7; c.beginPath();
     for (let i = 0; i < 9; i++) { const q = i * TAU / 9; c.moveTo(Math.cos(q) * h.r * 0.4, Math.sin(q) * h.r * 0.4); c.lineTo(Math.cos(q) * h.r * (0.6 + a * 0.4), Math.sin(q) * h.r * (0.6 + a * 0.4)); }
-    c.stroke(); stamp(c, ROCK, v.res(1));
+    c.stroke(); c.globalAlpha = 1; stamp(c, ROCK, v.res(1));
   },
   storm(c, h, t, a, v) {
     disc(c, 0, 0, h.r, 'rgba(255,224,102,0.34)', '#fff6c2', 4);
@@ -69,7 +69,7 @@ const ACTIVE = {
     c.strokeStyle = '#ffd43b'; c.lineWidth = 13; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.stroke();
     c.strokeStyle = '#fff6c2'; c.lineWidth = 3; c.beginPath();
     for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + step, r = h.r * 0.9; c.moveTo(0, 0); c.lineTo(Math.cos(q) * r * 0.5 + 8, Math.sin(q) * r * 0.5 - 6); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.stroke();
-    if (v.rich) { c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, h.r * 1.2, '#ffe066'); c.globalCompositeOperation = 'source-over'; }
+    if (v.light) { c.globalCompositeOperation = 'lighter'; glow(c, 0, 0, h.r * 1.2, '#ffe066'); c.globalCompositeOperation = 'source-over'; }
   },
   poison(c, h, t, a) {
     disc(c, 0, 0, h.r, 'rgba(30,90,30,0.55)', '#8ce99a', 3);
@@ -86,7 +86,7 @@ const ACTIVE = {
     const f = 1 - a * 0.6; c.save(); c.rotate(t * 2); c.beginPath();
     for (let i = 0; i < 24; i++) { const q = i * TAU / 24, r = h.r * (i % 2 ? 1 : 0.76); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.closePath(); c.fillStyle = '#ff922b'; c.fill(); c.restore();
     disc(c, 0, 0, h.r * 0.72, '#ffd43b'); disc(c, 0, 0, h.r * 0.42 * f, '#fffbe0'); c.strokeStyle = '#ffe89e'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, h.r, 0, TAU); c.stroke();
-    if (v.rich) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ffb52e'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = f; glow(c, 0, 0, h.r * 1.5, '#ffb52e'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   }
 };
 /* Girdabın çekmeye başladığı sınır: hasar alanından geniştir. */
@@ -100,7 +100,7 @@ const OMEN = {
   spike(c, h, t, w) { for (let i = 0; i < 7; i++) { const q = i * TAU / 7; ink(c, 'M-5,3 L0,-9 L5,3 Z', 'rgba(255,190,180,0.8)', null); c.translate(Math.cos(q) * h.r * 0.62, Math.sin(q) * h.r * 0.62); ink(c, 'M-5,3 L0,-9 L5,3 Z', 'rgba(255,190,180,0.8)', null); c.translate(-Math.cos(q) * h.r * 0.62, -Math.sin(q) * h.r * 0.62); } },
   meteor(c, h, t, w, v) { // yaklaşan kaya ve büyüyen gölgesi
     oval(c, 0, 0, h.r * w * 0.8, h.r * w * 0.6, 'rgba(0,0,0,0.5)');
-    if (w > 0.45) { const u = (w - 0.45) / 0.55, y = -520 * (1 - u); if (v.rich) { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) glow(c, i * 13, y - i * 30, 46 - i * 8, i % 2 ? '#ffe066' : '#ff922b'); c.globalCompositeOperation = 'source-over'; } c.save(); c.translate(0, y); c.rotate(t * 5); stamp(c, ROCK, v.res(1)); c.restore(); }
+    if (w > 0.45) { const u = (w - 0.45) / 0.55, y = -520 * (1 - u); if (v.light) { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) glow(c, i * 13, y - i * 30, 46 - i * 8, i % 2 ? '#ffe066' : '#ff922b'); c.globalCompositeOperation = 'source-over'; } c.save(); c.translate(0, y); c.rotate(t * 5); stamp(c, ROCK, v.res(1)); c.restore(); }
   },
   storm(c, h, t) { const s = Math.floor(t * 12); c.strokeStyle = '#fff6c2'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 4; i++) { const q = hash(s + i) * TAU, r = h.r * 0.8; c.moveTo(Math.cos(q) * r, Math.sin(q) * r); c.lineTo(Math.cos(q + 0.3) * r * 0.75, Math.sin(q + 0.3) * r * 0.75); c.lineTo(Math.cos(q + 0.2) * r * 0.5, Math.sin(q + 0.2) * r * 0.5); } c.stroke(); },
   vortex(c, h, t) { pullRing(c, h, t); },
@@ -108,6 +108,7 @@ const OMEN = {
 };
 
 /* ==================== HATLAR ==================== */
+const FLAMES = [['#d9480f', 1, 0], ['#ff922b', 0.74, 17], ['#ffe066', 0.42, 31]];
 /* v.span: görünen yatay aralık [sol, sağ]; hat arena boyunca uzansa da yalnızca görünen kısmı çizilir. */
 function drawBand(c, h, t, w, a, v, frozen) {
   const x0 = Math.max(54, v.span[0]), x1 = Math.min(ARENA_W - 54, v.span[1]), len = x1 - x0, laser = h.kind === 'laser';
@@ -121,7 +122,7 @@ function drawBand(c, h, t, w, a, v, frozen) {
     if (!frozen) { // hattın kaçış yönlerini gösteren oklar
       c.strokeStyle = 'rgba(255,220,200,0.75)'; c.lineWidth = 3; c.beginPath(); const s = (t * 26) % 14;
       for (let x = Math.ceil(x0 / 130) * 130; x < x1; x += 130) { c.moveTo(x - 9, -9 - s); c.lineTo(x, -17 - s); c.lineTo(x + 9, -9 - s); c.moveTo(x - 9, 9 + s); c.lineTo(x, 17 + s); c.lineTo(x + 9, 9 + s); } c.stroke();
-      if (laser) { c.fillStyle = `rgba(255,56,100,${w.toFixed(2)})`; c.fillRect(x0, -1.5 - w * 2, len, 3 + w * 4); }
+      if (laser) { c.globalAlpha = w; c.fillStyle = '#ff3864'; c.fillRect(x0, -1.5 - w * 2, len, 3 + w * 4); c.globalAlpha = 1; }
     }
   } else if (laser) {
     const f = Math.min(1, (1 - a) * 5), q = 0.9 + 0.1 * Math.sin(t * 60);
@@ -129,7 +130,7 @@ function drawBand(c, h, t, w, a, v, frozen) {
     c.fillStyle = '#ffb3c6'; for (let x = Math.ceil(x0 / 90) * 90 + ((t * 900) % 90); x < x1; x += 90) c.fillRect(x, -13 * f, 26, 26 * f);
   } else {
     const f = Math.min(1, (1 - a) * 4); c.fillStyle = 'rgba(120,30,6,0.6)'; c.fillRect(x0, -BAND, len, BAND * 2);
-    for (const [col, hgt, off] of [['#d9480f', 1, 0], ['#ff922b', 0.74, 17], ['#ffe066', 0.42, 31]]) { // üç katlı alev dilleri
+    for (const [col, hgt, off] of FLAMES) { // üç katlı alev dilleri
       c.fillStyle = col; c.beginPath(); c.moveTo(x0, BAND);
       for (let x = Math.floor(x0 / 34) * 34; x <= x1 + 34; x += 34) { const y = BAND - BAND * 2.1 * hgt * f * (0.72 + 0.28 * Math.sin(t * 19 + x * 0.37 + off)); c.lineTo(Math.min(x1, Math.max(x0, x)), BAND - 16 * hgt * f); c.lineTo(Math.min(x1, Math.max(x0, x + 17)), y); } c.lineTo(x1, BAND); c.closePath(); c.fill();
     }
@@ -138,7 +139,7 @@ function drawBand(c, h, t, w, a, v, frozen) {
 }
 
 const ARROW_OUT = 'M44,-8 L92,-8 L92,-19 L120,0 L92,19 L92,8 L44,8 Z'; // testerenin çıkacağı yön
-/* v: { t, frozen, rich, span, res, edge } */
+/* v: { t, frozen, light, span, res, edge } */
 export function drawHazard(c, h, v) {
   const { t, frozen } = v, w = h.warn > 0 ? Math.min(1, 1 - h.warn / h.warnMax) : 1, a = h.warn > 0 ? 0 : 1 - Math.max(0, h.active) / h.activeMax;
   if (h.kind === 'flame' || h.kind === 'laser') { drawBand(c, h, t, w, a, v, frozen); return; }
@@ -173,22 +174,37 @@ export function drawHazard(c, h, v) {
 
 /* ==================== MERMİLER ==================== */
 const ARROW = 'M-20,-1.6 L6,-1.6 L6,-6 L18,0 L6,6 L6,1.6 L-20,1.6 Z', FLETCH = 'M-20,0 L-27,-6 L-17,-5 L-12,0 L-17,5 L-27,6 Z';
+const SHOT_EDGE = '#fff4e6';
+/* Biçimler merkezde, sağa bakarak çizilir. spin: kendi çevresinde dönüş hızı; yoksa uçtuğu yöne bakar. */
+const SHOTS = {
+  arrow: { paint(c, col) { ink(c, FLETCH, col, INK, 1.4); ink(c, ARROW, '#ffe9c9', INK, 1.6); ink(c, 'M6,-6 L18,0 L6,6 Z', col, INK, 1.4); } },
+  flask: { spin: 9, paint(c, col) { ink(c, 'M-3,-11 L3,-11 L3,-5 Q10,-2 9,5 Q6,11 0,11 Q-6,11 -9,5 Q-10,-2 -3,-5 Z', '#c8f7d0', INK, 1.8); ink(c, 'M-8,2 L8,2 Q8,10 0,10 Q-8,10 -8,2 Z', col, null); } },
+  star: { spin: 7, paint(c, col) { ink(c, 'M0,-13 L4,-4 L13,0 L4,4 L0,13 L-4,4 L-13,0 L-4,-4 Z', col, INK, 1.8); disc(c, 0, 0, 3.6, '#fffbe0'); } },
+  rock: { spin: 5, paint(c, col) { ink(c, 'M-11,-3 L-5,-11 L4,-10 L11,-4 L10,5 L3,11 L-7,9 Z', col, INK, 1.8); ink(c, 'M-5,-11 L-1,-2 L10,5 M-1,-2 L-7,9', null, '#565e6e', 1.4); } },
+  icicle: { paint(c, col) { ink(c, 'M-16,0 L-6,-6 L20,0 L-6,6 Z', '#dff8ff', INK, 1.6); ink(c, 'M-10,0 L12,0', null, col, 2); } },
+  wave: { paint(c, col, r) { c.beginPath(); c.arc(-r * 1.5, 0, r * 2.3, -0.86, 0.86); c.arc(-r * 2.3, 0, r * 2.2, 0.72, -0.72, true); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); } },
+  leaf: { paint(c, col) { ink(c, 'M-15,0 Q-3,-9 17,0 Q-3,9 -15,0 Z', col, INK, 1.7); ink(c, 'M-12,0 L12,0', null, '#eaffd8', 1.6); } },
+  /* Büyücü küresi: arkasında sönen iki kopya; açık çerçeve yalnızca hasar veren topun çevresindedir. */
+  orb: { edge(c, r) { disc(c, 0, 0, r + 2.4, SHOT_EDGE); }, paint(c, col, r) { c.globalAlpha = 0.3; disc(c, -16, 0, r * 0.6, col); c.globalAlpha = 0.55; disc(c, -9, 0, r * 0.8, col); c.globalAlpha = 1; disc(c, 0, 0, r, col, INK, 1.8); disc(c, 2, -1.6, r * 0.45, '#ffffff'); } }
+};
+/* Biçim, renk ve yarıçap başına tek görüntü: mermi her karede yeniden çizilmez, kopyalanır. */
+const shots = new Map();
+function shotPart(look, col, r) {
+  let byLook = shots.get(col);
+  if (!byLook) shots.set(col, byLook = {});
+  const sizes = byLook[look] || (byLook[look] = []);
+  if (sizes[r]) return sizes[r];
+  const { paint, edge } = SHOTS[look], box = [-46, -46, 92, 92], art = sizes[r] = part(box, c => paint(c, col, r), undefined, SHOT_EDGE);
+  art.edge = edge && part(box, c => edge(c, r));
+  return art;
+}
 /* p.look: arrow | flask | orb | star | rock | icicle | wave | leaf. Yarıçap p.r isabet alanıdır; kuyruk yalnızca süstür. */
 export function drawProjectile(c, p, v) {
-  const col = v.frozen && !p.fromPlayer ? ICE : p.col, a = Math.atan2(p.vy, p.vx);
-  c.save(); c.translate(p.x, p.y);
-  if (v.rich) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; glow(c, 0, 0, p.r * 2.6, col); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
-  switch (p.look) {
-    case 'arrow': c.rotate(a); ink(c, FLETCH, col, INK, 1.4); ink(c, ARROW, '#ffe9c9', INK, 1.6); ink(c, 'M6,-6 L18,0 L6,6 Z', col, INK, 1.4); break;
-    case 'flask': c.rotate(v.t * 9); ink(c, 'M-3,-11 L3,-11 L3,-5 Q10,-2 9,5 Q6,11 0,11 Q-6,11 -9,5 Q-10,-2 -3,-5 Z', '#c8f7d0', INK, 1.8); ink(c, 'M-8,2 L8,2 Q8,10 0,10 Q-8,10 -8,2 Z', col, null); break;
-    case 'star': c.rotate(v.t * 7); ink(c, 'M0,-13 L4,-4 L13,0 L4,4 L0,13 L-4,4 L-13,0 L-4,-4 Z', col, INK, 1.8); disc(c, 0, 0, 3.6, '#fffbe0'); break;
-    case 'rock': c.rotate(v.t * 5); ink(c, 'M-11,-3 L-5,-11 L4,-10 L11,-4 L10,5 L3,11 L-7,9 Z', col, INK, 1.8); ink(c, 'M-5,-11 L-1,-2 L10,5 M-1,-2 L-7,9', null, '#565e6e', 1.4); break;
-    case 'icicle': c.rotate(a); ink(c, 'M-16,0 L-6,-6 L20,0 L-6,6 Z', '#dff8ff', INK, 1.6); ink(c, 'M-10,0 L12,0', null, col, 2); break;
-    case 'wave': c.rotate(a); c.beginPath(); c.arc(-p.r * 1.5, 0, p.r * 2.3, -0.86, 0.86); c.arc(-p.r * 2.3, 0, p.r * 2.2, 0.72, -0.72, true); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); break;
-    case 'leaf': c.rotate(a); ink(c, 'M-15,0 Q-3,-9 17,0 Q-3,9 -15,0 Z', col, INK, 1.7); ink(c, 'M-12,0 L12,0', null, '#eaffd8', 1.6); break;
-    default: // büyücü küresi: arkasında sönen iki kopya
-      c.rotate(a); c.globalAlpha = 0.3; disc(c, -16, 0, p.r * 0.6, col); c.globalAlpha = 0.55; disc(c, -9, 0, p.r * 0.8, col); c.globalAlpha = 1; disc(c, 0, 0, p.r, col, INK, 1.8); disc(c, 2, -1.6, p.r * 0.45, '#ffffff');
-  }
+  const col = v.frozen && !p.fromPlayer ? ICE : p.col, look = SHOTS[p.look] ? p.look : 'orb', { spin } = SHOTS[look], art = shotPart(look, col, p.r), res = v.res(1);
+  if (v.halo) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; halo(c, v, p.x, p.y, p.r * 2.6, col); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  c.save(); c.translate(p.x, p.y); c.rotate(spin ? v.t * spin : Math.atan2(p.vy, p.vx));
+  if (!v.halo && !p.fromPlayer) { if (art.edge) stamp(c, art.edge, res); else stamp(c, art, res, TINT.rim); } // ışıması olmayan mermi, açık çerçevesiyle zeminden ayrılır
+  stamp(c, art, res);
   c.restore();
 }
 /* Rakibin mermisinin biçimi. */

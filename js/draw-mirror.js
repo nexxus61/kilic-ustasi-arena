@@ -2,7 +2,7 @@
  * draw-mirror.js — Ayna Düellosu'na özgü çizimler: rakibin saldırı uyarıları, gölge yeteneklerinin
  * işaretleri, Zaman Çarpıtma ve rakibin yetenek göstergeleri. Durumu yalnızca okur; hasar alanları
  * mirror.js'tekilerle aynıdır. Yalnızca data.js, draw-kit.js ve draw-enemy.js'i import eder.
- * v: { t, px, py, edge, zoom, frozen, rich, clash } — clash: çarpışma penceresi (sn)
+ * v: { t, px, py, edge, zoom, frozen, light, clash } — clash: çarpışma penceresi (sn)
  * ==========================================================================*/
 import { MIRROR_AI as AI, PLAYER_R, WARP, SKINS } from './data.js';
 import { TAU, INK, disc, glow, ink, warnArea, warnDisc } from './draw-kit.js';
@@ -10,18 +10,27 @@ import { bar } from './draw-enemy.js';
 
 const RED = 'rgba(255,90,60,0.28)', FILL = 'rgba(255,70,45,0.36)';
 const toneOf = id => (id < 0 ? '#c9a2ff' : SKINS[id].fx);
-const alpha = (col, a) => `${col}${Math.round(a * 255).toString(16).padStart(2, '0')}`; // #rrggbb → #rrggbbaa
+/* #rrggbb → #rrggbbaa. Metin bir kez üretilir, sonra saklanan kopyası verilir. */
+const tones = new Map();
+function alpha(col, a) {
+  let made = tones.get(col);
+  if (!made) tones.set(col, made = {});
+  return made[a] || (made[a] = `${col}${Math.round(a * 255).toString(16).padStart(2, '0')}`);
+}
 
 /* ==================== YERDEKİ UYARILAR ==================== */
+function wedge(c, r, aim) {
+  const { half, near } = AI.cut;
+  c.beginPath(); c.arc(0, 0, r, aim - half, aim + half); c.arc(0, 0, Math.min(r, near), aim + half, aim - half + TAU); c.closePath();
+}
 /* Alanlar hasarın değdiği yere kadar çizilir: kılıcın menzili + oyuncunun gövdesi (PLAYER_R).
  * Kesik: baktığı yönde dolan dilim, dibinde her yöne değen küçük daire. Merkezi, kesikle ileri atılacağı yerdir.
  * Son anda kenar beyaza döner — kılıcını tam o anda savurursan çarpışır. */
 function cutWarn(c, m, v, w) {
   const C = AI.cut, R = (m.link === 2 ? C.finisher : C.reach) + PLAYER_R, x = Math.cos(m.aim) * R, y = Math.sin(m.aim) * R, ripe = m.t <= v.clash && m.clashCd <= 0;
   c.translate(Math.cos(m.aim) * C.step, Math.sin(m.aim) * C.step);
-  const wedge = r => { c.beginPath(); c.arc(0, 0, r, m.aim - C.half, m.aim + C.half); c.arc(0, 0, Math.min(r, C.near), m.aim + C.half, m.aim - C.half + TAU); c.closePath(); };
-  wedge(R); warnArea(c, ripe ? 'rgba(255,214,120,0.42)' : RED, v.edge);
-  wedge(R * w); c.fillStyle = FILL; c.fill();
+  wedge(c, R, m.aim); warnArea(c, ripe ? 'rgba(255,214,120,0.42)' : RED, v.edge);
+  wedge(c, R * w, m.aim); c.fillStyle = FILL; c.fill();
   if (!ripe) return;
   c.strokeStyle = '#ffffff'; c.lineWidth = 5 * v.edge; c.beginPath(); c.arc(0, 0, R, m.aim - C.half, m.aim + C.half); c.stroke();
   c.save(); c.translate(x, y); c.rotate(m.aim); ink(c, 'M0,-17 L4,-4 L17,0 L4,4 L0,17 L-4,4 L-17,0 L-4,-4 Z', '#fff3bd', '#ffffff', 1.4); c.restore();
@@ -47,7 +56,7 @@ function meteorWarn(c, m, v, w) {
   const R = AI.meteor.radius;
   warnDisc(c, 0, 0, R, 'rgba(255,120,40,0.28)', v.edge); disc(c, 0, 0, R * w, 'rgba(255,90,30,0.40)');
   const y = -460 * (1 - w); // düşen kaya, gölgesi büyürken yaklaşır
-  if (v.rich) { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) glow(c, i * 14, y - i * 34, 50 - i * 10, i % 2 ? '#ffe066' : '#ff922b'); c.globalCompositeOperation = 'source-over'; }
+  if (v.light) { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) glow(c, i * 14, y - i * 34, 50 - i * 10, i % 2 ? '#ffe066' : '#ff922b'); c.globalCompositeOperation = 'source-over'; }
   c.save(); c.translate(0, y); c.rotate(v.t * 5); ink(c, 'M-24,-9 L-13,-25 L8,-27 L24,-14 L27,7 L13,25 L-9,26 L-26,11 Z', '#5c3a2a', INK, 2.6); ink(c, 'M-13,-25 L-6,-8 L-26,11 M-6,-8 L13,-4 L24,-14 M13,-4 L8,15 L13,25', null, '#ff922b', 3); c.restore();
 }
 
@@ -102,7 +111,7 @@ function homeMark(c, m, e, v) {
 function warpAura(c, left, v) {
   const u = left / WARP.time;
   c.save(); c.translate(v.px, v.py + 18); c.scale(1, 0.46);
-  if (v.rich) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; glow(c, 0, 0, 74, '#8fb4ff'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  if (v.light) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; glow(c, 0, 0, 74, '#8fb4ff'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 46, 0, TAU); c.stroke();
   c.strokeStyle = '#bfeaff'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 46, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke();
   c.rotate(-v.t * 3); c.lineWidth = 4; c.beginPath(); c.moveTo(0, 0); c.lineTo(30, 0); c.moveTo(0, 0); c.lineTo(0, -20); c.stroke();
@@ -121,10 +130,12 @@ const ICON = {
   ult: 'M2.4,-9 L-6,1.4 L-0.8,1.4 L-2.8,9 L6,-2 L0.8,-2 Z'
 };
 const SKILLS = [['dash', 'dashCd', '#58dcff'], ['spin', 'spinCd', '#cb82ff'], ['ult', 'ultCd', '#ffd75e']];
+let listed = null, list = []; // gösterilecek yetenekler düello boyunca değişmez: kare başına süzülmez
 /* Can çubuğu ve hemen altında ATIL / DÖN / ULTİ: kutu, yetenek hazır oldukça alttan dolar ve hazırken parlar.
  * Küçük ekranda zoom düşük olduğu için gösterge oyun biriminde büyür: ekrandaki boyutu okunur kalır. */
 export function drawDuelPlate(c, m, v) {
-  const u = Math.max(1, 0.92 / v.zoom), size = 19 * u, gap = 4 * u, list = SKILLS.filter(([, key]) => Number.isFinite(m[key]));
+  const u = Math.max(1, 0.92 / v.zoom), size = 19 * u, gap = 4 * u;
+  if (listed !== m) { listed = m; list = SKILLS.filter(([, key]) => Number.isFinite(m[key])); }
   const wide = 3 * size + 2 * gap, foot = m.y - 52, top = foot - (list.length ? size + 4 * u : 0) - 7 * u;
   bar(c, m.x, top, wide, 7 * u, m.hp / m.maxHp, '#b06cff');
   let x = m.x - (list.length * size + (list.length - 1) * gap) / 2;

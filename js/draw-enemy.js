@@ -5,7 +5,7 @@
  * Yalnızca data.js, draw-kit.js ve draw-hero.js'i import eder.
  * ==========================================================================*/
 import { ENEMIES, bossKit, dashTuning, isEnraged, lungeLength, slamRadius, slamWindup } from './data.js';
-import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp, spriteOf, warnArea, warnDisc, warnLines } from './draw-kit.js';
+import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, spriteOf, warm, warnArea, warnDisc, warnLines } from './draw-kit.js';
 import { drawLegs } from './draw-hero.js';
 
 const ART_SCALE = 1.22;
@@ -260,9 +260,30 @@ const PARTS = LOOKS.map(L => {
 /* Yayın gövdesi ve oku ortak biçimdedir; rengi okçudan gelir. */
 for (const [i, L] of LOOKS.entries()) if (L.bow) PARTS[i].weapon = part(BOX.weapon, c => { ink(c, 'M-4,-20 Q12,-14 8,0 Q12,14 -4,20', null, INK, 6); ink(c, 'M-4,-20 Q12,-14 8,0 Q12,14 -4,20', null, L.bow[0], 3.2); ink(c, 'M7,-4 L10,-4 L10,4 L7,4 Z', L.bow[1], INK, 1); });
 
+/* Sade ayarda gövde tek görüntüdür: sırt, gövde, baş (dönükken gövde, sırt, arkadan baş). Kenar ışığı bütün siluetin çevresindedir. */
+for (const [i, L] of LOOKS.entries()) {
+  const wide = (L.wide || 1) * (L.slim || 1), box = [-60 * wide, -66, 120 * wide, 92];
+  const paint = order => c => { c.scale(wide, 1); for (const k of order) if (L[k]) { c.save(); L[k](c); c.restore(); } };
+  PARTS[i].front = part(box, paint(['back', 'torso', 'head']), undefined, L.rim);
+  PARTS[i].behind = part(box, paint(['torso', 'back', 'rear']), undefined, L.rim);
+}
+const FROST = part([-18, 6, 36, 16], c => { for (let i = 0; i < 4; i++) { c.save(); c.translate(-12 + i * 8, 15 + (i % 2) * 3); ink(c, 'M-3,2 L0,-7 L3,2 Z', '#b9f3ff', '#2b8fb5', 1); c.restore(); } });
+const SWORD = part([-8, -16, 16, 34], c => { ink(c, 'M0,16 L-3,6 L-3,-10 L3,-10 L3,6 Z', '#ffffff', '#e8a91c', 1.5); ink(c, 'M-6,-10 L6,-10 L6,-13 L-6,-13 Z', '#ffd43b', INK, 1); });
+
 export const enemyShards = id => LOOKS[id].shards;
 /* Yenilince parçalanacak görüntü. Vektör çizimde (res 0) hazır görüntü olmadığı için küçük bir kopya üretilir. */
 export function enemySprite(id, res) { return spriteOf(PARTS[id].torso, Math.max(2, res)); }
+/* Rakibin görüntülerini doğmadan önce sıraya alır. frozen: Zaman Dondurma kullanılabilir. */
+export function warmEnemy(id, v, frozen) {
+  const p = PARTS[id], L = LOOKS[id], res = v.res(ENEMIES[id].r / 16 * ART_SCALE);
+  for (const tint of frozen ? [TINT.frozen, TINT.flash, TINT.none] : [TINT.flash, TINT.none]) {
+    warm(p.weapon, res, tint);
+    if (v.body) for (const k of ['back', 'rear', 'head', 'torso']) warm(p[k], res, tint);
+  }
+  warm(p.off, res);
+  if (v.body && L.rim) for (const k of ['back', 'rear', 'head', 'torso']) warm(p[k], res, TINT.rim);
+  warm(p.torso, 2); // yenilince parçalanan görüntü
+}
 
 /* ==================== SALDIRI HAZIRLIĞI ==================== */
 export const SHOT_AIM = 0.5;   // atıştan önce nişanın göründüğü süre; atış aralığını değiştirmez
@@ -327,31 +348,135 @@ export function drawTelegraph(c, en, v) {
 }
 
 /* ==================== KARAKTER ==================== */
-function bossAura(c, en, L, v, rage) {
-  const beat = 0.5 + 0.5 * Math.sin(v.t * (rage ? 11 : 3)), col = rage ? '#ff2a1c' : L.aura;
-  if (v.rich) {
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = (rage ? 0.5 : 0.34) + beat * 0.16;
-    glow(c, 0, -8, 44, col); c.globalAlpha = 0.5; glow(c, 0, 12, 34, L.aura);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  }
+/* Dünya koordinatıyla, rakibin dönüşümü kurulmadan önce. */
+function bossGlow(c, en, L, v, rage, scale) {
+  const beat = 0.5 + 0.5 * Math.sin(v.t * (rage ? 11 : 3));
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = (rage ? 0.5 : 0.34) + beat * 0.16;
+  halo(c, v, en.x, en.y - 8 * scale, 44 * scale, rage ? '#ff2a1c' : L.aura); c.globalAlpha = 0.5; halo(c, v, en.x, en.y + 12 * scale, 34 * scale, L.aura);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
+function bossAura(c, L, v, rage) {
   c.save(); c.translate(0, 16); c.scale(1, 0.42); c.rotate(v.t * (rage ? 1.6 : 0.6)); // yerdeki boss mührü
-  c.strokeStyle = col; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.stroke();
-  c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; c.moveTo(Math.cos(a) * 27, Math.sin(a) * 27); c.lineTo(Math.cos(a + 0.12) * 33, Math.sin(a + 0.12) * 33); } c.stroke(); c.restore();
-  if (rage) { // öfke alevleri
-    if (v.rich) c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = rage ? '#ff2a1c' : L.aura; c.lineWidth = rage ? 3.4 : 2.6; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.stroke();
+  if (v.trim) { c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10; c.moveTo(Math.cos(a) * 27, Math.sin(a) * 27); c.lineTo(Math.cos(a + 0.12) * 33, Math.sin(a + 0.12) * 33); } c.stroke(); }
+  c.restore();
+  if (rage && v.light) { // öfke alevleri
+    c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 8; i++) { const u = (v.t * 1.3 + i * 0.137 * 3) % 1; c.globalAlpha = (1 - u) * 0.8; glow(c, Math.sin(i * 2.4) * 24, 14 - u * 52, 9 * (1 - u * 0.5), i % 2 ? '#ff2a1c' : '#ff9a3c'); }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   }
 }
 /* Son boss'un çevresinde dönen ışık kılıçları. */
-function orbitSwords(c, n, t, front) {
+function orbitSwords(c, n, t, front, res) {
   for (let i = 0; i < n; i++) {
     const a = t * 1.1 + i * TAU / n; if ((Math.sin(a) > 0) !== front) continue;
-    c.save(); c.translate(Math.cos(a) * 42, -8 + Math.sin(a) * 15); ink(c, 'M0,16 L-3,6 L-3,-10 L3,-10 L3,6 Z', '#ffffff', '#e8a91c', 1.5); ink(c, 'M-6,-10 L6,-10 L6,-13 L-6,-13 Z', '#ffd43b', INK, 1); c.restore();
+    const x = Math.cos(a) * 42, y = -8 + Math.sin(a) * 15;
+    c.translate(x, y); stamp(c, SWORD, res); c.translate(-x, -y);
   }
 }
 
-/* v: { t, px, py, frozen, rich, res(ölçek) }. Tüm animasyon mevcut durumdan türetilir. */
+/* ==================== RAKİBİN PARÇALARI ==================== */
+/* Çizilmekte olan rakibin pozu. Nesne yeniden kullanılır: kare başına kapanış veya nesne üretilmez. */
+const P = { L: null, p: null, dir: 0, flip: 1, w: 0, hit: 0, res: 2, tint: 0, move: 0, t: 0, ang: 0, push: 0, hx: 0, hy: 0, fx: 0, fy: 0, sway: 0 };
+
+function hold(c, x, y, angle, off) {
+  c.save(); c.translate(x, y); c.rotate(angle); if (P.flip < 0) c.scale(1, -1); if (off) c.translate(off, 0); stamp(c, P.p.weapon, P.res, P.tint); c.restore();
+}
+/* Yumruğun yeri: vuran taraf öne uzanır. */
+function fistAt(side) {
+  const { dir, w, hit } = P, q = side === P.flip ? -7 * w + 12 * hit : -3 * w + 5 * hit;
+  P.fx = side * 13 + Math.cos(dir) * (4 + q); P.fy = 5 + Math.sin(dir) * (3 + q) - w * 5;
+}
+function drawFist(c, side) {
+  const { L, tint, dir, w } = P;
+  fistAt(side);
+  const x = P.fx, y = P.fy;
+  if (L.rock) { disc(c, x, y, 7.6, tint ? (tint === TINT.flash ? '#ffffff' : '#8fe9ff') : L.rock, INK, 1.8); if (!tint) disc(c, x + 2, y - 2, 2, '#a46bff'); return; }
+  disc(c, x, y, 3.6, tint === TINT.flash ? '#ffffff' : L.shards[1], INK, 1.4); c.strokeStyle = L.claw; c.lineWidth = 1.9; c.lineCap = 'round'; c.beginPath();
+  for (let i = -1; i <= 1; i++) { const k = i * 0.5, far = 10 + w * 3; c.moveTo(x + Math.cos(dir + k) * 3, y + Math.sin(dir + k) * 3); c.lineTo(x + Math.cos(dir + k * 0.6) * far, y + Math.sin(dir + k * 0.6) * far); }
+  c.stroke();
+}
+function drawWeapon(c) {
+  const { L, dir, w, hx, hy } = P;
+  if (L.pose === 'fists') { drawFist(c, -1); drawFist(c, 1); return; }
+  if (L.bow) { // gerilen kiriş ve ok
+    hold(c, hx, hy, dir, 0);
+    c.save(); c.translate(hx, hy); c.rotate(dir); c.strokeStyle = L.bow[1]; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-4, -19); c.lineTo(-4 - w * 9, 0); c.lineTo(-4, 19); c.stroke();
+    if (w > 0) { c.beginPath(); c.moveTo(-4 - w * 9, 0); c.lineTo(18 - w * 6, 0); c.lineWidth = 2.2; c.stroke(); c.fillStyle = L.shards[0]; c.beginPath(); c.moveTo(25 - w * 6, 0); c.lineTo(17 - w * 6, -4); c.lineTo(17 - w * 6, 4); c.fill(); } c.restore();
+    return;
+  }
+  hold(c, hx, hy, P.ang, P.push);
+  if (!P.tint) disc(c, hx, hy, 3.2, L.shards[1], INK, 1.3);
+}
+function drawBackPart(c, tone) {
+  const { p, L, t } = P;
+  if (!p.back) return;
+  c.save(); if (P.sway) c.transform(1, 0, P.sway, 1, 0, 0); if (L.wing || L.swords) c.scale(1 + Math.sin(t * 4) * 0.06, 1); stamp(c, p.back, P.res, tone); c.restore();
+}
+function drawEnemyCape(c) {
+  const { L, tint } = P;
+  if (!L.cape || tint === TINT.flash) return;
+  const len = L.cape[2], s = Math.sin(P.t * 3.2) * 2.4 + P.move * 2, y = 5 + len * 0.55;
+  c.beginPath(); c.moveTo(-9, -7); c.quadraticCurveTo(-17 + s * 0.5, y * 0.4, -16 + s, y); for (let i = 1; i <= 5; i++) c.lineTo(-16 + s + i * 5.2, y + (i % 2 ? -3.4 : 4)); c.quadraticCurveTo(11, 0, 9, -7); c.closePath();
+  c.fillStyle = tint ? '#8fe9ff' : L.cape[0]; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.7; c.stroke();
+  c.beginPath(); c.moveTo(-14 + s, y - 4); c.quadraticCurveTo(s, y - 1, 8 + s, y - 5); c.strokeStyle = L.cape[1]; c.lineWidth = 1.7; c.stroke();
+}
+
+/* Bütün parçalar ayrı ayrı oynar: eğilme, ezilme, baş sallama, pelerin, sallanan sırt. */
+function drawFullBody(c, en, v, scale, back, up, lift, lunging, dazed, rage) {
+  const { L, p, w, hit, res, tint, move, t, flip } = P;
+  /* Darbe tepkisi: vuruş yönünde kısa itilme ve ezilme (yalnızca görüntü, konum değişmez). */
+  c.translate(en.kx / scale, en.ky / scale - lift);
+  const squash = en.flash > 0 ? 0.08 : 0, crouch = en.ai === 'boss' && en.slamT > 0 ? w * 0.1 : w * 0.05;
+  c.scale((L.wide || 1) * (L.slim || 1) * (1 + squash + crouch), 1 - squash - crouch);
+  const lean = (v.body > 1 ? (L.lean || 0) * move - w * 0.12 : 0) + (lunging ? 0.3 : 0) + (dazed ? Math.sin(t * 14) * 0.1 : 0) + hit * 0.14;
+  if (Math.abs(lean) > 0.006) c.rotate(lean * flip); // döndürülen görüntü 3 kat yavaş çizilir: gözle görülmeyen eğim atlanır
+  P.sway = v.body > 1 ? Math.sin(t * 3 + 1) * 0.05 + move * Math.sin(en.walk) * 0.05 : 0;
+
+  const nodX = move, nodY = Math.sin(en.walk * 2) * move * 0.6 + w * 0.8, head = back ? p.rear : p.head;
+  if (L.rim && !tint) { // önce bütün gövdenin açık silueti: parçaların arasına çizgi girmez, yalnızca dış kenar parlar
+    if (L.rock) for (let side = -1; side <= 1; side += 2) { fistAt(side); disc(c, P.fx, P.fy, 10, L.rim); }
+    c.save(); c.scale(flip, 1); drawBackPart(c, TINT.rim); if (L.legs) drawLegs(c, en.walk, move, L.rim, (L.legW || 5) + 3.4, L.rim);
+    stamp(c, p.torso, res, TINT.rim); c.translate(nodX, nodY); stamp(c, head, res, TINT.rim); c.restore();
+  }
+
+  if (L.dual) hold(c, -P.hx * 0.8, P.hy, P.dir + flip * (0.7 + w * 1.2 - hit * 1.8), 0);
+  if (up) drawWeapon(c);
+  c.save(); c.scale(flip, 1);
+  if (!back) { drawBackPart(c, tint); drawEnemyCape(c); }
+  if (L.legs) drawLegs(c, en.walk, move, tint === TINT.flash ? '#ffffff' : tint ? '#8fe9ff' : L.legs, L.legW || 5);
+  stamp(c, p.torso, res, tint);
+  if (back) { drawEnemyCape(c); drawBackPart(c, tint); }
+  c.translate(nodX, nodY);
+  stamp(c, head, res, tint);
+  if (L.eye && !back && v.halo && !tint) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + w * 0.5; glow(c, 2.4, -15.6, rage ? 13 : 8 + w * 4, rage ? '#ff2a1c' : L.eye); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+  c.restore();
+  if (!up) drawWeapon(c);
+  drawShield(c);
+}
+function drawShield(c) {
+  const { p, dir, flip, w } = P;
+  if (!p.off || P.tint) return;
+  c.save(); c.translate(Math.cos(dir) * 13 - flip * (w > 0 ? w * 4 : 0), 5 + Math.sin(dir) * 6); c.scale(0.62 + 0.3 * Math.abs(Math.sin(dir)), 0.86); stamp(c, p.off, P.res); c.restore();
+}
+const enter = (c, x, y, scale) => { c.translate(x, y); c.scale(scale, scale); }; // stampFlat sahnenin dönüşümüne döner
+/* Sade ayar: tek parça gövde, iki çizgilik bacak ve silah. Rakibin silueti, duruşu ve silahının hazırlığı aynen okunur. */
+function drawFlatBody(c, en, v, scale, back, up, lift) {
+  const { L, p, w, hit, tint, flip } = P, x = en.x + en.kx, y = en.y + en.ky - lift * scale, art = back ? p.behind : p.front;
+  if (L.rim && !tint) { // önce bütün siluetin kenar ışığı
+    stampFlat(c, art, v, x, y, scale, flip, TINT.rim); enter(c, x, y, scale);
+    if (L.rock) for (let side = -1; side <= 1; side += 2) { fistAt(side); disc(c, P.fx, P.fy, 10, L.rim); }
+    c.scale(flip, 1); drawLegs(c, en.walk, P.move, L.rim, (L.legW || 5) + 3.4, L.rim, true); c.scale(flip, 1);
+  } else { c.setTransform(v.k, 0, 0, v.k, v.ox, v.oy); enter(c, x, y, scale); }
+  if (L.dual) hold(c, -P.hx * 0.8, P.hy, P.dir + flip * (0.7 + w * 1.2 - hit * 1.8), 0);
+  if (up) drawWeapon(c);
+  if (L.legs) { c.scale(flip, 1); drawLegs(c, en.walk, P.move, tint === TINT.flash ? '#ffffff' : tint ? '#8fe9ff' : L.legs, L.legW || 5, INK, true); }
+  stampFlat(c, art, v, x, y, scale, flip, tint); enter(c, x, y, scale);
+  if (!up) drawWeapon(c);
+  drawShield(c);
+}
+
+/* v: { t, px, py, frozen, halo, light, trim, body, res(ölçek), k, ox, oy }. Tüm animasyon mevcut durumdan türetilir. */
 export function drawEnemy(c, en, v) {
   const L = LOOKS[en.id], p = PARTS[en.id], dx = v.px - en.x, dy = v.py - en.y;
   const committed = en.phase === 'windup' || en.phase === 'lunge';
@@ -359,92 +484,45 @@ export function drawEnemy(c, en, v) {
   const w = v.frozen ? 0 : windupOf(en, Math.hypot(dx, dy)), hit = Math.max(0, en.atk) / STRIKE;
   const rage = isEnraged(en), lunging = en.phase === 'lunge', dazed = en.phase === 'recover' || en.stun > 0;
   const scale = en.r / 16 * ART_SCALE, res = v.res(scale), tint = en.flash > FLASH_FLOOR ? TINT.flash : v.frozen ? TINT.frozen : TINT.none;
-  const t = v.frozen ? en.seed : v.t + en.seed, move = v.frozen ? 0 : en.move;
+  const t = v.frozen ? en.seed : v.t + en.seed, move = v.frozen ? 0 : en.move, flat = !v.body && v.k > 0;
   const hover = L.hover ? L.hover + Math.sin(t * 2.6) * 2 : 0, bob = L.legs ? Math.abs(Math.sin(en.walk)) * (L.heavy ? 2.6 : 1.8) * move : 0;
+  P.L = L; P.p = p; P.dir = dir; P.flip = flip; P.w = w; P.hit = hit; P.res = res; P.tint = tint; P.move = move; P.t = t;
 
   if (lunging && !v.frozen) { // hamle izi: kendi siluetinin soluk kopyaları
     for (let k = 3; k >= 1; k--) {
-      c.save(); c.globalAlpha = 0.34 - k * 0.08; c.translate(en.x - Math.cos(en.aim) * k * 17, en.y - Math.sin(en.aim) * k * 17); c.scale(scale * flip, scale);
+      const x = en.x - Math.cos(en.aim) * k * 17, y = en.y - Math.sin(en.aim) * k * 17;
+      c.globalAlpha = 0.34 - k * 0.08;
+      if (flat) { stampFlat(c, back ? p.behind : p.front, v, x, y, scale, flip, tint); continue; }
+      c.save(); c.translate(x, y); c.scale(scale * flip, scale);
       stamp(c, p.torso, res, tint); stamp(c, back ? p.rear : p.head, res, tint); c.restore();
     }
+    c.globalAlpha = 1;
   }
+  oval(c, en.x, en.y + 16.6 * scale, (15 * (L.wide || 1) - hover * 0.4) * scale, 5.6 * scale, 'rgba(0,0,0,0.4)');
+  if (en.ai === 'boss' && v.halo) bossGlow(c, en, L, v, rage, scale);
   c.save();
   c.translate(en.x, en.y); c.scale(scale, scale); c.lineJoin = 'round';
-  oval(c, 0, 16.6, 15 * (L.wide || 1) - hover * 0.4, 5.6, 'rgba(0,0,0,0.4)');
-  if (en.ai === 'boss') bossAura(c, en, L, v, rage);
-  if (L.swords) orbitSwords(c, L.swords, t, false);
-  /* Darbe tepkisi: vuruş yönünde kısa itilme ve ezilme (yalnızca görüntü, konum değişmez). */
-  c.translate(en.kx / scale, en.ky / scale - bob - hover);
-  const squash = en.flash > 0 ? 0.08 : 0, crouch = en.ai === 'boss' && en.slamT > 0 ? w * 0.1 : w * 0.05;
-  c.scale((L.wide || 1) * (L.slim || 1) * (1 + squash + crouch), 1 - squash - crouch);
-  const lean = (L.lean || 0) * move + (lunging ? 0.3 : 0) - w * 0.12 + (dazed ? Math.sin(t * 14) * 0.1 : 0) + hit * 0.14;
-  c.rotate(lean * flip);
+  if (en.ai === 'boss') bossAura(c, L, v, rage);
+  if (L.swords) orbitSwords(c, L.swords, t, false, res);
 
   /* Silahın açısı ve eli */
-  let ang = dir, push = 0;
-  if (L.pose === 'blade') ang = dir + flip * (-0.95 - w * 1.15 + hit * 2.2);
-  else if (L.pose === 'spear') push = -8 * w + 13 * hit;
-  else if (L.pose === 'staff') { ang = -Math.PI / 2 + flip * (0.22 + hit * 0.7 - w * 0.15); push = 0; }
-  const hx = Math.cos(dir) * 10, hy = 3 + Math.sin(dir) * 5 - (L.pose === 'staff' ? w * 6 : 0), up = L.pose !== 'staff' && Math.sin(ang) < -0.35;
-  const hold = (x, y, angle, off) => { c.save(); c.translate(x, y); c.rotate(angle); if (flip < 0) c.scale(1, -1); if (off) c.translate(off, 0); stamp(c, p.weapon, res, tint); c.restore(); };
-  const weapon = () => {
-    if (L.pose === 'fists') {
-      for (const side of [-1, 1]) {
-        const q = side === flip ? -7 * w + 12 * hit : -3 * w + 5 * hit, x = side * 13 + Math.cos(dir) * (4 + q), y = 5 + Math.sin(dir) * (3 + q) - w * 5;
-        if (L.rock) { disc(c, x, y, 7.6, tint ? (tint === TINT.flash ? '#ffffff' : '#8fe9ff') : L.rock, INK, 1.8); if (!tint) disc(c, x + 2, y - 2, 2, '#a46bff'); }
-        else {
-          disc(c, x, y, 3.6, tint === TINT.flash ? '#ffffff' : L.shards[1], INK, 1.4); c.strokeStyle = L.claw; c.lineWidth = 1.9; c.lineCap = 'round'; c.beginPath();
-          for (const k of [-0.5, 0, 0.5]) { c.moveTo(x + Math.cos(dir + k) * 3, y + Math.sin(dir + k) * 3); c.lineTo(x + Math.cos(dir + k * 0.6) * (10 + w * 3), y + Math.sin(dir + k * 0.6) * (10 + w * 3)); } c.stroke();
-        }
-      }
-      return;
-    }
-    if (L.bow) { // gerilen kiriş ve ok
-      hold(hx, hy, dir, 0);
-      c.save(); c.translate(hx, hy); c.rotate(dir); c.strokeStyle = L.bow[1]; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-4, -19); c.lineTo(-4 - w * 9, 0); c.lineTo(-4, 19); c.stroke();
-      if (w > 0) { c.beginPath(); c.moveTo(-4 - w * 9, 0); c.lineTo(18 - w * 6, 0); c.lineWidth = 2.2; c.stroke(); c.fillStyle = L.shards[0]; c.beginPath(); c.moveTo(25 - w * 6, 0); c.lineTo(17 - w * 6, -4); c.lineTo(17 - w * 6, 4); c.fill(); } c.restore();
-      return;
-    }
-    hold(hx, hy, ang, push);
-    if (!tint) disc(c, hx, hy, 3.2, L.shards[1], INK, 1.3);
-  };
+  P.ang = dir; P.push = 0;
+  if (L.pose === 'blade') P.ang = dir + flip * (-0.95 - w * 1.15 + hit * 2.2);
+  else if (L.pose === 'spear') P.push = -8 * w + 13 * hit;
+  else if (L.pose === 'staff') P.ang = -Math.PI / 2 + flip * (0.22 + hit * 0.7 - w * 0.15);
+  P.hx = Math.cos(dir) * 10; P.hy = 3 + Math.sin(dir) * 5 - (L.pose === 'staff' ? w * 6 : 0);
+  const up = L.pose !== 'staff' && Math.sin(P.ang) < -0.35;
 
-  const sway = Math.sin(t * 3 + 1) * 0.05 + move * Math.sin(en.walk) * 0.05, nodX = move, nodY = Math.sin(en.walk * 2) * move * 0.6 + w * 0.8;
-  const rearPart = (tone = tint) => { if (!p.back) return; c.save(); c.transform(1, 0, sway, 1, 0, 0); if (L.wing || L.swords) c.scale(1 + Math.sin(t * 4) * 0.06, 1); stamp(c, p.back, res, tone); c.restore(); };
-  if (L.rim && !tint) { // önce bütün gövdenin açık silueti: parçaların arasına çizgi girmez, yalnızca dış kenar parlar
-    if (L.rock) for (const side of [-1, 1]) { const q = side === flip ? -7 * w + 12 * hit : -3 * w + 5 * hit; disc(c, side * 13 + Math.cos(dir) * (4 + q), 5 + Math.sin(dir) * (3 + q) - w * 5, 10, L.rim); }
-    c.save(); c.scale(flip, 1); rearPart(TINT.rim); if (L.legs) drawLegs(c, en.walk, move, L.rim, (L.legW || 5) + 3.4, L.rim);
-    stamp(c, p.torso, res, TINT.rim); c.translate(nodX, nodY); stamp(c, back ? p.rear : p.head, res, TINT.rim); c.restore();
+  if (flat) drawFlatBody(c, en, v, scale, back, up, bob + hover);
+  else drawFullBody(c, en, v, scale, back, up, bob + hover, lunging, dazed, rage);
+
+  if (w > 0 && v.halo && !tint) { // hazırlık parıltısı: silahın ucunda büyüyen ışık
+    const reach = L.pose === 'staff' ? 27 : L.pose === 'bow' ? 16 : L.pose === 'fists' ? 12 : 26, a = L.pose === 'blade' || L.pose === 'staff' ? P.ang : dir;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + w * 0.6; glow(c, P.hx + Math.cos(a) * reach, P.hy + Math.sin(a) * reach, 6 + w * 12, L.orb || (rage ? '#ff2a1c' : '#ffb35a')); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   }
-
-  if (L.dual) hold(-hx * 0.8, hy, dir + flip * (0.7 + w * 1.2 - hit * 1.8), 0);
-  if (up) weapon();
-  c.save(); c.scale(flip, 1);
-  const cape = () => {
-    if (!L.cape || tint === TINT.flash) return;
-    const [col, edge, len] = L.cape, s = Math.sin(t * 3.2) * 2.4 + move * 2, y = 5 + len * 0.55;
-    c.beginPath(); c.moveTo(-9, -7); c.quadraticCurveTo(-17 + s * 0.5, y * 0.4, -16 + s, y); for (let i = 1; i <= 5; i++) c.lineTo(-16 + s + i * 5.2, y + (i % 2 ? -3.4 : 4)); c.quadraticCurveTo(11, 0, 9, -7); c.closePath();
-    c.fillStyle = tint ? '#8fe9ff' : col; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.7; c.stroke();
-    c.beginPath(); c.moveTo(-14 + s, y - 4); c.quadraticCurveTo(s, y - 1, 8 + s, y - 5); c.strokeStyle = edge; c.lineWidth = 1.7; c.stroke();
-  };
-  if (!back) { rearPart(); cape(); }
-  if (L.legs) drawLegs(c, en.walk, move, tint === TINT.flash ? '#ffffff' : tint ? '#8fe9ff' : L.legs, L.legW || 5);
-  stamp(c, p.torso, res, tint);
-  if (back) { cape(); rearPart(); }
-  c.translate(nodX, nodY);
-  stamp(c, back ? p.rear : p.head, res, tint);
-  if (L.eye && !back && v.rich && !tint) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + w * 0.5; glow(c, 2.4, -15.6, rage ? 13 : 8 + w * 4, rage ? '#ff2a1c' : L.eye); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
-  c.restore();
-  if (!up) weapon();
-  if (p.off && !tint) { c.save(); c.translate(Math.cos(dir) * 13 - flip * (w > 0 ? w * 4 : 0), 5 + Math.sin(dir) * 6); c.scale(0.62 + 0.3 * Math.abs(Math.sin(dir)), 0.86); stamp(c, p.off, res); c.restore(); }
-
-  if (w > 0 && v.rich && !tint) { // hazırlık parıltısı: silahın ucunda büyüyen ışık
-    const reach = L.pose === 'staff' ? 27 : L.pose === 'bow' ? 16 : L.pose === 'fists' ? 12 : 26, a = L.pose === 'blade' ? ang : L.pose === 'staff' ? ang : dir;
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + w * 0.6; glow(c, hx + Math.cos(a) * reach, hy + Math.sin(a) * reach, 6 + w * 12, L.orb || (rage ? '#ff2a1c' : '#ffb35a')); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  }
-  if (L.swords) orbitSwords(c, L.swords, t, true);
+  if (L.swords) orbitSwords(c, L.swords, t, true, res);
   if (dazed) for (let i = 0; i < 3; i++) { const a = t * 6 + i * TAU / 3; disc(c, Math.cos(a) * 11, -34 + Math.sin(a) * 3.4, 1.9, '#ffe066', INK, 0.9); }
-  if (en.slow > 0 && !v.frozen) for (let i = 0; i < 4; i++) { c.save(); c.translate(-12 + i * 8, 15 + (i % 2) * 3); ink(c, 'M-3,2 L0,-7 L3,2 Z', '#b9f3ff', '#2b8fb5', 1); c.restore(); }
+  if (en.slow > 0 && !v.frozen) stamp(c, FROST, res);
   c.restore();
 
   /* Can çubuğu */

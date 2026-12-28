@@ -6,7 +6,7 @@
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { ARENA_W as W, ARENA_H as H } from './data.js';
-import { TAU, disc, glow, ink } from './draw-kit.js';
+import { TAU, disc, halo, ink } from './draw-kit.js';
 
 const MAX_BYTES = 32 * 1024 * 1024, MAX_K = Math.sqrt(MAX_BYTES / (W * H * 4)); // önbelleğin bellek tavanı ve karşılığı olan ölçek
 const EDGE = 52;                    // sınır çizgisinin yeri; dışı duvardır
@@ -204,34 +204,30 @@ export function prepareFloor(id, screenK) {
 /* Zemin ekranı tümüyle kaplıyorsa arkadaki fon hiç çizilmez. ox, oy: arenanın sol üst köşesi (tam piksel). */
 export function floorCovers(ox, oy, k, vw, vh) { return ox <= 0 && oy <= 0 && ox + W * k >= vw && oy + H * k >= vh; }
 
-/* c'nin dönüşümü (k, ox, oy) olarak kurulmuş olmalı. */
-export function drawFloor(c, ox, oy, vw, vh) {
-  if (!floor) { plain(c, active); return; }
+/* Zemini kopyalar. v: { k, ox, oy }: sahnenin ekran dönüşümü; çağıran, ardından onu kurar. */
+export function drawFloor(c, v, vw, vh) {
+  const { ox, oy } = v;
+  if (!floor) { c.setTransform(v.k, 0, 0, v.k, ox, oy); plain(c, active); return; }
+  c.setTransform(1, 0, 0, 1, 0, 0);
   if (grown) { // yalnızca görünen parça büyütülür
     const x0 = Math.max(0, -ox / rx), y0 = Math.max(0, -oy / ry), x1 = Math.min(floor.width, (vw - ox) / rx), y1 = Math.min(floor.height, (vh - oy) / ry);
-    if (x1 <= x0 || y1 <= y0) return;
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true;
-    c.drawImage(floor, x0, y0, x1 - x0, y1 - y0, ox + x0 * rx, oy + y0 * ry, (x1 - x0) * rx, (y1 - y0) * ry);
-    c.restore();
+    if (x1 > x0 && y1 > y0) c.drawImage(floor, x0, y0, x1 - x0, y1 - y0, ox + x0 * rx, oy + y0 * ry, (x1 - x0) * rx, (y1 - y0) * ry);
     return;
   }
   const sx = Math.max(0, -ox), sy = Math.max(0, -oy), w = Math.min(floor.width - sx, vw - Math.max(0, ox)), h = Math.min(floor.height - sy, vh - Math.max(0, oy));
-  if (w <= 0 || h <= 0) return;
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(floor, sx, sy, w, h, Math.max(0, ox), Math.max(0, oy), w, h); // bire bir kopya: ölçekleme yok
-  c.restore();
+  if (w > 0 && h > 0) c.drawImage(floor, sx, sy, w, h, Math.max(0, ox), Math.max(0, oy), w, h); // bire bir kopya: ölçekleme yok
 }
-/* Titreyen lambalar ve süzülen tozlar: her karede çizilen tek arena parçaları. */
-export function drawLamps(c, t, seen) {
-  const [halo, flame] = active.lamp;
+/* Titreyen lambalar ve süzülen tozlar: her karede çizilen tek arena parçaları. v.halo kapalıyken lambanın yalnızca alevi kalır. */
+export function drawLamps(c, v, seen) {
+  const [light, flame] = active.lamp;
   for (const l of LAMPS) {
     if (!seen(l, 170)) continue;
-    c.globalAlpha = 0.34 + 0.05 * Math.sin(t * 7 + l.x);
-    glow(c, l.x, l.y, 170, halo);
-    c.globalAlpha = 1; disc(c, l.x, l.y, 7, flame);
+    if (v.halo) { c.globalAlpha = 0.34 + 0.05 * Math.sin(v.t * 7 + l.x); halo(c, v, l.x, l.y, 170, light); c.globalAlpha = 1; }
+    disc(c, l.x, l.y, 7, flame);
   }
 }
 export function drawMotes(c, motes, n) {
+  if (!n) return;
   c.fillStyle = active.mote; c.beginPath();
   for (let i = 0; i < n; i++) { const m = motes[i]; c.moveTo(m.x + m.r, m.y); c.arc(m.x, m.y, m.r, 0, TAU); }
   c.fill();

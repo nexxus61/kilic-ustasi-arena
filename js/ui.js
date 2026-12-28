@@ -17,11 +17,12 @@ import {
   readSaveCode, loadSave, backupSave, readBackup, storageDiag, todayStr, dailyClaimed, ensureDailyReset, pendingMasteries, masteryChoices, pickMastery, isUltPending,
   resetMasteries, pickUlt, isSandbox, isSpendingSkewed, adsLeft, readRun, clearRun, restampRun, resolveText, runCardCount, game, player, skin, ult, isActive
 } from './state.js';
+import { DEVICE_KEY, bindGuard, gfxLevel, guardOn, guardSteps, gfxProfile, setGfx, setGuard, restoreDevice, rereadDevice } from './quality.js';
 import { ensureAudio, suspendAudio, resumeAudio, canVibrate, buzz } from './audio.js';
 import { resize } from './renderer.js';
 import {
   bindUi, initInput, startLoop, startStage, startMirror, retry, resumeBattle,
-  pauseBattle, pauseForMenu, beginBattle, resetPace, leaveBattle, goToLobby, revive, doubleClearGold,
+  pauseBattle, pauseForMenu, beginBattle, leaveBattle, goToLobby, revive, doubleClearGold,
   checkpoint, resumeRun
 } from './game.js';
 import { mirrorSnapshot } from './mirror.js';
@@ -94,20 +95,31 @@ function closeAsk(answer) {
 }
 
 /* ==================== HUD ==================== */
-/* Her karede çağrılır; DOM'a yalnızca değer değiştiğinde yazar. */
-const hudCache = new Map();
-function hudWrite(id, prop, value) {
-  const key = `${id}.${prop}`;
-  if (hudCache.get(key) === value) return;
-  hudCache.set(key, value);
-  const el = $(id);
-  if (prop === 'text') el.textContent = value;
-  else if (prop === 'html') el.innerHTML = value;
-  else el.style[prop] = value;
+/* Her karede çağrılır. Önce ham sayı karşılaştırılır; metin ancak ekranda görünen değer değişince üretilir ve yazılır. */
+const HUD_IDS = ['hudMode', 'hudGoldNum', 'hpFill', 'hpTxt', 'waveTitle', 'waveSub', 'hudResolve', 'hudTraps', 'comboBadge', 'cdDash', 'cdSpin', 'cdUlt'];
+const hud = Object.fromEntries(HUD_IDS.map(id => [id, $(id)])), shown = {};
+function changed(key, value) {
+  if (shown[key] === value) return false;
+  shown[key] = value;
+  return true;
 }
 function hudCooldown(id, v) {
-  hudWrite(id, 'display', v > 0.05 ? 'flex' : 'none');
-  if (v > 0.05) hudWrite(id, 'text', v.toFixed(1));
+  const on = v > 0.05;
+  if (changed(id, on)) hud[id].style.display = on ? 'flex' : 'none';
+  if (on && changed(`${id}T`, Math.round(v * 10))) hud[id].textContent = v.toFixed(1);
+}
+function hudTraps() {
+  const { activeTraps, trapTimers } = game;
+  if (changed('traps', activeTraps)) {
+    hud.hudTraps.replaceChildren(...activeTraps.map(() => Object.assign(document.createElement('span'), { className: 'trap-pill' })));
+    shown.trapSec = [];
+  }
+  for (let i = 0; i < activeTraps.length; i++) {
+    const sec = Math.max(0, Math.ceil(trapTimers[i]));
+    if (shown.trapSec[i] === sec) continue;
+    shown.trapSec[i] = sec;
+    hud.hudTraps.children[i].textContent = `⚠️ ${activeTraps[i].tag} ${sec}s`;
+  }
 }
 function mirrorTitle() {
   return game.mirrorLvl === TRUE_MIRROR.level
@@ -115,23 +127,22 @@ function mirrorTitle() {
     : `Ayna Sv.${game.mirrorLvl} (${MIRROR_TIERS[game.mirrorTierIdx]})`;
 }
 function updateHud() {
-  const bot = game.mirrorBot;
-  hudWrite('hudMode', 'text', game.isMirror ? mirrorTitle() : `Bölüm ${game.stage}`);
-  hudWrite('hudGoldNum', 'text', fmt(save.gold));
-  hudWrite('hpFill', 'width', `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100)).toFixed(1)}%`);
-  hudWrite('hpTxt', 'text', `${Math.ceil(player.hp)} / ${player.maxHp}` + (player.shield > 0 ? ` (+${Math.ceil(player.shield)}🛡️)` : ''));
-  hudWrite('waveTitle', 'text', game.isMirror ? '1v1 DÜELLO' : `Dalga ${game.wave} / ${WAVES_PER_STAGE}`);
-  hudWrite('waveSub', 'text', bot
-    ? `Rakip Can: ${Math.max(0, Math.ceil(bot.hp))}`
-    : `Kalan: ${game.enemies.length + game.spawnQueue.length}`);
+  const bot = game.mirrorBot, duel = game.isMirror;
+  if (changed('mode', duel ? -(game.mirrorLvl * 10 + game.mirrorTierIdx) : game.stage)) hud.hudMode.textContent = duel ? mirrorTitle() : `Bölüm ${game.stage}`;
+  if (changed('gold', save.gold)) hud.hudGoldNum.textContent = fmt(save.gold);
+  const full = Math.round(Math.max(0, Math.min(1, player.hp / player.maxHp)) * 1000);
+  if (changed('hp', full)) hud.hpFill.style.transform = `scaleX(${full / 1000})`;
+  const hp = Math.ceil(player.hp), shield = Math.ceil(player.shield);
+  if (changed('hpNow', hp) | changed('hpMax', player.maxHp) | changed('shield', shield)) hud.hpTxt.textContent = `${hp} / ${player.maxHp}` + (shield > 0 ? ` (+${shield}🛡️)` : '');
+  if (changed('wave', duel ? 0 : game.wave)) hud.waveTitle.textContent = duel ? '1v1 DÜELLO' : `Dalga ${game.wave} / ${WAVES_PER_STAGE}`;
+  const left = bot ? Math.max(0, Math.ceil(bot.hp)) : game.enemies.length + game.spawnQueue.length;
+  if (changed('duel', !!bot) | changed('left', left)) hud.waveSub.textContent = bot ? `Rakip Can: ${left}` : `Kalan: ${left}`;
   const resolve = resolveText();
-  hudWrite('hudResolve', 'text', resolve);
-  hudWrite('hudResolve', 'display', resolve ? '' : 'none');
-  hudWrite('hudTraps', 'html', game.activeTraps
-    .map((t, i) => `<span class="trap-pill">⚠️ ${t.tag} ${Math.max(0, Math.ceil(game.trapTimers[i]))}s</span>`)
-    .join(''));
-  if (game.combo >= 3) hudWrite('comboBadge', 'text', `${game.combo}x KOMBO!`);
-  hudWrite('comboBadge', 'opacity', game.combo >= 3 ? '1' : '0');
+  if (changed('resolve', resolve)) { hud.hudResolve.textContent = resolve; hud.hudResolve.style.display = resolve ? '' : 'none'; }
+  hudTraps();
+  const combo = game.combo >= 3;
+  if (combo && changed('combo', game.combo)) hud.comboBadge.textContent = `${game.combo}x KOMBO!`;
+  if (changed('comboOn', combo)) hud.comboBadge.style.opacity = combo ? '1' : '0';
   hudCooldown('cdDash', player.dashCd);
   hudCooldown('cdSpin', player.spinCd);
   hudCooldown('cdUlt', player.ultCd);
@@ -619,12 +630,35 @@ function renderGuide() {
   ]);
 }
 
+/* ==================== GRAFİK KALİTESİ ==================== */
+const GFX_NAME = { low: 'Düşük', med: 'Orta', high: 'Yüksek' };
+const GFX_NOTE = {
+  low: 'Ultra akıcı: ışımalar, toz, meşaleler, aura ve kılıç izi süsleri kapalı; yetenekler tek net etki halkasıyla gösterilir. Saldırı uyarıları, mermiler ve can çubukları aynen kalır.',
+  med: 'Dengeli: yetenek efektleri, kıvılcımlar ve kılıç izleri açık; ortam ışımaları, toz ve çözünürlük kısılır. Cihaz daha az ısınır.',
+  high: 'Tam kalite: bütün efektler, ışımalar, yansımalar ve en yüksek keskinlik açık.'
+};
+function renderQuality() {
+  const level = gfxLevel();
+  document.body.dataset.gfx = level; // ağır CSS süsleri de seviyeye uyar
+  for (const b of $('gfxRow').children) {
+    const on = b.dataset.gfx === level;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  $('gfxNote').textContent = GFX_NOTE[level];
+  $('setGuard').checked = guardOn();
+  $('gfxNow').hidden = guardSteps() === 0;
+  $('gfxNow').textContent = `🛡️ Koruma şu an devrede: savaş geçici olarak ${GFX_NAME[gfxProfile().id]} efektlerle çiziliyor.`;
+}
+/* Ayar yalnızca bu cihazındır: oyun kaydına ve buluta yazılmaz. */
+function changeQuality(apply) { apply(); resize(); renderQuality(); }
+
 function renderSettings() {
   $('setShake').checked = save.shakeOn;
   $('setHaptic').checked = canVibrate && save.hapticOn;
   $('setHaptic').disabled = !canVibrate;
   $('hapticNote').hidden = canVibrate;
-  document.querySelectorAll('#gfxRow .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gfx === save.gfx));
+  renderQuality();
   $('storageStatus').innerHTML =
     `LocalStorage: <b>${storageDiag.ls ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
     + `IndexedDB: <b>${storageDiag.idb === null ? '⏳ Açılıyor' : storageDiag.idb ? '✅ Aktif' : '⚠️ Kapalı'}</b><br>`
@@ -729,6 +763,7 @@ function afterSaveReplaced() {
   closeAsk(false);
   leaveBattle(); endCamp();
   settingsReturn = null;
+  restoreDevice(); // Sandbox'ta denenen grafik ayarı da geri döner
   resize(); resumeAudio(); refreshLobby(); renderSettings();
 }
 
@@ -837,8 +872,9 @@ function wireButtons() {
   };
 
   document.querySelectorAll('#gfxRow .seg-btn').forEach(b => {
-    b.onclick = () => { save.gfx = b.dataset.gfx; resetPace(); resize(); persist(true); renderSettings(); };
+    b.onclick = () => changeQuality(() => setGfx(b.dataset.gfx));
   });
+  $('setGuard').onchange = e => changeQuality(() => setGuard(e.target.checked));
   $('setShake').onchange = e => { save.shakeOn = e.target.checked; persist(true); refreshTools(); };
   $('setHaptic').onchange = e => { save.hapticOn = e.target.checked; persist(true); refreshTools(); buzz(30); };
   $('btnIntroStart').onclick = beginBattle;
@@ -893,7 +929,8 @@ function wireLifecycle() {
     }
   });
   /* Oyun iki pencerede yan yana açıksa diğerinin kaydını anında devral. */
-  window.addEventListener('storage', () => {
+  window.addEventListener('storage', e => {
+    if (e.key === DEVICE_KEY) { changeQuality(rereadDevice); return; }
     if (adoptNewerLocalSave()) { refreshOpenScreen(); resumeAudio(); }
   });
   window.addEventListener('pagehide', () => { persist(false); if (isActive()) checkpoint(); flushCloudSave(); });
@@ -949,6 +986,10 @@ function start() {
   initAdmin({ showScreen, openScreen, activeScreenId, showToast, refreshLobby, afterSaveReplaced, guardTaps });
   initWardrobe({ showToast, refreshLobby, guardBuy });
   initUpdate(refreshUpdateNotice);
+  /* Seviye oyuncudan habersiz düşmez: ilk seferinde haber verilir, Ayarlar'da da görünür. */
+  let told = false;
+  bindGuard(steps => { if (steps > 0 && !told) { told = true; showToast(`🛡️ Otomatik koruma: efektler geçici olarak ${GFX_NAME[gfxProfile().id]}`); } });
+  renderQuality();
   resize();
   renderStaticCounts();
   wireButtons();

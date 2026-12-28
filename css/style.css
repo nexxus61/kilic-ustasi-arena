@@ -66,11 +66,12 @@ html, body {
 }
 
 /* HUD */
-#hud { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: none; contain: layout style; } /* sayaçlar değişince sayfanın kalanı yeniden dizilmez */
 .hud-tl {
   position: absolute; top: calc(10px + var(--sat)); left: calc(10px + var(--sal));
-  background: rgba(20,15,26,0.84); border: 1px solid rgba(245,196,81,0.38);
-  border-radius: 13px; padding: 8px 12px; min-width: 215px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  /* Canlı tuvalin üstünde backdrop-filter yok: her karede yeniden bulanıklaştırılırdı, bu koyulukta fark da edilmez. */
+  background: rgba(20,15,26,0.88); border: 1px solid rgba(245,196,81,0.38);
+  border-radius: 13px; padding: 8px 12px; min-width: 215px;
   max-width: calc(50vw - 90px - var(--sal)); /* ortadaki dalga paneline taşma */
 }
 .hud-row { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 12px; font-weight: 800; gap: 0 10px; }
@@ -78,7 +79,7 @@ html, body {
   width: 100%; height: 14px; background: rgba(255,255,255,0.12);
   border-radius: 7px; overflow: hidden; margin-top: 5px; position: relative;
 }
-.hp-fill { height: 100%; background: linear-gradient(90deg, #d93838, #ff7058); width: 100%; transition: width .12s; }
+.hp-fill { height: 100%; background: linear-gradient(90deg, #d93838, #ff7058); width: 100%; transform-origin: left; transition: transform .12s; }
 .hp-txt {
   position: absolute; inset: 0; font-size: 10px; font-weight: 800;
   display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 2px #000;
@@ -170,7 +171,6 @@ html, body {
   background: var(--panel); border: 1px solid var(--border);
   border-radius: 20px; padding: 20px;
   box-shadow: 0 16px 48px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,230,160,0.16);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .hero { text-align: center; margin-bottom: 14px; }
 .hero h1 {
@@ -354,7 +354,13 @@ textarea.save-box {
   flex: 1; min-width: 82px; padding: 9px; border-radius: 10px; font-weight: 800; font-size: 12px;
   background: rgba(255,255,255,0.07); color: var(--dim); border: 1px solid rgba(255,255,255,0.18); cursor: pointer;
 }
+#gfxRow .seg-btn { min-width: 0; padding: 9px 4px; } /* üç seviye dar kartta da yan yana dursun */
 .seg-btn.active { background: rgba(245,196,81,0.26); color: var(--gold-hi); border-color: var(--gold-hi); }
+
+.gfx-now { color: #ffd996 !important; font-weight: 700; }
+/* Düşük grafik: canlı tuvalin üstündeki geniş gölge ve parıltılar çizilmez. */
+[data-gfx="low"] .act-btn, [data-gfx="low"] .tool-btn, [data-gfx="low"] #joyKnob, [data-gfx="low"] #toast, [data-gfx="low"] #ftueBanner, [data-gfx="low"] .container { box-shadow: none; }
+[data-gfx="low"] #comboBadge { text-shadow: 0 1px 2px #000; }
 
 /* Bölüm sonu, duraklatma ve yenilgi ekranları */
 .centered { text-align: center; }

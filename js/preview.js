@@ -1,12 +1,12 @@
 /* ============================================================================
  * preview.js — Savaş dışındaki küçük canlı sahneler: kostüm vitrini ve kartları, rakip/boss ve
  * tuzak tanıtımları. Savaştaki çizim ve efekt fonksiyonlarını kullanır, oyun durumuna dokunmaz.
- * Her sahne { step(dt), draw(), resize() } sunar; döngüyü ui.js'in idle kancası yürütür.
+ * Her sahne { step(dt), draw(), release() } sunar; döngüyü ui.js'in idle kancası yürütür.
  * ==========================================================================*/
 import { ARENA_W, ARENA_H, ENEMIES, TRAPS, SKINS, AI_TUNING, bossKit, dashTuning, lungeLength, slamRadius, slamWindup } from './data.js';
 import { KITS, kitValue } from './costumes.js';
-import { gfxProfile } from './state.js';
-import { TAU, INK, ink, disc, oval, glow, part, stamp } from './draw-kit.js';
+import { gfxProfile } from './quality.js';
+import { TAU, INK, ink, disc, oval, part, stamp } from './draw-kit.js';
 import { drawHero, drawSlash, GHOST } from './draw-hero.js';
 import { drawEnemy, drawTelegraph, STRIKE } from './draw-enemy.js';
 import { drawHazard, drawProjectile, shotLook } from './draw-hazard.js';
@@ -18,24 +18,36 @@ const approach = (v, to, k) => v + (to - v) * Math.min(1, k);
 function expire(list, dt) { let n = 0; for (const x of list) if ((x.life -= dt) > 0) list[n++] = x; list.length = n; }
 
 /* ==================== SAHNE ZEMİNİ ==================== */
-/* Tuval boyutu yalnızca kutusu değişince yenilenir. `span`: sahnenin sığdırdığı genişlik × yükseklik (oyun birimi). */
-function createView(canvas, spanW, spanH, lift, tone) {
+/* Kutunun boyu her karede sorulmaz (sayfayı yeniden dizdirirdi); değişince gözlemci bildirir. */
+const boxes = new WeakMap(); // tuval → { w, h }
+const measure = canvas => boxes.set(canvas, { w: canvas.clientWidth, h: canvas.clientHeight });
+const watcher = new ResizeObserver(entries => { for (const e of entries) measure(e.target); });
+function boxOf(canvas) {
+  if (!boxes.has(canvas)) { measure(canvas); watcher.observe(canvas); }
+  return boxes.get(canvas);
+}
+/* Tuval yalnızca kutusu veya çözünürlüğü değişince yenilenir. `span`: sahnenin sığdırdığı genişlik × yükseklik (oyun birimi).
+ * Vitrin kostümü tanıtır: aura ve iz süsleri her seviyede çizilir, yalnızca ışımalar, yoğunluk ve çözünürlük ayara uyar. */
+function createView(canvas, spanW, spanH, lift, tone, fx = null) {
   const c = canvas.getContext('2d');
-  let w = 0, h = 0, dpr = 1, k = 1, backdrop = null, dirty = true;
-  const view = { t: 0, px: 0, py: 0, frozen: false, rich: true, edge: 1, span: [0, ARENA_W], res: s => Math.max(2, Math.min(8, Math.ceil(s * k * dpr))) };
+  let w = 0, h = 0, dpr = 0, k = 1, backdrop = null;
+  const view = { t: 0, px: 0, py: 0, frozen: false, halo: true, light: true, trim: true, body: 2, edge: 1, span: [0, ARENA_W], res: s => Math.max(2, Math.min(8, Math.ceil(s * k * dpr))) };
   return {
     c, view,
-    resize() { dirty = true; },
+    /* Görünmeyen sahnenin piksel belleği bırakılır; yeniden çizilince geri kurulur. */
+    release() { canvas.width = canvas.height = w = h = 0; },
     begin(cx, cy) {
-      if (dirty || canvas.clientWidth !== w || canvas.clientHeight !== h) {
-        dirty = false; w = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const box = boxOf(canvas), gp = gfxProfile(), ratio = Math.min(window.devicePixelRatio || 1, gp.dpr);
+      if (box.w !== w || box.h !== h || ratio !== dpr) {
+        w = box.w; h = box.h; dpr = ratio;
         canvas.width = Math.max(1, Math.round(w * dpr)); canvas.height = Math.max(1, Math.round(h * dpr));
         k = Math.min(w / spanW, h / spanH); view.edge = 1 / k;
         backdrop = c.createRadialGradient(w / 2, h * 0.52, 8, w / 2, h * 0.55, Math.max(w, h) * 0.72);
         backdrop.addColorStop(0, tone[0]); backdrop.addColorStop(1, tone[1]);
       }
       if (!w || !h) return false;
-      view.rich = gfxProfile().glow; view.span[0] = cx - w / 2 / k; view.span[1] = cx + w / 2 / k;
+      view.halo = view.light = gp.light; fx?.tune(fx.items.length, gp.pMult);
+      view.span[0] = cx - w / 2 / k; view.span[1] = cx + w / 2 / k;
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1;
       c.fillStyle = backdrop; c.fillRect(0, 0, w, h);
       c.translate(w / 2, h * lift); c.scale(k, k); c.translate(-cx, -cy);
@@ -70,17 +82,17 @@ const SHOW_TIME = 3.2;
 /* mini: karttaki küçük tuval; kukla ve atılma yok, ara sıra tek savuruş. */
 export function heroScene(canvas, id, level, mini = false) {
   const sk = SKINS[id], kit = KITS[id];
-  const stage = createView(canvas, mini ? 132 : 268, mini ? 96 : 158, mini ? 0.64 : 0.62, ['#3b2d3c', '#120c18']);
-  const { c, view } = stage, fx = new FxPool(mini ? 40 : 200);
+  const fx = new FxPool(mini ? 40 : 200), stage = createView(canvas, mini ? 132 : 268, mini ? 96 : 158, mini ? 0.64 : 0.62, ['#3b2d3c', '#120c18'], fx);
+  const { c, view } = stage;
   const hero = { x: mini ? 0 : HERO_X, y: 0, angle: 0, swing: 0, swinging: false, walk: 0, move: 0, id, lv: level, alpha: 1, t: 0 };
-  const slashes = [], bolts = [], shots = [], ghosts = [], later = [];
+  const ghost = { ...hero }, slashes = [], bolts = [], shots = [], ghosts = [], later = [];
   let t = Math.random() * 5, clock = mini ? -Math.random() * 4 : -0.5, beat = 0, swingT = 0, swingDir = 1, dashT = 0, dashDir = 1, kick = 0, flash = 0, burn = 0, ember = 0, label = 0;
   const wait = (sec, run) => later.push({ life: sec, run });
 
   const scene = {
     get level() { return hero.lv; },
     setLevel(lv) { hero.lv = lv; },
-    resize: stage.resize,
+    release: stage.release,
     /* "Efekti Önizle": gösteriyi hemen baştan başlatır. */
     play() { clock = 0; beat = 0; dashT = 0; hero.x = mini ? 0 : HERO_X; hero.angle = 0; later.length = 0; },
     swing(dir, finisher) {
@@ -127,13 +139,13 @@ export function heroScene(canvas, id, level, mini = false) {
         const lean = kick * 0.012;
         oval(c, FOE_X, 22, 20, 7, 'rgba(0,0,0,0.4)');
         c.save(); c.translate(FOE_X + kick, 0); c.rotate(lean); c.scale(1.15, 1.15); stamp(c, DUMMY, view.res(1.15), flash > 0 ? 1 : 0); c.restore();
-        for (const g of ghosts) drawHero(c, { ...hero, x: g.x, alpha: g.life / 0.3 * 0.5, swinging: false }, res, false, GHOST, true);
+        for (const g of ghosts) { ghost.x = g.x; ghost.alpha = g.life / 0.3 * 0.5; ghost.angle = hero.angle; ghost.walk = hero.walk; ghost.move = hero.move; ghost.lv = hero.lv; ghost.t = t; drawHero(c, ghost, res, view, GHOST, true); }
       }
-      drawHero(c, hero, res, view.rich);
-      for (const s of slashes) drawSlash(c, s, t, view.rich);
-      for (const b of bolts) drawBolt(c, b, view.rich);
+      drawHero(c, hero, res, view);
+      for (const s of slashes) drawSlash(c, s, t, view);
+      for (const b of bolts) drawBolt(c, b, view.light);
       for (const s of shots) drawProjectile(c, s, view);
-      fx.draw(c, view.rich);
+      fx.draw(c, view);
       if (label > 0) {
         c.globalAlpha = Math.min(1, label * 2); c.font = '900 12px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = INK; c.lineJoin = 'round'; c.fillStyle = '#ffe89e';
         const y = -72 - (1.4 - label) * 5, txt = `${kit.icon} ${kit.passive}`; c.strokeText(txt, 0, y); c.fillText(txt, 0, y); c.globalAlpha = 1;
@@ -165,8 +177,8 @@ export function heroScene(canvas, id, level, mini = false) {
 /* Rakip yürür, uyarısını gösterip saldırır; karşısındaki oyuncu uyarıyı görünce kaçar. */
 export function enemyScene(canvas, id, skinId, skinLv) {
   const e = ENEMIES[id], boss = e.ai === 'boss', kit = bossKit(id), shooter = e.ai === 'ranged' || e.ai === 'mage';
-  const stage = createView(canvas, boss ? 470 : 360, boss ? 340 : 190, boss ? 0.56 : 0.64, ['#4a372f', '#17101a']);
-  const { c, view } = stage, fx = new FxPool(120), shots = [];
+  const fx = new FxPool(120), stage = createView(canvas, boss ? 470 : 360, boss ? 340 : 190, boss ? 0.56 : 0.64, ['#4a372f', '#17101a'], fx);
+  const { c, view } = stage, shots = [];
   const homeX = boss ? -70 : -82, heroX = boss ? 150 : 92;
   const en = {
     id, ai: e.ai, r: e.r, spd: e.spd, x: homeX, y: 0, hp: 100, maxHp: 100, walk: 0, move: 1, flash: 0, kx: 0, ky: 0,
@@ -207,7 +219,7 @@ export function enemyScene(canvas, id, skinId, skinLv) {
     } else if (en.phaseT <= 0) en.phase = 'stalk';
   }
   return {
-    resize: stage.resize,
+    release: stage.release,
     step(dt) {
       t += dt; clock += dt; view.t = hero.t = t;
       const slam = move === 'slam', warnAt = T.walk, hitAt = T.walk + T.warn, warning = clock >= warnAt && clock < hitAt;
@@ -238,11 +250,11 @@ export function enemyScene(canvas, id, skinId, skinLv) {
       const melee = e.ai === 'melee' || e.ai === 'tank'; // yakın dövüşçünün silahını kaldırması için oyuncu yakında sayılır
       view.px = melee && clock > T.walk ? en.x + en.r + 18 + 62 * (1 - ease(Math.min(1, (clock - T.walk) / T.warn))) * (struck ? 3 : 1) : hero.x; view.py = melee || e.ai === 'dasher' ? 0 : hero.y;
       drawTelegraph(c, en, view);
-      drawHero(c, hero, view.res(1.22), view.rich);
+      drawHero(c, hero, view.res(1.22), view);
       drawEnemy(c, en, view);
-      if (slash) drawSlash(c, slash, t, view.rich);
+      if (slash) drawSlash(c, slash, t, view);
       for (const s of shots) drawProjectile(c, s, view);
-      fx.draw(c, view.rich);
+      fx.draw(c, view);
     }
   };
 }
@@ -264,7 +276,7 @@ export function trapScene(canvas, id, skinId, skinLv) {
   /* Güvenli yer: hattan dikey, sarsıntı ve daralan kapanda uzağa, dairelerde kenara. */
   const safeX = band ? 0 : tr.kind === 'saw' ? 130 : wide ? 0 : tr.kind === 'quake' || tr.kind === 'soul' ? 182 : 152, safeY = band ? 72 : wide ? 128 : tr.kind === 'saw' ? 66 : 0;
   return {
-    resize: stage.resize,
+    release: stage.release,
     step(dt) {
       t += dt; view.t = hero.t = t;
       if (!list.length) { rest -= dt; if (rest <= 0) { spring(); rest = 0.9; } }
@@ -279,7 +291,7 @@ export function trapScene(canvas, id, skinId, skinLv) {
       if (!stage.begin(cx, cy)) return;
       drawFloor(c, cx, cy);
       for (const h of list) drawHazard(c, h, view);
-      drawHero(c, hero, view.res(1.22), view.rich);
+      drawHero(c, hero, view.res(1.22), view);
     }
   };
 }
