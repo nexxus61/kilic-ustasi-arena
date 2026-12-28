@@ -8,50 +8,59 @@ Bu kılavuz; canlı Supabase projesinde `002_hardening.sql` geçişini güvenle 
 
 ### A) Uygulama öncesi salt okunur ön kontroller
 
-Supabase Dashboard → **SQL Editor** içinde aşağıdaki sorguları tek tek çalıştırıp mevcut canlı veriyi kontrol edin:
+Supabase Dashboard → **SQL Editor** içinde aşağıdaki sorguları tek tek çalıştırın:
 
 ```sql
--- 1. Canlı handle_new_user() gövdesini incele (OAuth meta verisinden ad alıyor mu?)
-select pg_get_functiondef('public.handle_new_user()'::regproc);
+-- 1. Canlıdaki fonksiyon ve tetikleyiciler 001_initial_schema.sql ile aynı mı? (Fark varsa canlı geçerlidir.)
+--    handle_new_user() OAuth adını yazıyorsa sorun değildir: 002 o adı onarır veya "Savaşçı" yapar.
+select pg_get_functiondef('public.handle_new_user()'::regprocedure);
+select tgrelid::regclass, tgname, pg_get_triggerdef(oid) from pg_trigger
+where not tgisinternal and tgrelid in ('auth.users'::regclass, 'public.profiles'::regclass, 'public.player_saves'::regclass);
 
--- 2. Yeni 2-20 karakter veya yasak karakter kuralına uymayan mevcut profiller var mı?
-select id, display_name, char_length(btrim(display_name)) as len
+-- 2. Yeni kurala uymayan görünen adlar. Geçişi durdurmaz; D adımından önce onarılır.
+select id, display_name, char_length(display_name) as len
 from public.profiles
-where display_name is null
-   or display_name <> btrim(display_name)
-   or char_length(btrim(display_name)) not between 2 and 20
-   or display_name ~ '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202E\u202F\u205F\u2060-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]';
+where display_name <> btrim(display_name)
+   or char_length(display_name) not between 2 and 20
+   or display_name ~ '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\U000E0000-\U000E0FFF]';
 
--- 3. Varsayılan 'Savaşçı' dışında küçük/büyük harf duyarsız çakışan görünen ad var mı?
---    (Çakışma varsa CREATE UNIQUE INDEX öncesi bunları benzersizleştirin.)
-select lower(btrim(display_name)) as norm_name, count(*) as cnt, array_agg(id) as ids
+-- 3. Çakışan görünen adlar ("KILIÇ" ile "kılıç" aynı sayılır). 0 SATIR DÖNMELİDİR; yoksa benzersiz indeks kurulamaz.
+select lower(translate(btrim(display_name), E'İIı\uFE0E\uFE0F', 'iii')) as anahtar,
+       count(*), array_agg(id order by created_at) as ids
 from public.profiles
-where display_name is not null
-  and btrim(display_name) <> ''
-  and lower(btrim(display_name)) <> 'savaşçı'
+where btrim(display_name) <> ''
+  and lower(translate(btrim(display_name), E'İIı\uFE0E\uFE0F', 'iii')) <> 'savaşçi'
 group by 1
 having count(*) > 1;
 
--- 4. 64 KB boyut sınırını aşan veya gold tavanını (> 999999999999) aşan mevcut kayıt var mı?
-select user_id,
-       pg_column_size(save_data) as col_bytes,
-       octet_length(save_data::text) as text_bytes,
-       gold,
-       max_stage
+-- 4. Boyut veya altın sınırını aşan kayıtlar. Geçişi durdurmaz.
+select user_id, pg_column_size(save_data) as disk, octet_length(save_data::text) as metin, gold
 from public.player_saves
 where pg_column_size(save_data) >= 65536
    or octet_length(save_data::text) >= 65536
-   or gold < 0
-   or gold > 999999999999;
+   or gold not between 0 and 999999999999;
 ```
 
-> **Not:** `002_hardening.sql` içindeki `profiles_display_name_safe`, `player_saves_size_check` ve `player_saves_gold_cap_check` kısıtları `NOT VALID` ile eklendiği için mevcut eski satırlar geçişi yarıda kesmez; ancak yeni tüm `INSERT`/`UPDATE` işlemlerinde anında zorunlu çalışır. Yalnızca **3. sorgudaki benzersiz ad çakışmaları** varsa indeks kurulmadan önce düzeltilmelidir.
+3. sorgu satır döndürürse her adı en eski hesapta bırakıp diğerlerini varsayılana çevirin:
+
+```sql
+update public.profiles p set display_name = 'Savaşçı'
+from (
+  select id, row_number() over (
+    partition by lower(translate(btrim(display_name), E'İIı\uFE0E\uFE0F', 'iii')) order by created_at, id) as sira
+  from public.profiles
+) d
+where d.id = p.id and d.sira > 1;
+```
+
+> Kısıtlar `NOT VALID` eklenir: eski satırlar geçişi durdurmaz, ama yeni her `INSERT`/`UPDATE` denetlenir. Kural dışı bir adın satırı başka bir nedenle güncellenince (misafirin kalıcı olması, rol verilmesi) tetikleyici adı 20 karaktere indirip temizler; işlem kırılmaz.
 
 ### B) Geçişi çalıştırma
 
-1. Supabase Dashboard → **SQL Editor** → yeni sorgu sekmesi açın.
-2. `supabase/002_hardening.sql` dosyasının tamamını yapıştırıp **Run** ile çalıştırın.
-3. Dosya idempotenttir; yeniden çalıştırıldığında hata vermez.
+1. SQL Editor'de yeni sekme açıp `supabase/002_hardening.sql` dosyasının tamamını yapıştırın ve **Run**'a basın.
+2. Dosya tek işlemdir (`begin … commit`): bir adım başarısız olursa hiçbir şey değişmez. Yeniden çalıştırılabilir.
+
+Uygulama ve geçişin sırası önemsizdir. v1.3.3, geçişten önce v1.3.2'nin yerel gün korumasıyla çalışır; geçişten sonra profil satırındaki `db_version = 2` değerini görüp `get_server_day()`'i kullanmaya başlar. Geçişten sonra v1.3.2'de kalan oyuncular da kayıt yazmayı sürdürür.
 
 ### C) Uygulama sonrası doğrulama sorguları
 
@@ -61,7 +70,7 @@ select table_name, column_name, privilege_type, grantee
 from information_schema.column_privileges
 where table_schema = 'public'
   and table_name = 'profiles'
-  and grantee = 'authenticated'
+  and grantee in ('anon', 'authenticated')
   and privilege_type = 'UPDATE';
 
 -- 2. Yeni kısıtlar, tetikleyiciler ve indeksler
@@ -101,7 +110,17 @@ where schemaname = 'public'
 
 ### D) Mevcut satırlar temizse kısıtları tam doğrulama (`VALIDATE CONSTRAINT`)
 
-A bölümündeki **2.** ve **4.** ön kontrol sorguları **0 satır** döndürdüyse (veya sorunlu satırları temizledikten sonra) kısıtları tam doğrulanmış (`convalidated = true`) duruma geçirin:
+Önce kural dışı eski satırları onarın; tetikleyiciler adı ve altını kendiliğinden düzeltir. 64 KB'ı aşan kayıt (4. sorgu) elle incelenmelidir.
+
+```sql
+update public.profiles set role = role
+where display_name <> btrim(display_name)
+   or char_length(display_name) not between 2 and 20
+   or display_name ~ '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\U000E0000-\U000E0FFF]';
+update public.player_saves set gold = gold where gold not between 0 and 999999999999;
+```
+
+Ardından kısıtları tam doğrulanmış (`convalidated = true`) duruma geçirin:
 
 ```sql
 alter table public.profiles     validate constraint profiles_display_name_safe;

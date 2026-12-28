@@ -1,86 +1,88 @@
 -- ============================================================================
 -- 002_hardening.sql — Kılıç Ustası: Arena v1.3.3 sunucu sertleştirmesi ve Faz 4 kapısı.
 --
--- İdempotent geçiş dosyasıdır: 001_initial_schema.sql üzerine bir veya birden fazla
--- kez güvenle uygulanabilir. Canlıya uygulamadan önce ön kontrol ve doğrulama adımları
--- için supabase/README.md dosyasına bakın.
+-- 001_initial_schema.sql'in üstüne uygulanır; art arda çalıştırılabilir. Tek işlemdir: bir adım
+-- başarısız olursa hiçbir şey değişmez. Canlıya uygulamadan önce supabase/README.md'deki ön
+-- kontrolleri çalıştır.
 --
--- Kapsam:
---   1. profiles: sütun bazlı UPDATE yetkisi (yalnızca display_name), 2-20 karakter ve
---      yasak karakter (kontrol/satır sonu/görünmez/BiDi) CHECK + tetikleyici doğrulaması,
---      varsayılan 'Savaşçı' hariç case-insensitive benzersiz kısmi indeks.
---   2. player_saves: 64 KB boyut sınırı (pg_column_size + octet_length), gold/max_stage
---      türetme ve kırpma, snapshots.dmgLv/hpLv (0..30) kırpma, pvpUnlocked zorlaması,
---      sunucu updated_at = now().
---   3. get_server_day() SQL RPC: Türkiye saati (Europe/Istanbul) bazlı YYYY-MM-DD.
---   4. leaderboard_entries: Faz 4 sıralama/PvP hazırlık tablosu (istemciye salt okunur).
+--   1. profiles: istemci yalnızca display_name yazar; 2-20 karakter, yasak karakter ve benzersizlik.
+--   2. player_saves: 64 KB sınırı; gold, max_stage, snapshots ve pvpUnlocked sunucuda doğrulanır.
+--   3. get_server_day(): Türkiye saatiyle bugünün tarihi.
+--   4. leaderboard_entries: Faz 4 sıralama tablosu, istemciye salt okunur.
 -- ============================================================================
 
--- ==================== 1. PROFILES SÜTUN YETKİLERİ VE GÖRÜNEN AD ====================
+begin;
 
--- İstemci (authenticated) is_anonymous, role, created_at ve updated_at sütunlarını
--- API üzerinden değiştiremesin; yalnızca display_name güncellenebilir.
-revoke update on public.profiles from authenticated;
+-- ==================== 1. PROFILES ====================
+
+-- Tablo yetkisi kaldırılınca sütun yetkileri de kalkar; ardından yalnızca display_name geri verilir.
+-- "anon" de sayılır: Supabase yeni tablolarda bütün rollere bütün yetkileri kendiliğinden verir.
+revoke update on public.profiles from public, anon, authenticated;
 grant  update (display_name) on public.profiles to authenticated;
 
--- Görünen ad doğrulaması ve temizliği (BEFORE INSERT OR UPDATE).
--- Not: auth.users üzerindeki handle_new_user() tetikleyicisinden (pg_trigger_depth() > 1)
--- gelen INSERT çağrılarında (ör. canlı OAuth meta verisi) geçersiz veya çakışan bir ad
--- gelirse yeni hesap kaydı kırılmasın diye varsayılan 'Savaşçı' adına düşer.
+-- İstemci sunucunun 002'yi içerip içermediğini buradan okur (js/cloud.js → loadProfile). Olmayan bir
+-- fonksiyonu çağırıp denemek, tarayıcı konsoluna engellenemeyen bir 404 hatası yazardı.
+alter table public.profiles add column if not exists db_version smallint not null default 2;
+
+-- Benzersizlik anahtarı: lower(translate(btrim(ad), E'İIı\uFE0E\uFE0F', 'iii')).
+-- Yalnızca lower() yetmez: "KILIÇ" → "kiliç" olur ve "kılıç" ile çakışmazdı. Emoji varyasyon
+-- seçicileri de görünmediği için anahtardan düşer.
+
+-- Oyuncu adını kendi değiştiriyorsa kural dışı ad hatayla geri çevrilir. Ad başka bir işlemin
+-- parçasıysa (yeni hesap, misafirin kalıcı olması, rol verilmesi) o işlem ad yüzünden yarıda
+-- kalmamalı: ad onarılır, onarılamazsa "Savaşçı" olur. Bu, 21-24 karakterli eski adlar için de geçerlidir:
+-- NOT VALID kısıt, adı değişmeyen satırın güncellenmesinde de denetlenir.
 create or replace function public.validate_profile_display_name()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-  -- C0/C1 kontrol karakterleri ve satır sonları, egzotik boşluklar (NBSP vb.),
-  -- sıfır genişlikli/görünmez dolgu karakterleri ve Unicode BiDi yön değiştiriciler.
-  c_forbidden constant text := '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202E\u202F\u205F\u2060-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]';
-  v_clean text;
-  v_from_auth_trigger boolean;
+  c_default   constant text := 'Savaşçı';
+  -- Kontrol karakterleri, satır sonları, alışılmadık boşluklar, sıfır genişlikli/dolgu karakterleri,
+  -- BiDi yön değiştiriciler ve etiket karakterleri. js/cloud.js → FORBIDDEN_NAME_RE ile aynıdır.
+  c_forbidden constant text := '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\U000E0000-\U000E0FFF]';
+  v_kept boolean := false;
+  v_name text;
+  v_key  text;
 begin
   if tg_op = 'UPDATE' then
     new.updated_at := now();
-    -- Yalnızca display_name değiştiğinde ad denetimi yap (ör. misafir yükseltmede is_anonymous değişimi).
-    if new.display_name is not distinct from old.display_name then
-      return new;
+    v_kept := new.display_name is not distinct from old.display_name;
+  end if;
+
+  -- NFC: "ç" tek karakter de olsa "c" + işaret de olsa aynı ad ve aynı uzunluk sayılır.
+  v_name := normalize(coalesce(new.display_name, ''), NFC);
+
+  if v_kept or pg_trigger_depth() > 1 then
+    v_name := regexp_replace(btrim(regexp_replace(v_name, c_forbidden, '', 'g')), ' {2,}', ' ', 'g');
+    v_name := btrim(left(v_name, 20));
+    if char_length(v_name) < 2 then v_name := c_default; end if;
+    if v_kept and v_name = old.display_name then return new; end if;
+  else
+    if v_name ~ c_forbidden then
+      raise exception 'display_name_invalid_chars: Görünen ad satır sonu, kontrol veya görünmez karakter içeremez'
+        using errcode = '22023';
+    end if;
+    v_name := regexp_replace(btrim(v_name), ' {2,}', ' ', 'g');
+    if char_length(v_name) not between 2 and 20 then
+      raise exception 'display_name_length: Görünen ad 2-20 karakter olmalı' using errcode = '22023';
     end if;
   end if;
 
-  v_from_auth_trigger := (tg_op = 'INSERT' and pg_trigger_depth() > 1);
-
-  if new.display_name is null or new.display_name ~ c_forbidden then
-    if v_from_auth_trigger then
-      new.display_name := 'Savaşçı';
-      return new;
+  v_key := lower(translate(v_name, E'İIı\uFE0E\uFE0F', 'iii'));
+  if v_key <> 'savaşçi' then
+    -- Aynı adı aynı anda alan iki işlem sıraya girer: ikincisi birincinin sonucunu görür.
+    perform pg_advisory_xact_lock(hashtextextended('display_name:' || v_key, 0));
+    if (v_kept or pg_trigger_depth() > 1) and exists (
+      select 1 from public.profiles p
+      where lower(translate(btrim(p.display_name), E'İIı\uFE0E\uFE0F', 'iii')) = v_key and p.id <> new.id
+    ) then
+      v_name := c_default;
     end if;
-    raise exception 'display_name_invalid_chars: Görünen ad satır sonu, kontrol veya görünmez karakter içeremez'
-      using errcode = '22023';
   end if;
 
-  v_clean := regexp_replace(btrim(new.display_name), ' {2,}', ' ', 'g');
-
-  if char_length(v_clean) < 2 or char_length(v_clean) > 20 then
-    if v_from_auth_trigger then
-      new.display_name := 'Savaşçı';
-      return new;
-    end if;
-    raise exception 'display_name_length: Görünen ad 2-20 karakter olmalı'
-      using errcode = '22023';
-  end if;
-
-  if v_from_auth_trigger
-     and lower(v_clean) <> 'savaşçı'
-     and exists (
-       select 1 from public.profiles p
-       where lower(p.display_name) = lower(v_clean)
-         and p.id <> new.id
-     ) then
-    new.display_name := 'Savaşçı';
-    return new;
-  end if;
-
-  new.display_name := v_clean;
+  new.display_name := v_name;
   return new;
 end;
 $$;
@@ -92,175 +94,103 @@ create trigger trg_profiles_validate_display_name
   before insert or update on public.profiles
   for each row execute function public.validate_profile_display_name();
 
--- NOT VALID: eski 21-24 karakterli kayıtlar geçişi yarıda kesmez; tüm yeni INSERT/UPDATE
--- işlemlerinde anında zorunludur. Temizlik sonrası VALIDATE CONSTRAINT çalıştırılır.
+-- NOT VALID: kural dışı eski adlar geçişi durdurmaz; satır ilk güncellendiğinde yukarıdaki tetikleyici onarır.
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conrelid = 'public.profiles'::regclass
-      and conname = 'profiles_display_name_safe'
+    where conrelid = 'public.profiles'::regclass and conname = 'profiles_display_name_safe'
   ) then
-    alter table public.profiles
-      add constraint profiles_display_name_safe
-      check (
-        display_name = btrim(display_name)
-        and char_length(display_name) between 2 and 20
-        and display_name !~ '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202E\u202F\u205F\u2060-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]'
-      ) not valid;
+    alter table public.profiles add constraint profiles_display_name_safe check (
+      display_name = btrim(display_name)
+      and char_length(display_name) between 2 and 20
+      and display_name !~ '[\u0001-\u001F\u007F-\u009F\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\U000E0000-\U000E0FFF]'
+    ) not valid;
   end if;
 end;
 $$;
 
--- Boş/NULL ve varsayılan 'Savaşçı' hariç büyük/küçük harf duyarsız benzersiz ad indeksi.
+-- Boş ad ve varsayılan "Savaşçı" benzersiz olmak zorunda değildir.
 create unique index if not exists profiles_display_name_lower_uniq
-  on public.profiles (lower(display_name))
+  on public.profiles (lower(translate(btrim(display_name), E'İIı\uFE0E\uFE0F', 'iii')))
   where display_name is not null
     and btrim(display_name) <> ''
-    and lower(btrim(display_name)) <> 'savaşçı';
+    and lower(translate(btrim(display_name), E'İIı\uFE0E\uFE0F', 'iii')) <> 'savaşçi';
 
--- ==================== 2. PLAYER_SAVES BOYUT SINIRI VE SUNUCU DOĞRULAMASI ====================
+-- ==================== 2. PLAYER_SAVES ====================
 
--- TOAST sıkıştırmasına karşı hem pg_column_size hem sıkıştırılmamış UTF-8 metin boyutu denetlenir.
+-- pg_column_size diskteki (sıkıştırılmış olabilen) boyuttur; tekrarlı bir metin onu kandırır.
+-- Bu yüzden metin hali de ölçülür.
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conrelid = 'public.player_saves'::regclass
-      and conname = 'player_saves_size_check'
+    where conrelid = 'public.player_saves'::regclass and conname = 'player_saves_size_check'
   ) then
-    alter table public.player_saves
-      add constraint player_saves_size_check
-      check (
-        pg_column_size(save_data) < 65536
-        and octet_length(save_data::text) < 65536
-      ) not valid;
+    alter table public.player_saves add constraint player_saves_size_check
+      check (pg_column_size(save_data) < 65536 and octet_length(save_data::text) < 65536) not valid;
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conrelid = 'public.player_saves'::regclass
-      and conname = 'player_saves_gold_cap_check'
+    where conrelid = 'public.player_saves'::regclass and conname = 'player_saves_gold_cap_check'
   ) then
-    alter table public.player_saves
-      add constraint player_saves_gold_cap_check
+    alter table public.player_saves add constraint player_saves_gold_cap_check
       check (gold between 0 and 999999999999) not valid;
   end if;
 end;
 $$;
 
--- Kayıt verisini sunucuda doğrular ve kırpar:
---   - gold (0..999999999999) ve max_stage (1..200) yalnızca save_data JSON'undan türetilir.
---   - snapshots içindeki dmgLv ve hpLv, js/data.js → FORGE_ITEMS tavanlarına (30, 30) kırpılır.
---   - pvpUnlocked yalnızca mirrorCleared['200_4'] boolean true ise true olur.
---   - updated_at istemci saatine bırakılmaz, sunucu now() atanır.
+-- Kural dışı değer kaydı reddettirmez, kırpılır: js/state.js → normalizeSave aynı sonucu verir.
+-- Sayılar numeric üzerinde kırpılıp sonra çevrilir; 1e308 böylece bigint'i taşırmaz.
+-- "case … when 'number'" şarttır: metin veya eksik alan sayıya çevrilmeye çalışılmaz.
 create or replace function public.sanitize_player_save()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-  c_size_limit     constant integer := 65536;
-  c_gold_cap       constant bigint  := 999999999999; -- js/state.js → GOLD_CAP
-  c_max_stage      constant integer := 200;          -- js/data.js  → MAX_STAGE
-  c_forge_dmg_max  constant integer := 30;           -- js/data.js  → FORGE_ITEMS (dmg.max)
-  c_forge_hp_max   constant integer := 30;           -- js/data.js  → FORGE_ITEMS (hp.max)
-
-  v_num       numeric;
-  v_gold      bigint  := 0;
-  v_max_stage integer := 1;
-  v_pvp       boolean := false;
-
-  v_snaps_in  jsonb;
-  v_snaps_out jsonb := '{}'::jsonb;
-  v_key       text;
-  v_val       jsonb;
-  v_dmg_lv    integer;
-  v_hp_lv     integer;
-  v_entry     jsonb;
+  c_gold_cap  constant numeric := 999999999999; -- js/state.js → GOLD_CAP
+  c_max_stage constant numeric := 200;          -- js/data.js  → MAX_STAGE
+  c_forge_dmg constant numeric := 30;           -- js/data.js  → FORGE_ITEMS (dmg.max)
+  c_forge_hp  constant numeric := 30;           -- js/data.js  → FORGE_ITEMS (hp.max)
+  d jsonb := new.save_data;
 begin
-  if new.save_data is null or jsonb_typeof(new.save_data) <> 'object' then
-    raise exception 'save_data_invalid: Kayıt verisi geçerli bir JSON nesnesi olmalı'
-      using errcode = '22023';
+  if d is null or jsonb_typeof(d) <> 'object' then
+    raise exception 'save_data_invalid: Kayıt verisi geçerli bir JSON nesnesi olmalı' using errcode = '22023';
+  end if;
+  -- Şişkin kayıt işlenmeden geri çevrilir.
+  if pg_column_size(d) >= 65536 or octet_length(d::text) >= 65536 then
+    raise exception 'player_saves_size_check: Kayıt boyutu 64 KB sınırını aşıyor' using errcode = '23514';
   end if;
 
-  -- Aşırı büyük yükü döngülere girmeden önce reddet.
-  if pg_column_size(new.save_data) >= c_size_limit
-     or octet_length(new.save_data::text) >= c_size_limit then
-    raise exception 'player_saves_size_check: Kayıt boyutu 64 KB sınırını aşıyor'
-      using errcode = '23514';
-  end if;
+  new.gold := case when jsonb_typeof(d->'gold') = 'number'
+    then least(c_gold_cap, greatest(0, floor((d->'gold')::numeric))) else 0 end;
+  new.max_stage := case when jsonb_typeof(d->'maxStage') = 'number'
+    then least(c_max_stage, greatest(1, floor((d->'maxStage')::numeric))) else 1 end;
 
-  -- gold: önce jsonb_typeof = 'number', sonra numeric üzerinde clamp, en son bigint'e çevrim (1e308 taşmasına karşı).
-  if jsonb_typeof(new.save_data->'gold') = 'number' then
-    begin
-      v_num := (new.save_data->'gold' #>> '{}')::numeric;
-      v_gold := least(c_gold_cap::numeric, greatest(0::numeric, floor(v_num)))::bigint;
-    exception when numeric_value_out_of_range or invalid_text_representation then
-      v_gold := 0;
-    end;
-  end if;
-  new.gold := v_gold;
-  new.save_data := jsonb_set(new.save_data, '{gold}', to_jsonb(v_gold), true);
-
-  -- max_stage: 1..200
-  if jsonb_typeof(new.save_data->'maxStage') = 'number' then
-    begin
-      v_num := (new.save_data->'maxStage' #>> '{}')::numeric;
-      v_max_stage := least(c_max_stage::numeric, greatest(1::numeric, floor(v_num)))::integer;
-    exception when numeric_value_out_of_range or invalid_text_representation then
-      v_max_stage := 1;
-    end;
-  end if;
-  new.max_stage := v_max_stage;
-  new.save_data := jsonb_set(new.save_data, '{maxStage}', to_jsonb(v_max_stage), true);
-
-  -- snapshots: dmgLv ve hpLv gerçek demirci üst sınırlarıyla (0..30) kırpılır.
-  if new.save_data ? 'snapshots' then
-    v_snaps_in := new.save_data->'snapshots';
-    if jsonb_typeof(v_snaps_in) = 'object' then
-      for v_key, v_val in select key, value from jsonb_each(v_snaps_in) loop
-        if v_key ~ '^\d{1,4}$' and jsonb_typeof(v_val) = 'object' then
-          v_dmg_lv := 0;
-          if jsonb_typeof(v_val->'dmgLv') = 'number' then
-            begin
-              v_num := (v_val->'dmgLv' #>> '{}')::numeric;
-              v_dmg_lv := least(c_forge_dmg_max::numeric, greatest(0::numeric, floor(v_num)))::integer;
-            exception when numeric_value_out_of_range or invalid_text_representation then
-              v_dmg_lv := 0;
-            end;
-          end if;
-
-          v_hp_lv := 0;
-          if jsonb_typeof(v_val->'hpLv') = 'number' then
-            begin
-              v_num := (v_val->'hpLv' #>> '{}')::numeric;
-              v_hp_lv := least(c_forge_hp_max::numeric, greatest(0::numeric, floor(v_num)))::integer;
-            exception when numeric_value_out_of_range or invalid_text_representation then
-              v_hp_lv := 0;
-            end;
-          end if;
-
-          v_entry := jsonb_set(
-            jsonb_set(v_val, '{dmgLv}', to_jsonb(v_dmg_lv), true),
-            '{hpLv}', to_jsonb(v_hp_lv), true
-          );
-          v_snaps_out := jsonb_set(v_snaps_out, array[v_key], v_entry, true);
-        end if;
-      end loop;
-    end if;
-    new.save_data := jsonb_set(new.save_data, '{snapshots}', v_snaps_out, true);
-  end if;
-
-  -- pvpUnlocked: js/state.js ve js/game.js'te mirrorCleared['200_4'] boolean true olarak saklanır.
-  v_pvp := (
-    jsonb_typeof(new.save_data->'mirrorCleared') = 'object'
-    and new.save_data->'mirrorCleared'->'200_4' = 'true'::jsonb
+  -- pvpUnlocked yalnızca Gerçek Ayna zaferinden türer: mirrorKey(200, 4), değeri boolean true.
+  -- coalesce şart: zafer yokken karşılaştırma NULL verir ve NULL bütün kaydı NULL yapardı.
+  d := d || jsonb_build_object(
+    'gold', new.gold, 'maxStage', new.max_stage,
+    'pvpUnlocked', coalesce(d->'mirrorCleared'->'200_4' = 'true'::jsonb, false)
   );
-  new.save_data := jsonb_set(new.save_data, '{pvpUnlocked}', to_jsonb(v_pvp), true);
 
-  -- Sunucu saati: istemci saatinden bağımsız güncellenir (client_updated_at iyimser kilidi korunur).
-  new.updated_at := now();
+  if d ? 'snapshots' then
+    d := d || jsonb_build_object('snapshots', coalesce((
+      select jsonb_object_agg(s.key, s.value || jsonb_build_object(
+        'dmgLv', case when jsonb_typeof(s.value->'dmgLv') = 'number'
+          then least(c_forge_dmg, greatest(0, floor((s.value->'dmgLv')::numeric))) else 0 end,
+        'hpLv', case when jsonb_typeof(s.value->'hpLv') = 'number'
+          then least(c_forge_hp, greatest(0, floor((s.value->'hpLv')::numeric))) else 0 end
+      ))
+      from jsonb_each(case when jsonb_typeof(d->'snapshots') = 'object' then d->'snapshots' else '{}'::jsonb end) s
+      where s.key ~ '^[0-9]{1,4}$' and jsonb_typeof(s.value) = 'object'
+    ), '{}'::jsonb));
+  end if;
+
+  new.save_data := d;
+  new.updated_at := now(); -- sunucu saati; iyimser kilit client_updated_at'i kullanmayı sürdürür
   return new;
 end;
 $$;
@@ -272,8 +202,8 @@ create trigger trg_player_saves_sanitize
   before insert or update on public.player_saves
   for each row execute function public.sanitize_player_save();
 
--- ==================== 3. SUNUCU GÜNÜ RPC'Sİ ====================
--- Çevrimiçi istemcide günlük ödül ve günlük görev tarihinin sunucu kaynağı (Türkiye saati).
+-- ==================== 3. SUNUCU GÜNÜ ====================
+-- Günlük ödül ve görevlerin çevrimiçi tarih kaynağı. Misafirler de "authenticated" rolündedir.
 
 create or replace function public.get_server_day()
 returns text
@@ -287,9 +217,9 @@ $$;
 revoke execute on function public.get_server_day() from public, anon;
 grant  execute on function public.get_server_day() to authenticated;
 
--- ==================== 4. FAZ 4 SIRALAMA / PVP HAZIRLIK KATMANI ====================
--- İstemci doğrudan INSERT / UPDATE / DELETE yapamaz: RLS açık, yazma yetkisi ve yazma politikası
--- tamamen kapalıdır. Yalnızca gelecekteki SECURITY DEFINER RPC veya Edge Function yazabilir.
+-- ==================== 4. FAZ 4 SIRALAMA TABLOSU ====================
+-- İstemci yalnızca okur. Satırları ileride sonucu doğrulayan bir SECURITY DEFINER fonksiyonu veya Edge
+-- Function yazar; "verified" bu yüzden kapalı başlar ve doğrulanmamış satır listede görünmez.
 
 create table if not exists public.leaderboard_entries (
   id          bigint generated always as identity primary key,
@@ -298,8 +228,8 @@ create table if not exists public.leaderboard_entries (
   mode        text        not null default 'ranked_arena' check (mode in ('ranked_arena', 'shadow_pvp')),
   score       bigint      not null default 0 check (score >= 0),
   max_stage   integer     not null default 1 check (max_stage between 1 and 200),
-  clear_ms    integer     check (clear_ms is null or clear_ms > 0),
-  verified    boolean     not null default true,
+  clear_ms    integer     check (clear_ms > 0),
+  verified    boolean     not null default false,
   achieved_at timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   unique (user_id, season_id, mode)
@@ -310,10 +240,15 @@ create index if not exists leaderboard_entries_rank_idx
 
 alter table public.leaderboard_entries enable row level security;
 
-revoke all   on table public.leaderboard_entries from public, anon, authenticated;
-grant select on table public.leaderboard_entries to anon, authenticated;
+revoke all   on table    public.leaderboard_entries        from public, anon, authenticated;
+revoke all   on sequence public.leaderboard_entries_id_seq from public, anon, authenticated;
+grant select on table    public.leaderboard_entries        to anon, authenticated;
 
 drop policy if exists "leaderboard_entries_select_public" on public.leaderboard_entries;
 create policy "leaderboard_entries_select_public" on public.leaderboard_entries
-  for select to anon, authenticated
-  using (verified = true);
+  for select to anon, authenticated using (verified);
+
+-- API yeni sütunu ve fonksiyonu beklemeden görsün.
+notify pgrst, 'reload schema';
+
+commit;
