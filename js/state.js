@@ -84,7 +84,7 @@ function defaultSave() {
     pvpUnlocked: false,
     ftueDone: false,
     seenIntros: [], // görülen rakip/boss/tuzak tanıtımları
-    gfx: 'high',
+    gfx: 'high', // v1.3.3 ve öncesinin grafik ayarı: silinmez, oyun okumaz (tercih cihazda, quality.js'te durur)
     shakeOn: !calmDevice(),
     hapticOn: true,
     musicOn: true,
@@ -281,7 +281,7 @@ export function persist(showNotice = false) {
   try { localStorage.setItem(SAVE_KEY, json); storageDiag.ls = true; } catch { storageDiag.ls = false; }
   if (idbInstance) {
     try { idbInstance.transaction('saves', 'readwrite').objectStore('saves').put(save, 'main'); }
-    catch { storageDiag.idb = false; }
+    catch { reopenIDB(); }
   }
   lastPersistTime = performance.now();
   if (showNotice) {
@@ -290,8 +290,11 @@ export function persist(showNotice = false) {
   }
 }
 
+/* Savaşın ortasında yazmak kare düşürür. Dalga başı, duraklatma, yenilgi ve sayfadan çıkış zaten kaydeder; bu, yalnızca
+ * tarayıcının oyunu habersiz kapattığı durum içindir. */
+const BATTLE_SAVE_MS = 12000;
 export function persistThrottled() {
-  if (performance.now() - lastPersistTime > 1800) persist(false);
+  if (performance.now() - lastPersistTime > BATTLE_SAVE_MS) persist(false);
 }
 
 function openIDB() {
@@ -303,10 +306,27 @@ function openIDB() {
         const db = req.result;
         if (!db.objectStoreNames.contains('saves')) db.createObjectStore('saves');
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => { if (idbInstance === db) reopenIDB(); };
+        db.onversionchange = () => db.close(); // başka sekme veritabanını siliyor veya yükseltiyor: onu bekletme
+        resolve(db);
+      };
       req.onerror = () => resolve(null);
     } catch { resolve(null); }
   });
+}
+
+/* iOS, arka planda kalan sayfanın veritabanı bağlantısını kapatır: yeniden açılmazsa ikinci kopya o oturumda bir daha yazılmazdı. */
+let reopenedAt = -Infinity;
+async function reopenIDB() {
+  idbInstance = null; storageDiag.idb = false;
+  if (performance.now() - reopenedAt < 5000) return; // açılıp hemen kapanan bağlantı döngüye girmesin
+  reopenedAt = performance.now();
+  const db = await openIDB();
+  if (!db) return;
+  idbInstance = db; storageDiag.idb = true;
+  persist(false);
 }
 
 /* IndexedDB'deki kopya açılışta okunan kayıttan yeniyse onu yükler ve onReplaced çağırır.
@@ -515,7 +535,7 @@ export function freshRunBuffs() {
   return { dmg: 1, spd: 1, wide: 1, crit: 0, bonusHp: 0, bonusShield: 0, picks: {}, restStage: 0 };
 }
 
-const FX_CAPACITY = 260; // havuz bir kez ayrılır; grafik ayarı bunun ne kadarının kullanılacağını belirler
+const FX_CAPACITY = 260; // havuz bir kez ayrılır; ne kadarının kullanılacağını grafik seviyesi belirler (quality.js)
 export const game = {
   mode: 'lobby', // lobby | intro | playing | mirror | paused | upgrade | ended
   isMirror: false, rankedMode: false, // rankedMode: Faz 4 sıralamalı koşu kancası (yalnızca bellekte)
@@ -625,14 +645,3 @@ export function waveShield() {
   return (save.runes.includes('guard_orb') ? GUARD_ORB_SHIELD : 0)
     + (save.masteries.includes('iron_will') ? IRON_WILL_SHIELD : 0);
 }
-const GFX_PROFILES = {
-  /* maxParticles, FX_CAPACITY'yi aşamaz. */
-  low:  { maxDpr: 1.0, pMult: 0.35, glow: false, embers: 10, maxParticles: 80 },
-  med:  { maxDpr: 1.5, pMult: 0.65, glow: true,  embers: 22, maxParticles: 160 },
-  high: { maxDpr: 2.0, pMult: 1.0,  glow: true,  embers: 36, maxParticles: 260 }
-};
-const GFX_ORDER = ['low', 'med', 'high'];
-/* Kare hızı düşünce game.js'in geçici olarak indiği kademe sayısı. Oyuncunun ayarı değişmez, kayda girmez. */
-let gfxDrop = 0;
-export function gfxProfile() { return GFX_PROFILES[GFX_ORDER[Math.max(0, GFX_ORDER.indexOf(save.gfx) - gfxDrop)]]; }
-export function dropGfx(steps) { gfxDrop = steps; }

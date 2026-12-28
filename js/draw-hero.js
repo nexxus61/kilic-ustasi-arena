@@ -5,7 +5,7 @@
  * Yalnızca data.js ve draw-kit.js'i import eder.
  * ==========================================================================*/
 import { SKINS } from './data.js';
-import { TAU, INK, TINT, ink, disc, oval, glow, part, stamp } from './draw-kit.js';
+import { TAU, INK, TINT, ink, disc, oval, glow, halo, part, stamp, stampFlat, warm, warmFlat } from './draw-kit.js';
 
 const HERO_SCALE = 1.22; // çarpışma yarıçapı değişmeden karakter ekranda daha okunur
 
@@ -279,7 +279,7 @@ const PARTS = HEROES.map((h, id) => {
 });
 
 /* ==================== AURA ==================== */
-/* Hepsi zamandan hesaplanır, parçacık üretmez. rich: grafik ayarı düşükken parıltılar atlanır. */
+/* Hepsi zamandan hesaplanır, parçacık üretmez. v.halo: ayak ve gövde ışıması, v.light: ışıyan süsler, v.trim: süslerin kendisi. */
 const AURA_R = [16, 19, 21, 23, 26, 29, 31, 34, 37, 40]; // pahalı kostüm başlangıçta da daha görkemli
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const flatGlow = (c, x, y, rx, ry, col) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); glow(c, 0, 0, rx, col); c.restore(); };
@@ -308,27 +308,28 @@ function masterSeal(c, t, R, col) {
   c.stroke(); c.restore();
 }
 
-function auraBehind(c, id, lv, t, rich) {
-  const sk = SKINS[id], k = (lv - 1) / 4, R = AURA_R[id] * (1 + k * 0.42), beat = 0.88 + 0.12 * Math.sin(t * 3);
-  if (rich) {
-    c.globalCompositeOperation = 'lighter';
-    c.globalAlpha *= (0.20 + id * 0.02 + k * 0.34) * beat;
-    flatGlow(c, 0, 14, R * 1.35, R * 0.62, sk.fx);
-    glow(c, 0, -8, R * 1.25, id === 6 || id === 9 ? sk.fx2 : sk.fx);
-    c.globalAlpha /= (0.20 + id * 0.02 + k * 0.34) * beat;
-    c.globalCompositeOperation = 'source-over';
-  }
+/* Işımalar dünya koordinatıyla, karakterin dönüşümü kurulmadan önce basılır. */
+function auraGlow(c, h, v) {
+  const { id, lv } = h, sk = SKINS[id], k = (lv - 1) / 4, R = AURA_R[id] * (1 + k * 0.42) * HERO_SCALE;
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = h.alpha * (0.20 + id * 0.02 + k * 0.34) * (0.88 + 0.12 * Math.sin(h.t * 3));
+  halo(c, v, h.x, h.y + 14 * HERO_SCALE, R * 1.35, sk.fx, R * 0.62);
+  halo(c, v, h.x, h.y - 8 * HERO_SCALE, R * 1.25, id === 6 || id === 9 ? sk.fx2 : sk.fx);
+  c.globalCompositeOperation = 'source-over';
+}
+function auraBehind(c, id, lv, t, light) {
+  const sk = SKINS[id], k = (lv - 1) / 4, R = AURA_R[id] * (1 + k * 0.42);
   if (id === 8) { // güneş kursu
     const n = 10 + lv * 2; c.save(); c.translate(0, -12); c.rotate(t * 0.4); c.globalAlpha *= 0.34 + k * 0.4; c.fillStyle = sk.fx; c.beginPath();
     for (let i = 0; i < n; i++) { const a = i * TAU / n, r = R * (i % 2 ? 1.12 : 0.9); c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(a - 0.09) * R * 0.5, Math.sin(a - 0.09) * R * 0.5); c.lineTo(Math.cos(a + 0.09) * R * 0.5, Math.sin(a + 0.09) * R * 0.5); }
     c.fill(); c.restore();
   }
   if (lv >= 5) masterSeal(c, t, R * 0.95, sk.fx2);
-  orbit(c, id, lv, t, rich, false);
+  orbit(c, id, lv, t, light, false);
 }
 
 /* Karakterin çevresinde dönen kostüme özgü unsurlar; arkadakiler gövdeden önce, öndekiler sonra çizilir. */
-function orbit(c, id, lv, t, rich, front) {
+function orbit(c, id, lv, t, light, front) {
   const sk = SKINS[id], k = (lv - 1) / 4, R = AURA_R[id] * (1 + k * 0.3), alpha = c.globalAlpha;
   const each = (n, speed, fn) => { for (let i = 0; i < n; i++) { const a = t * speed + i * TAU / n; if ((Math.sin(a) > 0) === front) fn(a, i); } };
   switch (id) {
@@ -344,20 +345,20 @@ function orbit(c, id, lv, t, rich, front) {
       const step = Math.floor(t * 14); c.strokeStyle = sk.fx2; c.lineWidth = 1.5 + k * 0.6; c.lineCap = 'round';
       for (let i = 0; i < 1 + lv; i++) { if (hash(step + i * 7) < 0.35 || (i % 2 === 0) !== front) continue; const a = hash(step * 3 + i) * TAU, b = a + 0.8 + hash(i + step); c.globalAlpha = alpha * 0.9; c.strokeStyle = i % 2 ? sk.fx : sk.fx2; zigzag(c, Math.cos(a) * R, -6 + Math.sin(a) * R * 0.9, Math.cos(b) * R * 0.95, -6 + Math.sin(b) * R * 0.85, step + i * 5, 11); } break; }
     case 5: // ayaktan yükselen alevler
-      if (rich) c.globalCompositeOperation = 'lighter';
+      if (light) c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 4 + lv * 2; i++) { if ((i % 2 === 0) !== front) continue; const u = (t * 1.1 + hash(i)) % 1, x = (hash(i + 3) - 0.5) * R * 1.9; c.globalAlpha = alpha * (1 - u) * 0.75; glow(c, x + Math.sin(t * 5 + i) * 2, 16 - u * (20 + R * 0.6), (7 + k * 4) * (1 - u * 0.6), i % 3 ? sk.fx : sk.fx2); } break;
     case 6: // karanlık duman ve yüzen kırıklar
       for (let i = 0; i < 3 + lv; i++) { if ((i % 2 === 0) !== front) continue; const u = (t * 0.6 + hash(i)) % 1; c.globalAlpha = alpha * Math.sin(u * Math.PI) * 0.6; glow(c, (hash(i + 5) - 0.5) * R * 2.1, 18 - u * 26, 11 + k * 5, '#3b1466'); }
       each(2 + Math.ceil(lv / 2), -1.2, a => { c.globalAlpha = alpha; diamond(c, Math.cos(a) * R * 1.12, -10 + Math.sin(a) * 9, 2.7 + k, a, '#2a0f52', sk.fx2); }); break;
     case 7: // eğik yörüngede gezegenler ve yıldızlar
-      each(2 + Math.ceil(lv / 2), 1.6, (a, i) => { const x = Math.cos(a) * R * 1.2, y = -6 + Math.sin(a) * 9 + Math.cos(a) * 7; c.globalAlpha = alpha; if (rich) { c.globalCompositeOperation = 'lighter'; glow(c, x, y, 8 + k * 4, i % 2 ? sk.fx2 : sk.fx); c.globalCompositeOperation = 'source-over'; } disc(c, x, y, 2.6 + k, i % 2 ? sk.fx2 : i ? '#ffe28a' : sk.fx, INK, 1); });
+      each(2 + Math.ceil(lv / 2), 1.6, (a, i) => { const x = Math.cos(a) * R * 1.2, y = -6 + Math.sin(a) * 9 + Math.cos(a) * 7; c.globalAlpha = alpha; if (light) { c.globalCompositeOperation = 'lighter'; glow(c, x, y, 8 + k * 4, i % 2 ? sk.fx2 : sk.fx); c.globalCompositeOperation = 'source-over'; } disc(c, x, y, 2.6 + k, i % 2 ? sk.fx2 : i ? '#ffe28a' : sk.fx, INK, 1); });
       if (!front) for (let i = 0; i < 3 + lv * 2; i++) { c.globalAlpha = alpha * (0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i))); disc(c, (hash(i) - 0.5) * R * 2.6, -36 + hash(i + 4) * 48, 0.9, '#ffffff'); } break;
     case 8: // korlar
-      if (rich) c.globalCompositeOperation = 'lighter';
+      if (light) c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 4 + lv * 2; i++) { if ((i % 2 === 0) !== front) continue; const u = (t * 0.7 + hash(i)) % 1, a = hash(i + 2) * TAU + t; c.globalAlpha = alpha * Math.sin(u * Math.PI); glow(c, Math.cos(a) * R * 1.05, 14 - u * 50, 5 + k * 3, i % 2 ? sk.fx : sk.fx2); } break;
     case 9: // prizma kırıkları ve ters yönde dönen ışıklar
       each(3 + lv, 1.1, (a, i) => { c.globalAlpha = alpha; diamond(c, Math.cos(a) * R * 1.15, -8 + Math.sin(a) * 12, 2.8 + k * 1.2, a * 1.7, i % 2 ? '#f5d0fe' : '#d6f1ff', i % 2 ? sk.fx : sk.fx2); });
-      if (rich) { c.globalCompositeOperation = 'lighter'; each(2 + Math.ceil(lv / 2), -2.1, (a, i) => { c.globalAlpha = alpha * 0.8; glow(c, Math.cos(a) * R * 0.95, -8 + Math.sin(a) * R * 0.8, 7 + k * 4, i % 2 ? sk.fx : sk.fx2); }); } break;
+      if (light) { c.globalCompositeOperation = 'lighter'; each(2 + Math.ceil(lv / 2), -2.1, (a, i) => { c.globalAlpha = alpha * 0.8; glow(c, Math.cos(a) * R * 0.95, -8 + Math.sin(a) * R * 0.8, 7 + k * 4, i % 2 ? sk.fx : sk.fx2); }); } break;
   }
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = alpha;
   if (front && lv >= 5) { // Usta parıltısı: başın üstünde yanıp sönen yıldız
@@ -366,8 +367,8 @@ function orbit(c, id, lv, t, rich, front) {
 }
 
 /* ==================== KARAKTER ==================== */
-function drawCape(c, cape, t, stride, back) {
-  const [col, edge, len, form] = cape, sway = Math.sin(t * 3.4) * 2 + stride * 1.5, y = 6 + len * 0.55, w = 11 + len * 0.18;
+function drawCape(c, cape, dark, t, stride, back) {
+  const col = dark ? SHADOW_CAPE[0] : cape[0], edge = dark ? SHADOW_CAPE[1] : cape[1], len = cape[2], form = cape[3], sway = Math.sin(t * 3.4) * 2 + stride * 1.5, y = 6 + len * 0.55, w = 11 + len * 0.18;
   c.beginPath(); c.moveTo(-8, -7);
   c.quadraticCurveTo(-w - 2 + sway * 0.4, y * 0.4, -w + sway, y);
   if (form === 0) c.quadraticCurveTo(sway, y + 4, w * 0.5 + sway, y);
@@ -378,55 +379,96 @@ function drawCape(c, cape, t, stride, back) {
   c.beginPath(); c.moveTo(-w + 1 + sway, y - 2.4); c.quadraticCurveTo(sway, y + 1, w * 0.45 + sway, y - 2.8); c.strokeStyle = edge; c.lineWidth = 1.8; c.stroke();
   if (back) { c.beginPath(); c.moveTo(-3, -5); c.quadraticCurveTo(-4, 2, -4 + sway, y - 5); c.moveTo(3, -5); c.quadraticCurveTo(3, 2, 2 + sway, y - 5); c.strokeStyle = SHADE; c.stroke(); }
 }
-export function drawLegs(c, walk, move, col, w = 5, line = INK) {
-  for (let i = -1; i <= 1; i += 2) {
-    const s = Math.sin(walk + (i > 0 ? Math.PI : 0)) * move, x = i * 4.6 + s * 3.6, y = 15.4 - Math.max(0, Math.cos(walk + (i > 0 ? Math.PI : 0)) * move) * 3;
-    c.lineCap = 'round';
-    c.beginPath(); c.moveTo(i * 4.4, 8); c.lineTo(x, y); c.strokeStyle = line; c.lineWidth = w + 2.6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
-    c.beginPath(); c.moveTo(x, y + 0.6); c.lineTo(x + 2.6, y + 0.6); c.strokeStyle = line; c.lineWidth = w + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = w - 0.8; c.stroke();
-  }
+const stepX = (i, walk, move) => i * 4.6 + Math.sin(walk + (i > 0 ? Math.PI : 0)) * move * 3.6;
+const stepY = (i, walk, move) => 15.4 - Math.max(0, Math.cos(walk + (i > 0 ? Math.PI : 0)) * move) * 3;
+/* İki bacak aynı yolda: karakter başına sekiz yerine dört çizgi. simple: çizme ayrı çizilmez (iki çizgi). */
+export function drawLegs(c, walk, move, col, w = 5, line = INK, simple = false) {
+  const lx = stepX(-1, walk, move), ly = stepY(-1, walk, move), rx = stepX(1, walk, move), ry = stepY(1, walk, move);
+  c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-4.4, 8); c.lineTo(lx, ly); if (simple) c.lineTo(lx + 2.6, ly + 0.6);
+  c.moveTo(4.4, 8); c.lineTo(rx, ry); if (simple) c.lineTo(rx + 2.6, ry + 0.6);
+  c.strokeStyle = line; c.lineWidth = w + 2.6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+  if (simple) return;
+  c.beginPath(); c.moveTo(lx, ly + 0.6); c.lineTo(lx + 2.6, ly + 0.6); c.moveTo(rx, ry + 0.6); c.lineTo(rx + 2.6, ry + 0.6);
+  c.strokeStyle = line; c.lineWidth = w + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = w - 0.8; c.stroke();
 }
 
 const SHADOW_CAPE = ['#140a30', '#8f7bd0'], SHADOW_BOOTS = '#150b30'; // ayna rakibinin pelerini ve çizmesi
+/* Sade ayarda sırt, pelerin, gövde ve baş tek görüntüdür. */
+for (const [id, p] of PARTS.entries()) {
+  const look = HEROES[id], box = [-44, -52, 88, 86], put = (c, paint) => { if (paint) { c.save(); paint(c); c.restore(); } };
+  p.front = part(box, c => { put(c, look.back); drawCape(c, look.cape, false, 0, 0, false); put(c, look.torso); put(c, look.head); }, SKINS[id].fx);
+  p.behind = part(box, c => { put(c, look.torso); drawCape(c, look.cape, false, 0, 0, true); put(c, look.back); put(c, look.rear); }, SKINS[id].fx);
+}
+/* Kılıç ve onu tutan el. */
+function drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, shine) {
+  const x = Math.cos(aim) * 11, y = 1 + Math.sin(aim) * 7;
+  c.save(); c.translate(x, y); c.rotate(aim); if (flip < 0) c.scale(1, -1);
+  if (shine) {
+    const a = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (0.10 + id * 0.018 + lv * 0.055);
+    flatGlow(c, look.len * 0.58, 0, look.len * 0.62, 9 + lv * 1.6, SKINS[id].fx); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
+  }
+  stamp(c, p.blade, res, tint); c.restore();
+  disc(c, x, y, 3.4, boots, INK, 1.4);
+}
+/* exact: ölçeklenmeden kopyalanabilir. Ayna zeminindeki yansıma (v.flipY) ters çizildiği için kopyalanamaz. */
+function heroPart(c, part, v, exact, x, y, dx, dy, flip, res, tint) {
+  if (!part) return;
+  if (exact) { c.save(); stampFlat(c, part, v, x + dx * flip * HERO_SCALE, y + dy * HERO_SCALE, HERO_SCALE, flip, tint); c.restore(); return; }
+  c.translate(dx, dy); stamp(c, part, res, tint); c.translate(-dx, -dy);
+}
 /* h: { x, y, angle, swing, swinging, walk, move, id, lv, alpha, t }
- * res: hazır görüntü çözünürlüğü (0: vektör). rich: parıltılar. bare: yalnızca gövde (gölge izi, gölge ordusu). */
-export function drawHero(c, h, res, rich, tint = 0, bare = false) {
-  const { id, lv, t } = h, p = PARTS[id], look = HEROES[id], sk = SKINS[id];
+ * res: hazır görüntü çözünürlüğü (0: vektör). v: { halo, light, trim, k, ox, oy }. bare: yalnızca gövde (gölge izi, gölge ordusu). */
+export function drawHero(c, h, res, v, tint = 0, bare = false) {
+  const { id, lv, t } = h, p = PARTS[id], look = HEROES[id];
   const dark = tint === TINT.shadow, plain = !tint || dark; // plain: parlama ve donma dışında; pelerin ve bacaklar da çizilir
-  const cape = dark ? [...SHADOW_CAPE, look.cape[2], look.cape[3]] : look.cape, boots = dark ? SHADOW_BOOTS : look.boots;
+  const boots = dark ? SHADOW_BOOTS : look.boots;
   const back = Math.sin(h.angle) < -0.5, flip = Math.cos(h.angle) < 0 ? -1 : 1;
   const bob = h.move > 0 ? Math.abs(Math.sin(h.walk)) * 1.8 * h.move : Math.sin(t * 2.6) * 0.7;
   /* Boştayken kılıç hafif kalkık durur; savuruşta tam kesik yönünü izler. */
   const aim = h.angle + (h.swinging ? h.swing : -0.5 * flip);
-  const bladeUp = Math.sin(aim) < -0.25;
+  const bladeUp = Math.sin(aim) < -0.25, shine = v.halo && !bare && plain && id >= 1;
   c.save();
-  c.translate(h.x, h.y); c.scale(HERO_SCALE, HERO_SCALE);
   c.globalAlpha = h.alpha; c.lineJoin = 'round';
-  if (!bare) { oval(c, 0, 16.6, 15, 5.4, 'rgba(0,0,0,0.38)'); auraBehind(c, id, lv, t, rich); }
+  if (!bare) {
+    oval(c, h.x, h.y + 16.6 * HERO_SCALE, 15 * HERO_SCALE, 5.4 * HERO_SCALE, 'rgba(0,0,0,0.38)');
+    if (v.halo) { auraGlow(c, h, v); c.globalAlpha = h.alpha; }
+  }
+  c.translate(h.x, h.y); c.scale(HERO_SCALE, HERO_SCALE);
+  if (!bare) {
+    if (v.trim) auraBehind(c, id, lv, t, v.light);
+    else { c.beginPath(); c.ellipse(0, 16.6, 19, 7.4, 0, 0, TAU); c.strokeStyle = SKINS[id].fx; c.lineWidth = 2; c.stroke(); } // sade ayar: kostümün rengi tek halka
+  }
   c.translate(0, -bob);
 
-  const weapon = () => {
-    c.save(); c.translate(Math.cos(aim) * 11, 1 + Math.sin(aim) * 7); c.rotate(aim); if (flip < 0) c.scale(1, -1);
-    if (rich && plain && id >= 1) {
-      const a = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (0.10 + id * 0.018 + lv * 0.055);
-      flatGlow(c, look.len * 0.58, 0, look.len * 0.62, 9 + lv * 1.6, sk.fx); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
-    }
-    stamp(c, p.blade, res, tint); c.restore();
-    disc(c, Math.cos(aim) * 11, 1 + Math.sin(aim) * 7, 3.4, boots, INK, 1.4);
-  };
-
-  if (bladeUp) weapon();
+  if (bladeUp) drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, shine);
+  if (v.k && (bare ? v.body < 2 : !v.body) && tint !== GHOST) { // Orta'da yalnızca gölge ordusu, Düşük'te herkes tek görüntü
+    c.scale(flip, 1); drawLegs(c, h.walk, h.move, boots, 5, INK, true);
+    stampFlat(c, back ? p.behind : p.front, v, h.x, h.y - bob * HERO_SCALE, HERO_SCALE, flip, tint);
+    c.translate(h.x, h.y); c.scale(HERO_SCALE, HERO_SCALE); c.translate(0, -bob);
+    if (!bladeUp) drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, false);
+    c.restore();
+    return;
+  }
+  const exact = v.k > 0 && !v.flipY, y = h.y - bob * HERO_SCALE;
   c.save(); c.scale(flip, 1);
-  if (!back) { if (p.back) stamp(c, p.back, res, tint); if (plain) drawCape(c, cape, t, h.move, false); }
+  if (!back) { heroPart(c, p.back, v, exact, h.x, y, 0, 0, flip, res, tint); if (plain) drawCape(c, look.cape, dark, t, h.move, false); }
   if (plain) drawLegs(c, h.walk, h.move, boots);
-  stamp(c, p.torso, res, tint);
-  if (back) { if (plain) drawCape(c, cape, t, h.move, true); if (p.back) stamp(c, p.back, res, tint); }
-  c.translate(h.move * 0.8, Math.sin(h.walk * 2) * h.move * 0.5);
-  stamp(c, back ? p.rear : p.head, res, tint);
+  heroPart(c, p.torso, v, exact, h.x, y, 0, 0, flip, res, tint);
+  if (back) { if (plain) drawCape(c, look.cape, dark, t, h.move, true); heroPart(c, p.back, v, exact, h.x, y, 0, 0, flip, res, tint); }
+  heroPart(c, back ? p.rear : p.head, v, exact, h.x, y, h.move * 0.8, Math.sin(h.walk * 2) * h.move * 0.5, flip, res, tint);
   c.restore();
-  if (!bladeUp) weapon();
-  if (!bare) orbit(c, id, lv, t, rich, true);
+  if (!bladeUp) drawBlade(c, p, look, id, lv, aim, flip, boots, res, tint, shine);
+  if (!bare && v.trim) orbit(c, id, lv, t, v.light, true);
   c.restore();
+}
+/* Karakterin görüntülerini savaş başlamadan sıraya alır. */
+export function warmHero(id, v, tints) {
+  const p = PARTS[id];
+  for (const tint of tints) {
+    warm(p.blade, v.res(HERO_SCALE), tint);
+    for (const k of v.body ? ['back', 'rear', 'head', 'torso'] : ['behind', 'front']) warmFlat(p[k], v, HERO_SCALE, tint);
+  }
 }
 export const GHOST = TINT.ghost;
 
@@ -462,16 +504,20 @@ const TRAILS = [
 ];
 
 /* s: { x, y, angle, arc, reach, dir, life, maxLife, id, lv, col, col2 }. id < 0: kostümsüz (boss sarsıntısı, yetenek halkası). */
-export function drawSlash(c, s, t, rich) {
+export function drawSlash(c, s, t, v) {
   const p = 1 - s.life / s.maxLife, open = Math.min(1, p / 0.4), tail = Math.max(0, (p - 0.3) / 0.7);
   const from0 = s.angle - s.dir * s.arc / 2, head = 1 - (1 - open) * (1 - open);
   const a = from0 + s.dir * s.arc * tail * 0.75, b = from0 + s.dir * s.arc * Math.max(head, tail * 0.75 + 0.02);
   const fade = p < 0.45 ? 1 : 1 - (p - 0.45) / 0.55, k = (s.lv - 1) / 4, R = s.reach * (0.94 + p * 0.08), th = R * (s.id < 0 ? 0.16 : 0.24 + s.id * 0.012 + k * 0.1);
   c.save(); c.translate(s.x, s.y); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (!v.trim) { // sade ayar: kesiğin yönü ve menzili tek yay
+    c.globalAlpha = fade * 0.85; arcLine(c, R * 0.97, a, b, s.col, 7); arcLine(c, R * 0.97, a, b, '#ffffff', 2.4); c.restore();
+    return;
+  }
   if (s.id === 6 || s.id === 9) { crescent(c, R * 1.02, th * 1.35, a, b); c.globalAlpha = fade * 0.75; c.fillStyle = '#0a0414'; c.fill(); }
   crescent(c, R, th, a, b); c.globalAlpha = fade * (0.55 + k * 0.25); c.fillStyle = s.col; c.fill();
   if (s.id >= 0) { c.globalAlpha = fade * (0.6 + k * 0.4); TRAILS[s.id](c, s, R, a, b, k, t); }
-  if (rich) c.globalCompositeOperation = 'lighter';
+  if (v.light) c.globalCompositeOperation = 'lighter';
   crescent(c, R * 0.985, th * 0.42, a, b); c.globalAlpha = fade * (0.4 + k * 0.2); c.fillStyle = s.col2; c.fill();
   if (s.lv >= 5) { c.globalAlpha = fade * 0.9; arcLine(c, R * 0.99, a, b, '#ffffff', 2.2); }
   c.restore();

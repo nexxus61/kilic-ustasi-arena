@@ -18,6 +18,7 @@ export function bindPassives(handlers) { Object.assign(api, handlers); }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const within = (a, b, r) => { const x = a.x - b.x, y = a.y - b.y; return x * x + y * y < r * r; };
 const val = key => kitValue(skin().id, key, skinLevel());
 
 /* Vurulabilir bütün hedefler (rakipler veya ayna rakibi). */
@@ -210,7 +211,7 @@ export function bladePassed(p) {
 /* Bıçağın hedefe dönmesi. Hedef öldüyse en yakındakine geçer. */
 export function steerBlade(p, dt) {
   /* Yolundaki rakip mermisini de keser. */
-  for (const q of game.projectiles) if (!q.fromPlayer && q.life > 0 && dist(p, q) < p.r + q.r + KITS[3].parry) { q.life = 0; impact(game.fx, 3, 1, q.x, q.y, 0, false, 0.4); }
+  for (const q of game.projectiles) if (!q.fromPlayer && q.life > 0 && within(p, q, p.r + q.r + KITS[3].parry)) { q.life = 0; impact(game.fx, 3, 1, q.x, q.y, 0, false, 0.4); }
   if (!p.target || p.target.hp <= 0) p.target = api.nearest(p, KITS[3].range, p.hitSet) || (game.mirrorBot && game.mirrorBot.hp > 0 ? game.mirrorBot : null);
   if (!p.target) return;
   const d = dist(p.target, p) || 1, k = Math.min(1, dt * 11), s = 620;

@@ -188,7 +188,7 @@ export const MASTERY_POOL = [
   { id:'lifesteal',  name:'🩸 Kan Kılıcı',        desc:`Kritik vuruşlar maksimum canının %${pct(LIFESTEAL.hit)}’ünü yeniler (saniyede en fazla %${pct(LIFESTEAL.perSec)}). Ayna Düellosu'nda etkisi %${pct(DUEL.lifesteal)}.` },
   { id:'double_gold',name:'👑 Altın Ustalığı',    desc:`Rakip ve bölüm altınlarının tamamı, öbür altın bonuslarının üstüne kalıcı +%${pctOver(GOLD_BONUS)} artar.` },
   { id:'iron_will',  name:'🛡️ Demir İrade',       desc:`Bölümlerde aldığın tüm hasar %${pct(IRON_WILL_CUT)} azalır; her dalga ve Ayna Düellosu başında +${IRON_WILL_SHIELD} koruyucu kalkan kazanırsın.` },
-  { id:'executioner',name:'🎯 İnfazcı',           desc:`Canı %${pct(EXECUTE.below)}’un altına inen rakibe her vuruşun %${pctOver(EXECUTE.mult)} daha sert iner (boss ve ayna rakibine %${pctOver(EXECUTE.boss)}).` },
+  { id:'executioner',name:'🎯 İnfazcı',           desc:`Canı %${pct(EXECUTE.below)}’in altına inen rakibe her vuruşun %${pctOver(EXECUTE.mult)} daha sert iner (boss ve ayna rakibine %${pctOver(EXECUTE.boss)}).` },
   { id:'combo_fury', name:'🔥 Kombo Öfkesi',      desc:`Kombonun her ${COMBO_FURY.every} vuruşu hasarını +%${pct(COMBO_FURY.step)} artırır, en çok +%${pct(COMBO_FURY.max)}. Kombo kopunca sıfırlanır.` },
   { id:'wind_guard', name:'🌪️ Rüzgâr Siperi',     desc:`Kasırga, alanındaki rakip mermilerini savurup yok eder; beklemesi %${pct(WIND_GUARD.cut)} kısalır.` },
   { id:'last_breath',name:'✨ Son Nefes',          desc:`Her bölümde bir kez, seni düşürecek darbede %${pct(LAST_BREATH.heal)} canla ayakta kalır ve ${LAST_BREATH.safe.toLocaleString('tr-TR')} sn hasar almazsın. Ayna Düellosu'nda işlemez.` }

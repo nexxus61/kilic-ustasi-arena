@@ -299,12 +299,15 @@
     <div class="grid">
       <div class="card">
         <h3>⚡ Grafik & Efekt Kalitesi</h3>
-        <p>Düşük segment telefonlarda kasmayı önlemek için efekt yoğunluğunu ayarlayabilirsin. Savaşta kare hızı düşerse oyun kaliteyi geçici olarak kendisi de azaltır.</p>
-        <div class="seg-row" id="gfxRow">
-          <button class="seg-btn" data-gfx="low">Düşük</button>
-          <button class="seg-btn" data-gfx="med">Orta</button>
-          <button class="seg-btn" data-gfx="high">Yüksek</button>
+        <div class="seg-row" id="gfxRow" role="group" aria-label="Grafik kalitesi">
+          <button class="seg-btn" type="button" data-gfx="low">Düşük</button>
+          <button class="seg-btn" type="button" data-gfx="med">Orta</button>
+          <button class="seg-btn" type="button" data-gfx="high">Yüksek</button>
         </div>
+        <p id="gfxNote"></p>
+        <label class="switch"><input type="checkbox" role="switch" id="setGuard"><span>Otomatik Kalite Koruması<small>Savaş kasarsa efektleri geçici olarak azaltır, akıcı olunca geri verir. Kapalıyken seçtiğin seviye hiç değişmez.</small></span></label>
+        <p class="small gfx-now" id="gfxNow" role="status" hidden></p>
+        <p class="small">Bu ayar yalnızca bu cihazda saklanır.</p>
       </div>
       <div class="card">
         <h3>📳 Vuruş Hissi</h3>

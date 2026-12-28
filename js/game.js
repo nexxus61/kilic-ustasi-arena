@@ -15,9 +15,10 @@ import {
 import {
   save, persist, persistThrottled, ensureDailyReset, game, player, camera, embers, isActive,
   pendingMasteries, masteryChoices, pickMastery, isUltPending, pickUlt,
-  freshRunBuffs, openRunCards, applyRunCard, runCardCount, skin, skinLevel, ult, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, gfxProfile, dropGfx, isSandbox, cheat,
+  freshRunBuffs, openRunCards, applyRunCard, runCardCount, skin, skinLevel, ult, cdr, maxHp, dmg, spd, critChance, goldMult, waveShield, isSandbox, cheat,
   hurtMult, noteLoss, noteWin, undoLoss, resolveText, saveRun, clearRun, readRun, useAd
 } from './state.js';
+import { gfxProfile, guardPace, settlePace } from './quality.js';
 import { introsFor } from './intros.js';
 import { spawnHazards, stepHazard } from './hazards.js';
 import { makeBolt, burst, ring, impact, dashTrail, dashStart, shatter, clashFx, P } from './fx.js';
@@ -29,13 +30,15 @@ import {
 } from './passives.js';
 import { bindMirror, createMirror, meetSwing, stepMirror } from './mirror.js';
 import { ensureAudio, tone, buzz, hitSound, procSound, clashSound, mirrorSound } from './audio.js';
-import { canvas, inView, render, resize } from './renderer.js';
+import { canvas, inView, render, resize, resetCanvas } from './renderer.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const clampX = (x, pad = 66) => clamp(x, pad, ARENA_W - pad);
 const clampY = (y, pad = 66) => clamp(y, pad, ARENA_H - pad);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/* a ile b arası r'den kısa mı? Karekök almadan: kalabalıkta kare başına yüzlerce kez sorulur. */
+const within = (a, b, r) => { const x = a.x - b.x, y = a.y - b.y; return x * x + y * y < r * r; };
 
 /* ==================== ARAYÜZ KANCALARI ==================== */
 const ui = {
@@ -113,6 +116,8 @@ function clickAttack(e) {
 export function initInput() {
   window.addEventListener('pointerdown', e => { pointer = e.pointerType || 'mouse'; }, { capture: true, passive: true });
   window.addEventListener('blur', () => { clearInputs(); releaseKeys(true); });
+  /* Bazı telefonlar arka plana geçerken blur da keyup da göndermez: dönüşte hiçbir tuş basılı kalmasın. */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearInputs(); releaseKeys(true); } });
   window.addEventListener('orientationchange', releaseJoystick); // eski merkez yeni ekranda geçersiz
   window.addEventListener('keydown', e => {
     /* Yalnızca fiziksel tuş konumu: harfe bakılsaydı F klavyede sağa yürümek (KeyD = "e") kasırga açardı. */
@@ -186,10 +191,11 @@ export function initInput() {
 
 /* ==================== EFEKT YARDIMCILARI ==================== */
 function nearestEnemy(from, maxD, skip = null) {
-  let best = null, bd = maxD;
+  let best = null, bd = maxD * maxD;
+  const { x, y } = from;
   for (const en of game.enemies) {
     if (en.hp <= 0 || (skip && skip.has(en))) continue;
-    const d = dist(en, from);
+    const dx = en.x - x, dy = en.y - y, d = dx * dx + dy * dy;
     if (d < bd) { bd = d; best = en; }
   }
   return best;
@@ -507,18 +513,25 @@ function doSpin() {
 /* Rüzgâr Siperi: kasırganın alanındaki rakip mermileri dağılır (kapladığı yer bir sonraki adımda boşalır). */
 function sweepShots(r) {
   for (const p of game.projectiles) {
-    if (p.fromPlayer || dist(p, player) > r + p.r) continue;
+    if (p.fromPlayer || !within(p, player, r + p.r)) continue;
     p.life = 0; p.dmg = 0;
     addFx(p.x, p.y, p.col, 4, 140);
   }
-  game.projectiles = game.projectiles.filter(p => p.life > 0);
+  dropSpent();
+}
+/* Ömrü biten mermileri yerinde ayıklar. */
+function dropSpent() {
+  const list = game.projectiles;
+  let n = 0;
+  for (const p of list) if (p.life > 0) list[n++] = p;
+  list.length = n;
 }
 
 /* Kıyamet Meteoru'nun düştüğü yer: rakip sersemler, hazırladığı saldırı bozulur, alandaki rakip mermileri yok olur. */
 function dropMeteor(en) {
   en.stun = en.ai === 'boss' ? METEOR.bossStun : METEOR.stun;
   en.phase = 'stalk'; en.phaseT = 0; en.dashes = 0; en.slamT = 0;
-  for (const p of game.projectiles) if (!p.fromPlayer && dist(p, en) < METEOR.radius + p.r) p.life = 0;
+  for (const p of game.projectiles) if (!p.fromPlayer && within(p, en, METEOR.radius + p.r)) p.life = 0;
   addFx(en.x, en.y, '#ff6b2b', 12, 300);
   ring(game.fx, en.x, en.y, 14, METEOR.radius, 0.36, '#ffd27a');
 }
@@ -533,7 +546,7 @@ function doUlt() {
   if (u.id === 'meteor') {
     addFloat(player.x, player.y - 34, '☄️ KIYAMET METEORU!', '#ffe89e', true);
     for (const en of game.enemies) if (landHit(en, dmg() * METEOR.dmg)) dropMeteor(en);
-    game.projectiles = game.projectiles.filter(p => p.life > 0);
+    dropSpent();
     if (game.mirrorBot) { game.mirrorBot.inv = 0; landHit(game.mirrorBot, dmg() * METEOR.mirrorDmg); } // ulti, atılan aynaya da değer
   } else if (u.id === 'freeze') {
     game.freezeTimer = game.isMirror ? DUEL.freeze : FREEZE_TIME;
@@ -555,10 +568,11 @@ function triggerTrap(tr) { spawnHazards(tr, player.x, player.y, Math.round(14 + 
 function updateTraps(dt) {
   if (game.freezeTimer > 0) return; // Zaman Dondurma: sayaçlar durur, donmuş tuzak zarar vermez ve çekmez
   if (!game.isMirror) {
-    game.activeTraps.forEach((tr, i) => {
-      game.trapTimers[i] -= dt;
-      if (game.trapTimers[i] <= 0) { triggerTrap(tr); game.trapTimers[i] = tr.cd; }
-    });
+    const { activeTraps, trapTimers } = game;
+    for (let i = 0; i < activeTraps.length; i++) {
+      trapTimers[i] -= dt;
+      if (trapTimers[i] <= 0) { triggerTrap(activeTraps[i]); trapTimers[i] = activeTraps[i].cd; }
+    }
   }
   for (let i = game.hazards.length - 1; i >= 0; i--) {
     const h = game.hazards[i];
@@ -778,7 +792,7 @@ function updateEnemies(dt) {
     en.x = clampX(en.x); en.y = clampY(en.y);
     animateEnemy(en, px, py, edt);
 
-    if (awake && isActive() && dist(en, player) < en.r + player.r - 2) {
+    if (awake && isActive() && within(en, player, en.r + player.r - 2)) {
       const landed = hurtPlayer(en.dmg * burnWeak(en));
       if (landed) en.atk = STRIKE;
       if (landed && (en.ai === 'tank' || en.kit?.shove)) {
@@ -828,6 +842,9 @@ function nextTier() {
 }
 
 /* ==================== BÖLÜM AKIŞI ==================== */
+/* Güvenli an: savaş sürmüyor. Kalite koruması çözünürlüğü değiştirecekse şimdi değiştirir, dövüşün ortasında takılma olmaz. */
+function calmMoment() { if (settlePace()) resize(); }
+
 function resetCombatState() {
   clearInputs();
   for (const k of ['enemies', 'projectiles', 'slashes', 'floats', 'hazards', 'spawnQueue', 'clones', 'bolts', 'activeTraps', 'trapTimers']) game[k] = [];
@@ -846,7 +863,7 @@ function resetCombatState() {
 /* kept: yarım kalan savaştan dönülüyorsa oradaki { hp, shield, revived, breath }. opts: { ranked } Faz 4 kancası. */
 export function startStage(s, resetRun = true, wave = 1, kept = null, opts = null) {
   ensureDailyReset();
-  resetCombatState();
+  resetCombatState(); calmMoment();
   if (opts && typeof opts.ranked === 'boolean') game.rankedMode = opts.ranked;
   game.stage = clamp(s, 1, MAX_STAGE);
   game.wave = wave; game.earnedGold = 0; game.revivedThisStage = false;
@@ -922,13 +939,13 @@ function startNextWave() {
   }
   addFloat(player.x, player.y - 34, `DALGA ${game.wave}!`, '#ffe89e', true);
   beginWave();
-  checkpoint();
+  persist(false); checkpoint(); // toplanan altın: dövüşün ortasında değil, dalga arasında yazılır
 }
 
 /* look: yalnızca Sandbox'ta, aynanın kostümünü ve ultisini seçer. */
 export function startMirror(level, tierIdx, look = null, opts = null) {
   ensureDailyReset();
-  resetCombatState();
+  resetCombatState(); calmMoment();
   game.rankedMode = Boolean(opts?.ranked);
   if (!game.rankedMode) clearRun(); // düello kartsız başlar: arayüz, süren koşu varsa önce sorar
   game.mirrorLook = isSandbox() ? look : null;
@@ -959,9 +976,10 @@ function beginVictory(sec, done) {
   burst(game.fx, P.SHARD, m.x, m.y, fx, 18, 320, 0.7, 9); addFx(m.x, m.y, fx2, 16, 260);
   ring(game.fx, m.x, m.y, 14, 170, 0.5, '#c9b6ff');
 }
+const VICTORY_TIMERS = ['swingDur', 'spinT', 'invuln', 'kbT'];
 /* Yürüme, efektler ve yarım kalan savuruşun pozu. Sayaç gerçek süreyle azalır, duraklatınca durur. */
 function stepVictory(dt, real) {
-  for (const k of ['swingDur', 'spinT', 'invuln', 'kbT']) if (player[k] > 0) player[k] -= dt;
+  for (const k of VICTORY_TIMERS) if (player[k] > 0) player[k] -= dt;
   updatePlayer(dt);
   updateEffects(real);
   if ((game.victoryT -= real) > 0) return;
@@ -996,7 +1014,7 @@ function settleClear() {
   checkpointClear();
 }
 function showClear() {
-  clearInputs();
+  clearInputs(); calmMoment();
   game.mode = 'upgrade';
   ui.hideBattle();
   ui.showStageClear(clearChoices());
@@ -1144,7 +1162,7 @@ export function clearChoices() {
 
 /* ==================== DURAKLATMA / BİTİŞ ==================== */
 function openEnd(title, desc, isPause, next = null) {
-  clearInputs();
+  clearInputs(); calmMoment();
   game.mode = isPause ? 'paused' : 'ended';
   ui.hideBattle();
   ui.showEnd({
@@ -1169,8 +1187,8 @@ export function pauseBattle() {
 /* Ayarlar açılırken: duraklatır ama duraklatma ekranını göstermez. */
 export function pauseForMenu() {
   if (!isActive()) return;
-  checkpoint();
-  clearInputs();
+  persist(false); checkpoint();
+  clearInputs(); calmMoment();
   game.mode = 'paused';
   ui.hideBattle();
 }
@@ -1260,14 +1278,15 @@ function worldStep(dt) {
   return dt + repay;
 }
 
+const WORLD_TIMERS = ['swingDur', 'slowT', 'spinT', 'invuln', 'kbT', 'warpT'], COOLDOWNS = ['dashCd', 'spinCd', 'ultCd'];
 /* real: gerçek süre. Saldırı ve yetenek beklemeleri hit-stop'ta da işler; basılan tuş hiçbir zaman yutulmaz. */
 function tickTimers(dt, real) {
   player.sinceSwing += real;
-  for (const k of ['swingDur', 'slowT', 'spinT', 'invuln', 'kbT', 'warpT']) if (player[k] > 0) player[k] -= dt;
+  for (const k of WORLD_TIMERS) if (player[k] > 0) player[k] -= dt;
   /* Eksi artan aynı karedeki veya hemen sonraki savuruşa sayılır: saldırı hızı 30, 60 ve 120 Hz'de aynı kalır. Kullanılmazsa silinir. */
   player.atkTimer = player.atkTimer > 0 ? player.atkTimer - real : 0;
   if (player.leech < LIFESTEAL.pool) player.leech = Math.min(LIFESTEAL.pool, player.leech + LIFESTEAL.perSec * dt);
-  for (const k of ['dashCd', 'spinCd', 'ultCd']) if (player[k] > 0) player[k] = cheat('noCd') ? 0 : Math.max(0, player[k] - real);
+  for (const k of COOLDOWNS) if (player[k] > 0) player[k] = cheat('noCd') ? 0 : Math.max(0, player[k] - real);
   /* 3'lü kombo: süre içinde yeni vuruş gelmezse zincir baştan başlar. */
   if (player.comboReset > 0) {
     player.comboReset -= real;
@@ -1301,8 +1320,8 @@ function updatePlayer(dt) {
         addFx(player.x, player.y, skin().fx2, 12, 220);
         ring(game.fx, player.x, player.y, 12, 125, 0.25, skin().fx2);
         swingHits = 0;
-        for (const en of game.enemies) if (dist(en, player) < 125) landHit(en, dmg() * 1.1);
-        if (game.mirrorBot && dist(game.mirrorBot, player) < 125) landHit(game.mirrorBot, dmg() * 1.1);
+        for (const en of game.enemies) if (within(en, player, 125)) landHit(en, dmg() * 1.1);
+        if (game.mirrorBot && within(game.mirrorBot, player, 125)) landHit(game.mirrorBot, dmg() * 1.1);
       }
     }
   } else {
@@ -1333,15 +1352,17 @@ function leaveGhost(dt) {
 }
 
 function updateClones(dt) {
+  if (!game.clones.length) return;
+  let target = game.mirrorBot || nearestEnemy(player, 650); // hepsi oyuncuya en yakın rakibe gider: yalnızca o ölünce yeniden aranır
   for (let i = game.clones.length - 1; i >= 0; i--) {
     const cl = game.clones[i];
     cl.life -= dt; cl.cd -= dt;
-    const target = game.mirrorBot || nearestEnemy(player, 650);
+    if (target && target.hp <= 0 && target !== game.mirrorBot) target = nearestEnemy(player, 650);
     if (target) {
       const a = Math.atan2(target.y - cl.y, target.x - cl.x);
       cl.angle = a;
       cl.x += Math.cos(a) * 260 * dt; cl.y += Math.sin(a) * 260 * dt;
-      if (dist(target, cl) < 54 && cl.cd <= 0) {
+      if (cl.cd <= 0 && within(target, cl, 54)) {
         cl.cd = 0.45; swingHits = 0;
         landHit(target, dmg() * (target === game.mirrorBot ? 0.6 : 0.7));
       }
@@ -1367,22 +1388,22 @@ function updateProjectiles(dt) {
     if (p.seeker) steerBlade(p, dt);
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.seeker) {
-      if (p.target && p.target.hp > 0 && dist(p.target, p) < p.target.r + p.r) {
+      if (p.target && p.target.hp > 0 && within(p.target, p, p.target.r + p.r)) {
         strike(p.target, p.dmg, '#b6ffcf');
         impact(game.fx, 3, skinLevel(3), p.x, p.y, Math.atan2(p.vy, p.vx), false, 0.6);
         bladePassed(p);
       }
     } else if (p.fromPlayer) {
       for (const en of game.enemies) {
-        if (p.hitSet.has(en) || dist(en, p) >= en.r + p.r) continue;
+        if (!within(en, p, en.r + p.r) || p.hitSet.has(en)) continue;
         p.hitSet.add(en);
         swingHits = 0; landHit(en, p.dmg);
       }
-      if (bot && !p.hitSet.has(bot) && dist(bot, p) < bot.r + p.r) {
+      if (bot && within(bot, p, bot.r + p.r) && !p.hitSet.has(bot)) {
         p.hitSet.add(bot);
         swingHits = 0; landHit(bot, p.dmg);
       }
-    } else if (dist(player, p) < player.r + p.r) {
+    } else if (within(player, p, player.r + p.r)) {
       hurtPlayer(p.dmg); p.life = 0;
       if (!isActive()) return;
     }
@@ -1403,11 +1424,12 @@ function updateEffects(dt) {
   game.fx.update(dt);
 }
 
+const WORLD_STEPS = [updateMirrorBot, updateSpawns, updateTraps, updateEnemies, updateProjectiles];
 function update(real) {
   const gp = gfxProfile(), dt = isActive() ? worldStep(real) : real;
   game.ambient += dt;
-  game.fx.tune(gp.maxParticles, gp.pMult);
-  for (let i = 0; i < gp.embers; i++) {
+  game.fx.tune(gp.maxParticles, gp.pMult, !gp.trim);
+  for (let i = 0; i < gp.motes; i++) {
     const em = embers[i];
     em.y -= em.s * dt;
     if (em.y < 30) { em.y = ARENA_H - 30; em.x = Math.random() * ARENA_W; }
@@ -1429,7 +1451,7 @@ function update(real) {
   updateClones(dt);
   updatePassives(dt);
   /* Aşağıdaki adımların her biri savaşı bitirebilir. */
-  for (const step of [updateMirrorBot, updateSpawns, updateTraps, updateEnemies, updateProjectiles]) {
+  for (const step of WORLD_STEPS) {
     step(dt);
     if (!canAct()) return;
   }
@@ -1438,24 +1460,6 @@ function update(real) {
   if (!game.isMirror && game.enemies.length === 0 && game.spawnQueue.length === 0) {
     if (game.wave < WAVES_PER_STAGE) startNextWave(); else winStage();
   }
-}
-
-/* Kare hızı koruması: savaşta kareler uzun süre 60 FPS'in altında kalırsa çizim kalitesi bir kademe iner.
- * İnince hızlanmadıysa sorun çizim değildir (ör. pil tasarrufunun 30 FPS sınırı): kalite geri verilir ve bir daha denenmez. */
-const PACE_WINDOW_MS = 1800, PACE_SETTLE_MS = 500, PACE_SLOW_MS = 22, PACE_GAIN = 0.9;
-const pace = { wait: PACE_SETTLE_MS, n: 0, sum: 0, before: 0, steps: 0, off: false };
-export function resetPace() { Object.assign(pace, { wait: PACE_SETTLE_MS, n: 0, sum: 0, before: 0, steps: 0, off: false }); dropGfx(0); }
-function guardPace(ms) {
-  if (pace.off || ms > 250) return; // sekme arkadaydı
-  if (pace.wait > 0) { pace.wait -= ms; return; }
-  pace.n++; pace.sum += ms;
-  if (pace.sum < PACE_WINDOW_MS) return;
-  const avg = pace.sum / pace.n;
-  pace.wait = PACE_SETTLE_MS; pace.n = pace.sum = 0;
-  if (pace.before > 0 && avg > pace.before * PACE_GAIN) { pace.steps--; pace.off = true; }
-  else if (avg > PACE_SLOW_MS && pace.steps < 2) { pace.steps++; pace.before = avg; }
-  else { pace.before = 0; return; }
-  dropGfx(pace.steps); resize();
 }
 
 let lastT = 0;
@@ -1467,7 +1471,7 @@ function loop(now) {
     update(dt);
     if (isActive()) ui.frame(); else ui.idle(dt);
     render();
-  } catch (err) { console.error('Döngü hatası:', err); }
+  } catch (err) { console.error('Döngü hatası:', err); resetCanvas(); }
   requestAnimationFrame(loop);
 }
 export function startLoop() {

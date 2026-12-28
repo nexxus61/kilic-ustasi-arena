@@ -10,7 +10,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
    Tek dış bağımlılık, `js/vendor/` altındaki sürümü sabit `@supabase/supabase-js` dosyasıdır; `js/cloud.js` internet varken `import()` eder.
    Çalışma anında dış siteden kod yüklenmez. Yükseltince dosya adı, `cloud.js` → `SUPABASE_JS`, `sw.js` ve README birlikte değişir.
 2. **Adresler göreli.** Site bir alt dizinde yaşar; `/js/...` gibi kökten başlayan yol kullanma.
-3. **Import yönü tek yönlü:** `config, update, data, icons, draw-kit → costumes, intros, hazards, fx, draw-* → state → audio, passives, mirror, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
+3. **Import yönü tek yönlü:** `config, update, data, icons, draw-kit → costumes, intros, hazards, fx, draw-* → state → quality → audio, passives, mirror, renderer, preview → game → wardrobe, encounter, cloud, account, admin → ui`.
    Hiçbir modül `ui.js`'i import etmez; ihtiyacı olanı `bindUi` / `bindPassives` / `bindMirror` / `bindCloud` / `initAccount` / `initAdmin` / `initWardrobe` / `initUpdate` ile alır.
 4. **Oyun dengesi** (hasar, can, altın, süreler) yalnızca açıkça istendiğinde değişir. Ayrıntısı: *Denge, Kararlılık ve mola*.
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
@@ -52,7 +52,7 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   (önce sorar, sonra siler); bölge finali molasında sormaz, damgayı yeniler.
 - Günlük sayaç eklersen (`adUse` gibi) `resetDailyIfNeeded` içinde ileri-tarih kuralıyla sıfırlanır.
 - `save` canlı bağdır: başka modülde kopyasını saklama. Tamamlanan oyuncu işlemi `persist(true)`, savaş içi
-  biriken değer `persistThrottled()` ile yazılır.
+  biriken değer dalga başında `persist(false)`, arada en çok 12 sn'de bir `persistThrottled()` ile yazılır.
 - İçeriği değişmeyen kayda yeni `updatedAt` verilmez. Sandbox'ın "bayt bayt aynı" garantisi buna dayanır.
 
 ## Kostümler ve tanıtımlar
@@ -106,7 +106,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 ## Çizim ve performans
 
 - Dış görsel yok: karakter parçaları `draw-kit.js` → `part()` ile bir kez çizilip saklanır, savaşta yalnızca kopyalanır.
-- `shadowBlur` ve kare başına gradient kullanma; ışıma için `glow()` var.
+- `shadowBlur` ve kare başına gradient kullanma; ışıma için `glow()`, boyu değişmeyen ışıma (aura, lamba, mermi) için dünya koordinatı alan `halo()` var.
+- Yazılım çiziminde pahalı olanlar sırasıyla: büyük ışıma, döndürülen görüntü (düz kopyanın 3 katı), geniş çizgi. Gözle görülmeyen eğim uygulanmaz;
+  dönen küçük parça `save/rotate/restore` yerine tek `setTransform` ile yerleştirilir. Kare başına kapanış, dizi veya renk metni üretilmez.
+- Yeni rakibin görüntüleri `warmEnemy` / `warmHero` ile doğmadan sıraya alınır; ilk karede hazırlanan görüntü takılma yaratır.
+- Savaş dışında arka plan `menuFps` hızında çizilir. Canlı tuvalin üstündeki öğeye `backdrop-filter` konmaz; HUD, metni ancak ham sayı değişince üretir.
 - Uyarı alanı hasarın değdiği yere kadar çizilir: yarıçaplar `data.js`'ten okunur (`slamRadius`, `MIRROR_AI.cut`, `PLAYER_R`), çizime elle sayı yazılmaz.
 - Bütün rakip ve tuzak uyarıları `draw-kit.js` → `warnArea` / `warnDisc` / `warnLines` ile çizilir (koyu alt katman, dolgu, açık kenar). Arena zeminleri nötr kalır;
   kırmızı ve doygun renk yalnızca duvar süslerinde olabilir, yoksa uyarılar okunmaz.
@@ -114,10 +118,14 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
   32 MB'ı aşacak ekranda önbellek tavana sığan ölçekte kurulur ve büyütülerek çizilir; kapatılmaz, arena süsleri kaybolmaz.
 - Parçacıklar yalnızca `game.fx` havuzundan üretilir; kapasite sabittir. Yazı, şimşek ve gölge kopyalarının da üst sınırı vardır.
 - Hit-stop en çok 40 ms'dir; kaybedilen süre `timeDebt` ile geri ödenir, saldırı beklemesi gerçek süreyle işler.
-- Kare hızı uzun süre düşerse `guardPace` kaliteyi geçici indirir; oyuncunun kayıtlı ayarını değiştirmez.
+- Grafik seviyeleri ve sınırları yalnızca `quality.js` → `PROFILES`'tadır. Çizim modülleri seviyeyi değil `view` bayraklarını (`halo`, `light`, `trim`, `body`) okur.
+  Seviye oynanışı değiştirmez: `zoom`, `inView`, uyarılar, mermiler, kalkan, can çubukları ve Clash anı her seviyede aynıdır. Düşük'te ışıması kalkan mermi açık çerçeve alır.
+- Kalite ve koruma tercihi `kilic_ustasi_device_v1`'dedir: kayda, buluta, `progressOf()`'a girmez, `updatedAt`'i değiştirmez. Eski `save.gfx` yalnızca bir kez devralınır, silinmez.
+- `guardPace` yalnızca **Otomatik Kalite Koruması** açıkken işler ve oyuncunun ayarını değiştirmez. Savaş sırasında yalnızca efekt kademesi iner; çözünürlük `calmMoment()`'te
+  (savaş başı, duraklatma, bölüm sonu) değişir. Yeni bir ekran geçişi savaşı durduruyorsa `calmMoment()` çağırır.
 - 🪙, 🪞 ve 🩸 eski cihazlarda boş kutu görünür: metinde yazılır ama ekrana `icons.js` → `rich()` (düz metin) veya `withIcons()` (oyunun kendi
   HTML kalıbı) ile basılır; tuvale yazılmaz. Unicode 11 ve sonrası başka emoji ekleme.
-- Titreşme düğmesi `shakeOn` ile `hapticOn`'u birlikte çevirir; `gfx`, `shakeOn`, `hapticOn`, `musicOn`, `sfxOn` cihazındır, buluttan gelen kayıt değiştirmez.
+- Titreşme düğmesi `shakeOn` ile `hapticOn`'u birlikte çevirir; `shakeOn`, `hapticOn`, `musicOn`, `sfxOn` cihazındır, buluttan gelen kayıt değiştirmez.
 - Mağaza ve tanıtım sahneleri savaştaki çizim fonksiyonlarını kullanır; ayrı bir önizleme çizimi yazma.
 
 ## Ses
@@ -185,6 +193,8 @@ Yayından önce en az şunlar geçmeli, konsolda hata olmamalı:
   anahtarı ve oyun açıkken verilen/alınan yetki; ekle → kaydet → yedeğe dön akışı; Sandbox'ta her şeyi değiştirip çıkınca kaydın bayt bayt aynı kalması.
 - Koşuya Devam Et: bölüm sonunda ve savaş ortasında sekme yenileme, aynı kartların sunulması, lobide Demirci/Rün/Kostüm/bölüm/Ayna onayı, molada onaysız
   alışveriş, yenilgide silinme; ustalık sıfırlama; İlk Kesim'in bir kez verilmesi; reklam haklarının bitmesi.
+- Grafik: üç seviyede altı arena, Obsidyen Golem, çarpışma anı ve Zaman Çarpıtma; savaş içinden seviye değişimi; koruma açıkken yavaş işlemcide savaş ortasında
+  tuvalin yeniden kurulmaması, kapalıyken seviyenin hiç değişmemesi; ayar değişince buluta yazma olmaması; yeni cihazda ilk öneri.
 - Ara boss tanıtımları; 40/80/120/160 molasında kartların korunması; Kararlılık göstergesi (Ayna ve Sandbox'ta yok); VUR basılıyken joystick.
 - Ayna Düellosu: her kademede kesik, ileri kademelerde ATIL/DÖN/ULTİ; çarpışma (klavye ve dokunmatik), yanmanın ATIL ile sönmesi, Zaman Çarpıtma'dan kaçış, "Sonraki Kademe".
 - 1/45/85/125/165. bölüm ve Ayna arenasında uyarıların okunması; en yoğun savaşta ses tepe değerinin 1,0'ın altında kalması.

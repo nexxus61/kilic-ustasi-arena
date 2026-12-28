@@ -13,6 +13,7 @@
 | 3B-3 | v1.3.1: güvenlik ve kayıt sertleştirmesi, zafer nefesi, titreşme düğmesi, teknik temizlik | ✅ Tamamlandı |
 | 3B-4 | v1.3.2: ekonomi, kostüm ve boss dengesi, yeni ustalıklar, kalıcı koşu kaydı | ✅ Tamamlandı |
 | 3B-5 | v1.3.3: sunucu sertleştirmesi, sunucu günü RPC'si ve Faz 4 kapısı | ✅ Tamamlandı |
+| 3.5 | v1.3.4: performans, üçlü grafik kalitesi, Otomatik Kalite Koruması ve hata onarımı | ✅ Tamamlandı |
 | 4 | Liderlik Tablosu ve Online/Asenkron PvP | ⏭️ Sıradaki |
 | 5 | Google Play sürümü | 📋 Planlandı |
 
@@ -114,6 +115,17 @@ Açık kalanlar:
 Açık kalanlar:
 - [ ] Canlı Supabase'de `supabase/002_hardening.sql` geçişini uygula ve `supabase/README.md` içindeki doğrulama + `VALIDATE CONSTRAINT` adımlarını çalıştır.
 - [ ] Anonim kayıtlar için Cloudflare Turnstile widget + CSP + `privacy.html` güncellemesiyle birlikte Supabase Auth CAPTCHA korumasını aç.
+
+## Faz 3.5 — v1.3.4: Performans ve grafik kalitesi ✅
+- Çizim hattı: opak tuval, ekrandaki boyutunda hazırlanan ışımalar, hazır mermi görüntüleri, dolguyla çizilen şimşek, ekran dışı eleme, savaş öncesi görüntü ısınması; menülerde ve duraklatmada düşük hızda arka plan.
+- HUD yalnızca görünen değer değişince yazar; canlı tuval üstündeki bulanıklık kalktı; savaş içi kayıt dalga arasına taşındı.
+- Düşük / Orta / Yüksek seviyeleri `js/quality.js` içinde tek tabloda. Düşük'te bütün uyarılar, mermiler, kalkan, Clash ve can çubukları aynen kalır.
+- **Otomatik Kalite Koruması** ayrı anahtar: savaşta yalnızca efektleri indirir, çözünürlüğü güvenli anda değiştirir, akıcı olunca geri verir. Kapalıyken seçilen seviye hiç değişmez.
+- Yeni cihazda ilk seviye donanım ipuçlarından önerilir. Tercih yalnızca cihazdadır; oyun kaydına ve buluta girmez.
+- Oynanış matematiği v1.3.3 ile kare kare aynıdır (sabit tohumlu 18 savaş izi).
+
+Açık kalanlar:
+- [ ] Süreler ekran kartsız tarayıcıda, yavaşlatılmış işlemciyle ölçüldü. Gerçek zayıf Android ve iPhone'da da ölçülsün.
 
 ## Faz 4 — Liderlik Tablosu ve Online/Asenkron PvP 📋
 - [ ] Liderlik tablosu. Admin hesapları ve Sandbox sonuçları listeye girmez.

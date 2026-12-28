@@ -61,13 +61,40 @@ function glowSprite(col) {
   let g = glows.get(col);
   if (g) return g;
   g = makeCanvas(64, 64);
-  const c = g.getContext('2d'), grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, col); grad.addColorStop(0.35, `${col}99`); grad.addColorStop(0.7, `${col}2b`); grad.addColorStop(1, `${col}00`);
-  c.fillStyle = grad; c.fillRect(0, 0, 64, 64);
+  paintGlow(g.getContext('2d'), col);
   glows.set(col, g);
   return g;
 }
+function paintGlow(c, col) {
+  const grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, col); grad.addColorStop(0.35, `${col}99`); grad.addColorStop(0.7, `${col}2b`); grad.addColorStop(1, `${col}00`);
+  c.fillStyle = grad; c.fillRect(0, 0, 64, 64);
+}
 export function glow(c, x, y, r, col) { c.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2); }
+
+/* Boyu değişmeyen ışımalar (aura, lamba, mermi) ekrandaki boyutunda hazırlanır ve tam piksele kopyalanır: işlemciyle çizen
+ * cihazda büyütülerek çizilenden 2-6 kat hızlıdır. Dünya koordinatı alır; v.k yoksa (vitrin, tanıtım) olağan ışıma çizilir. */
+const halos = new Map();
+function haloSprite(col, w, h) {
+  let sizes = halos.get(col);
+  if (!sizes) halos.set(col, sizes = new Map());
+  const key = w * 8192 + h;
+  let img = sizes.get(key);
+  if (!img) {
+    img = makeCanvas(w, h);
+    const c = img.getContext('2d');
+    c.scale(w / 64, h / 64); paintGlow(c, col);
+    sizes.set(key, img);
+  }
+  return img;
+}
+export function halo(c, v, x, y, rx, col, ry = rx) {
+  if (!v.k) { c.drawImage(glowSprite(col), x - rx, y - ry, rx * 2, ry * 2); return; }
+  const w = Math.max(1, Math.round(rx * v.k)) * 2, h = Math.max(1, Math.round(ry * v.k)) * 2;
+  c.setTransform(1, 0, 0, 1, Math.round(v.ox + x * v.k) - w / 2, Math.round(v.oy + y * v.k) - h / 2);
+  c.drawImage(haloSprite(col, w, h), 0, 0);
+  c.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
+}
 
 /* ==================== HAZIR PARÇALAR ==================== */
 /* Karakterin gövdesi, başı ve silahı bir kez ayrıntılı çizilip saklanır; savaşta yalnızca kopyalanır. */
@@ -78,7 +105,7 @@ const TINTS = TINT_FILL.length, RIM = 1.7;
 const baked = new Set();
 
 /* box: [x, y, w, h] yerel birimde. ghost: gölge izinin rengi. rim: kenar ışığının rengi veya null. */
-export function part(box, paint, ghost = '#ffffff', rim = null) { return { box, paint, ghost, rim, cache: [], trimmed: false }; }
+export function part(box, paint, ghost = '#ffffff', rim = null) { return { box, paint, ghost, rim, cache: [], flat: [], flatRes: 0, trimmed: false }; }
 
 /* Kutunun boş kenarları bir kez, küçük bir taslak üzerinde ölçülüp atılır: her karede kopyalanan alan yarıya iner. */
 let scratch = null;
@@ -133,8 +160,52 @@ export function spriteOf(p, res, tint = 0) {
   const slot = res * TINTS + tint;
   return p.cache[slot] || (p.cache[slot] = bake(p, res, tint));
 }
-/* Ekran boyutu veya grafik ayarı değişince eski çözünürlükteki görüntüler bellekte kalmasın. */
-export function dropSprites() {
-  for (const p of baked) p.cache.length = 0;
-  baked.clear();
+/* Ekrandaki boyutunda hazırlanıp tam piksele, ölçeklenmeden kopyalanan parça. İşlemciyle çizen cihazda ölçeklenen kopyadan 4 kat
+ * hızlıdır; aynalanan kopya da yavaş yoldan gittiği için sola bakan hâli ayrıca hazırlanır. x, y: dünya koordinatı; flip: -1 aynalar.
+ * Tuvalin dönüşümünü sahneninkine (v) döndürür. */
+export function stampFlat(c, p, v, x, y, scale, flip, tint) {
+  const res = scale * v.k, slot = tint * 2 + (flip < 0 ? 1 : 0);
+  if (p.flatRes !== res) { p.flatRes = res; p.flat.length = 0; }
+  const img = p.flat[slot] || (p.flat[slot] = bakeFlat(p, res, tint, flip)), left = Math.round(p.box[0] * res);
+  c.setTransform(1, 0, 0, 1, Math.round(v.ox + x * v.k), Math.round(v.oy + y * v.k));
+  c.drawImage(img, flip < 0 ? -left - img.width : left, Math.round(p.box[1] * res));
+  c.setTransform(v.k, 0, 0, v.k, v.ox, v.oy);
 }
+function bakeFlat(p, res, tint, flip) {
+  const img = bake(p, res, tint);
+  if (flip > 0) return img;
+  const out = makeCanvas(img.width, img.height), c = out.getContext('2d');
+  c.translate(img.width, 0); c.scale(-1, 1); c.drawImage(img, 0, 0);
+  return out;
+}
+
+/* ==================== ÖN HAZIRLIK ==================== */
+/* Görüntüler ilk çizildikleri karede hazırlansaydı savaşın ortasında takılma olurdu. Sıraya alınır ve her karede en çok birkaç
+ * milisaniye çalışır; sırası gelmeden gereken görüntü yine anında hazırlanır. */
+const jobs = [];
+export function warm(p, res, tint = 0) { if (p && !p.cache[res * TINTS + tint]) jobs.push(() => spriteOf(p, res, tint)); }
+/* Birebir kopyanın iki yönü. */
+export function warmFlat(p, v, scale, tint = 0) {
+  const res = scale * v.k;
+  if (!p) return;
+  for (let slot = tint * 2; slot < tint * 2 + 2; slot++) {
+    if (p.flatRes === res && p.flat[slot]) continue;
+    jobs.push(() => {
+      if (p.flatRes !== res) { p.flatRes = res; p.flat.length = 0; }
+      p.flat[slot] ||= bakeFlat(p, res, tint, slot % 2 ? -1 : 1);
+    });
+  }
+}
+export function runWarm(ms) {
+  if (!jobs.length) return;
+  const end = performance.now() + ms;
+  while (jobs.length) { jobs.pop()(); if (performance.now() >= end) return; }
+}
+
+/* Ekran boyutu veya çözünürlük değişince eski görüntüler bellekte kalmasın. */
+export function dropSprites() {
+  for (const p of baked) { p.cache.length = 0; p.flat.length = 0; }
+  baked.clear(); halos.clear(); jobs.length = 0; epoch++;
+}
+let epoch = 0;
+export const spriteEpoch = () => epoch; // değiştiyse ön hazırlık yeniden yapılmalı

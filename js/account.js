@@ -150,11 +150,27 @@ export function refreshConflict(force = false) {
     conflictCard('📱 Bu Cihazdaki Kayıt', save, localNewer, 'local', 'Bunu Kullan'),
     conflictCard('☁️ Buluttaki Kayıt', conflict.remote, !localNewer, 'cloud', 'Bunu Kullan')
   );
+  if (!modal.classList.contains('active')) openedFrom = document.activeElement;
   modal.classList.add('active');
   modal.scrollTop = 0;
+  $('btnConflictLater').focus({ preventScroll: true }); // Enter'a basılı kalmış parmak bir kayıt seçmesin
+}
+let openedFrom = null;
+function closeConflict() {
+  $('conflictModal').classList.remove('active');
+  openedFrom?.focus({ preventScroll: true });
+}
+/* Pencere açıkken klavye arkadaki lobiye geçmez: Esc seçimi erteler, Tab üç düğme arasında gezer. */
+function conflictKeys(e) {
+  const modal = $('conflictModal');
+  if (!modal.classList.contains('active') || $('askModal').classList.contains('active') || (e.code !== 'Escape' && e.code !== 'Tab')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.code === 'Escape') { if (!e.repeat) $('btnConflictLater').click(); return; }
+  const list = [...modal.querySelectorAll('button')], at = list.indexOf(document.activeElement);
+  list[(at + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
 }
 async function choose(choice) {
-  $('conflictModal').classList.remove('active');
+  closeConflict();
   const result = await resolveConflict(choice);
   shownConflict = null;
   app.showToast(result.ok ? `✅ ${result.text}` : `⚠️ ${result.text}`);
@@ -220,8 +236,9 @@ export function initAccount(hooks) {
     deleteStep = 0;
     await run(deleteAccount);
   };
+  window.addEventListener('keydown', conflictKeys, { capture: true });
   $('btnConflictLater').onclick = () => {
-    $('conflictModal').classList.remove('active');
+    closeConflict();
     app.showToast('Seçim yapana kadar buluta yazılmaz. 👤 Hesap ekranından seçebilirsin.');
   };
 }

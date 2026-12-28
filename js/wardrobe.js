@@ -147,8 +147,13 @@ export function renderWardrobe() {
 }
 /* Mağazaya her girişte kuşanılan kostüm vitrinde durur. */
 export function openWardrobe() { stage = null; renderWardrobe(); }
-/* Çıkınca büyük önizleme görüntüleri bellekte kalmaz. */
-export function closeWardrobe() { if (stage) { stage = null; dropSprites(); } }
+/* Çıkınca büyük önizleme görüntüleri ve on bir tuvalin piksel belleği bırakılır. */
+export function closeWardrobe() {
+  if (!stage) return;
+  stage.release(); stage = null;
+  for (const cd of cards) cd.scene.release();
+  dropSprites();
+}
 
 /* Her karede: vitrin tam hızda, kartlar sırayla üç karede bir. */
 let turn = 0;
