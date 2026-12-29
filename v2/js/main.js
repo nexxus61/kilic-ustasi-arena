@@ -11,7 +11,7 @@ import { createAudio } from './shell/audio.js';
 import { createInput } from './shell/input.js';
 import { bindLifecycle } from './shell/lifecycle.js';
 import { createPreview } from './shell/preview.js';
-import { LEVEL_NAME, ask, showChecking, showLocked, showPanel, showWiped, toast } from './shell/screens.js';
+import { LEVEL_NAME, ask, showChecking, showLocked, showPanel, showRemoved, toast } from './shell/screens.js';
 import { SAFE_POINTS, SHELL, SYSTEMS, contractProblems } from './core/contract.js';
 import { createCore } from './core/core.js';
 import { openSave, resetSave } from './core/save-schema.js';
@@ -21,15 +21,15 @@ const sw = navigator.serviceWorker; // desteklenmiyorsa veya bağlantı güvenli
 const browser = { sw, caches: window.caches, idb: window.indexedDB, scope: SCOPE };
 const storage = (() => { try { return window.localStorage; } catch { return null; } })(); // çerezler kapalıysa erişim hata verir
 const reload = () => window.location.reload();
-const WIPE_TEXT = 'v2\'nin service worker kaydı, önbelleği, ayarları ve test kaydı silinecek. v1.3.4 kaydın, oturumun ve önbelleğin aynen kalır.';
+const askRemove = () => ask('v2 bu cihazdan kaldırılsın mı?', 'Test ilerlemen, grafik ayarın ve v2 dosyaları silinir. v1.3.4\'teki ilerlemen ve hesabın aynen kalır.', 'Evet, kaldır');
 
 /* ==================== KAPI ==================== */
 async function enter() {
   showChecking();
   const result = await checkAdmin({ storage, fetch: window.fetch.bind(window), online: () => navigator.onLine !== false });
   if (result.sonuc === 'admin') { await startShell(result.userId); return; }
-  const wipe = async () => { if (await ask('v2 izleri temizlensin mi?', WIPE_TEXT, 'Temizle')) showWiped(await wipeTraces({ storage, ...browser }), reload); };
-  showLocked(result.sonuc, { onRetry: enter, onWipe: await hasTraces({ storage, ...browser }) ? wipe : null });
+  const remove = async () => { if (await askRemove()) showRemoved(await wipeTraces({ storage, ...browser }), reload); };
+  showLocked(result.sonuc, { onRetry: enter, onRemove: await hasTraces({ storage, ...browser }) ? remove : null });
 }
 
 /* ==================== KABUK ==================== */
@@ -41,7 +41,7 @@ async function startShell(userId) {
   const store = createStore({
     storage, idb: window.indexedDB,
     onExternal(data) { adopt(data); toast('Kayıt başka sekmeden güncellendi.'); },
-    onWiped() { stop(); showWiped({ sw: true, onbellek: true, yerel: true, veritabani: true }, reload); }
+    onWiped() { stop(); showRemoved({ sw: true, onbellek: true, yerel: true, veritabani: true }, reload); }
   });
   const { log } = store;
   window.addEventListener('error', e => log.write('hata', e.message));
@@ -79,19 +79,19 @@ async function startShell(userId) {
     if (!ok) { toast('Ses açılamadı. Sayfaya dokunup yeniden dene.'); return; }
     ['vurus', 'kritik', 'clash'].forEach((name, i) => setTimeout(() => audio.play(name), i * 420));
   }
-  async function reset() {
-    if (!await ask('Test kaydı sıfırlansın mı?', 'v2 test kaydı 0\'dan başlar; geri alınamaz. v1.3.4 kaydına dokunulmaz.', 'Sıfırla')) return;
+  async function restart() {
+    if (!await ask('Test baştan başlasın mı?', 'v2\'deki test ilerlemen silinir ve geri alınamaz. Grafik ayarın kalır. v1.3.4\'teki ilerlemene dokunulmaz.', 'Evet, baştan başlat')) return;
     ahead = false;
     core.replaceSave(resetSave(core.save, Date.now()));
     store.save(core.save, true);
-    log.write('kayit', 'sıfırlandı');
-    showSave(); toast('Test kaydı 0\'dan başladı.');
+    log.write('kayit', 'baştan başlatıldı');
+    showSave(); toast('Test baştan başladı.');
   }
-  async function wipe() {
-    if (!await ask('v2 izleri temizlensin mi?', WIPE_TEXT, 'Temizle')) return;
+  async function remove() {
+    if (!await askRemove()) return;
     await worker; // kurulum sürerken silinirse kayıt geri gelirdi
     stop();
-    showWiped(await wipeTraces({ store, storage, ...browser }), reload);
+    showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
   function choose(id) { quality.choose(id); log.write('kalite', LEVEL_NAME[id]); }
   function stop() { preview?.stop(); panel = null; audio.suspend(); }
@@ -99,7 +99,7 @@ async function startShell(userId) {
   panel = showPanel({
     systems: SYSTEMS.map(s => ({ ad: s.ad, takili: core.attached.includes(s.id) })),
     problems: contractProblems(),
-    actions: { choose, testAudio, reset, wipe, readLog: () => log.read(20) }
+    actions: { choose, testAudio, restart, remove, readLog: () => log.read(20) }
   });
   preview = createPreview(panel.canvas, quality, s => { stats = s; showQuality(); });
   showQuality(); showSave(); panel.audio(audio.state());

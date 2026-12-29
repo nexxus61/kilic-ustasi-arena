@@ -38,6 +38,6 @@ self.addEventListener('fetch', event => {
   })());
 });
 
-/* Önbelleği yalnızca kurulum açar. "v2 İzlerini Temizle" sildiyse, sayfa kapanana dek yaşayan bu worker onu yeniden kurmaz. */
+/* Önbelleği yalnızca kurulum açar. "v2'yi Bu Cihazdan Kaldır" sildiyse, sayfa kapanana dek yaşayan bu worker onu yeniden kurmaz. */
 async function openExisting() { return await caches.has(CACHE) ? caches.open(CACHE) : null; }
 async function remember(key, response) { try { await (await openExisting())?.put(key, response); } catch { /* kota dolu: ağ yeter */ } }

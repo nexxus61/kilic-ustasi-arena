@@ -272,7 +272,8 @@ js/core/*       kurallar: tarayıcıya ait hiçbir ada dokunmaz (document, windo
 - **Oturum.** Kapı v1'in oturumunu yalnızca okur ve iki GET isteğiyle rolü sorar. Oturum kütüphanesi yüklenmez, anahtar yenilenmez. Süresi dolmuşsa v1'e gönderir.
 - **Kapı arayüzdür, güvenlik sınırı değildir.** Kod herkese açıktır. v2'nin sunucuda yazabildiği hiçbir şey yoktur.
 - **Service worker.** Kapsamı yalnızca bu klasördür, önce ağa bakar, admin doğrulandıktan sonra kaydolur.
-- **Temizlik.** "v2 İzlerini Temizle" yalnızca bu önekleri ve kapsamı tam olarak bu klasör olan service worker'ı siler.
+- **Baştan başlatma ve kaldırma.** "Testi Baştan Başlat" yalnızca kaydı başa döndürür, ayarlar kalır. "v2'yi Bu Cihazdan Kaldır" v2'nin cihazdaki her şeyini siler:
+  yalnızca bu önekleri ve kapsamı tam olarak bu klasör olan service worker'ı.
 
 ---
 
