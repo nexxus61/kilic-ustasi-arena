@@ -1,0 +1,111 @@
+/* ============================================================================
+ * audio.js — Prosedürel Web Audio motoru. Ses dosyası yoktur; her tını osilatör ve gürültüden üretilir.
+ * Zincir: ses → ana kazanç → sınırlayıcı → çıkış. Aynı anda en çok MAX_VOICES kaynak çalar.
+ * iOS sesi yalnızca dokunuşta açar; telefon araması ve kilitten sonra da yeniden dokunuş ister (unlock).
+ * ==========================================================================*/
+const MAX_VOICES = 24;
+const KIND_GAP = 0.035; // aynı tür ses en erken bu kadar sonra yeniden başlar (sn)
+const MASTER = 0.72;    // sınırlayıcının kendi yükseltmesini dengeler
+const UNLOCK_MS = 1500;
+
+/* [tür, frekans, son frekans, süre, yükseklik, gecikme, yükselme]. 'noise': bant geçiren süzgeçten geçen gürültü.
+ * urgent: yer yoksa sıradan bir sesi susturur. */
+const RECIPES = {
+  vurus: { parts: [['triangle', 180, 110, 0.10, 0.060], ['noise', 700, 320, 0.07, 0.050]] },
+  kritik: { urgent: true, parts: [['sine', 210, 52, 0.17, 0.115, 0, 0.003], ['noise', 5200, 2600, 0.055, 0.100, 0, 0.002], ['square', 1560, 780, 0.075, 0.026, 0, 0.003]] },
+  clash: { urgent: true, parts: [
+    ['noise', 6200, 3600, 0.06, 0.140, 0, 0.001], ['sine', 1244, 1236, 0.62, 0.062, 0, 0.002], ['sine', 2089, 2077, 0.50, 0.046, 0, 0.002],
+    ['triangle', 3322, 3300, 0.36, 0.028, 0, 0.002], ['sine', 190, 70, 0.14, 0.080, 0, 0.002]
+  ] }
+};
+export const SOUNDS = Object.freeze(Object.keys(RECIPES));
+
+export function createAudio({ hidden = () => document.hidden, Context = window.AudioContext || window.webkitAudioContext } = {}) {
+  let ctx = null, master = null, noise = null;
+  const voices = [];           // çalan kaynaklar, eskiden yeniye
+  const startedAt = new Map(); // tür → son başlangıç
+  const running = () => ctx?.state === 'running';
+
+  function build() {
+    ctx = new Context();
+    voices.length = 0; startedAt.clear();
+    master = ctx.createGain(); master.gain.value = MASTER;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -8; limiter.knee.value = 4; limiter.ratio.value = 20;
+    limiter.attack.value = 0.002; limiter.release.value = 0.12;
+    master.connect(limiter); limiter.connect(ctx.destination);
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    /* resume() tamamlanmadan arka plana geçildiyse bağlam sonradan açılabilir: geri kapat. */
+    ctx.onstatechange = () => { if (running() && hidden()) suspend(); };
+  }
+  /* Kullanıcı dokunuşunun içinden çağrılır. Dönen: ses çalabiliyor mu. */
+  async function unlock() {
+    if (!Context || hidden()) return false;
+    try {
+      if (!ctx || ctx.state === 'closed') build(); // sistem kapattıysa yenisi kurulur
+      if (!running()) await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, UNLOCK_MS))]);
+    } catch { /* ses desteklenmiyor */ }
+    return running();
+  }
+  function suspend() { if (running()) ctx.suspend().catch(() => {}); }
+
+  function release(v) {
+    const i = voices.indexOf(v);
+    if (i >= 0) voices.splice(i, 1);
+    v.src.onended = null;
+    for (const n of v.nodes) n.disconnect();
+  }
+  function admit(kind, need, urgent) {
+    const t = ctx.currentTime, last = startedAt.get(kind);
+    if (last !== undefined && t - last < KIND_GAP) return false;
+    while (voices.length + need > MAX_VOICES) {
+      const old = urgent && (voices.find(v => !v.urgent) || voices[0]);
+      if (!old) return false;
+      try { old.src.stop(); } catch { /* henüz başlamamış */ }
+      release(old);
+    }
+    startedAt.set(kind, t);
+    return true;
+  }
+  function voice([type, from, to, dur, vol, delay = 0, attack = 0.008], urgent) {
+    const t = ctx.currentTime + delay, g = ctx.createGain(), nodes = [g];
+    let src, pitch;
+    if (type === 'noise') {
+      src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.Q.value = 0.9; pitch = f.frequency;
+      src.connect(f); f.connect(g); nodes.push(f);
+    } else { src = ctx.createOscillator(); src.type = type; pitch = src.frequency; src.connect(g); }
+    nodes.push(src);
+    pitch.setValueAtTime(from, t);
+    if (to !== from) pitch.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    g.connect(master);
+    const v = { src, nodes, urgent };
+    voices.push(v);
+    src.onended = () => release(v); // biten düğüm zincirde asılı kalmasın
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+
+  return {
+    unlock, suspend,
+    /* Arka plandan dönüş: bağlam yoksa kurmaz, onun için dokunuş gerekir. iOS'ta bu deneme sonuçsuz kalabilir; ilk dokunuş açar. */
+    resume() { if (ctx) unlock(); },
+    /* Bağlam çalışmıyorken kaynak oluşturulmaz: saat durduğu için hepsi birikip dönüşte aynı anda çalardı. */
+    play(name) {
+      const r = RECIPES[name];
+      if (!r || !running()) return false;
+      try {
+        if (!admit(name, r.parts.length, r.urgent)) return false;
+        for (const p of r.parts) voice(p, r.urgent);
+        return true;
+      } catch { return false; }
+    },
+    /* 'yok' | 'bekliyor' (ilk dokunuş) | 'calisiyor' | 'askida' */
+    state: () => (!Context ? 'yok' : !ctx || ctx.state === 'closed' ? 'bekliyor' : running() ? 'calisiyor' : 'askida')
+  };
+}
