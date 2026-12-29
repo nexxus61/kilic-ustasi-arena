@@ -15,7 +15,7 @@ import { PORTS, assertPorts, silentPorts } from '../v2/js/core/ports.js';
 import * as schema from '../v2/js/core/save-schema.js';
 import { SESSION_KEY, checkAdmin, sameUser } from '../v2/js/shell/gate.js';
 import { LOCAL_LIMIT, createStore } from '../v2/js/shell/store.js';
-import { hasTraces, wipeTraces } from '../v2/js/shell/traces.js';
+import { hasTraces, installWorker, wipeTraces } from '../v2/js/shell/traces.js';
 import { createQuality, suggestLevel } from '../v2/js/shell/quality.js';
 import { BUFFER_MS, createInput } from '../v2/js/shell/input.js';
 import { createAudio } from '../v2/js/shell/audio.js';
@@ -345,6 +345,74 @@ test('depo: başka sekmenin yeni kaydı ezilmez, devralınır; sıfırlama ezer'
   assert.equal(a.save({ n: 'eski' }), false); assert.deepEqual(got, { n: 2 }); assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.n, 2);
   assert.equal(a.checkExternal(), false);
   t = 300; b.save({ n: 3 }); a.save({ n: 0 }, true); const last = JSON.parse(storage.getItem('kua2_save')); assert.equal(last.veri.n, 0); assert.ok(last.damga > 300);
+});
+/* Gerçeğinin bu depoda kullanılan kadarı. `lock()`: Safari'nin dondurduğu eski sayfanın tuttuğu kilit; `unlock()` sırayı yürütür. */
+function fakeIdb(data = {}) {
+  const f = { data, locked: false, waiting: [], opens: 0, closes: 0, aborts: 0, puts: 0, tx: 0 };
+  const run = job => { if (f.locked) f.waiting.push(job); else queueMicrotask(job); };
+  f.lock = () => { f.locked = true; }; f.unlock = () => { f.locked = false; for (const job of f.waiting.splice(0)) job(); };
+  function transaction() {
+    const tx = new EventTarget(), ops = []; let over = false; f.tx++;
+    const end = type => { if (over) return; over = true; tx[`on${type}`]?.(); tx.dispatchEvent(new Event(type)); };
+    const op = work => { const req = {}; ops.push(() => { req.result = work(); req.onsuccess?.({ target: req }); }); return req; };
+    tx.objectStore = name => ({
+      get: k => op(() => f.data[`${name}/${k}`]), put: (v, k) => op(() => { f.puts++; f.data[`${name}/${k}`] = clone(v); }),
+      add: v => op(() => { (f.data[name] ||= []).push(v); }), count: () => op(() => (f.data[name] || []).length), getAll: () => op(() => f.data[name] || [])
+    });
+    tx.abort = () => { f.aborts++; end('abort'); }; tx.commit = () => {};
+    run(() => { for (const o of ops) if (!over) o(); end('complete'); });
+    return tx;
+  }
+  f.open = () => { f.opens++; const req = {}; queueMicrotask(() => { req.result = { transaction, close: () => { f.closes++; } }; req.onsuccess?.(); }); return req; };
+  return f;
+}
+const settle = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+/* Bekleme süreleri gerçekten beklenmez. */
+async function lapse(t, ms) { await settle(); t.mock.timers.tick(ms); await settle(); }
+
+test('depo: kilitli veritabanı açılışı bekletmez; yedek sonra okununca kaybolan ilerleme geri gelir', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const localCopy of [true, false]) {
+    const old = { damga: 100, veri: { n: 'asıl' } }, idb = fakeIdb({ 'kayit/ana': old }); idb.lock();
+    const storage = memoryStorage(localCopy ? { kua2_save: JSON.stringify(old) } : {}), got = [];
+    const store = createStore({ storage, idb, now: () => 500, onExternal: d => got.push(d) });
+    let list = null; store.load().then(l => { list = l; }); await lapse(t, 1499); assert.equal(list, null); await lapse(t, 2);
+    assert.deepEqual(list, localCopy ? [old.veri] : [], 'süre dolunca açılış sürer');
+    if (!localCopy) store.save({ n: 'boş başlangıç' });
+    idb.unlock(); await settle(); await settle();
+    assert.deepEqual(got, localCopy ? [] : [{ n: 'asıl' }]);
+    assert.deepEqual([JSON.parse(storage.getItem('kua2_save')).veri, idb.data['kayit/ana'].veri], [{ n: 'asıl' }, { n: 'asıl' }]);
+  }
+});
+test('depo: sayfadan çıkarken süren işlem bırakılır, bağlantı kapanır, arkada kilit kalmaz', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const idb = fakeIdb(), storage = memoryStorage(), store = createStore({ storage, idb, now: () => 5 });
+  await store.load(); store.save({ n: 1 }); await settle(); idb.lock(); store.save({ n: 2 }); await settle();
+  assert.equal(idb.waiting.length, 1, 'yazma sürüyor'); const before = [idb.tx, idb.opens];
+  store.log.write('x', 'y'); store.save({ n: 3 }); store.leave();
+  assert.deepEqual([idb.aborts, idb.closes], [1, 1]);
+  store.save({ n: 4 }); await store.flush(); await lapse(t, 60000);
+  assert.deepEqual([idb.tx, idb.opens], before, 'çıkıştan sonra veritabanına dokunulmaz');
+  assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.n, 4, 'son hâl localStorage\'da');
+  /* Yeni sayfa: kilit yok, geride kalan yedek tamamlanır. */
+  idb.unlock(); const next = createStore({ storage, idb }); assert.deepEqual((await next.load())[0], { n: 4 }); await settle(); assert.equal(idb.data['kayit/ana'].veri.n, 4);
+});
+test('depo: aynı anda tek yedek yazılır, son hâl kaybolmaz, güncel yedek yeniden yazılmaz', async () => {
+  const idb = fakeIdb(), store = createStore({ storage: memoryStorage(), idb, now: () => 5 }); await store.load();
+  idb.lock(); for (let n = 1; n <= 20; n++) store.save({ n }); await settle(); assert.equal(idb.waiting.length, 1);
+  idb.unlock(); await settle(); await settle(); assert.equal(idb.data['kayit/ana'].veri.n, 20); assert.ok(idb.puts <= 2, `${idb.puts} yazma`);
+  const puts = idb.puts; await store.flush(); store.wake(); await settle(); assert.equal(idb.puts, puts); assert.equal(store.diag.idb, true);
+});
+test('açılış: yanıt vermeyen sunucu, service worker ve veritabanı kapıyı süresiz bekletmez', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const never = new Promise(() => {}), storage = memoryStorage({ [SESSION_KEY]: session() });
+  for (const fetch of [() => never, async () => ({ ok: true, status: 200, json: () => never })]) {
+    let r = null; checkAdmin({ storage, fetch, now: () => NOW }).then(x => { r = x.sonuc; }); await lapse(t, 10001); assert.equal(r, 'ulasilamadi');
+  }
+  const dead = { storage: memoryStorage(), scope: 'https://ornek.dev/v2/', sw: { getRegistrations: () => never }, caches: { keys: () => never }, idb: { deleteDatabase: () => ({}) } };
+  let seen = null; hasTraces(dead).then(x => { seen = x; }); await lapse(t, 2001); assert.equal(seen, true);
+  let report = null; wipeTraces(dead).then(x => { report = x; }); for (let i = 0; i < 4; i++) await lapse(t, 5001); assert.deepEqual(report, { sw: false, onbellek: false, yerel: true, veritabani: false });
+  assert.equal(await installWorker({ register() { throw new Error('kapalı'); } }, dead.scope), null); assert.equal(await installWorker(undefined, dead.scope), null);
 });
 test('temizlik: v2\'nin izleri gider; v1 kaydı, önbelleği ve üst klasörün service worker\'ı durur', async () => {
   const v1 = { v1_kaydi: '{"gold":5}', [SESSION_KEY]: session(), kua_baska: '1' }, scope = 'https://ornek.dev/oyun/v2/';

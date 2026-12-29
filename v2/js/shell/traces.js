@@ -4,8 +4,9 @@
  * ==========================================================================*/
 import { CACHE_PREFIX, DB_NAME } from './config.js';
 import { localKeys } from './store.js';
+import { within } from './wait.js';
 
-const DB_DELETE_MS = 5000;
+const STEP_MS = 5000, LOOK_MS = 2000;
 
 /* getRegistration() kullanılmaz: v2 kaydı yoksa üst klasörün, yani v1'in service worker'ını döndürür. */
 async function ownWorkers(sw, scope) {
@@ -14,28 +15,29 @@ async function ownWorkers(sw, scope) {
 }
 const ownCaches = async caches => (caches ? (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX)) : []);
 
-export function installWorker(sw, scope) {
-  return sw ? sw.register(new URL('sw.js', scope).href, { scope, updateViaCache: 'none' }).catch(() => null) : Promise.resolve(null);
+/* Kaydolamazsa v2 yine çalışır; yalnızca çevrimdışı ekranı ve taze dosya güvencesi olmaz. */
+export async function installWorker(sw, scope) {
+  try { return await sw?.register(new URL('sw.js', scope).href, { scope, updateViaCache: 'none' }) ?? null; } catch { return null; }
 }
 
 function deleteDb(idb) {
   if (!idb) return Promise.resolve(true);
   return new Promise(resolve => {
-    const timer = setTimeout(() => resolve(false), DB_DELETE_MS); // başka sekme bağlantıyı bırakmadı
-    const end = ok => () => { clearTimeout(timer); resolve(ok); };
-    try { const req = idb.deleteDatabase(DB_NAME); req.onsuccess = end(true); req.onerror = end(false); } catch { end(false)(); }
+    const req = idb.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve(true); req.onerror = () => resolve(false);
   });
 }
 
 export async function hasTraces({ storage, sw, caches, scope }) {
   try { if (localKeys(storage).length) return true; } catch { /* depolama kapalı */ }
-  try { return (await ownWorkers(sw, scope)).length > 0 || (await ownCaches(caches)).length > 0; } catch { return false; }
+  const look = async () => (await ownWorkers(sw, scope)).length > 0 || (await ownCaches(caches)).length > 0;
+  try { return await within(look(), LOOK_MS, true); } catch { return false; } // yanıt yoksa kaldırma düğmesi görünür kalsın
 }
 
 /* store: açık depo; yoksa (kapı kilitliyken) boş geçilir. Dönen { sw, onbellek, yerel, veritabani }: true → iz kalmadı. */
 export async function wipeTraces({ store = null, storage, sw, caches, idb, scope }) {
   store?.halt();
-  const step = async work => { try { return await work(); } catch { return false; } };
+  const step = async work => { try { return await within(work(), STEP_MS, false); } catch { return false; } }; // ör. başka sekme veritabanını bırakmadı
   /* Önce kayıt kalkar. Çalışan worker sayfa kapanana dek yaşar ama silinmiş önbelleği yeniden kurmaz (bkz. sw.js). */
   const swOk = await step(async () => {
     for (const reg of await ownWorkers(sw, scope)) await reg.unregister();
