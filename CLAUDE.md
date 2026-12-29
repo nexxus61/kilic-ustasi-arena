@@ -16,6 +16,11 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 5. **Savaş döngüsü 60 FPS kalır.** Kare başına ağ, `localStorage` taraması veya büyük nesne üretimi yapma. Ayrıntısı: *Çizim ve performans*.
 6. Kod ve yorumlar mevcut üsluba uyar: Türkçe, kısa, "ne" değil "neden".
 
+## `/v2/` çalışma alanı (istisna)
+
+- `v2/`, `v2-dev` dalında geliştirilen, `../js/` ve `../css/`'ten hiçbir şey almayan ayrı bir alandır; kuralları [v2/ARCHITECTURE.md](v2/ARCHITECTURE.md)'dedir. `ASSETS`'e yazılmaz,
+  yalnızca `v2/` değişince `VERSION` artmaz ve `v2/sw.js` beklemeden devreye girer. v2 v1'in anahtarına, önbelleğine ve buluta yazmaz (`tests/v2.isolation.test.mjs` denetler).
+
 ## `sw.js`: her sürümde
 
 - Yeni yerel dosya eklediysen `ASSETS` listesine yaz. Listede olmayan dosya çevrimdışı oyunu bozar.

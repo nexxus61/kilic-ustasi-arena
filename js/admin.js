@@ -287,7 +287,11 @@ function sandboxCards() {
   if (!isSandbox()) {
     return [el('div', { className: 'card adm-full' }, el('h3', { textContent: '⚗️ Geçici Test Modu' }),
       text('Gerçek kaydının yedeği bellekte tutulur; sandbox açıkken cihaza ve buluta hiçbir şey yazılmaz. Çıkınca veya sayfa yenilenince gerçek kaydın aynen döner.'),
-      button('⚗️ SANDBOX\'I BAŞLAT', startSandbox, 'btn-play'))];
+      button('⚗️ SANDBOX\'I BAŞLAT', startSandbox, 'btn-play')),
+    /* Aynı pencerede açılır: yüklü uygulamada yeni pencere oturumsuz tarayıcıya düşerdi. Çevrimdışıyken sw.js v2 adresinde bu sayfayı açardı. */
+    el('div', { className: 'card adm-full' }, button('v2 Test Sürümüne Gir', () => {
+      if (navigator.onLine === false) app.showToast('📡 v2 için internet gerekir.'); else window.location.assign('./v2/');
+    }, 'btn-play'))];
   }
   const changed = () => { if (game.mode !== 'lobby') refreshPlayerStats(); app.refreshLobby(); renderAdmin(); };
   const paused = game.mode === 'paused';
