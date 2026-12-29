@@ -69,9 +69,9 @@ export function createPreview(canvas, quality, onStats) {
   }
   /* Seviye veya ekran değişti. Hareketi azalt tercihinde sahne tek kare olarak durur. */
   function refresh() { if (stopped) return; resize(); draw(0); if (calm) report(null); }
-  const observer = new ResizeObserver(refresh);
-  observer.observe(canvas);
+  const observer = window.ResizeObserver ? new ResizeObserver(refresh) : null; // iOS 13.3 ve öncesi: ilk boyutla kalır
+  observer?.observe(canvas);
   refresh();
   if (!calm) raf = requestAnimationFrame(tick);
-  return { refresh, stop() { stopped = true; cancelAnimationFrame(raf); observer.disconnect(); } };
+  return { refresh, stop() { stopped = true; cancelAnimationFrame(raf); observer?.disconnect(); } };
 }

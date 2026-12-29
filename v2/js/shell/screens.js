@@ -46,12 +46,19 @@ const LOCKED = {
   sure_doldu: ['Oturumun süresi dolmuş', `${LOGIN} Hesabın zaten açıksa v1.3.4 oturumu açılışta kendisi yeniler; Admin Paneli'nden yeniden girmen yeter.`],
   yetkisiz: ['Bu alan kilitli', 'v2 yalnızca admin testine açık. Bu hesabın admin yetkisi yok.'],
   cevrimdisi: ['İnternet bağlantısı yok', 'Admin yetkisi her girişte sunucudan doğrulanır. Bağlantı gelince tekrar dene.'],
-  ulasilamadi: ['Sunucuya ulaşılamadı', 'Admin yetkisi doğrulanamadı. Biraz sonra tekrar dene.']
+  ulasilamadi: ['Sunucuya ulaşılamadı', 'Admin yetkisi doğrulanamadı. Biraz sonra tekrar dene.'],
+  acilamadi: ['v2 açılamadı', 'Beklenmeyen bir hata oluştu. Tekrar dene; düzelmezse v2\'yi bu cihazdan kaldırıp yeniden gir.']
 };
 const gate = (...children) => app.replaceChildren(el('section', { className: 'gate' },
   el('h1', { textContent: 'Kılıç Ustası: Arena ' }, el('span', { className: 'ver', textContent: 'v2' })), ...children));
 
-export function showChecking() { gate(line('Admin yetkisi doğrulanıyor…'), back()); }
+/* Açılış adımları sürelidir; yine de uzarsa oyuncu bu ekranda çaresiz kalmasın. */
+const SLOW_MS = 6000;
+export function showChecking(text, onRetry) {
+  const note = line(text), slow = el('div', { className: 'slow', hidden: true }, line('Beklenenden uzun sürdü.'), button('Tekrar Dene', onRetry));
+  gate(note, back(), slow);
+  setTimeout(() => { slow.hidden = false; }, SLOW_MS);
+}
 /* onRemove: cihazda v2 dosyası varsa kaldırma işlevi, yoksa null. */
 export function showLocked(reason, { onRetry, onRemove }) {
   const [title, text] = LOCKED[reason] || LOCKED.ulasilamadi;
@@ -114,7 +121,7 @@ export function showPanel({ systems, problems, actions }) {
     save({ stamp, bytes, local, idb, note }) {
       const at = stamp ? new Date(stamp).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'medium' }) : '—';
       save.textContent = `Son yazma: ${at} • ${(bytes / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} KB`;
-      saveNote.textContent = `Cihaz kaydı: ${local ? 'çalışıyor' : 'yazılamadı'} • IndexedDB yedeği: ${idb ? 'çalışıyor' : 'yazılamadı'}${note ? ` • ${note}` : ''}`;
+      saveNote.textContent = `Cihaz kaydı: ${local ? 'çalışıyor' : 'yazılamadı'} • IndexedDB yedeği: ${idb ? 'çalışıyor' : idb === null ? 'bekliyor' : 'yazılamadı'}${note ? ` • ${note}` : ''}`;
     }
   };
 }

@@ -10,6 +10,7 @@ import { createQuality } from './shell/quality.js';
 import { createAudio } from './shell/audio.js';
 import { createInput } from './shell/input.js';
 import { bindLifecycle } from './shell/lifecycle.js';
+import { within } from './shell/wait.js';
 import { createPreview } from './shell/preview.js';
 import { LEVEL_NAME, ask, showChecking, showLocked, showPanel, showRemoved, toast } from './shell/screens.js';
 import { SAFE_POINTS, SHELL, SYSTEMS, contractProblems } from './core/contract.js';
@@ -25,12 +26,18 @@ const askRemove = () => ask('v2 bu cihazdan kaldırılsın mı?', 'Test ilerleme
 
 /* ==================== KAPI ==================== */
 async function enter() {
-  showChecking();
+  showChecking('Admin yetkisi doğrulanıyor…', reload);
   const result = await checkAdmin({ storage, fetch: window.fetch.bind(window), online: () => navigator.onLine !== false });
-  if (result.sonuc === 'admin') { await startShell(result.userId); return; }
-  const remove = async () => { if (await askRemove()) showRemoved(await wipeTraces({ storage, ...browser }), reload); };
-  showLocked(result.sonuc, { onRetry: enter, onRemove: await hasTraces({ storage, ...browser }) ? remove : null });
+  if (result.sonuc !== 'admin') { await lock(result.sonuc, enter); return; }
+  showChecking('Kayıt açılıyor…', reload);
+  try { await startShell(result.userId); } catch (err) { console.info('v2 açılamadı:', err); await lock('acilamadi', reload); }
 }
+async function lock(reason, onRetry) {
+  const remove = async () => { if (await askRemove()) showRemoved(await wipeTraces({ storage, ...browser }), reload); };
+  showLocked(reason, { onRetry, onRemove: await hasTraces({ storage, ...browser }) ? remove : null });
+}
+/* Geri tuşuyla bellekten dönen sayfa donduğu andaki hâliyle gelir; bağlantıları kapalıdır, baştan yüklenir. */
+window.addEventListener('pageshow', e => { if (e.persisted) reload(); });
 
 /* ==================== KABUK ==================== */
 async function startShell(userId) {
@@ -40,7 +47,7 @@ async function startShell(userId) {
 
   const store = createStore({
     storage, idb: window.indexedDB,
-    onExternal(data) { adopt(data); toast('Kayıt başka sekmeden güncellendi.'); },
+    onExternal(data) { adopt(data); toast('Daha yeni kayıt yüklendi.'); },
     onWiped() { stop(); showRemoved({ sw: true, onbellek: true, yerel: true, veritabani: true }, reload); }
   });
   const { log } = store;
@@ -89,7 +96,7 @@ async function startShell(userId) {
   }
   async function remove() {
     if (!await askRemove()) return;
-    await worker; // kurulum sürerken silinirse kayıt geri gelirdi
+    await within(worker, 3000); // kurulum sürerken silinirse kayıt geri gelirdi
     stop();
     showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
@@ -108,6 +115,7 @@ async function startShell(userId) {
   input.listen(window, () => false); // Faz A'da savaş yok: tuşlar sayfanındır
   bindLifecycle({
     onHide() { input.clear(); audio.suspend(); core.persist(); store.flush(); },
+    onLeave() { audio.suspend(); core.persist(); store.leave(); },
     onShow() {
       if (!panel) return;
       if (!sameUser(storage, userId)) { reload(); return; } // bu sırada v1'de çıkış yapıldı

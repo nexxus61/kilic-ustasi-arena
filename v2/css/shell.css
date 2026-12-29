@@ -53,6 +53,8 @@ h2 { font-size: 17px; line-height: 1.3; }
 /* Kaldırma: nadir işlem, kartların dışında */
 .remove { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 10px 0 0; }
 .leftover { padding-left: 20px; }
+.slow { display: grid; gap: 10px; }
+[hidden] { display: none !important; }
 
 .chips, .log { padding: 0; list-style: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
