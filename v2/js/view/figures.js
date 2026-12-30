@@ -22,7 +22,9 @@ function feet(g, walked, moving, size, color) { const s = moving ? Math.sin(walk
 const REST = 0.95;
 function swordPose(h) {
   if (h.act === 'swing') {
-    const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, half = cut.arc / 2, back = half + (h.step === 2 ? 0.7 : 0.35), end = half + 0.15;
+    const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, half = cut.arc / 2;
+    if (cut.thrust) { const live = cut.windup + cut.active; return { a: 0, out: h.t < cut.windup ? mix(14, -4, ease(h.t / cut.windup)) : h.t < live ? mix(-4, 46, ease((h.t - cut.windup) / cut.active)) : mix(46, 15, ease((h.t - live) / cut.recover)) }; }
+    const back = half + (h.step === 2 ? 0.7 : 0.35), end = half + 0.15;
     if (h.t < cut.windup) return { a: side * mix(half * 0.6, back, ease(h.t / cut.windup)), out: 13 };
     if (h.t < cut.windup + cut.active) return { a: side * mix(back, -end, (h.t - cut.windup) / cut.active), out: 21 };
     const k = ease((h.t - cut.windup - cut.active) / cut.recover);
@@ -71,6 +73,7 @@ export function drawSlash(g, h, x, y) {
   if (h.act === 'swing') {
     const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, live = cut.windup + cut.active, half = cut.arc / 2;
     if (h.t < cut.windup || h.t > live + 0.12) return;
+    if (cut.thrust) { drawThrust(g, h, x, y, cut, Math.min(1, (h.t - cut.windup) / cut.active), h.t < live ? 1 : 1 - (h.t - live) / 0.12); return; }
     from = h.aim + side * half; to = from - side * cut.arc * Math.min(1, (h.t - cut.windup) / cut.active); reach = cut.reach; fade = h.t < live ? 1 : 1 - (h.t - live) / 0.12; color = h.step === 2 ? '255,214,120' : '236,243,255';
   } else if (h.act === 'spin') {
     const s = h.kit.spin, k = (h.t - s.windup) / s.active;
@@ -82,6 +85,14 @@ export function drawSlash(g, h, x, y) {
     for (let i = 0; i <= 12; i++) { const a = mix(from, to, i / 12); g.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach); }
     for (let i = 12; i >= 0; i--) { const a = mix(from, to, i / 12), r = reach - thick * (i / 12) ** 1.4; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
     g.fill();
+  }
+}
+/* Saplama: hilal yerine menzilin ucuna kadar incelen düz bir iz. */
+function drawThrust(g, h, x, y, cut, k, fade) {
+  const c = Math.cos(h.aim), s = Math.sin(h.aim), far = cut.reach * k;
+  for (const [wide, alpha] of [[26, 0.24], [14, 0.5], [5, 0.95]]) {
+    g.fillStyle = `rgba(255,214,120,${alpha * fade})`; g.beginPath(); g.moveTo(x + c * 18, y + s * 18);
+    g.lineTo(x + c * far * 0.6 - s * wide, y + s * far * 0.6 + c * wide); g.lineTo(x + c * far, y + s * far); g.lineTo(x + c * far * 0.6 + s * wide, y + s * far * 0.6 - c * wide); g.fill();
   }
 }
 

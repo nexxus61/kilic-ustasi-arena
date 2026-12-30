@@ -1,12 +1,14 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Demirci ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Demirci, Ustalık ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRIALS } from './tuning.js';
 import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge } from './forge.js';
+import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoints, takeBack } from './mastery.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 3; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci
+export const SCHEMA = 4; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık
+const OLDER = [2, 3];     // ilerlemesi taşınan eski şemalar
 export const GOLD_CAP = 1e7;
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -15,23 +17,23 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
 
-/* { durum, save, sorunlar } • durum: 'yeni' | 'tamam' | 'onarildi' | 'ileri'
+/* { durum, save, sorunlar } • durum: 'yeni' | 'tamam' | 'onarildi' | 'yukseldi' | 'ileri'
  * 'ileri': kaydı daha yeni bir sürüm yazmış. Yorumlanmaz; çağıran üstüne yazmamalıdır. */
 export function openSave(raw, now = 0) {
   if (!isObject(raw)) return { durum: 'yeni', save: freshSave(now), sorunlar: [] };
   if (Number.isInteger(raw.v) && raw.v > SCHEMA) return { durum: 'ileri', save: freshSave(now), sorunlar: [] };
-  if (raw.v !== SCHEMA && raw.v !== 2) return { durum: 'yeni', save: resetSave(raw, now), sorunlar: [] };
+  if (raw.v !== SCHEMA && !OLDER.includes(raw.v)) return { durum: 'yeni', save: resetSave(raw, now), sorunlar: [] };
   const save = freshSave(raw.basladi, { kurucu: raw.kurucu });
   for (const [key, rooms] of KEYS) {
     const r = isObject(raw.deneme) ? raw.deneme[key] : undefined;
     if (isObject(r)) save.deneme[key] = { oda: whole(r.oda, rooms), sure: whole(r.sure, 1e9), kac: whole(r.kac, 1e6) };
   }
-  if (raw.v === SCHEMA) {
+  if (raw.v >= 3) {
     save.altin = whole(raw.altin, GOLD_CAP); save.enBolum = whole(raw.enBolum, OPEN);
     const d = isObject(raw.demirci) ? raw.demirci : {}, level = isObject(d.seviye) ? d.seviye : {}, stamp = isObject(d.damga) ? d.damga : {};
     for (const p of Object.keys(PARTS)) {
@@ -45,7 +47,16 @@ export function openSave(raw, now = 0) {
       if (bolum && can && actOf(bolum) <= lastAct(save.enBolum) && bolum <= save.enBolum + 1) save.kosu = { bolum, can };
     }
   }
-  if (raw.v === 2) return { durum: 'yukseldi', save, sorunlar: [] };
+  if (raw.v >= 4 && isObject(raw.ustalik)) {
+    const { puan, secim } = raw.ustalik;
+    for (const b of BRANCHES) {
+      save.ustalik.puan[b] = whole(isObject(puan) ? puan[b] : 0, BRANCH_MAX);
+      const list = isObject(secim) && Array.isArray(secim[b]) ? secim[b] : [];
+      save.ustalik.secim[b] = GATES.map((_, i) => (isRule(b, i, list[i]) ? list[i] : ''));
+    }
+    if (spentPoints(save.ustalik) > pointsOf(save.enBolum)) takeBack(save); // kazanılmamış puan: hepsi elde kalır, seçimler durur
+  }
+  if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };
 }

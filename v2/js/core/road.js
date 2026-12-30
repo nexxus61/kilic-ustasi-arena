@@ -16,8 +16,8 @@ export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girileb
 /* ==================== EĞRİLER ==================== */
 /* Baskı başta çabuk artar, sonra yavaşlar; perde içinde de hafifçe tırmanır ki yeni perde kısa bir nefes olsun. */
 export const pressureAt = n => clamp(0.02 + 0.57 * (n / OPEN) ** 0.78 + 0.08 * (roomOf(n) - 1) / (ACT - 1), 0, 1);
-/* Rakibin canı, dengesi ve darbesi yalnızca Demirci'den beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
-export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + 1.1 * u, dmg: 1 + 0.46 * u, poise: 1 + 0.7 * u }; };
+/* Rakibin canı, dengesi ve darbesi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
+export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + 1.32 * u, dmg: 1 + 0.6 * u, poise: 1 + 0.88 * u }; };
 
 /* ==================== ALTIN ==================== */
 export const actGold = act => 90 + 65 * act;

@@ -4,7 +4,8 @@
  * ==========================================================================*/
 import { ARENA, FAIR, ROLES, SPAWN, STAGGER, WALL_STUN } from './tuning.js';
 import { clamp, lineDistance, touches, turnBy } from './geometry.js';
-import { alive, bleed, hitFriend, setState, stagger, strikeHero, tell } from './combat.js';
+import { alive, bleed, crash, hitEnemy, hitFriend, sendBack, setState, stagger, strikeHero, tell } from './combat.js';
+import { RULES } from './mastery.js';
 
 /* gold: düşünce bırakacağı altın */
 export function createEnemy(w, role, x, y, gold = 0) {
@@ -13,7 +14,7 @@ export function createEnemy(w, role, x, y, gold = 0) {
     id: ++w.ids, role, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: cfg.r, hp, hpMax: hp, poise, poiseMax: poise,
     state: 'spawn', t: 0, time: cfg.boss ? SPAWN.boss : SPAWN.time, face: Math.atan2(w.hero.y - y, w.hero.x - x), rest: 0.5 + w.random() * 0.8, side: w.random() < 0.5 ? -1 : 1, sideT: 1 + w.random() * 2,
     shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0,
-    gold, bleed: 0, bleedBy: 0, move: cfg.attack || null, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı • rage, chain: yalnızca boss
+    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || null, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı • rage, chain: yalnızca boss • flung: Savurma ile havada
   };
 }
 
@@ -198,6 +199,7 @@ export function stepEnemy(w, e, dt) {
   } else if (e.state === 'recover' && e.t >= e.time) backToRoam(w, e, 1);
   else if (e.state === 'stagger' && e.t >= e.time) backToRoam(w, e, 0.35);
   slide(e, dt);
+  if (e.flung > 0) { e.flung -= dt; if (e.flung > 0 && (e.x <= e.r || e.y <= e.r || e.x >= ARENA.w - e.r || e.y >= ARENA.h - e.r)) crash(w, e); }
 }
 function backToRoam(w, e, share) { setState(e, 'roam'); e.rest = e.chain ? 0 : e.move.rest * w.axes.rest * share * (e.rage ? ROLES[e.role].rage.rest : 1) * (0.8 + 0.4 * w.random()); }
 function slide(e, dt) {
@@ -209,14 +211,20 @@ function slide(e, dt) {
 
 /* ==================== OKLAR ==================== */
 export function stepArrows(w, dt) {
-  const a = ROLES.okcu.attack;
+  const a = ROLES.okcu.attack, h = w.hero;
   for (const m of w.arrows) {
     if (m.gone) continue;
     const ox = m.x, oy = m.y;
     m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
     const path = { kind: 'lane', x: ox, y: oy, x2: m.x, y2: m.y, half: a.half };
-    if (strikeHero(w, path, m.owner, a.dmg)) { m.gone = true; continue; }
-    for (const f of w.enemies) if (f !== m.owner && alive(f) && touches(path, f.x, f.y, f.r * 0.8)) { m.gone = true; hitFriend(w, f, { x: ox, y: oy }, a.dmg); break; }
+    if (m.back) { // Siper Dönüş ile geri giden ok artık senindir
+      for (const f of w.enemies) if (alive(f) && touches(path, f.x, f.y, f.r)) { m.gone = true; hitEnemy(w, f, { dmg: h.kit.swing[0].dmg * RULES.back.dmg, poise: 20, push: 160, x: ox, y: oy, kind: 'ok' }); break; }
+    } else {
+      const hit = strikeHero(w, path, m.owner, a.dmg);
+      if (hit === 'siper') { sendBack(w, m); continue; }
+      if (hit) { m.gone = true; continue; }
+    }
+    if (!m.back) for (const f of w.enemies) if (f !== m.owner && alive(f) && touches(path, f.x, f.y, f.r * 0.8)) { m.gone = true; hitFriend(w, f, { x: ox, y: oy }, a.dmg); break; }
     if (!m.gone && (m.x < 0 || m.y < 0 || m.x > ARENA.w || m.y > ARENA.h)) { m.gone = true; tell(w, 'ok_sap', clamp(m.x, 0, ARENA.w), clamp(m.y, 0, ARENA.h), { a: m.a }); }
   }
 }
@@ -226,14 +234,15 @@ export function separate(w) {
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (!alive(e) || e.state === 'strike') continue;
-    for (let j = i + 1; j < enemies.length; j++) { const f = enemies[j]; if (alive(f) && f.state !== 'strike') part(e, f, ROLES[e.role].mass, ROLES[f.role].mass); }
-    if (h.act !== 'dash' && h.hp > 0) part(e, h, ROLES[e.role].mass, 1.6);
+    for (let j = i + 1; j < enemies.length; j++) { const f = enemies[j]; if (alive(f) && f.state !== 'strike' && part(e, f, ROLES[e.role].mass, ROLES[f.role].mass)) { if (e.flung > 0) crash(w, e, f); else if (f.flung > 0) crash(w, f, e); if (!alive(e)) break; } }
+    if (h.act !== 'dash' && h.hp > 0 && alive(e)) part(e, h, ROLES[e.role].mass, 1.6);
   }
 }
 function part(a, b, ma, mb) {
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, over = a.r + b.r - d;
-  if (over <= 0) return;
+  if (over <= 0) return false;
   const ka = over * mb / (ma + mb) / d, kb = over * ma / (ma + mb) / d;
   a.x = clamp(a.x - dx * ka, a.r, ARENA.w - a.r); a.y = clamp(a.y - dy * ka, a.r, ARENA.h - a.r);
   b.x = clamp(b.x + dx * kb, b.r, ARENA.w - b.r); b.y = clamp(b.y + dy * kb, b.r, ARENA.h - b.r);
+  return true;
 }

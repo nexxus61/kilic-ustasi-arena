@@ -1,15 +1,15 @@
 /* ============================================================================
- * lobby.js — Savaş dışındaki oyun: yol, Demirci ve antrenman. Kuralların sayılarını ekran metnine çevirir, savaşı açar ve
+ * lobby.js — Savaş dışındaki oyun: yol, Demirci, Ustalık ve antrenman. Kuralların sayılarını ekran metnine çevirir, savaşı açar ve
  * sonucunu kayda işler. Kaydın kendisini, kapıyı ve ayarları main.js getirir.
  * ==========================================================================*/
-import { HERO, LEVELS, TICK, TRIALS } from './core/tuning.js';
-import { createBattle, step } from './core/battle.js';
+import { LEVELS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
 import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
+import { BRANCHES, BRANCH_MAX, GATES, MASTERY, gateOpen, givePoint, pointsLeft, pointsOf, setRule, spentPoints, takeBack, trained, unchosen } from './core/mastery.js';
 import { clearRoom, earn, leaveRoom, recordKey, recordResult } from './core/save.js';
-import { drawHero, drawSlash } from './view/figures.js';
 import { ask, toast } from './shell/screens.js';
-import { controlsCard, createRoadCard, createTrialCard, showForge } from './shell/lobby-screen.js';
+import { controlsCard, createRoadCard, createTrialCard, showForge, showMastery } from './shell/lobby-screen.js';
+import { runAnvil, runDemo } from './practice.js';
 import { startFight } from './fight.js';
 
 const LESSONS = {
@@ -18,17 +18,19 @@ const LESSONS = {
   3: 'DÖN: çevreni saran rakiplerin hepsini keser ve iter.'
 };
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
+/* Savaşa götürülen takım: Demirci'nin kılıcı, Ustalık'ın kuralları. */
+const gear = s => trained(kitOf(s.demirci), s.ustalik);
 const names = list => Object.fromEntries(Object.entries(list).map(([id, v]) => [id, v.ad]));
 
 /* getSave(): canlı kayıt • persist(): kaydı yazar • frozen(): kayıt salt okunur mu • home(kartlar): menüyü kurar • onAway(): menüden çıkılıyor */
 export function createLobby({ getSave, persist, frozen = () => false, settings, input, audio, quality, log = () => {}, home, onAway = () => {} }) {
   const road = createRoadCard(), touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
-  let fight = null, forge = null, trial = null, chosen = 0, stopAnvil = null; // chosen: elle seçilen perde, 0: kaldığın yer
+  let fight = null, forge = null, mastery = null, trial = null, chosen = 0, watched = '', stopStage = null; // chosen: elle seçilen perde, 0: kaldığın yer • watched: gösterimi oynayan kural
 
   /* ==================== MENÜ ==================== */
   function open() {
-    fight = null; closeForge();
+    fight = null; closeRoom();
     trial = createTrialCard({
       trials: names(TRIALS), levels: names(LEVELS), picked, record: best,
       onPick(p) { settings.set('deneme', p.trial); settings.set('zorluk', p.level); }, onPlay: playTrial
@@ -47,46 +49,49 @@ export function createLobby({ getSave, persist, frozen = () => false, settings, 
       note: `Bölüm ${(act - 1) * ACT + 1}–${act * ACT}. Sonunda Zindan Bekçisi bekler. ${left === ACT ? `${actGold(act)} altın.` : left ? 'Geçtiğin bölümler yarım altın verir.' : `Yeniden geçmek ${Math.round(actGold(act) / 2)} altın verir.`}`,
       main: resume ? { text: `Devam Et • Bölüm ${wait.bolum} (can %${Math.max(1, Math.round(wait.can * 100))})`, run: () => playRoad(act, wait.bolum, wait.can) } : { text: `Savaşa Gir • Perde ${act}`, run: () => fresh(act) },
       extra: resume ? { text: 'Perdeye Baştan Başla', run: () => fresh(act) } : null,
-      forge: { note: forgeNote(s), run: openForge }, pick(n) { chosen = n; showRoad(); }
+      doors: [{ k: 'demirci', ad: 'Demirci', note: forgeNote(s), run: openForge }, { k: 'ustalik', ad: 'Ustalık', note: masteryNote(s), hot: pointsLeft(s) > 0 || unchosen(s.ustalik) > 0, run: openMastery }],
+      pick(n) { chosen = n; showRoad(); }
     });
   }
   const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length;
   const forgeNote = s => { const n = ready(s); return n ? `${n} parçayı dövebilirsin` : 'Kılıcını ve zırhını güçlendir'; };
+  const masteryNote = s => { const n = pointsLeft(s); return n ? `${n} puanın var` : unchosen(s.ustalik) ? 'Seçilmemiş kuralın var' : pointsOf(s.enBolum) ? 'Kurallarını değiştir' : 'İlk puanı Perde 1 bossu verir'; };
   const best = (id, level) => {
     const r = getSave().deneme[recordKey(id, level)], rooms = TRIALS[id].rooms.length;
     return !r?.oda ? `${rooms} oda` : r.sure ? `Bitti • ${(r.sure / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : `En iyi: ${r.oda} / ${rooms} oda`;
   };
   async function fresh(act) {
     const { kosu } = getSave();
-    if (kosu && kosu.bolum > (actOf(kosu.bolum) - 1) * ACT + 1 && !await ask('Kaldığın yer silinsin mi?', `Bölüm ${kosu.bolum} seni bekliyor. Perde ${act} baştan başlarsa oraya bu canla dönemezsin. Altının ve Demirci'n kalır.`, 'Evet, baştan başla')) return;
+    if (kosu && kosu.bolum > (actOf(kosu.bolum) - 1) * ACT + 1 && !await ask('Kaldığın yer silinsin mi?', `Bölüm ${kosu.bolum} seni bekliyor. Perde ${act} baştan başlarsa oraya bu canla dönemezsin. Altının, Demirci'n ve ustalığın kalır.`, 'Evet, baştan başla')) return;
     playRoad(act, (act - 1) * ACT + 1, 1);
   }
 
   /* ==================== SAVAŞ ==================== */
-  const away = () => { closeForge(); onAway(); window.scrollTo(0, 0); chosen = 0; };
+  const away = () => { closeRoom(); onAway(); window.scrollTo(0, 0); chosen = 0; };
   const spare = { input, audio, quality };
   function playRoad(act, first, life) {
     away();
-    let paid = 0;
+    let paid = 0, learned = 0;
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS,
-      setup() { const s = getSave(); paid = 0; return { plan: actPlan(act, s.enBolum, first), kit: kitOf(s.demirci), life }; },
+      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gear(s), life }; },
       known: role => getSave().tanidik.includes(role), onMeet(role) { getSave().tanidik.push(role); },
       onRoom(w, n) {
-        const s = getSave(), won = goldAt(n, n <= s.enBolum);
-        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); settle();
+        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
+        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();
       },
       /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
       onPause(w) { if (w.phase === 'intro' || w.phase === 'fight') { leaveRoom(getSave(), w.plan.rooms[w.room].bolum, w.hero.hp / w.hero.hpMax); persist(); } },
       onLost() { getSave().kosu = null; first = (act - 1) * ACT + 1; life = 1; settle(); },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = ready(s);
-        const next = [more ? `Sonraki Perde • ${act + 1}` : `Perdeyi Tekrarla`, () => { if (more) act++; first = (act - 1) * ACT + 1; life = 1; again(); }], retry = ['Perde Başından Dene', again], smith = [can ? `Demirci • ${forgeNote(s)}` : 'Demirci', () => leave(openForge)];
+        const next = [more ? `Sonraki Perde • ${act + 1}` : `Perdeyi Tekrarla`, () => { if (more) act++; first = (act - 1) * ACT + 1; life = 1; again(); }], retry = ['Perde Başından Dene', again], smith = [can ? `Demirci • ${forgeNote(s)}` : 'Demirci', () => leave(openForge)], left = pointsLeft(s), learn = left ? [`Ustalık • ${left} puan`, () => leave(openMastery)] : null;
         return {
           heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı sonraki parçalarda gelecek.' : '',
-          rows: [won ? ['Geçtiğin bölüm', String(n)] : ['Düştüğün bölüm', String(n)], ['Kazandığın altın', String(paid)]],
-          note: won || !can ? '' : 'Altının sende kaldı. Demirci\'de güçlenip yeniden dene.', actions: won ? [next, smith] : can ? [smith, retry] : [retry, smith]
+          rows: [won ? ['Geçtiğin bölüm', String(n)] : ['Düştüğün bölüm', String(n)], ['Kazandığın altın', String(paid)], ...(learned ? [['Ustalık puanı', `+${learned}`]] : [])],
+          note: learned ? 'Boss sana bir ustalık puanı verdi. VUR, ATIL veya DÖN\'e yeni bir kural ekle.' : won || !can ? '' : 'Altının sende kaldı. Demirci\'de güçlenip yeniden dene.',
+          actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
         };
       },
       onLeave: open
@@ -106,20 +111,26 @@ export function createLobby({ getSave, persist, frozen = () => false, settings, 
     });
   }
 
+  /* Demirci'den ve Ustalık'tan doğrudan savaşa: yarıda kalan oda, yoksa açık olan son perde. */
+  function onward(s) {
+    const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum);
+    return wait ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(act, wait.bolum, wait.can) } : { text: `Savaşa Gir • Perde ${act}`, run: () => fresh(act) };
+  }
+
   /* ==================== DEMİRCİ ==================== */
   function openForge() {
-    fight = null; onAway();
+    fight = null; closeRoom(); onAway();
     forge = showForge({ onBack: open });
-    stopAnvil = runAnvil(forge.canvas, () => getSave().demirci);
+    stopStage = runAnvil(forge.canvas, () => gear(getSave()));
     showParts();
   }
-  function closeForge() { stopAnvil?.(); stopAnvil = forge = null; }
+  function closeRoom() { stopStage?.(); stopStage = forge = mastery = null; }
   function showParts() {
-    const s = getSave(), d = s.demirci, kit = kitOf(d), cap = capOf(s.enBolum), wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum), back = spentOn(d);
+    const s = getSave(), d = s.demirci, kit = gear(s), cap = capOf(s.enBolum), back = spentOn(d);
     const change = (ok, sound) => { if (!ok) return; persist(); audio.play(sound); showParts(); };
     forge.show({
       gold: s.altin, stats: `Can\u00a0${kit.hp} • Vuruş\u00a0${kit.swing.map(c => Math.round(c.dmg)).join('\u00a0/\u00a0')} • Kritik\u00a0%${Math.round(kit.crit * 100)} • Üç\u00a0savuruş\u00a0${kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}\u00a0sn`,
-      fight: wait ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(act, wait.bolum, wait.can) } : { text: `Savaşa Gir • Perde ${act}`, run: () => fresh(act) },
+      fight: onward(s),
       weights: Object.entries(WEIGHTS).map(([id, w]) => ({ id, ad: w.ad, ne: w.ne, on: d.agirlik === id, run: () => change(setWeight(s, id), 'blok') })),
       refund: back ? { text: `Parçaları Sök (${back.toLocaleString('tr-TR')} altın geri gelir)`, run: refund } : null,
       parts: Object.entries(PARTS).map(([id, p]) => {
@@ -138,34 +149,44 @@ export function createLobby({ getSave, persist, frozen = () => false, settings, 
     const back = takeApart(getSave()); persist(); toast(`${back.toLocaleString('tr-TR')} altın geri geldi.`); showParts();
   }
 
+  /* ==================== USTALIK ==================== */
+  const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(r => [r.id, { ...r, branch: b }])));
+  function openMastery() {
+    fight = null; closeRoom(); onAway();
+    const { secim } = getSave().ustalik;
+    watched = BRANCHES.flatMap(b => secim[b]).find(Boolean) || MASTERY.vur.kat[0][0].id;
+    mastery = showMastery({ onBack: open });
+    stopStage = runDemo(mastery.canvas, quality, () => ({ id: watched, kit: kitOf(getSave().demirci) }), on => mastery?.pass(on ? RULE[watched].ad : 'Kuralsız', on));
+    showRules();
+  }
+  function showRules() {
+    const s = getSave(), m = s.ustalik, left = pointsLeft(s), all = pointsOf(s.enBolum), { ad, ne, branch } = RULE[watched];
+    const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); } showRules(); };
+    mastery.show({
+      points: left, fight: onward(s), watch: { ad: `${MASTERY[branch].ad} • ${ad}`, ne },
+      note: left ? 'Puanını bir hamleye ver. 1, 3 ve 5. puanda iki kuraldan birini seçersin.' : all < ACTS ? `Sıradaki puanı Perde ${all + 1} bossu verir.` : 'Açık olan yoldaki bütün puanları aldın.',
+      refund: spentPoints(m) ? { text: 'Puanları Geri Al', run() { takeBack(s); persist(); toast('Puanların geri geldi. Seçtiğin kurallar unutulmadı.'); showRules(); } } : null,
+      branches: BRANCHES.map(b => {
+        const { ad: name, etki, kat } = MASTERY[b], n = m.puan[b], full = n >= BRANCH_MAX;
+        return {
+          id: b, ad: name, points: n, max: BRANCH_MAX, gates: GATES, now: n ? etki(n) : 'Puan verilmedi', next: full ? '' : etki(n + 1),
+          buy: { text: full ? 'Bu hamlede ustasın' : left ? 'Puan Ver' : 'Puanın yok', off: full || !left, run: () => change(givePoint(s, b), 'ustalik') },
+          tiers: kat.map((list, i) => {
+            const open = gateOpen(m, b, i), pick = m.secim[b][i];
+            return {
+              open, text: !open ? `${GATES[i]}. puanda açılır` : pick ? `${i + 1}. kural` : `${i + 1}. kural: birini seç`, wait: open && !pick,
+              list: list.map(r => ({ id: r.id, ad: r.ad, ne: r.ne, on: open && pick === r.id, watched: watched === r.id, run() { watched = r.id; change(open && pick !== r.id && setRule(s, b, i, r.id), 'kritik'); } }))
+            };
+          })
+        };
+      })
+    });
+  }
+
   return {
     open, fight: () => fight,
     /* Kayıt dışarıdan değişti (başka sekme, baştan başlatma): açık ekran yeni kayıtla çizilir. */
-    refresh() { if (forge) showParts(); else if (!fight && trial) { chosen = 0; showRoad(); trial.show(); } },
-    stop() { fight?.stop(); closeForge(); fight = trial = null; }
+    refresh() { if (forge) showParts(); else if (mastery) showRules(); else if (!fight && trial) { chosen = 0; showRoad(); trial.show(); } },
+    stop() { fight?.stop(); closeRoom(); fight = trial = null; }
   };
-}
-
-/* Örsün başındaki deneme: kahraman kuşandığı kılıcı savurur. Hız, boy ve renk savaştakinin aynısıdır. */
-const SWING = { move: () => ({ x: 0, y: 0 }), held: () => true, consume: () => false };
-function runAnvil(canvas, forge) {
-  const g = canvas.getContext('2d'), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let raf = 0, last = 0, debt = 0, seen = '', w = null;
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const now = JSON.stringify(forge());
-    if (now !== seen || !w) { seen = now; w = createBattle({ kit: kitOf(forge()) }); w.phase = 'resim'; w.hero.face = 0; }
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cw * ratio), H = Math.round(ch * ratio), h = w.hero;
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    debt = calm ? 0 : Math.min(0.1, debt + (last ? (t - last) / 1000 : 0)); last = t;
-    while (debt >= TICK) { debt -= TICK; const { x, y } = h; step(w, SWING); h.x = x; h.y = y; h.vx = h.vy = 0; h.face = h.aim = 0; w.events.length = 0; }
-    const z = ch / 210 * ratio;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#231d29'; g.fillRect(0, 0, W, H);
-    g.setTransform(z, 0, 0, z, W / 2 - 34 * z, H / 2);
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 2; for (const r of [HERO.swing[0].reach, HERO.swing[0].reach * 1.35]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
-    drawHero(g, h, 0, 0, true); drawSlash(g, h, 0, 0);
-  }
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
 }

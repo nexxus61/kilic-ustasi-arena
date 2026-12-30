@@ -2,7 +2,7 @@
  * forge.js — Demirci: kılıcın dört parçası ve zırh. Seviyeler, bedeller, damgalar, kılıcın ağırlığı ve hepsinden çıkan
  * savaş takımı (kit). Savaş yalnızca takımı okur, seviyeleri bilmez.
  * ==========================================================================*/
-import { HERO, ROLES } from './tuning.js';
+import { HERO } from './tuning.js';
 import { ACT, lastAct } from './road.js';
 
 export const MAX_LEVEL = 20, STAMP_AT = 5;
@@ -39,7 +39,7 @@ export function kitOf(forge = freshForge()) {
     hp: Math.round(HERO.hp * (1 + at('zirh'))), crit: HERO.crit.chance + at('agiz'), has,
     swing: HERO.swing.map(s => ({ ...s, windup: s.windup * time, active: s.active * time, recover: s.recover * time, dmg: s.dmg * dmg, poise: s.poise * poise, push: s.push * weight.push, arc: s.arc + (has.enli ? STAMP.arc : 0), reach: s.reach * (has.uzun ? STAMP.reach : 1) })),
     spin: { ...HERO.spin, dmg: HERO.spin.dmg * (1 + at('namlu')), poise: HERO.spin.poise * (1 + at('balcak')) },
-    dash: { ...HERO.dash, rest: HERO.dash.rest * (has.dokuma ? STAMP.woven : 1) },
+    dash: { ...HERO.dash, slow: HERO.perfect.time, rest: HERO.dash.rest * (has.dokuma ? STAMP.woven : 1) },
     look: { tier: Math.floor(Math.max(forge.seviye.namlu, forge.seviye.agiz) / 5), long: !!has.uzun, wide: !!has.enli, armor: Math.floor(forge.seviye.zirh / 7) }
   };
 }
@@ -68,5 +68,3 @@ export function setWeight(save, id) { if (!Object.hasOwn(WEIGHTS, id)) return fa
 /* Parçaları sökmek bedavadır ve altının tamamını verir: denemek cezalandırılmaz. */
 export function spentOn(forge) { let sum = 0; for (const p of Object.keys(PARTS)) for (let l = 0; l < forge.seviye[p]; l++) sum += priceOf(l); return sum; }
 export function takeApart(save) { const back = spentOn(save.demirci); save.altin += back; save.demirci = { ...freshForge(), agirlik: save.demirci.agirlik }; return back; }
-/* Rakip adları tek yerden: ekranlar buradan okur. */
-export const nameOf = role => ROLES[role].ad;

@@ -9,7 +9,8 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 2 | DÖN, Okçu, Kalkanlı | Yazıldı, oynanmayı bekliyor |
 | 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı, oynanmayı bekliyor |
 | 4 | Altın ve Demirci | Yazıldı, oynanmayı bekliyor |
-| 5 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ustalık, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
+| 5 | Ustalık | Yazıldı, oynanmayı bekliyor |
+| 6 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
 
@@ -31,7 +32,8 @@ js/core/*     kurallar. Tarayıcıya ait hiçbir ada dokunmaz (document, window,
 js/view/*     çizim. Çekirdeği yalnızca okur; hiçbir kuralı değiştirmez, kabuğu tanımaz
 js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği ve çizimi tanımaz
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
-js/lobby.js   savaş dışındaki oyun: yol, Demirci, antrenman. Savaşı açar, sonucunu kayda işler
+js/lobby.js   savaş dışındaki oyun: yol, Demirci, Ustalık, antrenman. Savaşı açar, sonucunu kayda işler
+js/practice.js menüdeki canlı denemeler: örs ve kural gösterimi. Savaşın kendi motorunu ve çizimini koşturur
 js/main.js    giriş: kapı, kayıt, ayarlar, sayfanın yaşam döngüsü
 ```
 
@@ -42,6 +44,7 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/tuning.js` | Savaşın **bütün sayıları**. Başka yere ikinci kez sayı yazılmaz; çizim de uyarı boyunu buradan okur |
 | `core/road.js` | Bölüm numarasından oda, baskı, rakip gücü ve altın. Bölüm listesi tutulmaz |
 | `core/forge.js` | Demirci: parçalar, damgalar, ağırlık, bedeller ve bunlardan çıkan savaş takımı (`kitOf`) |
+| `core/mastery.js` | Ustalık: puan, 18 kural, kuralların sayıları ve takıma işlenmesi (`trained`) |
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
@@ -84,7 +87,7 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 ## Yol ve boss
 
 - **Odalar.** İlk perde elle kuruludur: her rakip önce tek başına öğrenilir. Sonrası `MIXES` kurgularından, bölümün bütçesiyle ve tohumla kurulur: aynı bölüm herkese aynı odadır, arka arkaya aynı kurgu gelmez.
-- **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci'den beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
+- **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
 - **Can.** Odalar arasında canın onda biri döner. Duraklatıp çıkan aynı odaya **çıktığı canla** döner; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
   ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
@@ -96,27 +99,38 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
 - **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici.
 - **Sökme** harcanan altının tamamını verir. Denemek cezalandırılmaz.
-- **Takım.** Savaş seviyeleri değil `kitOf()` çıktısını okur; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
-- **Antrenman** takımı ve altını saymaz: herkes aynı güçle oynar.
+- **Takım.** Savaş seviyeleri değil takımı okur: `trained(kitOf(demirci), ustalik)`; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
+- **Antrenman** takımı, ustalığı ve altını saymaz: herkes aynı güçle oynar.
+
+## Ustalık
+
+- **Puan** yalnızca perde bossundan gelir: geçilen her perde bir puan (`pointsOf`). Kazanılan puan kayda yazılmaz, `enBolum`'dan hesaplanır; tekrar geçmek puan vermez.
+- **Dallar.** VUR, ATIL ve DÖN'ün beşer puanı vardır. 1, 3 ve 5. puanda iki kuraldan biri seçilir (`GATES`). Yolun 10 puanı iki dalı bitirir, üçünü bitirmez.
+- **Kurallar** `RULES` sayılarını ve `kit.has` bayraklarını kullanır. Bir kattaki iki kural güçte denktir; biri değişince ötekiyle birlikte ölçülür. Metin aynı sabitten üretilir.
+- **Bedava.** Kuralı değiştirmek ve puanları geri almak bedavadır; geri alınca seçimler unutulmaz.
+- **Gösterim.** Her kuralın `practice.js` → `DEMOS`'ta bir sahnesi vardır: önce kuralsız, sonra kurallı oynar. Kilitli kural da izlenir. Birim testi iki hâlin gerçekten ayrıştığını denetler; yeni kural sahnesiyle gelir.
+- **Savaşta görünenler.** Ritim kahramanın altında altın yay, hazır Karşılık ince parlak halka, Çift Adım'ın kalan hakkı ATIL düğmesinde sayıdır.
 
 ## Kayıt: `kua2_save`
 
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (3)
+v          şema sürümü (4)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti; hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
 enBolum    geçilen en ileri bölüm (0–100)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
 demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
+ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
 tanidik    ipucu gösterilmiş rakipler
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
+- Şema 3'te Ustalık yoktu: ilerleme aynen taşınır, geçilen perdelerin puanı hazır bekler. Kazanılandan çok puan yazan kayıtta puanlar sıfırlanır, seçimler kalır.
 - Şema 2'de yalnızca antrenman sonuçları vardı, taşınır. Şema 1 boş iskeletti: açılınca yenilenir, yalnızca `kurucu` taşınır.
 - Kayıt oda temizlenince, duraklatınca, yenilince ve Demirci'de yazılır; dövüşün içinde yazma yoktur. Oda altını, ilerleme ve kaldığın yer tek yazmada gider: biri olmadan öteki kalmaz.
 

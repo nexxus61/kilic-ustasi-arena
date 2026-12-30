@@ -8,10 +8,10 @@ import { createScene } from './view/scene.js';
 import { showFight } from './shell/fight-screen.js';
 
 /* Vuruş ağırlığı: isabette savaş çok kısa donar (ms). */
-const FREEZE = { olum: 48, kalkan_kir: 60, yara: 55, kusursuz: 40, duvar: 40, yere_vur: 24, cakil: 40 };
+const FREEZE = { olum: 48, kalkan_kir: 60, yara: 55, kusursuz: 40, duvar: 40, yere_vur: 24, cakil: 40, siper: 45, carpti: 24 };
 const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka' };
 const SOUND = { isabet: e => (e.crit ? 'kritik' : e.heavy ? 'agir' : 'vurus'), blok: () => 'blok', kalkan_kir: () => 'kalkan_kir', savurus: e => (e.step === 2 ? 'savurus_agir' : 'savurus'), atil: () => 'atil', kusursuz: () => 'kusursuz', don: () => 'don',
-  kilit: e => (e.kind === 'ok' ? 'kilit_ok' : 'kilit'), saldiri: e => START[e.kind] || '', yere_vur: () => 'yere_vur', cakil: () => 'cakil', yarik: () => 'cakil', ok_at: () => 'ok_at', ok_kes: () => 'blok', yara: () => 'yara', sersem: () => 'sersem', duvar: () => 'yere_vur',
+  kilit: e => (e.kind === 'ok' ? 'kilit_ok' : 'kilit'), saldiri: e => START[e.kind] || '', yere_vur: () => 'yere_vur', cakil: () => 'cakil', yarik: () => 'cakil', ok_at: () => 'ok_at', ok_kes: () => 'blok', yara: () => 'yara', sersem: () => 'sersem', duvar: () => 'yere_vur', carpti: () => 'yere_vur', siper: () => 'savustur',
   olum: e => (e.boss ? 'boss_olum' : 'olum'), ofke: () => 'ofke', cagri: () => 'cagri', temiz: e => (e.gold ? 'altin' : 'temiz'), yenilgi: () => 'yenilgi' };
 const TIPS = {
   hamleci: 'Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır.',
@@ -61,7 +61,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known = nu
     scene.draw(w, Math.min(1, debt / TICK), dt);
     const h = w.hero, { dash, spin } = h.kit;
     screen.life(h.hp, h.hpMax, h.shield);
-    screen.cool('atil', Math.min(1, h.dashRest / dash.rest)); screen.cool('don', Math.min(1, h.spinRest / spin.rest));
+    screen.cool('atil', h.kit.has.cift && h.spare ? 0 : Math.min(1, h.dashRest / dash.rest)); if (h.kit.has.cift) screen.steps(h.dashRest <= 0 ? 2 : h.spare); screen.cool('don', Math.min(1, h.spinRest / spin.rest));
     showBoss();
     if (isOver(w) && !ended && (over += dt) > (w.phase === 'lost' ? 1.1 : 0.4)) finish();
   }

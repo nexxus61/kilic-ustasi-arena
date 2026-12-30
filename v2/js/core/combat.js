@@ -5,6 +5,7 @@
 import { FRIENDLY, HERO, ROLES, STAGGER } from './tuning.js';
 import { touches, turnTo } from './geometry.js';
 import { STAMPS } from './forge.js';
+import { RULES } from './mastery.js';
 
 /* Olaylar ses ve efekt içindir; hiçbir kural olaya bakmaz. */
 export function tell(w, type, x, y, data) { if (w.events.length < 160) w.events.push({ type, x, y, ...data }); }
@@ -14,7 +15,7 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 
 /* ==================== RAKİBE DARBE ==================== */
 export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'rakip'
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip'
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
   const cfg = ROLES[e.role], from = Math.atan2(hit.y - e.y, hit.x - e.x);
@@ -56,16 +57,31 @@ export function hitFriend(w, e, attacker, dmg) {
   w.tally.friendly++;
 }
 
+/* Savurma: fırlayan rakip duvara veya yoldaşına çarpınca ikisi de ezilir. */
+export function crash(w, e, other = null) {
+  const { dmg, poise } = RULES.fling, hit = { dmg: w.hero.kit.spin.dmg * dmg, poise, push: 0, x: w.hero.x, y: w.hero.y, kind: 'savrulma', heavy: true };
+  e.flung = 0; tell(w, 'carpti', e.x, e.y);
+  hitEnemy(w, e, hit); if (other && alive(other)) hitEnemy(w, other, hit);
+}
+/* Siper Dönüş: ok, atana geri uçar. */
+export function sendBack(w, arrow) {
+  const { owner } = arrow, v = Math.hypot(arrow.vx, arrow.vy) * RULES.back.speed, a = owner.state === 'dead' ? arrow.a + Math.PI : Math.atan2(owner.y - arrow.y, owner.x - arrow.x);
+  arrow.back = true; arrow.a = a; arrow.vx = Math.cos(a) * v; arrow.vy = Math.sin(a) * v; arrow.t = 0;
+  tell(w, 'siper', arrow.x, arrow.y, { a });
+}
+
 /* ==================== KAHRAMANA DARBE ==================== */
-/* Saldırı alanı kahramana değiyor mu? Dönen: 'hit' | 'perfect' | '' (değmedi veya dokunulmaz). */
+/* Saldırı alanı kahramana değiyor mu? Dönen: 'hit' | 'perfect' | 'siper' | '' (değmedi veya dokunulmaz). */
 export function strikeHero(w, shape, source, dmg) {
-  const h = w.hero;
+  const h = w.hero, { has, dash, spin } = h.kit;
   if (h.hp <= 0) return '';
-  if (h.act === 'dash' && h.t <= HERO.dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
+  if (h.since <= dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
   if (h.safe > 0 || !touches(shape, h.x, h.y, h.r * HERO.hitbox)) return '';
+  if (has.siper && h.act === 'spin' && h.t < spin.windup + spin.active) { tell(w, 'siper', h.x, h.y, { a: Math.atan2(source.y - h.y, source.x - h.x) }); return 'siper'; }
   const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg), held = Math.min(h.shield, amount);
   h.shield -= held; h.hp = Math.max(0, h.hp - amount + held); if (h.hp < 0.5) h.hp = 0; // ekranda 0 görünürken yaşamasın
-  if (h.kit.has.deri) h.spinRest *= STAMPS.leather; h.safe = HERO.hurt.safe; h.flash = 0.16;
+  h.rhythm = 0;
+  if (has.deri) h.spinRest *= STAMPS.leather; h.safe = HERO.hurt.safe; h.flash = 0.16;
   h.kx = Math.cos(a) * HERO.hurt.push; h.ky = Math.sin(a) * HERO.hurt.push;
   if (h.act !== 'spin') { h.act = 'hurt'; h.t = 0; } // başlamış dönüş kesilmez: DÖN'ü kuşatmada kullanabilmelisin
   w.tally.hits++; w.tally.lost += amount; w.tally.by[source.role] = (w.tally.by[source.role] || 0) + 1;
@@ -77,8 +93,10 @@ export function strikeHero(w, shape, source, dmg) {
 function soften(h, amount) { const limit = h.hpMax * STAMPS.heavyFrom; return h.kit.has.dovme && amount > limit ? limit + (amount - limit) * STAMPS.heavy : amount; }
 function perfect(w) {
   const h = w.hero;
-  h.dashRest = 0; h.safe = Math.max(h.safe, 0.18);
+  h.dashRest = 0; h.spare = 1; h.safe = Math.max(h.safe, 0.18);
+  if (h.kit.has.karsilik) h.riposte = RULES.riposte;
+  if (h.kit.has.kalkanadim) h.shield = Math.max(h.shield, h.hpMax * RULES.guard); // birikmez: kırılınca yenilenir
   w.tally.perfect++;
-  if (w.time - w.slowAt >= HERO.perfect.gap) { w.slow = HERO.perfect.time; w.slowAt = w.time; }
+  if (w.time - w.slowAt >= HERO.perfect.gap) { w.slow = h.kit.dash.slow; w.slowAt = w.time; }
   tell(w, 'kusursuz', h.x, h.y);
 }

@@ -44,7 +44,10 @@ export function createEffects() {
     yara(e) { burst(16, e.x, e.y, { a: e.a, spread: 2.4, speed: 340, size: 3.4, colors: WOUND }); ring(e.x, e.y, 10, 60, 0.25, '255,90,70', 7); },
     atil(e) { burst(10, e.x, e.y, { a: e.a + Math.PI, spread: 1.4, speed: 190, size: 5, life: 0.4, colors: DUST }); },
     kusursuz(e) { ring(e.x, e.y, 16, 130, 0.45, '124,196,255', 8); burst(16, e.x, e.y, { speed: 300, line: true, size: 2.6, life: 0.45, colors: COLD }); word(e.x, e.y - 44, 'KUSURSUZ', '#bfe4ff', 22); },
-    don(e) { ring(e.x, e.y, 40, 132, 0.26, '150,220,255', 6); burst(12, e.x, e.y, { speed: 420, size: 4, life: 0.35, colors: DUST }); },
+    siper(e) { burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },
+    doldu(e) { burst(4, e.x, e.y, { speed: 160, size: 2.6, life: 0.4, colors: COLD }); },
+    carpti(e) { burst(14, e.x, e.y, { speed: 280, size: 4.5, life: 0.45, colors: DUST }); ring(e.x, e.y, 8, 48, 0.2, '255,220,170', 6); },
+    don(e) { ring(e.x, e.y, 40, e.reach + 2, 0.26, '150,220,255', 6); burst(12, e.x, e.y, { speed: 420, size: 4, life: 0.35, colors: DUST }); },
     ok_kes(e) { burst(7, e.x, e.y, { speed: 260, line: true, size: 2.2, colors: COLD }); },
     ok_sap(e) { burst(5, e.x, e.y, { a: e.a + Math.PI, spread: 1.6, speed: 160, colors: DUST }); },
     yere_vur(e) { const x = e.x + Math.cos(e.a) * e.reach * 0.6, y = e.y + Math.sin(e.a) * e.reach * 0.6; burst(20, x, y, { speed: 300, size: 5, life: 0.5, colors: DUST }); ring(x, y, 10, 70, 0.28, '255,190,150', 7); }

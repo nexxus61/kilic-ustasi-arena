@@ -7,12 +7,13 @@ import { clamp } from '../core/geometry.js';
 
 const MARGIN = 40, LOOK = 0.16; // duvarın görünen payı • koştuğun yöne bakış (sn)
 
-export function createCamera() {
+/* short: kısa kenarda görünen uzaklık; yalnızca menüdeki küçük sahneler daha yakından bakar */
+export function createCamera(short = VIEW_SHORT) {
   const c = { x: ARENA.w / 2, y: ARENA.h / 2, scale: 1, w: 0, h: 0, midX: 0, midY: 0, freeW: 1, freeH: 1, shake: 0, sx: 0, sy: 0 };
   const hold = (v, free, size) => (free >= size + MARGIN * 2 ? size / 2 : clamp(v, free / 2 - MARGIN, size + MARGIN - free / 2));
   return Object.assign(c, {
     resize(w, h, inset) {
-      c.w = w; c.h = h; c.scale = Math.min(w, h) / VIEW_SHORT;
+      c.w = w; c.h = h; c.scale = Math.min(w, h) / short;
       c.midX = inset.left + (w - inset.left - inset.right) / 2; c.midY = inset.top + (h - inset.top - inset.bottom) / 2;
       c.freeW = (w - inset.left - inset.right) / c.scale; c.freeH = (h - inset.top - inset.bottom) / c.scale;
     },

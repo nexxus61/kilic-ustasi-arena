@@ -69,6 +69,8 @@ export function showFight({ input, onPause, gold }) {
     },
     /* left: 0 hazır … 1 yeni kullanıldı */
     cool(id, left) { const k = keys[id], v = Math.round(left * 50) / 50; if (k.left === v) return; k.left = v; k.fill.style.transform = `scaleY(${v})`; k.b.classList.toggle('ready', v === 0); },
+    /* Çift Adım: kaç atılış hazır */
+    steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
     say(big, small = '', ms = 1600) { say.replaceChildren(el('strong', { textContent: big }), ...(small ? [el('span', { textContent: small })] : [])); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
     paused({ title, note, onResume, onRestart, onLeave }) { resume = onResume; open('Duraklatıldı', [line(title), note && line(note)], [button('Devam Et', onResume, 'btn primary'), onRestart && button('Baştan Başla', onRestart), button('Çık', onLeave)]); },
     resume() { if (sheet) resume?.(); },
