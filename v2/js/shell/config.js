@@ -8,6 +8,7 @@ export const V2_VERSION = '2.10.0';
 export const LOCAL_PREFIX = 'kua2_';
 export const CACHE_PREFIX = 'kua2-cache-'; // sw.js aynı öneki kullanır (birim testi denetler)
 export const SAVE_KEY = 'kua2_save';
+export const BROKEN_KEY = 'kua2_bozuk'; // açılamayan kayıt: silinmez, burada bekler
 export const SETTINGS_KEY = 'kua2_ayar';
 export const DB_NAME = 'kua2_db';
 

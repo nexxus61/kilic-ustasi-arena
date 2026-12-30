@@ -8,6 +8,7 @@ import { ACT, CURVES } from './road.js';
 import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
 import { listen } from './hooks.js';
 import { isComboFinisher } from './forge.js';
+import { GOLD_CAP } from './unlock.js';
 
 /* Her sayının üç kademesi vardır. dmg: ortak ölçünün katı (forge.js → base) (yanki: vuruşun kendisinin payı) */
 export const EMBER = Object.freeze({
@@ -62,11 +63,14 @@ export function forgeEmber(save, part) {
 export function setEmber(save, part, id) { if (!isEmber(part, id) || !save.kirilim.kademe[part]) return false; save.kirilim.secim[part] = id; return true; }
 /* Savaşa girenler: { kural: kademe }. Kırılmamış veya seçilmemiş parça hiçbir şey vermez. */
 export const activeEmbers = save => Object.fromEntries(EMBER_PARTS.filter(p => save.kirilim.kademe[p] && save.kirilim.secim[p]).map(p => [save.kirilim.secim[p], save.kirilim.kademe[p]]));
-/* Kayıttan okur: kazanılandan çok öz yazan kayıtta kademeler sıfırlanır, seçim durur. */
+/* Kayıttan okur: kazanılandan çok öz yazan kayıtta en yüksek kademe geri alınır, bedeli iade edilir; yetince durur. Seçim durur. */
 export function cleanEmbers(save, raw) {
-  const next = freshEmbers(), tier = raw?.kademe, pick = raw?.secim;
-  for (const p of EMBER_PARTS) { const n = tier?.[p]; next.kademe[p] = Number.isInteger(n) && n > 0 ? Math.min(TIERS, n) : 0; if (isEmber(p, pick?.[p])) next.secim[p] = pick[p]; }
-  if (shardsSpent(next) > shardsOf(save.enBolum)) next.kademe = freshEmbers().kademe;
+  const next = freshEmbers(), tiers = raw?.kademe, pick = raw?.secim;
+  for (const p of EMBER_PARTS) { const n = tiers?.[p]; next.kademe[p] = Number.isInteger(n) && n > 0 ? Math.min(TIERS, n) : 0; if (isEmber(p, pick?.[p])) next.secim[p] = pick[p]; }
+  while (shardsSpent(next) > shardsOf(save.enBolum)) {
+    const top = EMBER_PARTS.reduce((a, b) => (next.kademe[b] >= next.kademe[a] ? b : a)), tier = --next.kademe[top];
+    save.altin = Math.min(GOLD_CAP, save.altin + COST.altin[tier]); save.kirik = Math.min(GOLD_CAP, save.kirik + COST.kirik[tier]);
+  }
   save.kirilim = next;
 }
 

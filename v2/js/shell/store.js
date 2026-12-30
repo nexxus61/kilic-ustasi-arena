@@ -4,7 +4,7 @@
  * localStorage kotası v1 ile ortaktır: burası taşarsa v1 kaydı yazılamaz. Bu yüzden toplam boy sınırlıdır ve
  * günlük yalnızca IndexedDB'ye gider.
  * ==========================================================================*/
-import { LOCAL_PREFIX, SAVE_KEY, SETTINGS_KEY, DB_NAME } from './config.js';
+import { LOCAL_PREFIX, SAVE_KEY, SETTINGS_KEY, BROKEN_KEY, DB_NAME } from './config.js';
 import { within } from './wait.js';
 
 export const LOCAL_LIMIT = 96 * 1024; // v2'nin bütün localStorage payı (karakter)
@@ -23,13 +23,14 @@ function parse(text) { try { return JSON.parse(text); } catch { return null; } }
 const isEnvelope = e => !!e && Number.isFinite(e.damga) && e.damga > 0 && e.veri !== null && typeof e.veri === 'object';
 const asPromise = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
-/* onExternal: kayıt başka sekmede ilerledi • onWiped: izler başka sekmede temizlendi, bu sayfa artık yazmaz */
+/* onExternal: kayıt başka sekmede ilerledi; false dönerse o kopya açılamamıştır, bizimki kalır • onWiped: izler başka sekmede temizlendi, bu sayfa artık yazmaz */
 export function createStore({ storage, idb, now = Date.now, onExternal = () => {}, onWiped = () => {} }) {
   let db = null, opening = null;
   let halted = false;            // temizlendi: hiçbir yere yazılmaz
   let left = false;              // sayfadan çıkıldı: veritabanına bir daha dokunulmaz
   const active = new Set();      // süren veritabanı işlemleri
   let current = null;            // en son yazılan veya okunan zarf
+  let copies = [], boot = 0;     // açılışta okunan zarflar, yeniden eskiye • açılan kopyanın damgası
   let backedUp = 0;              // yedeği tamamlanmış son damga
   let backingUp = null;
   let rows = [], logTimer = 0;
@@ -95,17 +96,29 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
   }
 
   /* ==================== KAYIT ==================== */
-  /* Cihazdaki kopyalar, yeniden eskiye; hangisinin geçerli olduğuna çekirdek karar verir. */
+  /* Cihazdaki kopyalar, yeniden eskiye. Yalnızca okur: hangisinin geçerli olduğuna çekirdek karar verir, sonra keep() yazar. */
   async function load() {
-    const local = readLocal(SAVE_KEY), boot = isEnvelope(local) ? local.damga : 0;
+    const local = readLocal(SAVE_KEY); boot = isEnvelope(local) ? local.damga : 0;
     const reading = readBackup();
     const stored = await within(reading, IDB_WAIT_MS, LATE);
-    if (stored === LATE) { diag.idb = false; reading.then(e => takeLate(e, boot)); }
+    if (stored === LATE) { diag.idb = false; reading.then(takeLate); }
     else if (isEnvelope(stored)) backedUp = stored.damga;
-    const list = [local, stored].filter(isEnvelope).sort((a, b) => b.damga - a.damga);
-    current = list[0] || null;
-    if (current) { diag.local = writeLocal(SAVE_KEY, JSON.stringify(current)); backup(); } // silinen veya geride kalan kopya tamamlanır
-    return list.map(e => e.veri);
+    copies = [local, stored].filter(isEnvelope).sort((a, b) => b.damga - a.damga);
+    return copies.map(e => e.veri);
+  }
+  /* i. kopya açıldı: asıl kayıt odur, silinen veya geride kalan kopya ona uydurulur. Eski kopya açıldıysa damgası yenilenir, yoksa
+   * bozuk olan yine öne geçerdi. i < 0: hiçbiri açılmadı, dosyalara dokunulmaz. */
+  function keep(i) {
+    const kept = copies[i]; boot = kept?.damga || 0; if (!kept) return;
+    current = i ? { damga: copies[0].damga + 1, veri: kept.veri } : kept;
+    diag.local = writeLocal(SAVE_KEY, JSON.stringify(current)); backup();
+  }
+  /* Açılamayan kaydın ham hâli ayrı durur: üstüne yeni kayıt yazılsa da kurtarılabilir. Dönen: saklanacak bir şey var mıydı */
+  function setAside() {
+    let ham = null; try { ham = storage.getItem(SAVE_KEY); } catch { /* depolama kapalı */ }
+    const yedek = copies.find(e => JSON.stringify(e) !== ham) || null; if (!ham && !yedek) return false;
+    if (!writeLocal(BROKEN_KEY, JSON.stringify({ an: now(), ham, yedek }))) writeLocal(BROKEN_KEY, JSON.stringify({ an: now(), ham: ham || JSON.stringify(yedek) }));
+    return true;
   }
   async function readBackup() {
     try {
@@ -117,9 +130,8 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
     } catch { diag.idb = false; return null; }
   }
   /* Yedek beklenenden geç okundu. Açılıştaki kopyadan yeniyse asıl ilerleme odur (localStorage silinmiş olabilir): geri alınır. */
-  function takeLate(stored, boot) {
-    if (halted || left || !isEnvelope(stored) || stored.damga <= boot) return;
-    onExternal(stored.veri);
+  function takeLate(stored) {
+    if (halted || left || !isEnvelope(stored) || stored.damga <= boot || onExternal(stored.veri) === false) return;
     save(stored.veri, true);
   }
   /* Aynı anda tek yazma sürer; bu sırada kayıt değişirse sonunda bir kez daha yazılır. Güncel yedek yeniden yazılmaz. */
@@ -137,20 +149,20 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
   function save(data, force = false) {
     if (halted) return false;
     const other = readLocal(SAVE_KEY);
-    if (!force && isEnvelope(other) && current && other.damga > current.damga) { adopt(other); return false; } // eski kopya yenisini ezmesin
+    if (!force && isEnvelope(other) && current && other.damga > current.damga && adopt(other)) return false; // eski kopya yenisini ezmesin
     const stamp = Math.max(now(), (current?.damga || 0) + 1, force && isEnvelope(other) ? other.damga + 1 : 0); // saat geri alınsa da sıra bozulmaz
     current = { damga: stamp, veri: JSON.parse(JSON.stringify(data)) };
     diag.local = writeLocal(SAVE_KEY, JSON.stringify(current));
     backup();
     return diag.local || db !== null;
   }
-  function adopt(envelope) { current = envelope; onExternal(envelope.veri); }
+  /* Açılamayan yabancı kopya alınmaz; damgası geçilir ki sıradaki yazma onu düzeltsin. */
+  function adopt(envelope) { const taken = onExternal(envelope.veri) !== false; current = taken ? envelope : { damga: envelope.damga, veri: current?.veri }; return taken; }
   /* Başka sekme yazdı. Dönen: devralındı mı. */
   function checkExternal() {
     const other = readLocal(SAVE_KEY);
     if (halted || !isEnvelope(other) || other.damga <= (current?.damga || 0)) return false;
-    adopt(other);
-    return true;
+    return adopt(other);
   }
 
   /* ==================== AYAR ==================== */
@@ -189,7 +201,7 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
   }
 
   return {
-    load, save, checkExternal, settings, log, diag,
+    load, keep, setAside, save, checkExternal, settings, log, diag,
     /* Uygulama arka plana gidiyor: işletim sistemi onu habersiz kapatabilir. */
     flush: () => Promise.all([backup(), flushLog()]),
     /* Sayfadan çıkılıyor (ör. v1'e dönüş). Safari sayfayı geri tuşu için dondurup saklar; yarım kalan işlemi de onunla donar ve

@@ -132,9 +132,9 @@ test('gün yalnızca ileri gider: saati geri alan ödülü yenileyemez, ileri al
   assert.deepEqual(turnDay(10, 11), { day: 11, fresh: true }); assert.deepEqual(turnDay(10, 10), { day: 10, fresh: false }); assert.deepEqual(turnDay(10, 10 - LEAD), { day: 10, fresh: false }); assert.deepEqual(turnDay(400, 10), { day: 10, fresh: false });
   const s = freshSave(); s.enBolum = 10; winDuel(s, 0, 50); assert.equal(winDuel(s, 0, 49).won, 0); assert.equal(winDuel(s, 0, 300).won, 1); assert.equal(winDuel(s, 0, 50).won, 0); assert.equal(s.ayna.gun, 50); assert.equal(winDuel(s, 0, 51).won, 1);
 });
-test('Kırık yalnızca düelloda kazanılır; Demirci yalnızca sökünce kendi aldığını geri verir', () => {
+test('Kırık yalnızca düelloda kazanılır; Demirci sökünce, ocak da fazla kademeyi düşürünce kendi aldığını geri verir', () => {
   const files = readdirSync(JS, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('atlas')); const adds = files.filter(f => /\.kirik\s*(\+=|=\s*[^=].*\+)/.test(read(f)));
-  assert.deepEqual(adds.map(f => f.replaceAll('\\', '/')), ['core/duel.js', 'core/forge.js']);
+  assert.deepEqual(adds.map(f => f.replaceAll('\\', '/')), ['core/duel.js', 'core/embers.js', 'core/forge.js']);
 });
 
 /* ==================== KAYIT ==================== */

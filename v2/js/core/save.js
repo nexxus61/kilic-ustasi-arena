@@ -100,6 +100,11 @@ export function openSave(raw, now = 0) {
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };
 }
+/* Cihazdaki kopyalar yeniden eskiye denenir: en yenisi bozuksa sağlam eski kopya açılır. sira: açılan kopya, −1: hiçbiri açılmadı */
+export function openBest(copies, now = 0) {
+  for (let sira = 0; sira < copies.length; sira++) { const opened = openSave(copies[sira], now); if (opened.durum !== 'yeni') return { ...opened, sira }; }
+  return { ...openSave(null, now), sira: -1 };
+}
 /* Alanların sırası önemsizdir. */
 function sameData(a, b) {
   if (!isObject(a) && !Array.isArray(a)) return Object.is(a, b);

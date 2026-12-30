@@ -61,7 +61,7 @@ test('(b) kapı localStorage\'a yazmaz; v2\'de yazan tek modül kua2_ önekini d
 
 test('(b) bütün depolama adları kua2 önekiyle başlar', async () => {
   const c = await import('../v2/js/shell/config.js');
-  for (const key of [c.LOCAL_PREFIX, c.SAVE_KEY, c.SETTINGS_KEY, c.DB_NAME]) assert.ok(key.startsWith('kua2_'), key);
+  for (const key of [c.LOCAL_PREFIX, c.SAVE_KEY, c.BROKEN_KEY, c.SETTINGS_KEY, c.DB_NAME]) assert.ok(key.startsWith('kua2_'), key);
   assert.equal(c.CACHE_PREFIX, 'kua2-cache-');
   assert.equal(read('sw.js').match(/const PREFIX = '([^']+)'/)[1], c.CACHE_PREFIX);
   assert.match(read('sw.js'), /const CACHE = `\$\{PREFIX\}v\d+`/);

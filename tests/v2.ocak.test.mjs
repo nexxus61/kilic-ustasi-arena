@@ -60,8 +60,14 @@ test('kayıt: kırılım gidip gelir, bozuk alan tek başına onarılır, kazan�
   for (const bad of [null, 7, 'x', [], {}, { kademe: 5, secim: 'a' }]) assert.deepEqual(open(bad).kirilim, empty);
   const odd = open({ kademe: { namlu: 2, agiz: -1, kabza: 1.5, balcak: '3', zirh: 1, baska: 3 }, secim: { namlu: 'yanki', agiz: 'infaz', zirh: 'constructor' } });
   assert.deepEqual(odd.kirilim, { kademe: { namlu: 2, agiz: 0, kabza: 0, balcak: 0, zirh: 1 }, secim: { namlu: 'yanki', agiz: '', kabza: '', balcak: '', zirh: '' } }); assert.equal(odd.altin, s.altin);
-  const cheat = openSave({ ...rich(520), kirilim: { kademe: { namlu: 3, zirh: 99 }, secim: { namlu: 'infaz' } } }).save; assert.equal(shardsSpent(cheat.kirilim), 0); assert.equal(cheat.kirilim.secim.namlu, 'infaz'); assert.deepEqual(activeEmbers(cheat), {});
+  const cheat = openSave({ ...rich(520), kirilim: { kademe: { namlu: 3, zirh: 99 }, secim: { namlu: 'infaz' } } }).save; assert.equal(shardsSpent(cheat.kirilim), shardsOf(520)); assert.deepEqual([cheat.kirilim.kademe.namlu, cheat.kirilim.kademe.zirh], [1, 1]); assert.equal(cheat.kirilim.secim.namlu, 'infaz');
   const old = openSave({ ...rich(100), v: 7, kirilim: undefined }).save; assert.equal(old.v, SCHEMA); assert.deepEqual(old.kirilim, empty); assert.equal(old.enBolum, 100);
+});
+
+test('kayıt: öz fazlaysa yalnızca fazla olan kademe düşer, altını ve Kırık\'ı geri verilir', () => {
+  const s = rich(OPEN); for (const p of EMBER_PARTS) forgeEmber(s, p); for (let i = 0; i < 2; i++) forgeEmber(s, 'namlu'); forgeEmber(s, 'zirh'); s.enBolum = 610; const have = shardsOf(610), spent = shardsSpent(s.kirilim); assert.ok(spent > have);
+  const { durum, save } = openSave(JSON.parse(JSON.stringify(s))); assert.equal(durum, 'onarildi'); assert.deepEqual(save.kirilim.kademe, { ...s.kirilim.kademe, namlu: 2 }, 'en yüksek kademe düşer, ötekiler durur'); assert.deepEqual([save.altin - s.altin, save.kirik - s.kirik], [COST.altin[2], COST.kirik[2]]); assert.ok(shardsLeft(save) >= 0);
+  assert.equal(openSave(JSON.parse(JSON.stringify(save))).durum, 'tamam', 'iade bir kez yapılır');
 });
 
 test('her kırılımın iki seçeneği, üç büyüyen kademesi, düz bir cümlesi ve sesi vardır', () => {

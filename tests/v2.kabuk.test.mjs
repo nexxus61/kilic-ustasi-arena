@@ -10,6 +10,7 @@ import { hasTraces, installWorker, wipeTraces } from '../v2/js/shell/traces.js';
 import { createQuality, suggestLevel } from '../v2/js/shell/quality.js';
 import { BUFFER_MS, createInput } from '../v2/js/shell/input.js';
 import { createAudio } from '../v2/js/shell/audio.js';
+import { freshSave, openBest, openSave } from '../v2/js/core/save.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const near = (a, b, text) => assert.ok(Math.abs(a - b) < 1e-9, `${text || ''} ${a} ≠ ${b}`);
@@ -56,7 +57,7 @@ test('depo: yalnızca kua2_ yazar, kota payını aşmaz, en yeni kopya kazanır'
   store.save({ a: 2 });
   assert.deepEqual(JSON.parse(storage.getItem('kua2_save')), { damga: 101, veri: { a: 2 } });
   assert.equal(store.save({ dev: 'x'.repeat(LOCAL_LIMIT) }), false); assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.a, 2);
-  const again = createStore({ storage, idb: null }); assert.deepEqual(await again.load(), [{ a: 2 }]); assert.equal(again.diag.local, true); assert.ok(again.diag.bytes > 0, 'açılışta durum satırı doğru');
+  const again = createStore({ storage, idb: null }); storage.writes.length = 0; assert.deepEqual(await again.load(), [{ a: 2 }]); assert.deepEqual(storage.writes, [], 'okumak yazmaz'); again.keep(0); assert.equal(again.diag.local, true); assert.ok(again.diag.bytes > 0, 'açılışta durum satırı doğru');
   store.settings.set('gfx', 'low'); assert.equal(store.settings.get('gfx'), 'low');
   assert.ok(storage.writes.every(k => k.startsWith('kua2_')));
   store.halt(); storage.writes.length = 0; store.save({ a: 3 }, true); store.settings.set('gfx', 'high'); store.log.write('x', 'y'); await store.flush();
@@ -64,7 +65,7 @@ test('depo: yalnızca kua2_ yazar, kota payını aşmaz, en yeni kopya kazanır'
 });
 test('depo: başka sekmenin yeni kaydı ezilmez, devralınır; sıfırlama ezer', async () => {
   let t = 100, got = null; const storage = memoryStorage(), a = createStore({ storage, idb: null, now: () => t, onExternal: d => { got = d; } }), b = createStore({ storage, idb: null, now: () => t });
-  await a.load(); a.save({ n: 1 }); await b.load(); t = 200; b.save({ n: 2 });
+  await a.load(); a.save({ n: 1 }); await b.load(); b.keep(0); t = 200; b.save({ n: 2 });
   assert.equal(a.save({ n: 'eski' }), false); assert.deepEqual(got, { n: 2 }); assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.n, 2);
   assert.equal(a.checkExternal(), false);
   t = 300; b.save({ n: 3 }); a.save({ n: 0 }, true); const last = JSON.parse(storage.getItem('kua2_save')); assert.equal(last.veri.n, 0); assert.ok(last.damga > 300);
@@ -99,13 +100,40 @@ test('depo: kilitli veritabanı açılışı bekletmez; yedek sonra okununca kay
     const old = { damga: 100, veri: { n: 'asıl' } }, idb = fakeIdb({ 'kayit/ana': old }); idb.lock();
     const storage = memoryStorage(localCopy ? { kua2_save: JSON.stringify(old) } : {}), got = [];
     const store = createStore({ storage, idb, now: () => 500, onExternal: d => got.push(d) });
-    let list = null; store.load().then(l => { list = l; }); await lapse(t, 1499); assert.equal(list, null); await lapse(t, 2);
+    let list = null; store.load().then(l => { list = l; store.keep(l.length ? 0 : -1); }); await lapse(t, 1499); assert.equal(list, null); await lapse(t, 2);
     assert.deepEqual(list, localCopy ? [old.veri] : [], 'süre dolunca açılış sürer');
     if (!localCopy) store.save({ n: 'boş başlangıç' });
     idb.unlock(); await settle(); await settle();
     assert.deepEqual(got, localCopy ? [] : [{ n: 'asıl' }]);
     assert.deepEqual([JSON.parse(storage.getItem('kua2_save')).veri, idb.data['kayit/ana'].veri], [{ n: 'asıl' }, { n: 'asıl' }]);
   }
+});
+/* Açılışın main.js'teki sırası: oku, sağlam kopyayı bul, bozuğu ayır, sağlamı asıl yap. */
+async function boot(storage, idb, now = 900) {
+  const got = [], store = createStore({ storage, idb, now: () => now, onExternal: d => { got.push(d); return openSave(d).durum !== 'yeni'; } }), opened = openBest(await store.load(), now), broken = opened.sira !== 0 && store.setAside();
+  store.keep(opened.sira); await settle(); return { store, opened, broken, got };
+}
+const good = n => Object.assign(freshSave(1), { altin: n, enBolum: 7 }), bad = { ...good(9), v: 'bozuk' };
+test('depo: en yeni kopya bozuksa sağlam yedek açılır, bozuk olan saklanır ve ikisi de onarılır', async () => {
+  for (const [local, spare] of [[{ damga: 500, veri: bad }, { damga: 300, veri: good(42) }], [{ damga: 300, veri: good(42) }, { damga: 500, veri: bad }]]) {
+    const storage = memoryStorage({ kua2_save: JSON.stringify(local) }), idb = fakeIdb({ 'kayit/ana': spare }), a = await boot(storage, idb);
+    assert.deepEqual([a.opened.sira, a.opened.durum, a.opened.save.altin, a.opened.save.enBolum, a.broken], [1, 'tamam', 42, 7, true]); assert.match(storage.getItem('kua2_bozuk'), /bozuk/);
+    const kept = JSON.parse(storage.getItem('kua2_save')); assert.ok(kept.damga > 500); assert.equal(kept.veri.altin, 42); assert.deepEqual(idb.data['kayit/ana'], kept);
+    const b = await boot(storage, idb); assert.deepEqual([b.opened.sira, b.opened.save.altin, b.broken], [0, 42, false], 'sonraki açılış sağlamdır');
+  }
+});
+test('depo: hiçbir kopya açılmazsa dosyalara dokunulmaz, ham hâli saklanır; okunmayan yazı da sayılır; boş cihazda soru yoktur', async () => {
+  for (const [text, spare] of [[JSON.stringify({ damga: 5, veri: bad }), { damga: 4, veri: { v: -1 } }], ['{yarım', undefined]]) {
+    const storage = memoryStorage({ kua2_save: text }), idb = fakeIdb(spare ? { 'kayit/ana': spare } : {}), a = await boot(storage, idb);
+    assert.deepEqual([a.opened.sira, a.broken], [-1, true]); assert.equal(storage.getItem('kua2_save'), text); assert.deepEqual(idb.data['kayit/ana'], spare); const kept = JSON.parse(storage.getItem('kua2_bozuk')); assert.equal(kept.ham, text); assert.deepEqual(kept.yedek || undefined, spare);
+    a.store.save(good(1)); assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.altin, 1, 'oyuncu onaylayınca yazılır');
+  }
+  const none = await boot(memoryStorage(), fakeIdb()); assert.deepEqual([none.opened.sira, none.opened.durum, none.broken], [-1, 'yeni', false]);
+  const half = memoryStorage({ kua2_save: '{yarım' }), c = await boot(half, fakeIdb({ 'kayit/ana': { damga: 3, veri: good(8) } })); assert.deepEqual([c.opened.sira, c.opened.save.altin], [0, 8]); assert.equal(JSON.parse(half.getItem('kua2_save')).veri.altin, 8);
+});
+test('depo: başka sekmenin bozuk kopyası alınmaz; sıradaki yazma onu düzeltir', async () => {
+  const storage = memoryStorage(), { store } = await boot(storage, null); store.save(good(5)); storage.setItem('kua2_save', JSON.stringify({ damga: 5000, veri: bad }));
+  assert.equal(store.checkExternal(), false); store.save(good(6)); const now = JSON.parse(storage.getItem('kua2_save')); assert.equal(now.veri.altin, 6); assert.ok(now.damga > 5000);
 });
 test('depo: sayfadan çıkarken süren işlem bırakılır, bağlantı kapanır, arkada kilit kalmaz', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -118,7 +146,7 @@ test('depo: sayfadan çıkarken süren işlem bırakılır, bağlantı kapanır,
   assert.deepEqual([idb.tx, idb.opens], before, 'çıkıştan sonra veritabanına dokunulmaz');
   assert.equal(JSON.parse(storage.getItem('kua2_save')).veri.n, 4, 'son hâl localStorage\'da');
   /* Yeni sayfa: kilit yok, geride kalan yedek tamamlanır. */
-  idb.unlock(); const next = createStore({ storage, idb }); assert.deepEqual((await next.load())[0], { n: 4 }); await settle(); assert.equal(idb.data['kayit/ana'].veri.n, 4);
+  idb.unlock(); const next = createStore({ storage, idb }); assert.deepEqual((await next.load())[0], { n: 4 }); next.keep(0); await settle(); assert.equal(idb.data['kayit/ana'].veri.n, 4);
 });
 test('depo: aynı anda tek yedek yazılır, son hâl kaybolmaz, güncel yedek yeniden yazılmaz', async () => {
   const idb = fakeIdb(), store = createStore({ storage: memoryStorage(), idb, now: () => 5 }); await store.load();
