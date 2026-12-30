@@ -2,7 +2,7 @@
  * duel-room.js — Ayna Düellosu sayfası: hangi kademenin açık olduğunu, ne ödediğini gösterir ve kazanılan Kırık'ı kayda işler.
  * Kademelerin kuralı core/duel.js'te, Ayna'nın aklı core/mirror.js'tedir.
  * ==========================================================================*/
-import { DUEL, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
+import { DUEL, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
 import { dayOf } from './core/day.js';
 import { gearOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
@@ -30,7 +30,7 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
           const x = tierOf(i), openNow = tierOpen(s, i), done = i < s.ayna.gecti, prize = shardsFor(s, i);
           return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; show(); } };
         }),
-        notes: [`Kırık yalnızca burada kazanılır; kostümleri ve ultini güçlendirir. Bir kademeyi ilk yenişin ${DUEL.first} kat öder.`, 'Sonra her kademe günde bir kez öder. Aynı gün yeniden dövüşebilirsin, yalnızca ödülü yoktur. Yenilince hiçbir şey kaybetmezsin.']
+        notes: [`Kırık yalnızca burada kazanılır; kostümleri ve ultini güçlendirir. Bir kademeyi ilk yenişin ${DUEL.first} kat öder.`, `Sonra her kademe günde bir kez, hepsi birlikte günde en çok ${DUEL.daily} Kırık öder. Bugün ${dailyLeft(s)} Kırık daha kazanabilirsin.`, 'Ödülü alınan kademeyle yine dövüşebilirsin. Yenilince hiçbir şey kaybetmezsin.']
       });
     }
   }
@@ -45,7 +45,7 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
         const up = more ? [`Sonraki Kademe • ${tierOf(i + 1).ad}`, () => { i++; again(); }, 'kilic'] : null, once = [won ? 'Yeniden Dövüş' : 'Yeniden Dene', again, 'yenile'], list = ['Kademeler', () => leave(open), 'ayna'];
         return {
           heading: won ? `${tierOf(i).ad} yenildi` : 'Ayna kazandı', record: first ? 'İlk zafer: iki kat Kırık.' : '', gains: shards ? [{ ico: 'kirik', value: shards, label: 'Kırık' }] : [], rows: [],
-          note: won && !shards ? 'Bu kademenin bugünkü ödülünü almıştın. Yarın yeniden öder.' : '', actions: [up, once, list].filter(Boolean)
+          note: won && !shards ? 'Bu kademenin bugünkü ödülü bitti. Yarın yeniden öder.' : '', actions: [up, once, list].filter(Boolean)
         };
       }
     });

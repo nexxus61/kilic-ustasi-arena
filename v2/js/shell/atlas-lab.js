@@ -9,16 +9,16 @@ import { fnChip } from './atlas-views.js';
 const pct = n => `%${num(n * 100, 0)}`;
 
 /* ==================== ZORLUK ==================== */
-/* zor: difficulty.js • road: { open, act, pressure(n), growth(n), room(n) → [roller], boss(n) } • kits: [{ id, ad, kit(n) }] • start: oyuncunun bölümü
+/* zor: difficulty.js • road: { open, act, great (kafatası aralığı), pressure(n), growth(n), room(n) → [roller], boss(n) } • kits: [{ id, ad, kit(n) }] • start: oyuncunun bölümü
  * live: { room(tuval, n()), race(sol, sağ, pick, onCount) } • face(rol) */
 export function showHard(root, { zor, road, kits, start, live, face, go, calm }) {
   let n = start, axis = null, kit = kits[1].id, stop = null, shown = n, timer = 0, counters = null;
   const N = road.open, W = 1000, H = 300, x = i => (i - 1) / (N - 1) * W, y = p => H - 14 - p * (H - 60);
-  const ridge = Array.from({ length: N }, (_, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(road.pressure(i + 1)).toFixed(1)}`).join(''), full = `${ridge}L${W} ${H}L0 ${H}Z`;
+  const steps = [1, ...Array.from({ length: Math.floor(N / 5) }, (_, i) => (i + 1) * 5)], ridge = steps.map((q, i) => `${i ? 'L' : 'M'}${x(q).toFixed(1)} ${y(road.pressure(q)).toFixed(1)}`).join(''), full = `${ridge}L${W} ${H}L0 ${H}Z`;
   const clip = svg('rect', { x: 0, y: 0, width: 0, height: H });
   const peak = el('div', { className: 'peak' }, svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' },
     svg('defs', {}, svg('clipPath', { id: 'gecilen' }, clip)), svg('path', { d: full, class: 'hill' }), svg('path', { d: full, class: 'hill climbed', 'clip-path': 'url(#gecilen)' }), svg('path', { d: ridge, class: 'ridge', 'vector-effect': 'non-scaling-stroke' })));
-  for (let b = road.act; b <= N; b += road.act) { const s = el('span', { className: 'skull' }, icon('kafa')); s.style.left = `${x(b) / 10}%`; s.style.top = `${y(road.pressure(b)) / H * 100}%`; peak.append(s); }
+  for (let b = road.great; b <= N; b += road.great) { const s = el('span', { className: 'skull' }, icon('kafa')); s.style.left = `${x(b) / 10}%`; s.style.top = `${y(road.pressure(b)) / H * 100}%`; peak.append(s); }
   const flag = el('span', { className: 'pin-line' }, el('b', { className: 'num' })), slider = keyed(el('input', { type: 'range', min: 1, max: N, step: 1, value: n, className: 'climb', 'aria-label': 'Bölüm' }), 'dag');
   peak.append(flag, slider); slider.oninput = () => { n = +slider.value; draw(); clearTimeout(timer); timer = setTimeout(() => { shown = n; }, 220); };
   const branch = el('div', { className: 'branches' }), pistons = el('div', { className: 'pistons', role: 'group', 'aria-label': 'Baskının sekiz ayarı' }), arena = el('div', { className: 'arena' }), scale = el('section', { className: 'card scale' });

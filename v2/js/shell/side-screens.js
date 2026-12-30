@@ -27,7 +27,7 @@ export function showTraining({ trials, levels, picked, record, onPick, onPlay, o
 /* ==================== NASIL OYNANIR ==================== */
 export const moveList = moves => el('ul', { className: 'moves' }, ...moves.map(m => el('li', {}, m.ico ? icon(m.ico, `ico move ${m.k || ''}`) : el('kbd', { textContent: m.key }), el('p', {}, el('b', { textContent: m.ad }), m.key && m.ico ? el('kbd', { textContent: m.key }) : null, el('span', { textContent: m.ne })))));
 /* moves: [{ ico, k, ad, key, ne }] • rules: [{ ico, ad, ne }] • foes: [{ role, ad, ne, face, known }] */
-export function showGuide({ moves, rules, foes, watched, onWatch, onBack }) {
+export function showGuide({ moves, rules, foes, traits, watched, onWatch, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Rakibin veya tuzağın yaptığı ve doğru cevabı' }), text = el('p'), picks = foes.map(f => {
     const b = pickable(el('button', { type: 'button', className: 'plate foe-pick', onclick: () => choose(f.role) }, f.known ? f.face : icon('kilit'), el('small', { textContent: f.known ? f.ad : 'Bilinmiyor' })), false, `rakip-${f.role}`); b.disabled = !f.known; return b;
   });
@@ -36,6 +36,7 @@ export function showGuide({ moves, rules, foes, watched, onWatch, onBack }) {
   page('guide', 'Nasıl Oynanır', onBack,
     card('Hamleler', moveList(moves)),
     card('Rakipler ve tuzaklar', seen ? el('div', { className: 'stage' }, canvas) : null, seen ? text : line('Karşılaştığın her rakip ve tuzak burada görünür: ne yaptığı ve nasıl alt edildiği.'), el('div', { className: 'foe-picks', role: 'group', 'aria-label': 'Rakipler ve tuzaklar' }, ...picks)),
+    traits.length ? card('Nitelikli rakipler', line('Başının solundaki mühür huyunu söyler.'), el('ul', { className: 'moves' }, ...traits.map(t => el('li', {}, t.face, el('p', {}, el('b', { textContent: t.ad }), el('span', { textContent: t.ne })))))) : null,
     card('Bilmen iyi olur', moveList(rules)));
   if (seen) choose(watched);
   return { canvas: seen ? canvas : null };

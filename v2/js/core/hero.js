@@ -2,11 +2,12 @@
  * hero.js — Kahraman: yürüme, VUR zinciri, ATIL, DÖN ve ultinin basışı. Girdiyi yalnızca kullanabileceği anda tüketir; erken basış
  * kabukta saklı kalır ve sırası gelince işler.
  * ==========================================================================*/
-import { ARENA, HERO, ROLES } from './tuning.js';
+import { ARENA, HERO } from './tuning.js';
 import { TAU, clamp, lineDistance, turnBy, turnTo } from './geometry.js';
 import { alive, hitEnemy, sendBack, tell } from './combat.js';
 import { STAMPS } from './forge.js';
 import { RULES } from './mastery.js';
+import { EMBER } from './embers.js';
 import { stepUlti } from './ulti.js';
 
 /* kit: savaşa götürülen takım (gear.js) • life: canın payı (yarıda kalan perde) */
@@ -16,7 +17,7 @@ export function createHero(kit, life = 1) {
     kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
-    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0 // ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
+    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0, surge: 0 // surge: Kor Akışı'nın süresi (embers.js) • ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
   };
 }
 const begin = (h, act) => { h.act = act; h.t = 0; };
@@ -102,7 +103,7 @@ function sweep(w, reach, half, hit) {
     if (has.bicme && result === 'kill') h.reap = true;
     if (hit.kind === 'don') {
       if (has.yel) { h.spinRest = Math.max(0, h.spinRest - RULES.wind); tell(w, 'doldu', e.x, e.y); }
-      if (has.savurma && result !== 'kill' && ROLES[e.role].mass < 5) e.flung = RULES.fling.time;
+      if (has.savurma && result !== 'kill' && e.cfg.mass < 5) e.flung = RULES.fling.time;
     }
     if (result === 'block' && !h.recoil) {
       h.recoil = HERO.recoil.time;
@@ -117,7 +118,7 @@ function pullIn(w, dt) {
   for (const e of w.enemies) {
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
     if (!alive(e) || e.state === 'strike' || d > range || d < h.r + e.r + 14) continue;
-    const k = force * dt / ROLES[e.role].mass / d; e.kx += dx * k; e.ky += dy * k;
+    const k = force * dt / e.cfg.mass / d; e.kx += dx * k; e.ky += dy * k;
   }
 }
 /* Gölge İzi: atılışın geçtiği yolda duran kesilir. */
@@ -132,9 +133,9 @@ function shadowCut(w, x, y) {
 
 export function stepHero(w, input, dt) {
   const h = w.hero, { x: mx, y: my } = input.move();
-  const { has } = h.kit, pace = h.act === 'swing' ? 1 + h.rhythm * RULES.rhythm.step : 1, { x: ox, y: oy, vx, vy } = h;
+  const { has } = h.kit, pace = h.act === 'swing' ? 1 + h.rhythm * RULES.rhythm.step + (h.surge > 0 ? EMBER.akis.pace : 0) : 1, { x: ox, y: oy, vx, vy } = h;
   h.t += dt * pace; h.since += dt;
-  for (const k of ['safe', 'dashRest', 'spinRest', 'flash', 'riposte', 'rhythmT', 'guise']) h[k] = Math.max(0, h[k] - dt);
+  for (const k of ['safe', 'dashRest', 'spinRest', 'flash', 'riposte', 'rhythmT', 'guise', 'surge']) h[k] = Math.max(0, h[k] - dt);
   if (h.act === 'free') h.chain = Math.max(0, h.chain - dt);
   if (h.dashRest <= 0) h.spare = 1;
   if (h.rhythmT <= 0) h.rhythm = 0;

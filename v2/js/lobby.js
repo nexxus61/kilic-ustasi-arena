@@ -4,13 +4,14 @@
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
+import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
 import { ask, asking } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
-import { portrait, runHall, runMeeting } from './practice.js';
+import { portrait, runHall, runMeeting, sealOf } from './practice.js';
 import { startFight } from './fight.js';
 import { createWorkshop } from './workshop.js';
 import { createArsenal } from './arsenal.js';
@@ -22,7 +23,10 @@ import { styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
-import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
+import { TRAITS } from './core/traits.js';
+import { forgeName, shardsOf } from './core/embers.js';
+import { BETRAYAL, atGate, crossGate } from './core/story.js';
+import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
 
@@ -32,7 +36,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
   let fight = null, view = null; // view: açık menü sayfası { refresh, stop, deep, up }
-  const faces = {}, face = role => (faces[role] ||= portrait(role)), firstOf = act => (act - 1) * ACT + 1;
+  const faces = {}, face = n => (faces[n] ||= portrait('bekci', 56, chiefAt(n))), firstOf = act => (act - 1) * ACT + 1;
 
   /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
   function shut() { view?.stop?.(); view = null; }
@@ -64,11 +68,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
         gold: s.altin, shards: s.kirik, title: titleOf(s), founder: s.kurucu, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
         rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         quests: quests.strip(show),
-        notice: notice() || (over ? 'Açık olan yolu bitirdin. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
+        notice: notice() || (over ? 'Yolun sonuna vardın. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
         main: wait ? { text: 'Devam Et', note: `Bölüm ${wait.bolum} • canın %${life}`, run: onward(s).run } : { text: 'Savaşa Gir', note: s.enBolum ? `Perde ${act} baştan` : 'İlk savaşın seni bekliyor', run: onward(s).run },
         doors: [
           { k: 'bolumler', ico: 'yol', ad: 'Bölümler', note: `Yolun ${s.enBolum} bölümü geçildi`, run: openRoad },
-          { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
+          { k: 'demirci', ico: 'ors', ad: forgeName(s), note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
           { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
           { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
@@ -87,18 +91,19 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
 
     function show() {
       const s = getSave(), last = lastAct(s.enBolum), { wait } = place(s); if (chosen > last) chosen = last;
-      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
+      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.ceil(last / 10), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
       road.show({
         gold: s.altin, picked: chosen,
-        acts: Array.from({ length: ACTS }, (_, i) => {
-          const n = i + 1, c = cleared(n), state = c === ACT ? 'gecti' : n <= last ? 'acik' : 'kilit';
-          return { n, state, range: `Bölüm ${firstOf(n)}–${n * ACT}`, text: state === 'gecti' ? 'Geçildi' : state === 'kilit' ? 'Kilitli' : c ? `${c} / ${ACT}` : 'Sırada', rooms: Array.from({ length: ACT }, (_, k) => (k < c ? 'done' : k === c && state === 'acik' ? 'now' : '')), run() { chosen = n; show(); } };
+        age: { no: age, ad: AGE_NAMES[age - 1], range: `Bölüm ${from * ACT + 1}–${(from + 10) * ACT}`, back: age > 1 ? () => { chosen = from; show(); } : null, next: age < top ? () => { chosen = from + 11; show(); } : null },
+        acts: Array.from({ length: 10 }, (_, i) => {
+          const n = from + i + 1, c = cleared(n), state = c === ACT ? 'gecti' : n <= last ? 'acik' : 'kilit';
+          return { n, state, range: `${firstOf(n)}–${n * ACT}`, text: state === 'gecti' ? 'Geçildi' : state === 'kilit' ? 'Kilitli' : c ? `${c} / ${ACT}` : 'Sırada', rooms: Array.from({ length: ACT }, (_, k) => (k < c ? 'done' : k === c && state === 'acik' ? 'now' : '')), run() { chosen = n; show(); } };
         }),
         detail: {
           title: `Perde ${chosen}`, gold: done === ACT ? Math.round(full / 2) : full, goldNote: done === ACT ? 'tekrar geçince' : 'perdenin altını',
           lines: [
-            { face: face('bekci'), title: `Bölüm ${chosen * ACT} • ${ROLES.bekci.ad}`, text: BOSS_TIPS[chosen] || BOSS_LATER },
-            ...(done === ACT ? [] : [{ face: null, title: 'İlk zaferin ödülü', text: 'Boss bir ustalık puanı verir.' }])
+            { face: face(chosen * ACT), title: `Bölüm ${chosen * ACT} • ${chief.ad}`, text: bossTip(chosen, chief) },
+            ...(done < ACT && pointsOf(chosen * ACT) > pointsOf((chosen - 1) * ACT) ? [{ face: null, title: 'İlk zaferin ödülü', text: 'Boss bir ustalık puanı verir.' }] : [])
           ],
           main: resume ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(chosen, wait.bolum, wait.can) } : { text: 'Savaşa Gir', run: () => fresh(chosen) },
           extra: resume && wait.bolum > firstOf(chosen) ? { text: 'Perdeye Baştan Başla', run: () => fresh(chosen) } : null
@@ -106,9 +111,15 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       });
     }
   }
+  /* Büyük Kapı'nın ardına bir kez sorularak geçilir: Demirci değişir, yol sertleşir. */
+  async function gate() {
+    if (!await ask('Büyük Kapı açıldı', 'Kapının ardında rakipler çok daha sert. Demirci\'nin gücü bir yerde biter; orada Yasak Ocak\'ın kırılımları yol açar. Geride bıraktığın her bölüme dönebilirsin.', 'Kapıdan geç', 'primary')) return false;
+    crossGate(getSave()); persist(); log('yol: Büyük Kapı geçildi'); return true;
+  }
   async function fresh(act) {
     const { kosu } = getSave();
     if (kosu && kosu.bolum > firstOf(actOf(kosu.bolum)) && !await ask('Kaldığın yer silinsin mi?', `Bölüm ${kosu.bolum} seni bekliyor. Perde ${act} baştan başlarsa oraya bu canla dönemezsin. Altının, Demirci'n ve ustalığın kalır.`, 'Evet, baştan başla')) return;
+    if (firstOf(act) > BETRAYAL && atGate(getSave()) && !await gate()) return;
     playRoad(act, firstOf(act), 1);
   }
 
@@ -125,10 +136,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     visit(screen.show);
   }
   function openGuide() {
-    const met = getSave().tanidik; let watched = met.at(-1) || '';
+    const met = getSave().tanidik; let watched = met.findLast(id => FOES[id]) || '';
     const { canvas } = showGuide({
       moves: moveTexts(touch, false, !!getSave().ulti.secili), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
-      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
+      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) })),
+      traits: Object.entries(TRAITS).filter(([id]) => met.includes(id)).map(([id, t]) => ({ ad: t.ad, ne: t.ne, face: sealOf(id) }))
     });
     visit(null, canvas && runMeeting(canvas, quality, () => watched));
   }
@@ -138,14 +150,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function away() { shut(); audio.unlock(); onScreen(true); window.scrollTo(0, 0); }
   function playRoad(act, first, life) {
     away();
-    let paid = 0, learned = 0;
+    let paid = 0, learned = 0, dug = 0;
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join,
-      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
+      setup() { const s = getSave(); paid = learned = dug = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
       onRoom(w, n) {
-        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
-        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();
+        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
+        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; dug += shardsOf(s.enBolum) - shards; settle();
       },
       /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
       /* entry: oda içinde dönen can kapıda kalır, çıkıp girmek iyileştirmez */
@@ -153,13 +165,13 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       onLost() { getSave().kosu = null; first = firstOf(act); life = 1; settle(); },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = shop.ready(s), left = pointsLeft(s);
-        const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
-        const smith = ['Demirci', () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
+        const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more && atGate(s) && firstOf(act + 1) > BETRAYAL) return leave(() => { open(); fresh(act + 1); }); if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
+        const smith = [forgeName(s), () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
         return {
-          heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı gelecek.' : '',
-          gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : [])],
+          heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Bin bölümü geçtin. Yolun sonundasın.' : '',
+          gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : []), ...(dug ? [{ ico: 'oz', value: dug, label: 'Çatlak Özü' }] : [])],
           rows: [[won ? 'Geçtiğin bölüm' : 'Düştüğün bölüm', String(n)]],
-          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
+          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Kılıcını güçlendirip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
           actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
         };
       },

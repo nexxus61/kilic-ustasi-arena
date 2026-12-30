@@ -51,7 +51,7 @@ export const BOOK = Object.freeze({
     'enemies.predictOf': 'Saldırının önünü kesme ihtimali: bölümün payı ile av baskısı birlikte.',
     'enemies.foresee': 'Birazdan nerede olacağın. Düz koşanı da daire çizeni de bilir, yön değiştireni bilemez.',
     'enemies.AIM.hamle': 'Hamlecinin çizgisini sana doğru uzatır.',
-    'enemies.AIM.ok': 'Okçunun nişan çizgisini sana çevirir.',
+    'enemies.ok': 'Okçunun nişan çizgisini sana çevirir.',
     'enemies.AIM.darbe': 'Kalkanlının ve bossun önündeki yayı sana döndürür. Dönüşü ağırdır.',
     'enemies.AIM.atla': 'Bossun ineceği daireyi ayağının altına koyar.',
     'enemies.AIM.halka': 'Bossun halkasını kendi çevresine kurar.',
@@ -63,7 +63,8 @@ export const BOOK = Object.freeze({
     'enemies.dragShape': 'Rakip itilirse kilitli uyarısı da onunla kayar.',
     'enemies.hurtFriends': 'Saldırının değdiği yoldaşlara da darbe verir.',
     'enemies.STRIKE.hamle': 'Hamleci çizgisi boyunca koşar. Duvara çarparsa sersemler.',
-    'enemies.STRIKE.ok': 'Oku fırlatır.',
+    'enemies.shoot': 'Oku fırlatır: hızı, kalınlığı ve darbesi atanın hamlesinden gelir.',
+    'enemies.yaylim': 'Yelpazenin her çizgisinden birer ok atar.',
     'enemies.STRIKE.darbe': 'Yaydaki herkese bir kez vurur.',
     'enemies.STRIKE.atla': 'Boss havadan iner, dairenin içini ezer.',
     'enemies.STRIKE.halka': 'Halkayı büyütür. İçinden ATIL ile geçilir.',
@@ -77,6 +78,7 @@ export const BOOK = Object.freeze({
     'enemies.busyCount': 'Şu anda uyaran veya vuran kaç rakip var?',
     'enemies.startWindup': 'Rakibi saldırıya kaldırır: uyarısı bu anda başlar.',
     'enemies.roam': 'Beklerken yürüyüş: sırası gelen sokulur, öbürleri çevreni sarar.',
+    'enemies.drum': 'Davulcunun menzilindeki yoldaşlarını hızlandırır; sersemleyen davul susar.',
     'enemies.hopAway': 'Okçu dibine girilince geri sıçrar; köşedeyse yer olan yana kaçar.',
     'enemies.steer': 'Hızı yumuşakça istenen yöne çevirir.',
     'enemies.pulse': 'Her rakibin ortak saati: denge, doğuş, ölüm ve kanama.',
@@ -91,6 +93,8 @@ export const BOOK = Object.freeze({
   } },
   'core/mirror.js': { ad: 'Ayna\'nın aklı', ico: 'ayna', ne: 'Gecikmeyle görür, niyetini puanlar, yürürken saldırır, sayılı hakla kaçar.', islev: {
     'mirror.mindOf': 'Bu düellonun kademesine uyan aklı verir.',
+    'mirror.mindAt': 'Bir kademenin aklı: ilk altısı elle yazılı, yansımalar arası düz uzanır.',
+    'mirror.habitOf': 'Yansımanın huyu: avcı, sabırlı ve hırçın sırayla döner.',
     'mirror.dangerOf': 'Kılıcının tehlikeli olduğu uzaklık; Ayna bunun dışında bekler.',
     'mirror.wake': 'Ayna\'nın belleğini, haklarını ve iştahını ilk adımda kurar.',
     'mirror.blank': 'Belleğin boş bir anı.',
@@ -138,6 +142,8 @@ export const BOOK = Object.freeze({
     'forge.freshForge': 'Dövülmemiş takım: bütün parçalar sıfırda.',
     'forge.kitOf': 'Seviyelerden savaşta kullanılan takımı çıkarır.',
     'forge.priceOf': 'Sıradaki seviyenin altın bedeli.',
+    'forge.tr': 'Sayıyı ekranda Türkçe yazılışıyla gösterir.',
+    'forge.gainOf': 'Parçanın o seviyedeki toplam payı. Yirminci seviyeden sonra adımlar kısalır.',
     'forge.capOf': 'Geldiğin yola göre açık olan en yüksek seviye.',
     'forge.opensAt': 'Bu seviye hangi bölümde açılır?',
     'forge.blocked': 'Parça neden dövülemiyor: son seviye mi, kilitli mi, altın mı yetmiyor?',
@@ -150,7 +156,8 @@ export const BOOK = Object.freeze({
   'core/mastery.js': { ad: 'Ustalık', ico: 'usta', ne: 'Puanlar ve hamlelere eklenen kurallar.', islev: {
     'mastery.pct': 'Kural sayısını yüzdeye çevirir; açıklama metni kendi sayısını buradan alır.',
     'mastery.sn': 'Süreyi Türkçe yazıma çevirir.',
-    'mastery.pointsOf': 'Geçilen her perde bir puan eder.',
+    'mastery.pointsOf': 'İlk on perde birer puan, sonra dokuz perdede bir puan. Sonuncusu 550\'dedir.',
+    'mastery.pointAct': 'Sıradaki puanı hangi perdenin bossu verecek?',
     'mastery.spentPoints': 'Dağıttığın puanların toplamı.',
     'mastery.pointsLeft': 'Elinde kalan puan.',
     'mastery.freshMastery': 'Boş defter: puan ve seçim yok.',
@@ -164,17 +171,26 @@ export const BOOK = Object.freeze({
     'mastery.trained': 'Demirci takımına puanların payını ve kuralları ekler.',
     'mastery.withRules': 'Kuralları takımın sayılarına işler: menzil, süre, itme.'
   } },
+  'core/bosses.js': { ad: 'Yüz boss', ico: 'kafa', ne: 'On çağın yirmi büyük bossu ve seksen perde bossu.', islev: {
+    'bosses.move': 'Bir boss hamlesini ortak sayılarla tamamlar.',
+    'bosses.build': 'Bossun adını, cüssesini, hamlelerini ve görünüşünü bir araya getirir.',
+    'bosses.chiefAt': 'Bu bölümün bossu kim? Boss odası değilse hiç kimse.'
+  } },
   'core/road.js': { ad: 'Yol', ico: 'yol', ne: 'Bölüm numarasından oda, rakip, baskı ve altın çıkarır.', islev: {
     'road.actOf': 'Bölüm hangi perdede?',
     'road.roomOf': 'Bölüm, perdenin kaçıncı odası?',
     'road.isBoss': 'Onuncu odalar boss odasıdır.',
     'road.lastAct': 'Girebildiğin en ileri perde.',
     'road.pressureAt': 'Bölümün baskısı. Zorluk eğrisinin kendisi.',
+    'road.climbAt': 'İlk çağdan sonraki tırmanış: 500\'e kadar dikleşir, 500–600 duvardır, sonra yavaşlar.',
     'road.growthAt': 'Rakiplerin o bölümdeki canı, dengesi ve darbesi kaç kat?',
     'road.actGold': 'Perdenin toplam altını.',
     'road.goldAt': 'Bölümün altını. Tekrar oynanan bölüm yarısını verir.',
     'road.budgetAt': 'Odaya kaç rakiplik yer olduğu.',
-    'road.wavesAt': 'Bütçeyi rakiplere harcar ve dalgalara böler.',
+    'road.dealt': 'İlk çağdan sonra perdenin kurgularını karar: aynı perdede ikisi bir olmaz.',
+    'road.fill': 'Bütçe dolana kadar kurgunun rakiplerini sırayla ekler.',
+    'road.slice': 'Rakip listesini dalgalara böler.',
+    'road.wavesAt': 'Odanın kurgusunu seçer, bütçesini harcar ve dalgalara böler.',
     'road.helpersAt': 'Bossun hangi canda kimi çağıracağı.',
     'road.trapsAt': 'Bu odada hangi tuzaklar var? İlki perdenin kendi tuzağıdır.',
     'road.share': 'Odanın altınını rakiplere tam sayı olarak böler.',
@@ -188,6 +204,40 @@ export const BOOK = Object.freeze({
   'core/status.js': { ad: 'Hâller', ico: 'terazi', ne: 'Rakibin üstündeki geçici izler ve tepkimelerin sonucu.', islev: {
     'status.afflict': 'Rakibe bir hâl verir. Aynısı üst üste binmez, süresi yenilenir.',
     'status.wear': 'Hâllerin süresini işletir, hepsini dört çarpana indirir ve yakar.'
+  } },
+  'core/embers.js': { ad: 'Yasak Ocak', ico: 'oz', ne: '501\'den sonra beş parçanın kırılımları: Çatlak Özü ile açılan yeni davranışlar.', islev: {
+    'embers.pct': 'Payı yüzde olarak yazar.',
+    'embers.sn': 'Sayıyı Türkçe ondalıkla yazar.',
+    'embers.cut': 'Darbenin payını cümleye çevirir.',
+    'embers.rule': 'Bir kırılımın adını ve cümlesini kurar.',
+    'embers.shardsOf': 'Geldiğin yol sana kaç Çatlak Özü verdi?',
+    'embers.paid': 'Bir parçanın kademelerine giden öz.',
+    'embers.shardsSpent': 'Bütün parçalara giden öz.',
+    'embers.shardsLeft': 'Elinde kalan öz. Kayda yazılmaz, her seferinde hesaplanır.',
+    'embers.emberOpen': 'Ocak yanıyor mu? 500. bölüm geçilince yanar.',
+    'embers.forgeName': 'Demirci mi, Yasak Ocak mı?',
+    'embers.freshEmbers': 'Yeni kayıt: hiçbir parça kırılmamıştır.',
+    'embers.isEmber': 'Bu parçanın böyle bir kırılımı var mı?',
+    'embers.emberBlocked': 'Parça neden kırılamıyor? Öz, altın, Kırık veya son kademe.',
+    'embers.forgeEmber': 'Üç parayla parçayı bir kademe daha kırar.',
+    'embers.setEmber': 'Parçanın iki kırılımından birini seçer. Bedava değişir.',
+    'embers.activeEmbers': 'Savaşa giren kırılımlar ve kademeleri.',
+    'embers.cleanEmbers': 'Kayıttaki kırılımları onarır; yolun vermediği özü saymaz.',
+    'embers.burn': 'Kırılımın darbesi. Kritik, rün veya ulti dolumu tetiklemez.',
+    'embers.flare': 'Kırılımın işlediğini ekrana ve sese haber verir.',
+    'embers.near': 'Bir noktanın çevresindeki ayakta rakipler.',
+    'embers.swung': 'Darbe kılıcın kendisinden mi geldi?',
+    'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
+  } },
+  'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
+    'traits.isTrait': 'Böyle bir nitelik var mı?',
+    'traits.traitsAt': 'Bölümün nitelikleri ve odadaki payları; perdede üç odadan ikisi işaretlidir.',
+    'traits.markWaves': 'İşaretleri dalgalardaki rakiplere eşit aralıkla dağıtır.',
+    'traits.wearTrait': 'Doğan rakibe niteliğini giydirir: canı, dengesi ve siperi.',
+    'traits.paceOf': 'Nitelik ve davul yürüyüşünü kaç kat hızlandırır? Tavanı vardır.',
+    'traits.restOf': 'Yaralı Öfkeli saldırılar arasında daha az bekler.',
+    'traits.pushOf': 'Demir rakip aynı darbeyle daha az itilir.',
+    'traits.avenge': 'Yoldaşı düşen Kindar hemen saldırı sırasına girer.'
   } },
   'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
     'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
@@ -269,11 +319,12 @@ export const BOOK = Object.freeze({
     'costumes.show': 'Kostümün işlediğini ekrana ve sese haber verir.',
     'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
   } },
-  'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, perdeyle açılışı, Ayna\'nın gücü ve Kırık.', islev: {
-    'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: on perdede altı, uzun yolda her beş perdeye bir.',
+  'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, dokuz yansıma, Ayna\'nın gücü ve Kırık.', islev: {
+    'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: ilk on perdede altı, sonra her on perdede bir.',
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
     'duel.roman': 'Uzun yoldaki kademelerin Roma rakamı.',
     'duel.tierOf': 'Kademenin adı, ödülü ve gücü. Altıncıdan sonrası Gerçek Ayna\'nın güçlenen hâlidir.',
+    'duel.dailyLeft': 'Bugün düellodan daha kaç Kırık kazanılabilir?',
     'duel.tierOpen': 'Kademe açık mı? Perdesi geçilmiş ve önceki kademe yenilmiş olmalı.',
     'duel.cutRate': 'Takımın saniyede ne kadar can ve denge götürdüğü.',
     'duel.mightOf': 'Takımının çıplak takıma göre kaç kat güçlü olduğu: kesme, can ve denge kırma.',
@@ -338,7 +389,7 @@ export const BOOK = Object.freeze({
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
   } },
-  'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, anılar, finaller ve kayıttaki izleri.', islev: {
+  'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, Büyük Kapı, anılar, finaller ve kayıttaki izleri.', islev: {
     'story.locked': 'Tabloyu içindekilerle birlikte kilitler: oyun sürerken kimse değiştiremez.',
     'story.isHero': 'Bu ad iki kahramandan biri mi?',
     'story.epochOf': 'Bölümün hangi çağda olduğunu bulur.',
@@ -350,6 +401,9 @@ export const BOOK = Object.freeze({
     'story.phaseOf': 'Sığınaktaki konuşmaların kaçıncı evresindesin?',
     'story.sceneReady': 'Yolun bu sahneye yetti mi?',
     'story.dueScene': 'O anda oynaması gereken, görülmemiş ilk sahne.',
+    'story.owed': 'Bu sahne hâlâ oynamayı bekliyor mu? Köprüden geçen, ihaneti henüz izlememiştir.',
+    'story.atGate': '500 geçildi ama İkinci Kitap daha açılmadı mı?',
+    'story.crossGate': 'Büyük Kapı\'dan geçirir: İkinci Kitap\'ı açar, ihanet sahnesini borç yazar.',
     'story.seeScene': 'Sahneyi görüldü yazar; ihanet sahnesi İkinci Kitap\'ı açar.',
     'story.memoryReady': 'Yolun bu anıya yetti mi?',
     'story.dueMemory': 'Açılmayı bekleyen ilk anı.',
@@ -451,7 +505,15 @@ export const BOOK = Object.freeze({
     'figures.hamleci': 'Hamlecinin gövdesi.',
     'figures.okcu': 'Okçunun gövdesi ve gerilen yayı.',
     'figures.kalkanli': 'Kalkanlının gövdesi ve kalkanı.',
-    'figures.bekci': 'Zindan Bekçisi ve baltası.',
+    'figures.mizrakci': 'Mızraklının gövdesi ve ileri sürdüğü uzun mızrağı.',
+    'figures.davulcu': 'Davulcunun gövdesi, davulu ve inip kalkan tokmakları.',
+    'figures.akinci': 'Akıncının açılan postu ve iki kısa kaması.',
+    'figures.bekci': 'Bossun gövdesi: renkleri çağından, silahı kendinden gelir.',
+    'figures.golge': 'Yüzü örtülü rakip: kahraman boyunda, karanlık pelerinli.',
+    'figures.balta': 'Bossun baltası.',
+    'figures.topuz': 'Bossun topuzu.',
+    'figures.mizrak': 'Bossun mızrağı.',
+    'figures.kilic': 'Bossun kılıcı.',
     'figures.arrow': 'Okun kendisi.',
     'figures.drawArrow': 'Uçan oku yönüne çevirip çizer.',
     'figures.drawEnemy': 'Role göre doğru gövdeyi seçer; vurulunca beyaz, sersemken sallanır.',
@@ -481,6 +543,12 @@ export const BOOK = Object.freeze({
     'auras.koz': 'Yerdeki közü çizer.',
     'auras.siginak': 'Sığınak çemberini ve kalan süresini çizer.',
     'auras.drawFields': 'Yerdeki bütün alanları çizer.'
+  } },
+  'view/badges.js': { ad: 'Nitelik mühürleri', ico: 'kafa', ne: 'Rakibin başının solundaki küçük işaret.', islev: {
+    'badges.line': 'Mührün içindeki kırık çizgi.',
+    'badges.fill': 'Mührün içindeki dolu biçim.',
+    'badges.drawSeal': 'Bir niteliğin mührünü verilen yere ve boya çizer.',
+    'badges.drawTrait': 'Rakibin mührünü ve duruyorsa siper halkasını çizer.'
   } },
   'view/surges.js': { ad: 'Ulti çizimi', ico: 'ulti', ne: 'Hazırlık alanı, doluluk kıvılcımları ve patlama.', islev: {
     'surges.stormTurn': 'Fırtınadaki kılıcın o anki açısı.',
@@ -521,6 +589,8 @@ export const BOOK = Object.freeze({
   } },
   'view/styles.js': { ad: 'Görünüşlerin renkleri', ico: 'vitrin', ne: 'İzlerin ve parıltıların rengi, amblemlerin çizimi.', islev: {
     'styles.traceOf': 'Takımdaki izin üç rengi; tanınmayan iz gümüş çizilir.',
+    'styles.age': 'Bir çağın renk takımını kurar.',
+    'styles.ageOf': 'Çağın zemin, duvar, lamba ve boss renkleri.',
     'styles.path': 'Noktaları birleştirip boyar.',
     'styles.spin': 'Aynı şekli çember boyunca döndürerek çizer.',
     'styles.kilic': 'Çapraz iki kılıç.',
@@ -581,6 +651,7 @@ export const BOOK = Object.freeze({
     'main.onShow': 'Geri dönünce kaydı ve oturumu yeniden denetler.'
   } },
   'lobby.js': { ad: 'Menüler', ico: 'yol', ne: 'Hangi ekran açık, savaş nasıl başlar, sonucu kayda nasıl geçer.', islev: {
+    'lobby.face': 'Perdenin bossunun yüzü. Bir kez çizilir, saklanır.',
     'lobby.known': 'Hatırlanan seçim hâlâ varsa onu kullanır.',
     'lobby.createLobby': 'Ana menüyü ve alt sayfaları kurar.',
     'lobby.shut': 'Açık sayfanın sahnesini durdurur.',
@@ -593,6 +664,7 @@ export const BOOK = Object.freeze({
     'lobby.openRoad': 'Bölümler sayfasını açar.',
     'lobby.openRoad.show': 'Perdeleri ve seçilenin ayrıntısını yeniler.',
     'lobby.cleared': 'Perdenin kaç odası geçildi?',
+    'lobby.gate': 'Büyük Kapı\'nın ardına geçmeden önce bir kez sorar, sonra kaydı yazar.',
     'lobby.fresh': 'Perdeyi baştan başlatır. Yarıda kalan yer varsa sorar.',
     'lobby.best': 'Antrenmanın en iyi sonucunu yazıya çevirir.',
     'lobby.openTraining': 'Antrenman sayfasını açar.',
@@ -614,6 +686,8 @@ export const BOOK = Object.freeze({
     'lobby.stop': 'Menüyü ve süren savaşı kapatır.'
   } },
   'fight.js': { ad: 'Savaş oturumu', ico: 'kilic', ne: 'Motoru, çizimi, sesi ve ekranı aynı karede buluşturur.', islev: {
+    'fight.bossName': 'Karşındaki bossun veya Ayna kademesinin adı.',
+    'fight.calledOf': 'Sonuç yazısındaki ad: boss kendi adıyla anılır.',
     'fight.nameOf': 'Rakibin veya tuzağın ekranda yazan adı.',
     'fight.startFight': 'Savaş ekranını ve sahneyi açar.',
     'fight.floor': 'Zeminin giysisi: düello arenası mı, ortadaki amblem hangisi?',
@@ -715,6 +789,9 @@ export const BOOK = Object.freeze({
     'showroom.buy': 'Parçayı alır, takar ve kaydeder.'
   } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
+    'workshop.cracks': 'Yasak Ocak\'ta şu an kırılabilecek parça sayısı.',
+    'workshop.idle': 'Kırılmış ama seçimi yapılmamış parça var mı?',
+    'workshop.fracture': 'Bir parçanın kırılımını ekrana hazırlar: bedel, iki seçenek ve neyin eksik olduğu.',
     'workshop.tr': 'Sayıyı Türkçe yazar.',
     'workshop.secs': 'Süreyi iki basamakla yazar.',
     'workshop.createWorkshop': 'İki sayfayı kurar.',
@@ -768,7 +845,8 @@ export const BOOK = Object.freeze({
     'practice.plaque': 'Küçük resim için keskin bir tuval açar.',
     'practice.portrait': 'Rakibin küçük resmi.',
     'practice.likeness': 'Kahramanın o kostümle durağan resmi.',
-    'practice.swatch': 'Parçanın karttaki küçük resmi.'
+    'practice.swatch': 'Parçanın karttaki küçük resmi.',
+    'practice.sealOf': 'Niteliğin mührü, rehberdeki satırın başında.'
   } },
   'settings.js': { ad: 'Ayarlar', ico: 'ayar', ne: 'Grafik, ses ve his seçimleri.', islev: {
     'settings.openSettings': 'Sayfayı canlı önizleme sahnesiyle açar.',
@@ -779,6 +857,7 @@ export const BOOK = Object.freeze({
     'settings.onFrame': 'Önizlemenin hızını ölçüp kalite korumasına verir.'
   } },
   'lore.js': { ad: 'Öğreten metinler', ico: 'kitap', ne: 'Rakip, hamle ve ipucu yazıları.', islev: {
+    'lore.bossTip': 'Bossun en belirgin hamlesinden nasıl kaçılır?',
     'lore.moveTexts': 'Hamle açıklamalarını dokunmatiğe veya klavyeye göre yazar.'
   } },
 
@@ -810,12 +889,15 @@ export const BOOK = Object.freeze({
     'home-screen.sound': 'Ses düğmesinin ikonunu değiştirir.',
     'home-screen.show': 'Altını, perdeyi ve dört kapıyı yeniler.'
   } },
-  'shell/road-screen.js': { ad: 'Bölümler ekranı', ico: 'yol', ne: 'On perdenin listesi.', islev: {
+  'shell/road-screen.js': { ad: 'Bölümler ekranı', ico: 'yol', ne: 'On çağ, her birinde on perde.', islev: {
     'road-screen.showRoad': 'Bölümler sayfasını çizer.',
+    'road-screen.turn': 'Önceki ve sonraki çağın düğmesi.',
     'road-screen.show': 'Perde satırlarını yeniler.',
     'road-screen.detail': 'Seçilen perdenin bossu, altını ve düğmeleri.'
   } },
   'shell/forge-screen.js': { ad: 'Demirci ekranı', ico: 'ors', ne: 'Örs, parçalar ve ağırlık.', islev: {
+    'forge-screen.pair': 'Yan yana iki seçenek düğmesi: damga veya kırılım.',
+    'forge-screen.fracture': 'Parça kartının altındaki kırılım bölümünü çizer.',
     'forge-screen.showForge': 'Demirci sayfasını çizer.',
     'forge-screen.show': 'Sayıları ve parça kartlarını yeniler.',
     'forge-screen.part': 'Tek bir parçanın kartı.'
@@ -886,6 +968,7 @@ export const BOOK = Object.freeze({
     'screens.showRemoved': 'Kaldırma bitti, geride kalan varsa söyler.'
   } },
   'shell/ui.js': { ad: 'Ekran parçaları', ico: 'dugme', ne: 'Her ekranın kullandığı ortak parçalar.', islev: {
+    'ui.ember': 'Çatlak Özü göstergesi.',
     'ui.el': 'Ekrana konan her öğeyi kurar.',
     'ui.line': 'Bir satır yazı.',
     'ui.card': 'Başlıklı levha.',

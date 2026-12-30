@@ -27,11 +27,13 @@ const { createArsenal } = await import('../v2/js/arsenal.js');
 const { createWardrobe } = await import('../v2/js/wardrobe.js');
 const { createShowroom } = await import('../v2/js/showroom.js');
 const { createDuelRoom } = await import('../v2/js/duel-room.js');
+const { createWorkshop } = await import('../v2/js/workshop.js');
 const { createBattle } = await import('../v2/js/core/battle.js');
 const { freshSave } = await import('../v2/js/core/save.js');
 const { ELEMENTS } = await import('../v2/js/core/runes.js');
 const { CHARMS } = await import('../v2/js/core/charms.js');
 const { ULTIS } = await import('../v2/js/core/ulti.js');
+const { crossGate } = await import('../v2/js/core/story.js');
 
 /* ==================== KAYITLAR ==================== */
 const saveAt = (enBolum, altin, dress) => { const s = freshSave(0); Object.assign(s, { enBolum, altin }); dress?.(s); return s; };
@@ -89,4 +91,12 @@ test('düello: zafer Kırık verir ve sıradaki kademeye geçer, yenilgi hiçbir
   const lost = d.end('lost'); assert.equal(save.kirik, 0); assert.equal(save.ayna.gecti, 0); assert.equal(save.ayna.kac, 1); assert.deepEqual(lost.gains, []);
   const won = d.end('won'); assert.equal(save.kirik, 2); assert.equal(save.ayna.gecti, 1); assert.deepEqual(won.gains.map(g => [g.ico, g.value]), [['kirik', 2]]); assert.match(won.actions[0][0], /Çırak/); assert.equal(JSON.parse(d.saved.at(-1)).kirik, 2);
   won.actions[0][1](); assert.equal(d.left(), 'yine'); assert.match(d.set().title(), /Çırak/); d.end('won'); assert.equal(save.ayna.gecti, 2); assert.equal(d.room.mark(save), '!'); assert.match(d.room.note(save), /Kalfa/);
+});
+test('Demirci Büyük Kapı\'dan sonra Yasak Ocak olur; kırma ve kırılım düğmeleri çalışır', () => {
+  const show = save => createWorkshop({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} }).openForge();
+  const at = k => app.all('button').find(b => b.dataset.k === k), title = () => app.all('h1')[0].textContent, parts = ['namlu', 'agiz', 'kabza', 'balcak', 'zirh'];
+  for (const n of [499, 500]) { show(saveAt(n, 99999)); assert.equal(title(), 'Demirci'); assert.ok(!at('kir-namlu')); }
+  const s = saveAt(550, 1e6, crossGate); show(s); assert.equal(title(), 'Yasak Ocak'); assert.ok(at('kirilim-infaz').disabled); assert.deepEqual(app.all('span').filter(n => /ember/.test(n.className)).length > 5, true);
+  at('kir-namlu').onclick(); assert.equal(s.kirilim.kademe.namlu, 1); at('kirilim-infaz').onclick(); assert.equal(s.kirilim.secim.namlu, 'infaz'); at('kirilim-yanki').onclick(); assert.equal(s.kirilim.secim.namlu, 'yanki');
+  for (const p of parts.slice(1)) { assert.ok(!at(`kir-${p}`).disabled); at(`kir-${p}`).onclick(); } assert.deepEqual(Object.values(s.kirilim.kademe), [1, 1, 1, 1, 1]); assert.ok(at('kir-zirh').disabled);
 });

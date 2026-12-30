@@ -2,7 +2,8 @@
  * combat.js — Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma ve ölüm.
  * Kim, ne zaman vurur bilmez; onu hero.js ve enemies.js söyler.
  * ==========================================================================*/
-import { FRIENDLY, HERO, ROLES, STAGGER } from './tuning.js';
+import { avenge, pushOf } from './traits.js';
+import { FRIENDLY, HERO, STAGGER } from './tuning.js';
 import { touches, turnTo } from './geometry.js';
 import { STAMPS } from './forge.js';
 import { RULES } from './mastery.js';
@@ -39,19 +40,21 @@ export const alive = e => e.state !== 'dead' && e.state !== 'spawn';
 export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time = time; }
 
 /* ==================== RAKİBE DARBE ==================== */
-export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
-export function breakGuard(w, e, a = e.face) { if (!ROLES[e.role].guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' • through: kalkan tutmaz
+export const guarding = e => !!e.cfg.guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
+export function breakGuard(w, e, a = e.face) { if (!e.cfg.guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' | 'kirilim' • through: kalkan tutmaz
  * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
-  const cfg = ROLES[e.role], from = Math.atan2(hit.y - e.y, hit.x - e.x);
+  const cfg = e.cfg, from = Math.atan2(hit.y - e.y, hit.x - e.x);
   let { dmg, poise, push } = hit, blocked = false;
   if (guarding(e) && !hit.through) {
     if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
+  if (e.ward) { e.ward = false; blocked = true; dmg = poise = push = 0; tell(w, 'siper_dustu', e.x, e.y); } // Siperli: ilk darbe işlemez
   if (e.state === 'stagger') dmg *= STAGGER.dmg;
+  push *= pushOf(e);
   dmg *= e.soft; poise *= e.frail; // status.js
   e.hp -= dmg; e.poise -= poise; e.calm = cfg.calm || STAGGER.calm; e.flash = 0.1; e.shown = 1;
   e.kx -= Math.cos(from) * push / cfg.mass; e.ky -= Math.sin(from) * push / cfg.mass;
@@ -65,12 +68,12 @@ export function stagger(w, e, time) {
   e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax;
   setState(e, 'stagger', time * (has.cengel ? STAMPS.hook : 1));
   if (has.kanat) guardUp(w, STAMPS.wing);
-  tell(w, 'sersem', e.x, e.y);
+  tell(w, 'sersem', e.x, e.y, { foe: e });
 }
 export function kill(w, e, kind) {
-  const boss = !!ROLES[e.role].boss;
+  const boss = !!e.cfg.boss;
   setState(e, 'dead', boss ? 1.1 : 0.55); e.hp = 0;
-  w.tally.kills++; w.loot += e.gold;
+  w.tally.kills++; w.loot += e.gold; avenge(w, e);
   tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e });
 }
 /* Testere damgası: rakip kanadıkça can verir. */

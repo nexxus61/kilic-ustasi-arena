@@ -5,11 +5,12 @@
 import { ROLES, TICK, TRAPS } from './core/tuning.js';
 import { createBattle, isOver, step } from './core/battle.js';
 import { ULTIS } from './core/ulti.js';
+import { TRAITS } from './core/traits.js';
 import { createScene } from './view/scene.js';
 import { freezeOf, slowOf, soundOf } from './view/reactions.js';
 import { showFight } from './shell/fight-screen.js';
 import { runMeeting } from './practice.js';
-import { BOSS_TIPS, FOES, TIPS, moveTexts } from './lore.js';
+import { AGE_NAMES, FOES, TIPS, bossTip, moveTexts } from './lore.js';
 
 const nameOf = id => (ROLES[id] || TRAPS[id]).ad; // rakip veya tuzak
 const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
@@ -20,7 +21,7 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
-  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel, amblem: w?.hero.kit.style?.amblem }) });
+  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel, cag: w?.plan.cag, amblem: w?.hero.kit.style?.amblem }) });
   let w, met, paused = false, seed = Date.now() % 2147483647, raf = 0, last = 0, debt = 0, freeze = 0, slow = 0, over = 0, running = false, ended = false, stopped = false;
 
   function begin() {
@@ -63,10 +64,11 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   }
   function showBoss() {
     if (!w.plan.rooms[w.room].boss) return;
-    const b = w.enemies.find(e => ROLES[e.role].boss);
-    if (b) screen.boss(bossName(b.role), Math.max(0, b.hp / b.hpMax), b.state === 'stagger' ? 0 : b.poise / b.poiseMax, b.rage);
+    const b = w.enemies.find(e => e.cfg.boss);
+    if (b) screen.boss(bossName(), Math.max(0, b.hp / b.hpMax), b.state === 'stagger' ? 0 : b.poise / b.poiseMax, b.rage);
   }
-  const bossName = role => w.plan.duel?.ad || ROLES[role].ad; // düelloda rakibin adı kademesidir
+  const bossName = () => w.plan.duel?.ad || w.plan.rooms[w.room].chief?.ad || ''; // düelloda rakibin adı kademesidir
+  const calledOf = role => (ROLES[role]?.boss && bossName() || nameOf(role));
   function react() {
     for (const e of w.events) {
       scene.react(e);
@@ -89,7 +91,9 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     screen.rooms(name, room + first, w.rooms.length + first, boss);
     const here = [...new Set([...w.rooms[room].flat(), ...w.traps.map(t => t.kind)])], stranger = here.find(id => !known(id)), fresh = here.find(id => !met.has(id));
     here.forEach(id => met.add(id));
-    const greet = () => { const tip = stranger ? '' : boss ? BOSS_TIPS[w.act] || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName(chief) : name, tip, tip ? 5200 : 1400); };
+    const opening = bolum > 100 && bolum % 100 === 1; // yeni çağın ilk odası
+    const trait = w.plan.rooms[room].marks?.flat().find(id => id && !known(id)); // yeni nitelik kart açmaz, odanın başında bir satırla tanıtılır
+    const greet = () => { if (trait) onMeet(trait); const tip = trait ? `${TRAITS[trait].ad}: ${TRAITS[trait].ne}` : stranger ? '' : boss ? bossTip(w.act, w.plan.rooms[room].chief) || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName() : opening ? AGE_NAMES[w.plan.cag - 1] : name, tip, tip ? 5200 : 1400); };
     if (stranger) introduce(stranger, greet); else greet(); // odada en çok bir kart: ötekini sonraki oda tanıtır
   }
   /* Yeni rakip veya tuzak: savaş durur, ne yaptığı ve cevabı canlı gösterilir. "Tanıtıldı" ancak karta basılınca yazılır. */
@@ -121,8 +125,8 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     const time = `${Math.floor(w.time / 60) ? `${Math.floor(w.time / 60)} dk ` : ''}${Math.floor(w.time % 60)} sn`;
     screen.result({
       heading: out.heading || (won ? 'Kazandın' : 'Yenildin'), record: out.record,
-      won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${nameOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
-      notes: [out.note, !won && worst.length ? `${nameOf(worst[0][0])}: ${TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
+      won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${calledOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
+      notes: [out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
     });
   }
   function stop() { if (stopped) return; halt(); stopped = true; observer?.disconnect(); window.removeEventListener('keydown', onKey); input.clear(); screen.leave(); }

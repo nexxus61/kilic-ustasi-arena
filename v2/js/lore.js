@@ -2,10 +2,15 @@
  * lore.js — Oyunun öğreten metinleri: rakiplerin saldırısı ve cevabı, hamleler, tuşlar ve ipuçları. Aynı metin tanıtım kartında,
  * Nasıl Oynanır'da ve savaşın içinde okunur; ikinci kez yazılmaz.
  * ==========================================================================*/
+import { EPOCHS } from './core/story.js';
+
 export const FOES = Object.freeze({
   hamleci: 'Çizgi boyunca üstüne atılır. Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır, o an vur.',
   okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer. Dibine girince geri sıçrar: ATIL ile yetiş veya duvara sıkıştır.',
   kalkanli: 'Önden vurmak işlemez. ATIL ile arkasına geç, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
+  mizrakci: 'Uzun mızrağıyla önündeki çizgiyi deler. Çizgiden yana kay ve dibine gir: oradayken mızrağını çeviremez, geri çekilmeye çalışır.',
+  davulcu: 'Davulu çaldıkça yanındakiler hızlanır ve daha sık saldırır. Önce onu sustur. Yalnız kalınca üstüne yürür ve çevresini biçer.',
+  akinci: 'Sıçrayıp üstüne iner. Daire kilitlenince dışına çık, yere inince bir süre açık kalır.',
   bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.',
   ayna: 'Senin kılıcını, senin gücünü taşır. Mesafeni ölçer, seni yemler, boşa giden hamleni cezalandırır. Birkaç kez kaçar, sonra hakkı dolana kadar kaçamaz: o an yüklen.',
   diken: 'Kehribar daire dolunca dikenler fırlar. Sen çık, rakibini üstünde tut: onu da deler ve dengesini kırar.',
@@ -18,6 +23,9 @@ export const TIPS = Object.freeze({
   hamleci: 'Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır.',
   okcu: 'Çizgi kalınlaşınca yana kay. Dibine girince geri sıçrar ve hemen ok kurar: ATIL ile yetiş, yeniden sıçrayamadan kes.',
   kalkanli: 'Önden vurma: arkasına ATIL, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
+  mizrakci: 'Çizgiden yana kay, dibine gir. Yakındayken mızrağını çeviremez.',
+  davulcu: 'Yanındakileri hızlandırır. Önce onu sustur.',
+  akinci: 'Üstüne iner. Daireden çık, yere inince vur.',
   bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.',
   ayna: 'Uzaktan boşa savurma, onu bekler. Hamlesini ıskalat, açığında vur. Kaçış hakkı bitince ağır hamleni yap.',
   diken: 'Kehribar daire dolmadan çık, rakibini üstünde bırak.',
@@ -25,9 +33,26 @@ export const TIPS = Object.freeze({
   yildirim: 'Plakanın üstünden koşup geç, peşindeki çarpılsın.',
   ates: 'Alevin yolunu kesme, rakibini içine it.'
 });
-/* Boss her perdede yeni bir hamleyle gelir. */
+/* Boss ilk üç perdede yeni bir hamle öğrenir; sonrakilerin ipucu imza hamlesini anlatır. */
 export const BOSS_TIPS = Object.freeze({ 1: 'Savurur ve üstüne atlar. Kızıl alandan çık, baltası yere inince vur.', 2: 'Yeni hamlesi: büyüyen halka. Sana değmeden ATIL ile içinden geç.', 3: 'Yeni hamlesi: üç yarık. Çizgilerin arasına gir.' });
+const SIGNS = Object.freeze({
+  savur: 'Silahını önüne savurur. Kızıl alandan çık, inince vur.',
+  pence: 'Önünü ve iki yanını birden biçer. Geri çekil veya ATIL ile arkasına geç.',
+  cark: 'Çevresini biçer. Dibinden uzaklaş, durunca dön ve vur.',
+  halka: 'Yeri vurup halka büyütür. Sana değmeden ATIL ile içinden geç.',
+  atla: 'Üstüne atlar. Daireden çık, inince açık kalır.',
+  ucurum: 'Yükselip geniş bir alana iner. Erken yürü, kenarda ATIL.',
+  yarik: 'Yerde üç yarık açar. Çizgilerin arasına gir.',
+  yelpaze: 'Yerde beş yarık açar. Çizgilerin arasına gir, dibinde kalma.',
+  zincir: 'Önündeki uzun çizgiyi vurur. Yana çekil.',
+  hamle: 'Uzun bir hamleyle üstüne koşar. Yana çekil, duvara çarparsa sersemler.',
+  yaylim: 'Üç ok birden atar. Aralarına gir veya DÖN ile düşür.'
+});
 export const BOSS_LATER = 'Bütün hamlelerini bilir. Öfkelenince ardı ardına bağlar, sonunda hep açık kalır.';
+/* chief: bosses.js → chiefAt() */
+export const bossTip = (act, chief) => BOSS_TIPS[act] || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
+/* Çağın adı ancak o çağa girince görünür. */
+export const AGE_NAMES = Object.freeze(EPOCHS.map(e => e.ad));
 export const LESSONS = Object.freeze({
   2: 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.',
   3: 'DÖN: çevreni saran rakiplerin hepsini keser ve iter.'

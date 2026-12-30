@@ -11,7 +11,7 @@ import { createEnemy } from '../v2/js/core/enemies.js';
 import { setState, strikeHero } from '../v2/js/core/combat.js';
 import { ACT, ACTS, OPEN, actPlan } from '../v2/js/core/road.js';
 import { PARTS, WEIGHTS, freshForge, kitOf } from '../v2/js/core/forge.js';
-import { BRANCHES, BRANCH_MAX, GATES, MASTERY, RULES, activeRules, freshMastery, gateOpen, givePoint, pointsLeft, pointsOf, setRule, spentPoints, takeBack, trained, unchosen, withRules } from '../v2/js/core/mastery.js';
+import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, RULES, activeRules, freshMastery, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, trained, unchosen, withRules } from '../v2/js/core/mastery.js';
 import { SCHEMA, clearRoom, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 import { DEMOS, rehearse } from '../v2/js/practice.js';
 
@@ -28,9 +28,9 @@ function stage(rules = [], kit = kitOf()) {
 const cone = { kind: 'cone', x: 480, y: 500, face: Math.PI, half: 1, reach: 120 };
 
 /* ==================== PUAN ==================== */
-test('puan: her perde bir puandır; yolun tamamı iki dalı bitirir, üçünü bitirmez', () => {
-  assert.deepEqual([0, 9, 10, 19, 20, OPEN].map(pointsOf), [0, 0, 1, 1, 2, ACTS]); assert.ok(pointsOf(OPEN) >= 2 * BRANCH_MAX && pointsOf(OPEN) < 3 * BRANCH_MAX);
-  const s = freshSave(); for (let n = 1; n <= OPEN; n++) clearRoom(s, n, 1); assert.equal(pointsLeft(s), ACTS); clearRoom(s, 10, 1); assert.equal(pointsLeft(s), ACTS, 'tekrar geçmek puan vermez');
+test('puan: ilk on perde birer puandır, sonra seyrelir; 550. bölümde üç dal da tamamlanır', () => {
+  assert.deepEqual([0, 9, 10, 19, 20, 100, 189, 190, 499, 549, 550, OPEN].map(pointsOf), [0, 0, 1, 1, 2, 10, 10, 11, 14, 14, 15, 15]); assert.equal(POINTS, 3 * BRANCH_MAX); for (let k = 1; k <= POINTS; k++) assert.deepEqual([pointsOf(pointAct(k) * 10 - 1), pointsOf(pointAct(k) * 10)], [k - 1, k]);
+  const s = freshSave(); for (let n = 1; n <= OPEN; n++) clearRoom(s, n, 1); assert.equal(pointsLeft(s), POINTS); clearRoom(s, 10, 1); assert.equal(pointsLeft(s), POINTS, 'tekrar geçmek puan vermez');
 });
 test('puan: yoksa, dal doluysa veya dal uydurmaysa verilmez; geri alınca hepsi döner, seçim durur', () => {
   const s = saveAt(70); assert.equal(givePoint(s, 'constructor'), false); for (let n = 0; n < BRANCH_MAX; n++) assert.ok(givePoint(s, 'vur')); assert.equal(givePoint(s, 'vur'), false); assert.ok(givePoint(s, 'don') && givePoint(s, 'don')); assert.equal(givePoint(s, 'atil'), false); assert.equal(pointsLeft(s), 0);
@@ -89,12 +89,12 @@ test('DÖN: Girdap çeker ama saldırandan çekmez; Savurma çarpanı ezer, boss
 });
 test('DÖN: Siper yalnızca dönerken korur, oku sahibine yollar; giden ok sana değmez; Çelik Yel dolumu eksiye indirmez', () => {
   const s = stage(['siper']), e = s.put('okcu', 600, 500), melee = s.put('bekci', 480, 500); s.i.taps.add('don'); s.run(0.05); assert.equal(strikeHero(s.w, cone, melee, 5), 'siper'); assert.equal(s.h.hp, s.h.hpMax); s.w.enemies.pop();
-  s.w.arrows.push({ x: 520, y: 500, px: 520, py: 500, vx: -560, vy: 0, a: Math.PI, owner: e, t: 0, gone: false }); const seen = s.run(0.6); assert.ok(seen.some(x => x.type === 'siper')); assert.ok(e.hp < 5000); assert.equal(s.h.hp, s.h.hpMax); assert.equal(s.w.arrows.length, 0);
+  s.w.arrows.push({ x: 520, y: 500, px: 520, py: 500, vx: -560, vy: 0, a: Math.PI, owner: e, half: 4, dmg: 9, t: 0, gone: false }); const seen = s.run(0.6); assert.ok(seen.some(x => x.type === 'siper')); assert.ok(e.hp < 5000); assert.equal(s.h.hp, s.h.hpMax); assert.equal(s.w.arrows.length, 0);
   s.run(0.3); s.h.safe = 0; assert.equal(strikeHero(s.w, cone, e, 5), 'hit');
   const y = stage(['yel']); for (let n = 0; n < 7; n++) y.put('hamleci', 420 + Math.cos(n) * 90, 500 + Math.sin(n) * 90); y.i.taps.add('don'); y.run(0.6); assert.equal(y.h.spinRest, 0);
 });
 test('Siper: sahibi ölmüş ok geri döner, kimseye değmezse duvarda biter', () => {
-  const s = stage(['siper']), dead = s.put('okcu', 700, 500); setState(dead, 'dead', 0.1); s.i.taps.add('don'); s.run(0.18); s.w.arrows.push({ x: 500, y: 500, px: 500, py: 500, vx: -560, vy: 0, a: Math.PI, owner: dead, t: 0, gone: false }); s.run(2); assert.equal(s.w.arrows.length, 0); assert.equal(s.h.hp, s.h.hpMax);
+  const s = stage(['siper']), dead = s.put('okcu', 700, 500); setState(dead, 'dead', 0.1); s.i.taps.add('don'); s.run(0.18); s.w.arrows.push({ x: 500, y: 500, px: 500, py: 500, vx: -560, vy: 0, a: Math.PI, owner: dead, half: 4, dmg: 9, t: 0, gone: false }); s.run(2); assert.equal(s.w.arrows.length, 0); assert.equal(s.h.hp, s.h.hpMax);
 });
 
 /* ==================== KAYIT ==================== */

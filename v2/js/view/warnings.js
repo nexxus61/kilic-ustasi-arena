@@ -15,7 +15,7 @@ function lane(g, s, k, grow) {
 }
 export function drawWarning(g, w, e) {
   const s = e.shape;
-  if (!s || (e.state !== 'windup' && !(e.state === 'strike' && e.move.kind !== 'ok'))) return;
+  if (!s || (e.state !== 'windup' && !(e.state === 'strike' && e.move.kind !== 'ok' && e.move.kind !== 'yaylim'))) return;
   const track = e.move.track * w.axes.track, lock = e.move.lock * w.axes.lock;
   const late = e.locked ? Math.min(1, (e.t - track) / lock) : 0, struck = e.state === 'strike';
   if (s.kind === 'ring') { wave(g, s, e, late); return; }

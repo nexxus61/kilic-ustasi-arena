@@ -11,6 +11,7 @@ import { drawArrow, drawBars, drawEcho, drawEnemy, drawHero, drawSlash } from '.
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawTraps } from './snares.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
+import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
 import { createEffects } from './effects.js';
 import { shakeOf } from './reactions.js';
@@ -38,7 +39,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
-      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${dress.cag || 1}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
       if (key !== floorKey) { floor = paintArena(scale, profile.trim, area, dress); floorKey = key; }
       edge ||= paintEdge();
     },
@@ -73,7 +74,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile); for (const e of w.enemies) drawEcho(g, e, e.dx_, e.dy_);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);
-      for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawBars(g, e, e.dx_, e.dy_); }
+      for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawTrait(g, e, e.dx_, e.dy_); drawBars(g, e, e.dx_, e.dy_); }
       fx.drawWords(g);
 
       g.setTransform(ratio, 0, 0, ratio, 0, 0);

@@ -3,7 +3,8 @@
  * Hiçbir zorluk sayısı burada yazılı değildir; hepsi çekirdekten okunur veya motorda ölçülür.
  * ==========================================================================*/
 import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
-import { growthAt, isBoss, pressureAt } from '../core/road.js';
+import { chiefAt } from '../core/bosses.js';
+import { growthAt, pressureAt } from '../core/road.js';
 import { MAX_LEVEL, capOf, freshForge, kitOf } from '../core/forge.js';
 import { BRANCHES, BRANCH_MAX, freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { createBattle, step } from '../core/battle.js';
@@ -61,7 +62,7 @@ export function raceResult(axis, n, hard) { const r = race(axis, n, hard); while
 /* ==================== TERAZİ ==================== */
 /* O bölümde o takımla: sıradan rakip kaç savuruşta düşer, sen kaç darbede düşersin. */
 export function balance(kit, n) {
-  const g = growthAt(n), role = isBoss(n) ? 'bekci' : 'hamleci', cfg = ROLES[role], attack = cfg.attack || cfg.moves.savur, cuts = kit.swing.map(s => s.dmg * (1 + kit.crit * (HERO.crit.mul - 1)));
+  const g = growthAt(n), cfg = chiefAt(n) || ROLES.hamleci, attack = cfg.attack || Object.values(cfg.moves)[0], cuts = kit.swing.map(s => s.dmg * (1 + kit.crit * (HERO.crit.mul - 1)));
   let left = cfg.hp * g.hp, hits = 0; while (left > 0 && hits < 999) left -= cuts[hits++ % cuts.length];
   return { rakip: cfg.ad, vurus: hits, darbe: Math.ceil(kit.hp / (attack.dmg * axesAt(pressureAt(n)).dmg * g.dmg)) };
 }

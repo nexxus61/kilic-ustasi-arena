@@ -1,18 +1,20 @@
 /* ============================================================================
- * road-screen.js — Bölümler: on perdenin yolu. Dokunulan perdenin ayrıntısı altında (geniş ekranda yanında) açılır.
+ * road-screen.js — Bölümler: bir çağın on perdesi. Yandaki çağa oklarla geçilir. Dokunulan perdenin ayrıntısı altında (geniş ekranda yanında) açılır.
  * ==========================================================================*/
 import { button, coin, el, keyed, off, page, swap } from './ui.js';
 import { icon } from './icons.js';
 import { steps } from './home-screen.js';
 
 export function showRoad({ onBack }) {
-  const list = el('div', { className: 'road-list' }), purse = page('road', 'Bölümler', onBack, list);
-  let first = true;
+  const bar = el('nav', { className: 'age-bar', 'aria-label': 'Çağ' }), list = el('div', { className: 'road-list' }), purse = page('road', 'Bölümler', onBack, bar, list);
+  let age = null;
   return {
-    /* v: { gold, picked, acts: [{ n, state: 'gecti' | 'acik' | 'kilit', range, text, rooms, run }],
+    /* v: { gold, picked, age: { no, ad, range, back, next } (geçilecek çağ yoksa null), acts: [{ n, state: 'gecti' | 'acik' | 'kilit', range, text, rooms, run }],
      *      detail: { title, gold, goldNote, lines: [{ face, title, text }], main: { text, run }, extra: { text, run } | null } } */
     show(v) {
       purse.replaceChildren(coin(v.gold));
+      const turn = (k, label, run) => keyed(off(el('button', { type: 'button', className: `tool turn ${k}`, 'aria-label': label, onclick: run }, icon('geri')), !run), k);
+      swap(bar, turn('once', 'Önceki çağ', v.age.back), el('p', {}, el('b', { textContent: v.age.ad }), el('small', { className: 'val', textContent: `${v.age.no}. Çağ • ${v.age.range}` })), turn('sonra', 'Sonraki çağ', v.age.next));
       const rows = v.acts.map(a => {
         const on = a.n === v.picked, b = keyed(off(el('button', { type: 'button', className: `plate act-row ${a.state}${on ? ' on' : ''}`, onclick: a.run, 'aria-expanded': on },
           el('b', { className: 'medal num', textContent: a.n }), el('span', { className: 'act-name' }, el('b', { textContent: `Perde ${a.n}` }), el('small', { className: 'val', textContent: a.range })),
@@ -20,7 +22,7 @@ export function showRoad({ onBack }) {
         return on ? [b, detail(v.detail)] : [b];
       });
       swap(list, ...rows.flat());
-      if (first) { first = false; const at = list.querySelector('.act-row.on'); if (at && v.picked > 2) at.scrollIntoView({ block: 'center' }); }
+      if (age !== v.age.no) { age = v.age.no; const at = list.querySelector('.act-row.on'); if (at && (v.picked - 1) % 10 > 1) at.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
     }
   };
 }

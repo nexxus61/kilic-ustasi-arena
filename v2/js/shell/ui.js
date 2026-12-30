@@ -22,6 +22,7 @@ export const tool = (ico, label, onclick) => el('button', { type: 'button', clas
 const chip = (n, className, unit) => el('span', { className }, el('i', { 'aria-hidden': 'true' }), el('b', { textContent: n.toLocaleString('tr-TR') }), el('span', { className: 'sr', textContent: ` ${unit}` }));
 export const coin = n => chip(n, 'coin', 'altın');
 export const shard = n => chip(n, 'coin shard', 'Kırık'); // Ayna Düellosu'nun parası
+export const ember = n => chip(n, 'coin ember', 'Çatlak Özü'); // Yasak Ocak'ın yakıtı
 
 /* data-k: öğenin kalıcı adı. Ekran yenilenince klavye odağı aynı düğmede kalır. */
 export const keyed = (node, k) => { node.dataset.k = k; return node; };
@@ -54,12 +55,12 @@ export function toast(text) {
   toastEl.textContent = text; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
-/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. */
-export function ask(title, text, yes) {
+/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. look: silmeyen, ilerleten soruda 'primary' */
+export function ask(title, text, yes, look = 'danger') {
   if (typeof HTMLDialogElement === 'undefined') return Promise.resolve(window.confirm(`${title}\n\n${text}`)); // iOS 15.3 ve öncesi
   return new Promise(resolve => {
     const box = el('dialog', { className: 'ask', 'aria-label': title }), end = answer => () => box.close(answer);
-    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), 'btn danger'))));
+    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), `btn ${look}`))));
     box.onclick = e => { if (e.target === box) box.close(''); };
     box.onclose = () => { box.remove(); resolve(box.returnValue === 'yes'); };
     document.body.append(box);

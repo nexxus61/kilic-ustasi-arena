@@ -5,11 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { HERO, ROLES, TICK } from '../v2/js/core/tuning.js';
+import { HERO, ROLES, TICK, axesAt } from '../v2/js/core/tuning.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { setState, hitEnemy } from '../v2/js/core/combat.js';
-import { DUEL, TIERS, duelPlan, freshDuel, mightOf, mirrorGrowth, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from '../v2/js/core/duel.js';
-import { FOOT, INTENTS, MINDS, dangerOf } from '../v2/js/core/mirror.js';
+import { DUEL, TIERS, dailyLeft, duelPlan, freshDuel, mightOf, mirrorGrowth, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from '../v2/js/core/duel.js';
+import { DEEP, FOOT, HABITS, INTENTS, MINDS, dangerOf, habitOf, mindAt } from '../v2/js/core/mirror.js';
 import { LEAD, dayOf, turnDay } from '../v2/js/core/day.js';
 import { PARTS, freshForge, kitOf } from '../v2/js/core/forge.js';
 import { ACTS, OPEN } from '../v2/js/core/road.js';
@@ -87,13 +87,28 @@ test('hız tavanı onun için de geçerlidir ve aynı tohum aynı düelloyu üre
 
 /* ==================== KADEMELER ==================== */
 test('kademeler perdeyle ve sırayla açılır: 1, 2, 4, 6, 8, 10', () => {
-  assert.deepEqual(TIERS.map((_, i) => tierOpensAt(i)), [1, 2, 4, 6, 8, 10]); assert.equal(tierCount(), 6); assert.equal(new Set(TIERS.map(t => t.ad)).size, 6);
-  const s = freshSave(); assert.ok(!tierOpen(s, 0)); s.enBolum = 10; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.enBolum = OPEN; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.ayna.gecti = 1; assert.ok(tierOpen(s, 1) && !tierOpen(s, 2)); assert.ok(!tierOpen(s, -1) && !tierOpen(s, 6));
+  assert.deepEqual(TIERS.map((_, i) => tierOpensAt(i)), [1, 2, 4, 6, 8, 10]); assert.equal(tierCount(10), 6); assert.equal(tierCount(), 15); assert.equal(new Set(TIERS.map(t => t.ad)).size, 6);
+  const s = freshSave(); assert.ok(!tierOpen(s, 0)); s.enBolum = 10; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.enBolum = OPEN; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.ayna.gecti = 1; assert.ok(tierOpen(s, 1) && !tierOpen(s, 2)); assert.ok(!tierOpen(s, -1) && !tierOpen(s, 15));
 });
-test('1000 bölüme parametrik uzar: her 5 perdede bir kademe, hepsi yolun içinde ve giderek güçlü', () => {
-  for (const acts of [30, 50, 100]) { const n = tierCount(acts); assert.equal(n, Math.max(6, acts / DUEL.step)); assert.ok(tierOpensAt(n - 1, acts) <= acts); for (let i = 1; i < n; i++) assert.equal(tierOpensAt(i, acts) - tierOpensAt(i - 1, acts), 5); }
-  let last = 0; const names = new Set(); for (let i = 0; i < tierCount(100); i++) { const t = tierOf(i); assert.ok(t.can > last && t.odul >= 1 && t.odul <= 3, `${i}`); last = t.can; names.add(t.ad); } assert.equal(names.size, 20); assert.equal(tierOf(6).ad, 'Gerçek Ayna II'); assert.equal(tierOf(19).ad, 'Gerçek Ayna XV');
-  const w = createBattle({ plan: duelPlan(19, kitOf()), seed: 1 }); for (let n = 0; n < 200; n++) step(w); assert.equal(w.enemies[0].role, 'ayna'); assert.equal(w.plan.duel.akil, 5);
+test('1000 bölüme parametrik uzar: ilk altısı yerinde kalır, sonra her çağda bir kademe, hepsi yolun içinde ve giderek güçlü', () => {
+  for (const acts of [10, 30, 50, 100]) { const n = tierCount(acts); assert.equal(n, 6 + (acts - 10) / DUEL.step); assert.equal(tierOpensAt(n - 1), acts); assert.deepEqual([0, 1, 2, 3, 4, 5].map(tierOpensAt), [1, 2, 4, 6, 8, 10]); for (let i = 6; i < n; i++) assert.equal(tierOpensAt(i) - tierOpensAt(i - 1), 10); }
+  let last = 0; const names = new Set(); for (let i = 0; i < tierCount(100); i++) { const t = tierOf(i); assert.ok(t.can > last && t.odul >= 1 && t.odul <= 3, `${i}`); last = t.can; names.add(t.ad); } assert.equal(names.size, 15); assert.equal(tierOf(6).ad, 'Gerçek Ayna II'); assert.equal(tierOf(14).ad, 'Gerçek Ayna X');
+  const w = createBattle({ plan: duelPlan(14, kitOf()), seed: 1 }); for (let n = 0; n < 200; n++) step(w); assert.equal(w.enemies[0].role, 'ayna'); assert.equal(w.plan.duel.akil, 14); assert.equal(mindAt(99), mindAt(14));
+});
+test('yansımalar giderek uyanıktır, huyları sırayla döner; gözü, kaçış hakkı ve kilidi adil sınırların içinde kalır', () => {
+  assert.equal(MINDS.length + DEEP.count, tierCount()); assert.deepEqual([6, 7, 8, 9].map(habitOf), ['avci', 'sabirli', 'hircin', 'avci']);
+  for (let i = 6; i < tierCount(); i++) {
+    const a = mindAt(i - 1), b = mindAt(i), t = tierOf(i); assert.ok(b.see < a.see && b.think < a.think && b.noise < a.noise, `${i}`); assert.ok(b.see >= 0.16, 'insan gözünden hızlı değil'); assert.ok(b.dodge <= 2 && b.react <= 0.97 && b.combo >= 2 && b.combo <= 4);
+    if (i > 8) { const c = mindAt(i - 3); for (const k of ['rest', 'refill']) assert.ok(b[k] < c[k], `${i} ${k}`); assert.ok(b.punish > c.punish && b.combo >= c.combo); }
+    assert.equal(t.ne, HABITS[habitOf(i)].ne); assert.ok(t.baski > tierOf(i - 1).baski && t.baski <= 1 && t.odul === 3); for (const k of b.moves) assert.ok(ROLES.ayna.moves[k].lock * axesAt(t.baski).lock >= 0.24, `${i} ${k}`);
+  }
+  assert.ok(tierOf(14).can / tierOf(5).can < 1.35, 'yansıma güçten çok akılla zorlaşır');
+});
+test('yansımalar da donmaz, hız tavanını aşmaz ve vurulabilir', () => {
+  for (const tier of [6, 7, 8, 14]) {
+    let live = 0, still = 0, x = 0, y = 0, landed = 0; for (let seed = 1; seed <= 5; seed++) landed += press(tier, seed, { each(w, e) { if (e && !['dead', 'spawn'].includes(e.state) && w.phase === 'fight') { live++; if (Math.hypot(e.x - x, e.y - y) / TICK < 20) still++; if (['roam', 'windup', 'recover'].includes(e.state)) assert.ok(Math.hypot(e.vx, e.vy) <= HERO.speed + (e.t < 0.1 ? 400 : 1e-6)); } x = e?.x; y = e?.y; } }).tally.landed;
+    assert.ok(still / live < 0.1, `${tier}: %${(still / live * 100).toFixed(1)}`); assert.ok(landed > 10, `${tier}: ${landed}`);
+  }
 });
 test('Ayna senin gücünü yansıtır: güçlenince o da güçlenir ama sen öne geçersin', () => {
   const strong = (() => { const f = freshForge(); for (const p in PARTS) f.seviye[p] = 20; return kitOf(f); })(), base = kitOf(), a = mightOf(base), b = mightOf(strong); for (const k of ['dmg', 'hp', 'poise']) { assert.ok(Math.abs(a[k] - 1) < 1e-9, k); assert.ok(b[k] > 1.3, k); }
@@ -106,6 +121,11 @@ test('ödül 1-1-2-2-3-3: ilk zafer iki kat, sonra her kademe günde bir kez', (
   assert.deepEqual(TIERS.map(t => t.odul), [1, 1, 2, 2, 3, 3]); const s = freshSave(); s.enBolum = OPEN; const gold = s.altin;
   assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [2, 2, 4, 4, 6, 6]); assert.equal(s.kirik, 24); assert.equal(s.altin, gold); assert.equal(s.ayna.gecti, 6);
   assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [0, 0, 0, 0, 0, 0]); assert.equal(shardsFor(s, 3), 0); rollDuel(s, 101); assert.equal(shardsFor(s, 3), 2); assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 101)), TIERS.map(t => ({ won: t.odul, first: false }))); assert.equal(s.kirik, 36);
+});
+test('günde en çok 12 Kırık: yansımalar ilk zaferde öder, günlük payı büyütmez', () => {
+  const s = freshSave(); s.enBolum = OPEN; const n = tierCount(), day = d => Array.from({ length: n }, (_, i) => winDuel(s, i, d).won).reduce((a, b) => a + b, 0); assert.equal(day(50), 24 + 9 * 6); assert.equal(dailyLeft(s), 0);
+  assert.equal(day(51), DUEL.daily); assert.equal(day(51), 0); rollDuel(s, 52); assert.equal(dailyLeft(s), DUEL.daily); const top = [14, 13, 12, 11, 10].map(i => winDuel(s, i, 52).won); assert.deepEqual(top, [3, 3, 3, 3, 0]); // dört yansıma günü doldurur
+  const t = freshSave(); t.enBolum = OPEN; for (let i = 0; i < 6; i++) winDuel(t, i, 9); assert.equal(dailyLeft(t), 0); assert.equal(winDuel(t, 6, 9).won, 6, 'ilk zafer günlük paydan bağımsızdır');
 });
 test('gün yalnızca ileri gider: saati geri alan ödülü yenileyemez, ileri alan günlerce beklemez', () => {
   assert.equal(dayOf(0), 0); assert.equal(dayOf(86400000 * 5 + 1), 5); assert.equal(dayOf(86400000 * 5 - 60000, -180), 5); assert.equal(dayOf(86400000 * 5 + 60000, 300), 4);
@@ -124,4 +144,8 @@ test('şema 6: eski kayıtlar kayıpsız taşınır, bozuk Ayna alanı tek baş�
   s.ayna = { gecti: 3, gun: 20000, bugun: [0, 2], kac: 7 }; assert.equal(openSave(copy(s)).durum, 'tamam');
   for (const junk of [null, 5, [], { gecti: 99, gun: -4, bugun: [0, 0, 7, 'x'], kac: 'çok' }, { gecti: 2.7, gun: Infinity, bugun: 'hepsi' }]) { const c = copy(s); c.ayna = junk; const o = openSave(c); assert.equal(o.durum, 'onarildi'); assert.equal(o.save.altin, 420); assert.equal(o.save.kirik, 9); assert.ok(o.save.ayna.gecti <= 4 && o.save.ayna.bugun.every(i => i < o.save.ayna.gecti)); assert.equal(openSave(copy(o.save)).durum, 'tamam'); }
   const early = copy(s); early.enBolum = 9; assert.equal(openSave(early).save.ayna.gecti, 0); assert.deepEqual(resetSave(s).ayna, freshDuel()); assert.equal(resetSave(s).kirik, 0);
+});
+test('şema 7\'nin sonuna gelmiş kayıt 1000 bölümlük yola kayıpsız geçer: altı kademe, görünüşleri ve ilerleme durur', () => {
+  const s = freshSave(3); Object.assign(s, { enBolum: 100, altin: 900, kirik: 40, kurucu: true }); s.ayna = { gecti: 6, gun: 20000, bugun: [0, 5], kac: 30 }; s.vitrin.secili.unvan = 'kiran'; s.vitrin.secili.amblem = 'kirik'; for (const p of Object.keys(PARTS)) s.demirci.seviye[p] = 20;
+  const o = openSave({ ...copy(s), v: 7 }); assert.equal(o.durum, 'yukseldi'); assert.deepEqual(o.save, { ...copy(s), v: SCHEMA }); assert.equal(openSave(copy(o.save)).durum, 'tamam');
 });

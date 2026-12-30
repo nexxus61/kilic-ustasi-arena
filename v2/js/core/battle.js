@@ -5,7 +5,7 @@
 import { ARENA, HERO, LEVELS, ROLES, ROOM, SPAWN, TICK, TRIALS, axesAt } from './tuning.js';
 import { TAU, clamp, createRandom } from './geometry.js';
 import { createHero, stepHero } from './hero.js';
-import { createEnemy, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
+import { createEnemy, drum, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
 import { stepMirror } from './mirror.js';
 import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
@@ -18,6 +18,7 @@ import { joinRunes } from './runes.js';
 import { joinCharms } from './charms.js';
 import { joinUlti } from './ulti.js';
 import { joinCostume } from './costumes.js';
+import { joinEmbers } from './embers.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
 export const pressureOf = (level, room, rooms) => LEVELS[level].base + ROOM.ramp * (rooms > 1 ? room / (rooms - 1) : 0);
@@ -39,7 +40,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
-  joinRunes(w); joinCharms(w); joinUlti(w); joinCostume(w);
+  joinRunes(w); joinCharms(w); joinUlti(w); joinCostume(w); joinEmbers(w);
   enterRoom(w, 0);
   return w;
 }
@@ -50,19 +51,19 @@ function enterRoom(w, room) {
   tell(w, 'oda', w.hero.x, w.hero.y, { room, bolum: plan.bolum, boss: plan.boss });
 }
 /* Rakip kahramanın dibinde doğmaz ve önce yerde işaretlenir. */
-function place(w, role, a, gold) {
+function place(w, role, a, gold, trait) {
   const h = w.hero, far = SPAWN.away + w.random() * 60, m = SPAWN.margin;
   let x = clamp(h.x + Math.cos(a) * far, m, ARENA.w - m), y = clamp(h.y + Math.sin(a) * far, m, ARENA.h - m);
   if (Math.hypot(x - h.x, y - h.y) < SPAWN.away * 0.75) { x = clamp(h.x - Math.cos(a) * far, m, ARENA.w - m); y = clamp(h.y - Math.sin(a) * far, m, ARENA.h - m); } // duvar dibi: karşı yana
-  w.enemies.push(createEnemy(w, role, x, y, gold));
-  tell(w, 'dogus', x, y, { boss: !!ROLES[role].boss });
+  const e = createEnemy(w, role, x, y, gold, ROLES[role].boss && w.plan.rooms[w.room].chief || undefined, trait); w.enemies.push(e);
+  tell(w, 'dogus', x, y, { boss: !!e.cfg.boss });
 }
-function send(w, list, coins) { const start = w.random() * TAU; list.forEach((role, i) => place(w, role, start + i / list.length * TAU + (w.random() - 0.5) * 0.5, coins?.[i] || 0)); }
-function sendWave(w) { const { coins } = w.plan.rooms[w.room], i = w.wave++; send(w, w.rooms[w.room][i], coins?.[i]); }
+function send(w, list, coins, marks) { const start = w.random() * TAU; list.forEach((role, i) => place(w, role, start + i / list.length * TAU + (w.random() - 0.5) * 0.5, coins?.[i] || 0, marks?.[i])); }
+function sendWave(w) { const { coins, marks } = w.plan.rooms[w.room], i = w.wave++; send(w, w.rooms[w.room][i], coins?.[i], marks?.[i]); }
 
 /* Boss: canı azaldıkça yardım çağırır; düşünce yardımcıları da düşer. */
 function watchBoss(w) {
-  const boss = w.enemies.find(e => ROLES[e.role].boss), { helpers } = w.plan.rooms[w.room];
+  const boss = w.enemies.find(e => e.cfg.boss), { helpers } = w.plan.rooms[w.room];
   if (!boss) return;
   if (boss.state === 'dead') { for (const e of w.enemies) if (e.state !== 'dead') kill(w, e, 'boss'); return; }
   const next = helpers[w.helped];
@@ -100,8 +101,8 @@ export function step(w, input = IDLE) {
 
   stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
-  if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
-  for (const e of w.enemies) if (ROLES[e.role].duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
+  if (w.phase === 'fight') { stalk(w, TICK); drum(w, pace); giveTurns(w, pace); }
+  for (const e of w.enemies) if (e.cfg.duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);
   hear(w);
