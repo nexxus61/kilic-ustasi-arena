@@ -1,0 +1,130 @@
+/* ============================================================================
+ * systems.js — Bağlar haritası: oyunun parçaları, hangisi hangisini etkiler, bir adımda ne olur ve olaylar neye dönüşür.
+ * Her bağın kanıtı çekirdekten o anda hesaplanır: bir yanı değiştir, öteki yan değişsin.
+ * ==========================================================================*/
+import { FAIR, HERO, ROLES, STAGGER, axesAt } from '../core/tuning.js';
+import { ACT, CURVES, budgetAt, goldAt, growthAt, helpersAt, pressureAt, roomPlan } from '../core/road.js';
+import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade } from '../core/forge.js';
+import { freshMastery, pointsOf, trained } from '../core/mastery.js';
+import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
+import { freezeOf, shakeOf, soundOf } from '../view/reactions.js';
+import * as lab from './lab.js';
+
+/* yer: haritadaki sütun ve satır • islev: parçayı yürüten işlevler • hesap: machines.js'teki makineler */
+export const NODES = Object.freeze([
+  { id: 'girdi', ad: 'Girdi', ico: 'yon', yer: [0, 0], ne: 'Parmağın ve tuşların. Yalnızca "bastı" ve "basılı" der; ne olacağına savaş karar verir.', islev: ['input.press', 'input.consume', 'input.held', 'input.move'], hesap: [] },
+  { id: 'demirci', ad: 'Demirci', ico: 'ors', yer: [1, 0], ne: 'Altını güce çevirir: kılıcın dört parçası, zırh, damgalar ve kılıcın ağırlığı.', islev: ['forge.upgrade', 'forge.setStamp', 'forge.setWeight', 'forge.takeApart'], hesap: ['bedel', 'sinir'] },
+  { id: 'ustalik', ad: 'Ustalık', ico: 'usta', yer: [2, 0], ne: 'Boss puanlarını kurala çevirir. Aynı düğme, yeni davranış.', islev: ['mastery.givePoint', 'mastery.setRule', 'mastery.activeRules'], hesap: ['sinir'] },
+  { id: 'altin', ad: 'Altın', ico: 'altin', yer: [3, 0], ne: 'Düşen rakip bırakır, oda temizlenince sana akar. Yenilsen de sende kalır.', islev: ['road.goldAt', 'road.share', 'save.earn'], hesap: ['altin'] },
+  { id: 'vur', ad: 'VUR', ico: 'kilic', yer: [0, 1], ne: 'Üç savuruşluk zincir. Kılıç hedefini kendi seçer, üçüncü savuruş en serttir.', islev: ['hero.startSwing', 'hero.pickTarget', 'hero.sweep'], hesap: ['darbe', 'hiz', 'hedef', 'kritik'] },
+  { id: 'atil', ad: 'ATIL', ico: 'atil', yer: [1, 1], ne: 'Darbe işlemeyen kısa sıçrama. Tam vaktinde atılmak zamanı yavaşlatır.', islev: ['hero.startDash', 'hero.dashed', 'combat.perfect'], hesap: ['atil', 'kacinma'] },
+  { id: 'don', ad: 'DÖN', ico: 'don', yer: [2, 1], ne: 'Çevreyi tarar: iter, kalkanı kırar, okları düşürür.', islev: ['hero.startSpin', 'hero.spinning', 'hero.pullIn'], hesap: ['don', 'itme'] },
+  { id: 'takim', ad: 'Takım', ico: 'zirh', yer: [3, 1], ne: 'Demirci ile Ustalık\'ın tek özeti. Savaş seviyeleri bilmez, yalnızca bunu okur.', islev: ['workshop.gear', 'forge.kitOf', 'mastery.trained', 'mastery.withRules'], hesap: ['darbe', 'can'] },
+  { id: 'can', ad: 'Can', ico: 'can', yer: [0, 2], ne: 'On oda boyunca taşınır. Kalkan canından önce kırılır.', islev: ['combat.strikeHero', 'combat.soften', 'hero.createHero'], hesap: ['can', 'yara'] },
+  { id: 'denge', ad: 'Denge', ico: 'balcak', yer: [1, 2], ne: 'Her rakibin gizli ikinci canı. Bitince sersemler, sonra daha sert kurulur.', islev: ['combat.hitEnemy', 'combat.stagger'], hesap: ['denge'] },
+  { id: 'rakipler', ad: 'Rakipler', ico: 'uyari', yer: [2, 2], ne: 'İzle, kilitlen, vur, açık kal: her saldırı bu dört adımdan geçer. Darbeleri birbirine de değer.', islev: ['enemies.stepEnemy', 'enemies.giveTurns', 'enemies.roam', 'enemies.hurtFriends'], hesap: ['uyari', 'alan', 'onu', 'dost'] },
+  { id: 'boss', ad: 'Boss', ico: 'kafa', yer: [3, 2], ne: 'Her onuncu bölüm. Yarı canında öfkelenir, azaldıkça yardım çağırır.', islev: ['battle.watchBoss', 'enemies.movesFor', 'road.helpersAt'], hesap: ['boss'] },
+  { id: 'bolum', ad: 'Bölüm', ico: 'yol', yer: [0, 3], ne: 'Yolun tek sayısı. Zorluk, oda, altın ve sınırların hepsi bundan türer.', islev: ['road.roomPlan', 'road.actPlan', 'save.clearRoom'], hesap: ['oda', 'sinir'] },
+  { id: 'baski', ad: 'Baskı', ico: 'hedef', yer: [1, 3], ne: 'Zorluğun tek düğmesi. Sekiz ayarı birlikte sıkıştırır.', islev: ['road.pressureAt', 'tuning.axesAt', 'tuning.mix'], hesap: ['baski'] },
+  { id: 'guc', ad: 'Rakip gücü', ico: 'agiz', yer: [2, 3], ne: 'Rakibin canı, dengesi ve darbesi, senden beklenen güç kadar büyür.', islev: ['road.growthAt', 'enemies.createEnemy'], hesap: ['guc'] },
+  { id: 'oda', ad: 'Oda', ico: 'tam', yer: [3, 3], ne: 'Kimler, kaç dalgada gelir? Aynı bölüm herkese aynı odayı verir.', islev: ['road.wavesAt', 'road.budgetAt', 'battle.direct', 'battle.sendWave'], hesap: ['oda'] },
+  { id: 'kayit', ad: 'Kayıt', ico: 'kitap', yer: [0, 4], ne: 'İlerlemen yalnızca bu cihazda durur. Bozuk alan tek başına onarılır.', islev: ['save.openSave', 'main.persist', 'store.save', 'store.load'], hesap: [] },
+  { id: 'kapi', ad: 'Kapı', ico: 'kilit', yer: [1, 4], ne: 'v2\'yi yalnızca admin açar. Yetki her girişte sunucudan sorulur.', islev: ['gate.checkAdmin', 'gate.sameUser', 'main.enter'], hesap: [] },
+  { id: 'goruntu', ad: 'Görüntü', ico: 'oyna', yer: [2, 4], ne: 'Savaşı yalnızca okur ve çizer. Yavaşlarsa efektler azalır, kurallar değişmez.', islev: ['scene.draw', 'camera.follow', 'effects.createEffects', 'quality.frame'], hesap: [] },
+  { id: 'ses', ad: 'Ses ve his', ico: 'ses', yer: [3, 4], ne: 'Her olayın sesi, donması ve sarsıntısı. Kurallara dokunmaz.', islev: ['fight.react', 'reactions.soundOf', 'audio.play', 'feel.buzz'], hesap: [] }
+]);
+export const nodeOf = id => NODES.find(n => n.id === id);
+
+/* ==================== BAĞLAR ==================== */
+const forge = levels => { const f = freshForge(); Object.assign(f.seviye, levels); return f; }, stamped = (part, id) => { const f = forge({ [part]: 5 }); f.damga[part] = id; return f; };
+const mastery = points => { const m = freshMastery(); Object.assign(m.puan, points); return m; };
+const base = kitOf(), cut = kit => kit.swing[0].dmg, at = n => axesAt(pressureAt(n)), H = ROLES.hamleci;
+const foes = n => roomPlan(n).waves.flat().length;
+/* kanit(): { yap: ne değişti, ad: neyin sayısı, once, sonra, d: ondalık } — metin de olabilir */
+export const LINKS = Object.freeze([
+  { a: 'girdi', b: 'vur', ne: `Basılı tutunca durmadan savurur. Erken basış ${HERO.tapBuffer} ms saklanır.`, kanit: () => ({ yap: 'VUR\'a 2 sn basılı tut', ad: 'Savuruş', once: lab.measureSwings(false, 2), sonra: lab.measureSwings(true, 2) }) },
+  { a: 'girdi', b: 'atil', ne: 'Yön çubuğu nereye bakıyorsa oraya. Çubuk boşsa geriye sıçrar.', kanit: () => ({ yap: 'Çubuğu ileri it', ad: 'Atıldığın yol', once: -Math.round(base.dash.dist), sonra: Math.round(base.dash.dist) }) },
+  { a: 'girdi', b: 'don', ne: 'Tek basış yeter; hazır değilse 120 ms bekletilir.', kanit: () => ({ yap: 'DÖN\'e bas', ad: 'Kesilen çember', once: 0, sonra: lab.measureSpin(base, 1).reach }) },
+  { a: 'demirci', b: 'takim', ne: 'Beş parçanın seviyesi, damgalar ve ağırlık tek takıma iner.', kanit: () => ({ yap: 'Namlu 0 → 10', ad: '1. savuruş', once: cut(base), sonra: cut(kitOf(forge({ namlu: 10 }))) }) },
+  { a: 'ustalik', b: 'takim', ne: 'Puanlar sayıları, kurallar davranışı değiştirir.', kanit: () => ({ yap: 'VUR\'a 5 puan', ad: '1. savuruş', once: cut(base), sonra: cut(trained(base, mastery({ vur: 5 }))) }) },
+  { a: 'takim', b: 'vur', ne: 'Darbe, hız, yay ve menzil takımdan okunur.', kanit: () => ({ yap: 'Kabza 0 → 20', ad: 'Üç savuruş (sn)', once: lab.measureChain(base), sonra: lab.measureChain(kitOf(forge({ kabza: 20 }))) }) },
+  { a: 'takim', b: 'atil', ne: `${PARTS.zirh.damga[1].ad} ve Ustalık beklemeyi kısaltır.`, kanit: () => ({ yap: `${PARTS.zirh.damga[1].ad} damgası`, ad: 'Dolması (sn)', once: lab.measureDash(base).ready, sonra: lab.measureDash(kitOf(stamped('zirh', 'dokuma'))).ready }) },
+  { a: 'takim', b: 'don', ne: 'Namlu dönüşü de keskinleştirir, Balçak daha çok sarsar.', kanit: () => ({ yap: 'Namlu 0 → 10', ad: 'Dönüş darbesi', once: base.spin.dmg, sonra: kitOf(forge({ namlu: 10 })).spin.dmg }) },
+  { a: 'takim', b: 'can', ne: 'Zırhın her seviyesi can ekler.', kanit: () => ({ yap: 'Zırh 0 → 10', ad: 'Canın', once: base.hp, sonra: kitOf(forge({ zirh: 10 })).hp }) },
+  { a: 'vur', b: 'denge', ne: 'Her savuruş dengeyi de yer; üçüncüsü iki katından fazla.', kanit: () => ({ yap: '1. yerine 3. savuruş', ad: 'Bozduğu denge', once: base.swing[0].poise, sonra: base.swing[2].poise }) },
+  { a: 'vur', b: 'rakipler', ne: 'Kılıcın değdiği can verir ve geri itilir.', kanit: () => ({ yap: 'Hamleci\'ye bir savuruş', ad: 'Kalan canı', once: H.hp, sonra: H.hp - lab.measureHit(base).dmg }) },
+  { a: 'vur', b: 'don', ne: `${PARTS.kabza.damga[1].ad} damgası varsa her isabet dönüşü doldurur.`, kanit: () => ({ yap: 'Üç isabet', ad: 'DÖN\'ün beklemesi (sn)', once: HERO.spin.rest, sonra: HERO.spin.rest - 3 * STAMPS.wire }) },
+  { a: 'don', b: 'denge', ne: 'Kalkanlının dengesini tek vuruşta bitirir.', kanit: () => ({ yap: 'Kalkanlıya DÖN', ad: 'Kalan dengesi', once: ROLES.kalkanli.poise, sonra: 0 }) },
+  { a: 'don', b: 'rakipler', ne: 'Çevrendeki herkes geri savrulur.', kanit: () => ({ yap: 'Hamleci\'ye DÖN', ad: 'Kaydığı yol', once: 0, sonra: lab.measurePush('hamleci', HERO.spin.push) }) },
+  { a: 'atil', b: 'can', ne: 'Atılışın başında darbe işlemez.', kanit: () => { const hit = lab.measureWound(base, { dmg: H.attack.dmg, pressure: 0 }).life; return { yap: 'Darbe anında ATIL', ad: 'Yitirdiğin can', once: hit, sonra: 0 }; } },
+  { a: 'atil', b: 'rakipler', ne: 'Kusursuz kaçınma rakiplerin zamanını yavaşlatır, seninkini değil.', kanit: () => ({ yap: 'Kusursuz kaçın', ad: 'Rakibin hızı', once: 1, sonra: HERO.perfect.slow }) },
+  { a: 'denge', b: 'vur', ne: 'Sersem rakip daha çok can verir.', kanit: () => ({ yap: 'Rakibi sersemlet', ad: '1. savuruş', once: lab.measureHit(base).dmg, sonra: lab.measureHit(base, { state: 'stagger' }).dmg }) },
+  { a: 'denge', b: 'rakipler', ne: 'Sersemleyen saldıramaz; bir dahaki sefere daha zor sersemler.', kanit: () => ({ yap: 'Bir kez sersemlet', ad: 'Hamleci\'nin dengesi', once: H.poise, sonra: H.poise * STAGGER.harden }) },
+  { a: 'rakipler', b: 'can', ne: 'Uyarı alanından çıkmazsan can gider.', kanit: () => ({ yap: 'Hamleye yakalan', ad: 'Canın', once: base.hp, sonra: base.hp - lab.measureWound(base, { dmg: H.attack.dmg, pressure: 0 }).life }) },
+  { a: 'rakipler', b: 'altin', ne: 'Altını düşen rakip bırakır; oda bitmeden senin olmaz.', kanit: () => ({ yap: '1. bölümün rakibini düşür', ad: 'Yerdeki altın', once: 0, sonra: roomPlan(1).coins[0][0] }) },
+  { a: 'boss', b: 'rakipler', ne: 'Canı azaldıkça yardımcı çağırır.', kanit: () => ({ yap: 'Son bossun canını yarıla', ad: 'Gelen yardımcı', once: 0, sonra: helpersAt(10).filter(h => h.at >= 0.5).flatMap(h => h.list).length }) },
+  { a: 'boss', b: 'can', ne: 'En ağır darbeler onundur.', kanit: () => ({ yap: 'Hamleci yerine Bekçi', ad: 'Ham darbe', once: H.attack.dmg, sonra: ROLES.bekci.moves.atla.dmg }) },
+  { a: 'boss', b: 'ustalik', ne: 'Bir perdenin bossu ilk kez düşünce bir puan verir.', kanit: () => { const s = freshSave(); s.enBolum = ACT - 1; const once = pointsOf(s.enBolum); clearRoom(s, ACT, 1); return { yap: 'İlk bossu yen', ad: 'Ustalık puanı', once, sonra: pointsOf(s.enBolum) }; } },
+  { a: 'bolum', b: 'demirci', ne: 'Seviye sınırını yol açar: altın biriktirip öne geçilmez.', kanit: () => ({ yap: '1. perdeden 5. perdeye geç', ad: 'Seviye sınırı', once: capOf(0), sonra: capOf(40) }) },
+  { a: 'bolum', b: 'baski', ne: 'Baskı yol boyunca artar, her yeni perdede azıcık iner.', kanit: () => ({ yap: 'Bölüm 1 → 50', ad: 'Baskı (yüzde)', once: pressureAt(1) * 100, sonra: pressureAt(50) * 100, d: 0 }) },
+  { a: 'bolum', b: 'guc', ne: 'Rakip gücü yolun başından sonuna düz bir çizgidir.', kanit: () => ({ yap: 'Bölüm 1 → 50', ad: 'Rakip canı (kat)', once: growthAt(1).hp, sonra: growthAt(50).hp }) },
+  { a: 'bolum', b: 'oda', ne: 'Bütçe büyür, yeni kurgular açılır.', kanit: () => ({ yap: 'Bölüm 11 → 99', ad: 'Odanın bütçesi', once: budgetAt(11), sonra: budgetAt(99) }) },
+  { a: 'bolum', b: 'boss', ne: 'Bekçi 2. ve 3. perdede yeni hamle öğrenir.', kanit: () => { const n = act => Object.values(ROLES.bekci.moves).filter(m => m.from <= act).length; return { yap: 'Perde 1 → 3', ad: 'Bildiği hamle', once: n(1), sonra: n(3) }; } },
+  { a: 'bolum', b: 'altin', ne: `Her perde öncekinden ${CURVES.gold.act} altın fazla verir. Tekrar oynanan yarısını.`, kanit: () => ({ yap: 'Bölüm 1 → 91', ad: 'Odanın altını', once: goldAt(1), sonra: goldAt(91) }) },
+  { a: 'bolum', b: 'kayit', ne: 'Oda biter bitmez yazılır; sonuç ekranını beklemez.', kanit: () => { const s = freshSave(); clearRoom(s, 1, 1); return { yap: '1. bölümü bitir', ad: 'Kaldığın yer', once: 'Yok', sonra: `Bölüm ${s.kosu.bolum}` }; } },
+  { a: 'baski', b: 'rakipler', ne: 'Daha sık, daha kalabalık ve daha kısa uyarıyla saldırırlar.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Kaçış süren (sn)', once: H.attack.lock * at(1).lock, sonra: H.attack.lock * at(100).lock }) },
+  { a: 'baski', b: 'can', ne: 'Aynı darbe daha çok can götürür.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Hamleci\'nin darbesi', once: H.attack.dmg * at(1).dmg, sonra: H.attack.dmg * at(100).dmg }) },
+  { a: 'guc', b: 'rakipler', ne: 'Güçlenmediysen aynı rakibi daha uzun kesersin.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Hamleci\'nin canı', once: H.hp, sonra: H.hp * growthAt(100).hp }) },
+  { a: 'guc', b: 'denge', ne: 'Balçak yükselmezse sersemletmek zorlaşır.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Hamleci\'nin dengesi', once: H.poise, sonra: H.poise * growthAt(100).poise }) },
+  { a: 'guc', b: 'can', ne: 'Zırh yükselmezse daha az darbeye dayanırsın.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Darbe katı', once: growthAt(1).dmg, sonra: growthAt(100).dmg }) },
+  { a: 'guc', b: 'boss', ne: 'Bekçi de aynı oranda dayanıklılaşır.', kanit: () => ({ yap: 'Bölüm 10 → 100', ad: 'Bekçi\'nin canı', once: ROLES.bekci.hp * growthAt(10).hp, sonra: ROLES.bekci.hp * growthAt(100).hp }) },
+  { a: 'oda', b: 'rakipler', ne: `Dalgalar gelir; kimse ${FAIR} birimden uzaktan vuramaz.`, kanit: () => ({ yap: 'Bölüm 1 → 99', ad: 'Rakip sayısı', once: foes(1), sonra: foes(99) }) },
+  { a: 'altin', b: 'demirci', ne: 'Döv düğmesi ancak altının yetince yanar.', kanit: () => { const s = freshSave(), once = blocked(s, 'namlu'); s.altin = 12; return { yap: '12 altın kazan', ad: 'Namlu', once: once === 'altin' ? 'Kapalı' : 'Açık', sonra: upgrade(s, 'namlu') ? 'Dövüldü' : 'Kapalı' }; } },
+  { a: 'can', b: 'bolum', ne: 'Bitince perdenin başına dönersin.', kanit: () => ({ yap: '17. bölümde düş', ad: 'Başladığın bölüm', once: 17, sonra: ACT + 1 }) },
+  { a: 'can', b: 'kayit', ne: 'Çıkarsan aynı canla dönersin: çıkıp girmek iyileştirmez.', kanit: () => { const s = freshSave(); leaveRoom(s, 1, 0.4); return { yap: 'Canın %40 iken çık', ad: 'Dönüş canın', once: '%100', sonra: `%${s.kosu.can * 100}` }; } },
+  { a: 'kayit', b: 'demirci', ne: 'Her dövme hemen yazılır, açılışta denetlenir.', kanit: () => { const s = freshSave(); s.demirci.seviye.namlu = 999; return { yap: 'Kayda 999 yazılsa', ad: 'Açılan seviye', once: 999, sonra: openSave(s).save.demirci.seviye.namlu }; } },
+  { a: 'kapi', b: 'kayit', ne: 'Kapı açılmadan v2 kaydı okunmaz, hiçbir şey yazılmaz.', kanit: () => ({ yap: 'Admin girişi', ad: 'v2 kaydı', once: 'Kapalı', sonra: 'Açık' }) },
+  { a: 'rakipler', b: 'goruntu', ne: 'Darbe yiyince ekran sarsılır ve kızarır.', kanit: () => ({ yap: 'Darbe ye', ad: 'Sarsıntı', once: 0, sonra: shakeOf({ type: 'yara' }) }) },
+  { a: 'vur', b: 'ses', ne: 'Kritik daha tok duyulur ve savaşı daha uzun dondurur.', kanit: () => ({ yap: 'Vuruşun kritik olsun', ad: 'Donma (ms)', once: freezeOf({ type: 'isabet' }), sonra: freezeOf({ type: 'isabet', crit: true }) }) }
+]);
+export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
+/* Etkinin yayılması: bu parçadan başlayınca hangi parçaya kaçıncı adımda varılır. */
+export function spread(id) {
+  const depth = { [id]: 0 }; let edge = [id];
+  while (edge.length) { const next = []; for (const a of edge) for (const l of LINKS) if (l.a === a && !(l.b in depth)) { depth[l.b] = depth[a] + 1; next.push(l.b); } edge = next; }
+  return depth;
+}
+
+/* ==================== BİR ADIM ==================== */
+/* Saniyede 60 kez, hep bu sırayla. simdi(w): o adımda dünyada ne var. */
+const ACTS = { free: 'Yürüyor', swing: 'Savuruyor', dash: 'Atılıyor', spin: 'Dönüyor', hurt: 'Sarsıldı' }, STATES = { spawn: 'doğuyor', roam: 'yaklaşıyor', windup: 'uyarıyor', strike: 'vuruyor', recover: 'açık kaldı', stagger: 'sersem', dead: 'düştü' };
+const busy = w => w.enemies.filter(e => e.state === 'windup' || e.state === 'strike').length;
+export const STEPS = Object.freeze([
+  { fn: 'hero.stepHero', ad: 'Kahraman', ico: 'kilic', ne: 'Girdiyi okur, hamlesini ilerletir, yürür; kılıç döndüyse keser.', simdi: w => ACTS[w.hero.act] },
+  { fn: 'enemies.giveTurns', ad: 'Sıra', ico: 'hedef', ne: 'Kimin saldıracağına karar verir: izin verilen kadarı, aralıkla.', simdi: w => `${busy(w)} rakip saldırıda` },
+  { fn: 'enemies.stepEnemy', ad: 'Rakipler', ico: 'uyari', ne: 'Her rakip yürür, uyarır, kilitlenir, vurur veya açık kalır.', simdi: w => (w.enemies[0] ? `İlk rakip ${STATES[w.enemies[0].state]}` : 'Rakip yok') },
+  { fn: 'enemies.stepArrows', ad: 'Oklar', ico: 'atil', ne: 'Uçan oklar ilerler, değdiğini vurur.', simdi: w => `${w.arrows.length} ok havada` },
+  { fn: 'enemies.separate', ad: 'Ayırma', ico: 'yon', ne: 'İç içe geçen gövdeleri ayırır; ağır olan az kayar.', simdi: w => `${w.enemies.length + 1} gövde` },
+  { fn: 'battle.direct', ad: 'Yönetmen', ico: 'yol', ne: 'Dalga, boss, oda bitişi, zafer ve yenilgiye bakar.', simdi: w => `Dalga ${w.wave} / ${w.rooms[w.room].length}` },
+  { fn: 'fight.react', ad: 'Tepki', ico: 'ses', ne: 'Bu adımın olaylarını sese, donmaya ve sarsıntıya çevirir.', simdi: (w, last) => `Son olay: ${EVENTS.find(e => e.tip === last)?.ad || 'yok'}` },
+  { fn: 'scene.draw', ad: 'Çizim', ico: 'oyna', ne: 'Dünyayı okur ve ekrana çizer. Hiçbir şeyi değiştirmez.', simdi: w => `Savaş ${tr(w.time)} sn sürdü` }
+]);
+const tr = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+
+/* ==================== OLAYLAR ==================== */
+/* Motor "şu oldu" der (combat.tell); ses, efekt ve sarsıntı buna bakar. ek: örnek olayın verisi • kim: söyleyen işlev */
+const FOE = { a: 0, kind: 'vur' };
+export const EVENTS = Object.freeze([
+  { tip: 'savurus', ad: 'Savuruş', kim: 'hero.startSwing', ek: { step: 2, a: 0 }, sen: true }, { tip: 'isabet', ad: 'İsabet', kim: 'combat.hitEnemy', ek: { ...FOE, dmg: 10 } }, { tip: 'isabet', ad: 'Kritik', kim: 'combat.hitEnemy', ek: { ...FOE, dmg: 32, crit: true, heavy: true } },
+  { tip: 'blok', ad: 'Kalkana çarptı', kim: 'combat.hitEnemy', ek: { ...FOE, a: Math.PI, dmg: 1 } }, { tip: 'kalkan_kir', ad: 'Kalkan kırıldı', kim: 'combat.hitEnemy', ek: { a: Math.PI } }, { tip: 'sersem', ad: 'Sersemledi', kim: 'combat.stagger', ek: {} },
+  { tip: 'olum', ad: 'Rakip düştü', kim: 'combat.kill', ek: { role: 'hamleci', gold: 6, kind: 'vur' } }, { tip: 'olum', ad: 'Boss düştü', kim: 'combat.kill', ek: { role: 'bekci', gold: 20, boss: true, kind: 'vur' } },
+  { tip: 'atil', ad: 'Atılış', kim: 'hero.startDash', ek: { a: 0 }, sen: true }, { tip: 'kusursuz', ad: 'Kusursuz', kim: 'combat.perfect', ek: {}, sen: true }, { tip: 'don_hazir', ad: 'Dönüş hazırlığı', kim: 'hero.startSpin', ek: {}, sen: true }, { tip: 'don', ad: 'Dönüş', kim: 'hero.stepHero', ek: { reach: HERO.spin.reach }, sen: true },
+  { tip: 'doldu', ad: 'DÖN doldu', kim: 'hero.sweep', ek: {} }, { tip: 'siper', ad: 'Savuşturdun', kim: 'combat.strikeHero', ek: { a: 0 }, sen: true }, { tip: 'carpti', ad: 'Savrulup çarptı', kim: 'combat.crash', ek: {} },
+  { tip: 'yara', ad: 'Darbe yedin', kim: 'combat.strikeHero', ek: { a: 0, dmg: 14, role: 'hamleci' }, sen: true }, { tip: 'yenilgi', ad: 'Yenildin', kim: 'combat.strikeHero', ek: {}, sen: true },
+  { tip: 'uyari', ad: 'Uyarı', kim: 'enemies.giveTurns', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'kilit', ad: 'Kilitlendi', kim: 'enemies.stepEnemy', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'saldiri', ad: 'Saldırdı', kim: 'enemies.stepEnemy', ek: { role: 'hamleci', kind: 'hamle' } },
+  { tip: 'yere_vur', ad: 'Yere vurdu', kim: 'enemies.STRIKE.darbe', ek: { a: Math.PI, reach: 122 } }, { tip: 'duvar', ad: 'Duvara çarptı', kim: 'enemies.STRIKE.hamle', ek: {} }, { tip: 'ok_at', ad: 'Ok attı', kim: 'enemies.STRIKE.ok', ek: { a: Math.PI } }, { tip: 'ok_kes', ad: 'Ok kesildi', kim: 'hero.stepHero', ek: {} }, { tip: 'ok_sap', ad: 'Ok saplandı', kim: 'enemies.stepArrows', ek: { a: Math.PI } },
+  { tip: 'cakil', ad: 'Yere çakıldı', kim: 'enemies.STRIKE.atla', ek: { r: 94 } }, { tip: 'halka', ad: 'Halka', kim: 'enemies.STRIKE.halka', ek: { reach: 430, time: 0.78 } }, { tip: 'yarik', ad: 'Yarık', kim: 'enemies.STRIKE.yarik', ek: { a: Math.PI, len: 430 } }, { tip: 'ofke', ad: 'Öfkelendi', kim: 'enemies.stepEnemy', ek: {} }, { tip: 'cagri', ad: 'Yardım çağırdı', kim: 'battle.watchBoss', ek: {} },
+  { tip: 'oda', ad: 'Oda başladı', kim: 'battle.enterRoom', ek: { room: 0, bolum: 1 }, sen: true }, { tip: 'dogus', ad: 'Rakip doğdu', kim: 'battle.place', ek: {} }, { tip: 'temiz', ad: 'Oda temizlendi', kim: 'battle.direct', ek: { room: 0, bolum: 1, gold: 11 }, sen: true }, { tip: 'zafer', ad: 'Perde bitti', kim: 'battle.direct', ek: {}, sen: true }
+]);
+export const eventOf = (e, x, y) => ({ type: e.tip, x, y, ...e.ek });
+export const echoOf = e => { const x = eventOf(e, 0, 0); return { ses: soundOf(x), donma: freezeOf(x), sarsinti: shakeOf(x) }; };

@@ -1,8 +1,8 @@
 /* ============================================================================
- * main.js — v2'nin giriş noktası. Kabuğu (shell/) ve çekirdeği (core/) tanıyan tek dosya: ikisini yalnızca ports.js'teki
- * arayüzlerle birbirine bağlar. Kapı açılmadan panel kurulmaz ve cihaza hiçbir şey yazılmaz.
+ * main.js — v2'nin giriş noktası: kapı, kayıt, ayarlar ve sayfanın yaşam döngüsü. Oyunun ekranlarını lobby.js yönetir.
+ * Kapı açılmadan menü kurulmaz ve cihaza hiçbir şey yazılmaz.
  * ==========================================================================*/
-import { SAVE_KEY } from './shell/config.js';
+import { SAVE_KEY, V2_VERSION } from './shell/config.js';
 import { SESSION_KEY, checkAdmin, sameUser } from './shell/gate.js';
 import { createStore } from './shell/store.js';
 import { hasTraces, installWorker, wipeTraces } from './shell/traces.js';
@@ -11,18 +11,22 @@ import { createAudio } from './shell/audio.js';
 import { createInput } from './shell/input.js';
 import { bindLifecycle } from './shell/lifecycle.js';
 import { within } from './shell/wait.js';
-import { createPreview } from './shell/preview.js';
-import { LEVEL_NAME, ask, showChecking, showLocked, showPanel, showRemoved, toast } from './shell/screens.js';
-import { SAFE_POINTS, SHELL, SYSTEMS, contractProblems } from './core/contract.js';
-import { createCore } from './core/core.js';
-import { openSave, resetSave } from './core/save-schema.js';
+import { createFeel } from './shell/feel.js';
+import { createBack } from './shell/back.js';
+import { ask, toast } from './shell/ui.js';
+import { showChecking, showLocked, showRemoved } from './shell/screens.js';
+import { openSettings } from './settings.js';
+import { openSave, resetSave } from './core/save.js';
+import { createLobby } from './lobby.js';
 
 const SCOPE = new URL('./', window.location.href).href;
 const sw = navigator.serviceWorker; // desteklenmiyorsa veya bağlantı güvenli değilse undefined
 const browser = { sw, caches: window.caches, idb: window.indexedDB, scope: SCOPE };
 const storage = (() => { try { return window.localStorage; } catch { return null; } })(); // çerezler kapalıysa erişim hata verir
 const reload = () => window.location.reload();
-const askRemove = () => ask('v2 bu cihazdan kaldırılsın mı?', 'Test ilerlemen, grafik ayarın ve v2 dosyaları silinir. v1.3.4\'teki ilerlemen ve hesabın aynen kalır.', 'Evet, kaldır');
+const askRemove = () => ask('v2 bu cihazdan kaldırılsın mı?', 'v2\'deki ilerlemen, ayarların ve v2 dosyaları silinir. v1.3.4\'teki ilerlemen ve hesabın aynen kalır.', 'Evet, kaldır');
+
+const AHEAD = 'Kaydın daha yeni bir sürümden. Oynayabilirsin ama ilerlemen yazılmaz; sayfayı yenileyip oyunu güncelle.';
 
 /* ==================== KAPI ==================== */
 async function enter() {
@@ -42,7 +46,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) reload(); });
 /* ==================== KABUK ==================== */
 async function startShell(userId) {
   const worker = installWorker(sw, SCOPE);
-  let core = null, panel = null, preview = null;
+  let save = null, panel = null, lobby = null, alive = true; // alive: v2 bu sayfada hâlâ kurulu
   let ahead = false; // kaydı daha yeni bir v2 yazmış: sıfırlanmadıkça üstüne yazılmaz
 
   const store = createStore({
@@ -55,10 +59,9 @@ async function startShell(userId) {
   window.addEventListener('unhandledrejection', e => log.write('hata', e.reason?.message || e.reason));
 
   const audio = createAudio(), input = createInput();
-  const quality = createQuality({ settings: store.settings, onChange() { preview?.refresh(); showQuality(); } });
-  let stats = { fps: null, ratio: 1, count: 0 };
-  const showQuality = () => panel?.quality(quality.choice(), quality.profile().id, quality.guarded(), stats);
-  const showSave = () => panel?.save({ stamp: store.stamp(), bytes: store.diag.bytes, local: store.diag.local, idb: store.diag.idb, note: ahead ? 'kayıt daha yeni bir sürümden, salt okunur' : '' });
+  const quality = createQuality({ settings: store.settings, onChange() { lobby?.fight()?.restyle(); panel?.showQuality(); } });
+  const feel = createFeel({ settings: store.settings, audio });
+  const saveState = () => ({ stamp: store.stamp(), note: ahead ? AHEAD : '', detail: `Kayıt ${store.diag.bytes} bayt • localStorage: ${store.diag.local} • IndexedDB: ${store.diag.idb} • ses: ${audio.state()}` });
 
   function open(raw) {
     const opened = openSave(raw, Date.now());
@@ -66,33 +69,32 @@ async function startShell(userId) {
     log.write('kayit', opened.sorunlar.length ? `onarıldı: ${opened.sorunlar.slice(0, 8).join(', ')}` : opened.durum);
     return opened;
   }
-  function adopt(data) { if (core) core.replaceSave(open(data).save); showSave(); }
+  function adopt(data) { save = open(data).save; panel?.showSave(); lobby?.refresh(); }
 
   const [newest] = await store.load();
   const opened = open(newest);
-  core = createCore({
-    save: opened.save,
-    ports: { audio, input, log, store: { save: data => !ahead && store.save(data) } }
-  });
-  /* Faz A: 12 sistem boş iskelet olarak takılır. Sonraki fazlarda her biri kendi dosyasıyla gelir. */
-  for (const { id } of SYSTEMS) core.attach({ id });
-  for (const name of SAFE_POINTS) core.bus.on(SHELL, name, () => { core.persist(); showSave(); });
-  if (opened.durum !== 'tamam' && !ahead) store.save(core.save);
+  save = opened.save;
+  const persist = (force = false) => !ahead && store.save(save, force);
+  if (opened.durum !== 'tamam') persist();
 
-  /* ==================== PANEL ==================== */
-  async function testAudio() {
-    const ok = await audio.unlock();
-    panel.audio(audio.state());
-    if (!ok) { toast('Ses açılamadı. Sayfaya dokunup yeniden dene.'); return; }
-    ['vurus', 'kritik', 'clash'].forEach((name, i) => setTimeout(() => audio.play(name), i * 420));
-  }
+  /* ==================== OYUN ==================== */
   async function restart() {
-    if (!await ask('Test baştan başlasın mı?', 'v2\'deki test ilerlemen silinir ve geri alınamaz. Grafik ayarın kalır. v1.3.4\'teki ilerlemene dokunulmaz.', 'Evet, baştan başlat')) return;
+    if (!await ask('İlerlemen silinsin mi?', 'Bölümlerin, altının, Demirci seviyelerin, ustalığın ve antrenman sonuçların silinir. Geri alınamaz. Ayarların ve v1.3.4\'teki ilerlemen kalır.', 'Evet, sil')) return;
     ahead = false;
-    core.replaceSave(resetSave(core.save, Date.now()));
-    store.save(core.save, true);
+    save = resetSave(save, Date.now()); persist(true);
     log.write('kayit', 'baştan başlatıldı');
-    showSave(); toast('Test baştan başladı.');
+    toast('Yeni bir başlangıç. Yol açık olsun!'); lobby.open();
+  }
+  /* Motor Odası ancak istenince iner: oyunun açılışını ağırlaştırmaz, oradaki bir hata oyunu durduramaz. */
+  async function openAtlas() {
+    try {
+      const { openRoom } = await import('./atlas-room.js');
+      if (panel) openRoom({ getSave: () => save, quality, audio, feel, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
+    } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
+  }
+  function openSettingsPage() {
+    panel = openSettings({ quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {
     if (!await askRemove()) return;
@@ -100,36 +102,35 @@ async function startShell(userId) {
     stop();
     showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
-  function choose(id) { quality.choose(id); log.write('kalite', LEVEL_NAME[id]); }
-  function stop() { preview?.stop(); panel = null; audio.suspend(); }
+  function stop() { alive = false; back.set(false); lobby?.stop(); lobby = panel = null; audio.suspend(); }
 
-  panel = showPanel({
-    systems: SYSTEMS.map(s => ({ ad: s.ad, takili: core.attached.includes(s.id) })),
-    problems: contractProblems(),
-    actions: { choose, testAudio, restart, remove, readLog: () => log.read(20) }
+  const back = createBack(() => !!lobby?.back());
+  lobby = createLobby({
+    getSave: () => save, persist, notice: () => (ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, log: text => log.write('oyun', text),
+    onSettings: openSettingsPage,
+    onScreen: deep => back.set(deep)
   });
-  preview = createPreview(panel.canvas, quality, s => { stats = s; showQuality(); });
-  showQuality(); showSave(); panel.audio(audio.state());
+  lobby.open();
 
   /* ==================== YAŞAM DÖNGÜSÜ ==================== */
-  input.listen(window, () => false); // Faz A'da savaş yok: tuşlar sayfanındır
+  input.listen(window, () => !!lobby?.fight()?.active()); // menüde ve duraklatmada tuşlar sayfanındır
   bindLifecycle({
-    onHide() { input.clear(); audio.suspend(); core.persist(); store.flush(); },
-    onLeave() { audio.suspend(); core.persist(); store.leave(); },
+    onHide() { lobby?.fight()?.pause(); input.clear(); audio.suspend(); store.flush(); },
+    onLeave() { audio.suspend(); store.leave(); },
     onShow() {
-      if (!panel) return;
+      if (!alive) return;
       if (!sameUser(storage, userId)) { reload(); return; } // bu sırada v1'de çıkış yapıldı
-      store.wake(); store.checkExternal(); audio.resume(); showSave();
+      store.wake(); store.checkExternal(); audio.resume(); panel?.showSave();
     },
-    onTouch() { audio.unlock().then(() => panel?.audio(audio.state())); }
+    onTouch() { if (feel.on('ses')) audio.unlock(); }
   });
   window.addEventListener('storage', e => {
-    if (!panel) return;
+    if (!alive) return;
     if ((e.key === null || e.key === SESSION_KEY) && !sameUser(storage, userId)) reload();
     else if (e.key === SAVE_KEY) store.checkExternal();
   });
   log.write('acilis', `kapı açık, kayıt ${opened.durum}`);
-  store.flush().then(showSave);
+  store.flush().then(() => panel?.showSave());
 }
 
 enter();

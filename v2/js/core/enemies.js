@@ -1,0 +1,248 @@
+/* ============================================================================
+ * enemies.js — Rakiplerin aklı: yaklaşma, saldırı sırası, uyarı, vuruş, açık kalma. Her saldırı aynı yolu izler:
+ * izle → kilitlen → vur → açık kal. Uyarısız darbe yoktur; uyarının çizildiği alan vurulan alanın kendisidir.
+ * ==========================================================================*/
+import { ARENA, FAIR, ROLES, SPAWN, STAGGER, WALL_STUN } from './tuning.js';
+import { clamp, lineDistance, touches, turnBy } from './geometry.js';
+import { alive, bleed, crash, hitEnemy, hitFriend, sendBack, setState, stagger, strikeHero, tell } from './combat.js';
+import { RULES } from './mastery.js';
+
+/* gold: düşünce bırakacağı altın */
+export function createEnemy(w, role, x, y, gold = 0) {
+  const cfg = ROLES[role], hp = cfg.hp * w.growth.hp, poise = cfg.poise * w.growth.poise;
+  return {
+    id: ++w.ids, role, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: cfg.r, hp, hpMax: hp, poise, poiseMax: poise,
+    state: 'spawn', t: 0, time: cfg.boss ? SPAWN.boss : SPAWN.time, face: Math.atan2(w.hero.y - y, w.hero.x - x), rest: 0.5 + w.random() * 0.8, side: w.random() < 0.5 ? -1 : 1, sideT: 1 + w.random() * 2,
+    shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0,
+    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || null, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı • rage, chain: yalnızca boss • flung: Savurma ile havada
+  };
+}
+
+/* ==================== SALDIRI ALANLARI ==================== */
+/* Uyarının yeri, saldırının biçimine göre. Kilitlenene kadar her adımda çağrılır. */
+const AIM = {
+  hamle(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock + a.strike * Math.hypot(h.x - e.x, h.y - e.y) / a.len, a.len, a.half); },
+  ok(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock + Math.hypot(h.x - e.x, h.y - e.y) / a.speed, FAIR * 1.6, a.half); },
+  darbe(e, h, w, dt) {
+    const a = e.move;
+    e.face = turnBy(e.face, Math.atan2(h.y - e.y, h.x - e.x), ROLES[e.role].turn * dt);
+    const s = e.shape ||= { kind: 'cone', reach: a.reach, half: a.half };
+    s.x = e.x; s.y = e.y; s.face = e.face;
+  },
+  atla(e, h, w) {
+    const a = e.move, k = e.lead ? (a.lock * w.axes.lock + a.strike) * 0.8 : 0, s = e.shape ||= { kind: 'disc', r: a.r };
+    s.x = clamp(h.x + h.vx * k, e.r, ARENA.w - e.r); s.y = clamp(h.y + h.vy * k, e.r, ARENA.h - e.r);
+    e.face = Math.atan2(s.y - e.y, s.x - e.x);
+  },
+  halka(e, h, w, dt) {
+    const a = e.move, s = e.shape ||= { kind: 'ring', rad: e.r, band: a.band, reach: a.reach };
+    e.face = turnBy(e.face, Math.atan2(h.y - e.y, h.x - e.x), ROLES[e.role].turn * dt); s.x = e.x; s.y = e.y;
+  },
+  yarik(e, h, w) {
+    const a = e.move, face = Math.atan2(h.y - e.y, h.x - e.x), s = e.shape ||= { kind: 'fan', lanes: [-1, 0, 1].map(() => ({ kind: 'lane', half: a.half })) };
+    e.face = face; s.x = e.x; s.y = e.y;
+    s.lanes.forEach((l, i) => { l.a = face + (i - 1) * a.gap; layLane(l, e.x, e.y, a.len); });
+  }
+};
+function layLane(l, x, y, len) { l.x = x; l.y = y; l.x2 = x + Math.cos(l.a) * len; l.y2 = y + Math.sin(l.a) * len; }
+/* e.lead: bu saldırı koştuğun yere mi, varacağın yere mi? Hep aynı yöne koşanın önü kesilir, yön değiştiren kurtulur. */
+function aimLane(e, h, after, len, half) {
+  const k = e.lead ? after : 0, a = Math.atan2(h.y + h.vy * k - e.y, h.x + h.vx * k - e.x);
+  e.face = a;
+  const s = e.shape ||= { kind: 'lane' };
+  s.half = half; s.a = a; layLane(s, e.x, e.y, len);
+}
+/* Kilitli uyarı, itilen rakiple birlikte kayar. Atlamanın ineceği yer ise yerdedir, kaymaz. */
+function dragShape(e) {
+  const s = e.shape;
+  if (s.kind === 'disc') return;
+  if (s.kind === 'lane') layLane(s, e.x, e.y, Math.hypot(s.x2 - s.x, s.y2 - s.y));
+  else { s.x = e.x; s.y = e.y; if (s.kind === 'fan') for (const l of s.lanes) layLane(l, e.x, e.y, e.move.len); }
+}
+
+/* ==================== VURUŞ ==================== */
+/* Yoldaşlar da vurulur. size: gövdenin sayılan payı */
+function hurtFriends(w, e, shape, size) {
+  for (const f of w.enemies) if (f !== e && alive(f) && f.struck !== e.blow && touches(shape, f.x, f.y, f.r * size)) { f.struck = e.blow; hitFriend(w, f, e, e.move.dmg); }
+}
+const STRIKE = {
+  /* Çizginin üstünden koşar; gövdesi yolda kime değerse onu vurur. Duvara çarparsa sersemler. */
+  hamle(w, e, dt) {
+    const a = e.move, v = a.len / a.strike, ox = e.x, oy = e.y;
+    e.x += Math.cos(e.face) * v * dt; e.y += Math.sin(e.face) * v * dt;
+    const nx = clamp(e.x, e.r, ARENA.w - e.r), ny = clamp(e.y, e.r, ARENA.h - e.r), wall = nx !== e.x || ny !== e.y;
+    e.x = nx; e.y = ny;
+    const path = { kind: 'lane', x: ox, y: oy, x2: nx, y2: ny, half: a.half };
+    if (!e.done && strikeHero(w, path, e, a.dmg)) e.done = true;
+    hurtFriends(w, e, path, 0.6);
+    if (wall) { tell(w, 'duvar', e.x, e.y); stagger(w, e, WALL_STUN); }
+  },
+  ok(w, e) {
+    const a = e.move, x = e.x + Math.cos(e.face) * (e.r + 8), y = e.y + Math.sin(e.face) * (e.r + 8);
+    w.arrows.push({ x, y, px: x, py: y, vx: Math.cos(e.face) * a.speed, vy: Math.sin(e.face) * a.speed, a: e.face, owner: e, t: 0, gone: false });
+    tell(w, 'ok_at', x, y, { a: e.face });
+  },
+  darbe(w, e) {
+    if (e.done) return;
+    e.done = true;
+    strikeHero(w, e.shape, e, e.move.dmg); hurtFriends(w, e, e.shape, 0.5);
+    tell(w, 'yere_vur', e.x, e.y, { a: e.face, reach: e.move.reach });
+  },
+  /* Havadan iner: darbe yalnızca indiği anda ve çizilen dairenin içindedir. */
+  atla(w, e) {
+    const a = e.move, s = e.shape, k = Math.min(1, e.t / a.strike);
+    e.x = e.fromX + (s.x - e.fromX) * k; e.y = e.fromY + (s.y - e.fromY) * k;
+    if (k < 1 || e.done) return;
+    e.done = true;
+    strikeHero(w, s, e, a.dmg); hurtFriends(w, e, s, 0.5);
+    tell(w, 'cakil', s.x, s.y, { r: a.r });
+  },
+  /* Büyüyen halka: içinden ATIL ile geçilir. Yalnızca seni arar, yoldaşlara değmez. */
+  halka(w, e) {
+    const a = e.move, s = e.shape;
+    if (!e.done && s.rad === e.r) tell(w, 'halka', e.x, e.y, { reach: a.reach, time: a.strike });
+    s.rad = Math.min(a.reach, e.r + a.speed * e.t);
+    if (!e.done && strikeHero(w, s, e, a.dmg)) e.done = true;
+  },
+  yarik(w, e) {
+    if (e.done) return;
+    e.done = true;
+    strikeHero(w, e.shape, e, e.move.dmg); hurtFriends(w, e, e.shape, 0.5);
+    for (const l of e.shape.lanes) tell(w, 'yarik', l.x, l.y, { a: l.a, len: e.move.len });
+  }
+};
+/* ==================== KARAR ==================== */
+/* Ok yoldaşa saplanır: önü kapalıysa bekler ve yana kayar. */
+function clearShot(w, e, h) {
+  for (const f of w.enemies) if (f !== e && alive(f) && lineDistance(e.x, e.y, h.x, h.y, f.x, f.y) < f.r + 6) return false;
+  return true;
+}
+function wantsAttack(w, e, dist) {
+  const h = w.hero;
+  if (e.rest > 0 || h.hp <= 0) return false;
+  if (ROLES[e.role].moves) return dist <= FAIR && movesFor(w, e, dist).length > 0;
+  return dist <= Math.min(FAIR, e.move.range) && (e.move.kind !== 'ok' || clearShot(w, e, h));
+}
+/* Bossun bu perdede bildiği ve bu uzaklıkta işe yarayan hamleleri; aynısını arka arkaya yapmaz. */
+export function movesFor(w, e, dist) {
+  const { moves } = ROLES[e.role], act = w.act || 99, fit = Object.keys(moves).filter(k => moves[k].from <= act && dist >= moves[k].min && dist <= moves[k].range);
+  const fresh = fit.filter(k => k !== e.last);
+  return fresh.length ? fresh : fit;
+}
+/* Saldırı sırası: aynı anda yalnızca izin verilen kadarı saldırır, iki uyarı arasında da boşluk olur. En çok bekleyen önce gelir. */
+export function giveTurns(w, dt) {
+  w.gap -= dt;
+  if (w.gap > 0) return;
+  let busy = 0, next = null;
+  for (const e of w.enemies) {
+    if (e.state === 'windup' || e.state === 'strike') busy++;
+    else if (e.state === 'roam' && e.rest < (next ? next.rest : 0.0001) && wantsAttack(w, e, Math.hypot(w.hero.x - e.x, w.hero.y - e.y))) next = e;
+  }
+  if (!next || busy >= Math.floor(w.axes.attackers + w.dice)) return;
+  w.gap = w.axes.gap * (0.7 + 0.6 * w.random()); w.dice = w.random();
+  if (ROLES[next.role].moves) { const list = movesFor(w, next, Math.hypot(w.hero.x - next.x, w.hero.y - next.y)); next.last = list[w.random() * list.length | 0]; next.move = ROLES[next.role].moves[next.last]; }
+  setState(next, 'windup'); next.locked = next.done = false; next.shape = null; next.lead = w.random() < w.axes.predict; next.blow = ++w.blows;
+  tell(w, 'uyari', next.x, next.y, { role: next.role, kind: next.move.kind });
+}
+
+function roam(w, e, dist, dt) {
+  const cfg = ROLES[e.role], h = w.hero, a = Math.atan2(h.y - e.y, h.x - e.x), speed = cfg.speed * w.axes.speed * (e.rage ? cfg.rage.speed : 1);
+  e.face = turnBy(e.face, a, cfg.turn * dt);
+  e.sideT -= dt;
+  if (e.sideT <= 0) { e.side = -e.side; e.sideT = 1.2 + w.random() * 2.2; }
+  /* Sırası yaklaşan sokulur, beklemede olan çevreni sarar. */
+  const eager = e.rest < 0.5 || cfg.guard || cfg.boss, near = eager ? cfg.near : cfg.near + 40, far = eager ? cfg.far : cfg.far + 40;
+  let along = dist > far ? 1 : dist < near ? -0.85 : 0, across = along === 1 ? 0.25 : 0.55;
+  if (cfg.guard || cfg.boss) across = 0;
+  let tx = Math.cos(a) * along - Math.sin(a) * e.side * across, ty = Math.sin(a) * along + Math.cos(a) * e.side * across;
+  for (const f of w.enemies) { // birbirine yapışmazlar: kuşatma kendiliğinden oluşur
+    if (f === e || !alive(f)) continue;
+    const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1, room = e.r + f.r + 46;
+    if (d < room) { const k = (1 - d / room) * 1.5; tx += dx / d * k; ty += dy / d * k; }
+  }
+  const len = Math.hypot(tx, ty), k = len > 1 ? 1 / len : 1;
+  if (e.x < 60 && tx < 0 || e.x > ARENA.w - 60 && tx > 0) { e.side = -e.side; tx *= 0.2; }
+  if (e.y < 60 && ty < 0 || e.y > ARENA.h - 60 && ty > 0) { e.side = -e.side; ty *= 0.2; }
+  steer(e, tx * k * speed, ty * k * speed, dt);
+}
+function steer(e, tx, ty, dt) { const k = 1 - Math.exp(-9 * dt); e.vx += (tx - e.vx) * k; e.vy += (ty - e.vy) * k; }
+
+/* ==================== ADIM ==================== */
+/* dt: rakibin zamanı; kusursuz kaçınmadan sonra yavaşlar. */
+export function stepEnemy(w, e, dt) {
+  const cfg = ROLES[e.role], h = w.hero, dist = Math.hypot(h.x - e.x, h.y - e.y);
+  e.t += dt; e.flash = Math.max(0, e.flash - dt); e.rest -= e.state === 'roam' ? dt : 0;
+  if (e.calm > 0) { e.calm -= dt; if (e.calm <= 0) e.poise = e.poiseMax; }
+  if (e.state === 'spawn') { if (e.t >= e.time) setState(e, 'roam'); return; }
+  if (e.state === 'dead') { slide(e, dt); return; }
+  bleed(w, e, dt);
+  if (e.state === 'dead') return;
+  if (cfg.rage && !e.rage && e.hp <= e.hpMax * cfg.rage.at) { e.rage = true; tell(w, 'ofke', e.x, e.y); }
+
+  if (e.state === 'roam') roam(w, e, dist, dt);
+  else steer(e, 0, 0, dt);
+  if (e.state === 'windup') {
+    const track = e.move.track * w.axes.track, lock = e.move.lock * w.axes.lock;
+    e.time = track + lock;
+    if (!e.locked) {
+      AIM[e.move.kind](e, h, w, dt);
+      if (e.t >= track) { e.locked = true; tell(w, 'kilit', e.x, e.y, { role: e.role, kind: e.move.kind }); }
+    } else dragShape(e);
+    if (e.t >= e.time) { setState(e, 'strike', e.move.strike || 0); e.fromX = e.x; e.fromY = e.y; tell(w, 'saldiri', e.x, e.y, { role: e.role, kind: e.move.kind }); }
+  }
+  if (e.state === 'strike') {
+    STRIKE[e.move.kind](w, e, dt);
+    if (e.state === 'strike' && e.t >= e.time) {
+      e.chain = e.rage && !e.chain && w.random() < cfg.rage.combo; // öfkeliyken bazen ikinci hamle hemen gelir; ikincisinden sonra hep açık kalır
+      setState(e, 'recover', e.move.recover * (e.chain ? 0.35 : 1));
+    }
+  } else if (e.state === 'recover' && e.t >= e.time) backToRoam(w, e, 1);
+  else if (e.state === 'stagger' && e.t >= e.time) backToRoam(w, e, 0.35);
+  slide(e, dt);
+  if (e.flung > 0) { e.flung -= dt; if (e.flung > 0 && (e.x <= e.r || e.y <= e.r || e.x >= ARENA.w - e.r || e.y >= ARENA.h - e.r)) crash(w, e); }
+}
+function backToRoam(w, e, share) { setState(e, 'roam'); e.rest = e.chain ? 0 : e.move.rest * w.axes.rest * share * (e.rage ? ROLES[e.role].rage.rest : 1) * (0.8 + 0.4 * w.random()); }
+function slide(e, dt) {
+  if (e.state === 'strike' && e.move.kind === 'atla') return; // havadayken itilmez
+  const fade = Math.exp(-7 * dt);
+  e.x = clamp(e.x + (e.vx + e.kx) * dt, e.r, ARENA.w - e.r); e.y = clamp(e.y + (e.vy + e.ky) * dt, e.r, ARENA.h - e.r);
+  e.kx *= fade; e.ky *= fade; e.walked += Math.hypot(e.vx, e.vy) * dt;
+}
+
+/* ==================== OKLAR ==================== */
+export function stepArrows(w, dt) {
+  const a = ROLES.okcu.attack, h = w.hero;
+  for (const m of w.arrows) {
+    if (m.gone) continue;
+    const ox = m.x, oy = m.y;
+    m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+    const path = { kind: 'lane', x: ox, y: oy, x2: m.x, y2: m.y, half: a.half };
+    if (m.back) { // Siper Dönüş ile geri giden ok artık senindir
+      for (const f of w.enemies) if (alive(f) && touches(path, f.x, f.y, f.r)) { m.gone = true; hitEnemy(w, f, { dmg: h.kit.swing[0].dmg * RULES.back.dmg, poise: 20, push: 160, x: ox, y: oy, kind: 'ok' }); break; }
+    } else {
+      const hit = strikeHero(w, path, m.owner, a.dmg);
+      if (hit === 'siper') { sendBack(w, m); continue; }
+      if (hit) { m.gone = true; continue; }
+    }
+    if (!m.back) for (const f of w.enemies) if (f !== m.owner && alive(f) && touches(path, f.x, f.y, f.r * 0.8)) { m.gone = true; hitFriend(w, f, { x: ox, y: oy }, a.dmg); break; }
+    if (!m.gone && (m.x < 0 || m.y < 0 || m.x > ARENA.w || m.y > ARENA.h)) { m.gone = true; tell(w, 'ok_sap', clamp(m.x, 0, ARENA.w), clamp(m.y, 0, ARENA.h), { a: m.a }); }
+  }
+}
+/* Gövdeler iç içe geçmez; ağır olan daha az kayar. ATIL sırasında kahraman aralarından geçer. */
+export function separate(w) {
+  const { enemies, hero: h } = w;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!alive(e) || e.state === 'strike') continue;
+    for (let j = i + 1; j < enemies.length; j++) { const f = enemies[j]; if (alive(f) && f.state !== 'strike' && part(e, f, ROLES[e.role].mass, ROLES[f.role].mass)) { if (e.flung > 0) crash(w, e, f); else if (f.flung > 0) crash(w, f, e); if (!alive(e)) break; } }
+    if (h.act !== 'dash' && h.hp > 0 && alive(e)) part(e, h, ROLES[e.role].mass, 1.6);
+  }
+}
+function part(a, b, ma, mb) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, over = a.r + b.r - d;
+  if (over <= 0) return false;
+  const ka = over * mb / (ma + mb) / d, kb = over * ma / (ma + mb) / d;
+  a.x = clamp(a.x - dx * ka, a.r, ARENA.w - a.r); a.y = clamp(a.y - dy * ka, a.r, ARENA.h - a.r);
+  b.x = clamp(b.x + dx * kb, b.r, ARENA.w - b.r); b.y = clamp(b.y + dy * kb, b.r, ARENA.h - b.r);
+  return true;
+}

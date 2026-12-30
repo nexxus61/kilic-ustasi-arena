@@ -1,0 +1,67 @@
+/* ============================================================================
+ * ui.js — Bütün ekranların ortak parçaları: öğe kurma, düğme, sayfa kalıbı, bildirim ve onay penceresi.
+ * Metinler textContent ile yazılır.
+ * ==========================================================================*/
+import { icon } from './icons.js';
+
+export const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('aria-') || k === 'role') node.setAttribute(k, v); else node[k] = v;
+  }
+  node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
+  return node;
+}
+export const line = (text, className = 'note') => el('p', { textContent: text, className });
+export const card = (title, ...children) => el('section', { className: 'card' }, title && el('h2', { textContent: title }), ...children);
+export const button = (text, onclick, className = 'btn', ico = '') => el('button', { type: 'button', className, onclick }, ico && icon(ico), el('span', { textContent: text }));
+export const tool = (ico, label, onclick) => el('button', { type: 'button', className: 'tool', onclick, 'aria-label': label, title: label }, icon(ico));
+export const coin = n => el('span', { className: 'coin' }, el('i', { 'aria-hidden': 'true' }), el('b', { textContent: n.toLocaleString('tr-TR') }), el('span', { className: 'sr', textContent: ' altın' }));
+
+/* data-k: öğenin kalıcı adı. Ekran yenilenince klavye odağı aynı düğmede kalır. */
+export const keyed = (node, k) => { node.dataset.k = k; return node; };
+export const off = (node, disabled) => { node.disabled = disabled; return node; };
+export const pickable = (node, on, k) => { node.classList.toggle('on', on); node.setAttribute('aria-pressed', on); return keyed(node, k); };
+export function swap(root, ...children) {
+  const k = root.contains(document.activeElement) ? document.activeElement.dataset.k : '';
+  root.replaceChildren(...children.filter(Boolean));
+  if (k) [...root.querySelectorAll('[data-k]')].find(n => n.dataset.k === k && !n.disabled)?.focus({ preventScroll: true });
+}
+/* Aç / kapat satırı. Dönen düğmenin set(açık mı) işlevi görünüşü eşitler. */
+export function switcher(title, note, on, onchange) {
+  const b = el('button', { type: 'button', className: 'switch', role: 'switch' }, el('b', { textContent: title }), note && el('small', { textContent: note }), el('i', { 'aria-hidden': 'true' }));
+  b.set = v => b.setAttribute('aria-checked', v); b.set(on);
+  b.onclick = () => { const next = b.getAttribute('aria-checked') !== 'true'; b.set(next); onchange(next); };
+  return b;
+}
+
+/* Alt sayfaların kalıbı: üstte geri düğmesi, ad ve sağda bir gösterge; altında gövde. */
+export function page(name, title, onBack, ...children) {
+  const head = el('h1', { textContent: title, tabIndex: -1 }), slot = el('div', { className: 'slot' });
+  app.replaceChildren(el('div', { className: `page ${name}` },
+    el('header', { className: 'bar' }, keyed(tool('geri', 'Menüye Dön', onBack), 'menu'), head, slot), el('div', { className: 'body' }, ...children)));
+  window.scrollTo(0, 0); head.focus({ preventScroll: true }); // ekran okuyucu yeni sayfanın adını okusun
+  return slot;
+}
+
+let toastTimer = 0;
+export function toast(text) {
+  toastEl.textContent = text; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+}
+/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. */
+export function ask(title, text, yes) {
+  if (typeof HTMLDialogElement === 'undefined') return Promise.resolve(window.confirm(`${title}\n\n${text}`)); // iOS 15.3 ve öncesi
+  return new Promise(resolve => {
+    const box = el('dialog', { className: 'ask', 'aria-label': title }), end = answer => () => box.close(answer);
+    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), 'btn danger'))));
+    box.onclick = e => { if (e.target === box) box.close(''); };
+    box.onclose = () => { box.remove(); resolve(box.returnValue === 'yes'); };
+    document.body.append(box);
+    box.showModal();
+  });
+}
+export const asking = () => !!document.querySelector('.ask[open]');

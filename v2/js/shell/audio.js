@@ -11,17 +11,45 @@ const UNLOCK_MS = 1500;
 /* [tür, frekans, son frekans, süre, yükseklik, gecikme, yükselme]. 'noise': bant geçiren süzgeçten geçen gürültü.
  * urgent: yer yoksa sıradan bir sesi susturur. */
 const RECIPES = {
+  dokun: { parts: [['triangle', 420, 300, 0.045, 0.026, 0, 0.002]] }, // menü düğmesi
   vurus: { parts: [['triangle', 180, 110, 0.10, 0.060], ['noise', 700, 320, 0.07, 0.050]] },
   kritik: { urgent: true, parts: [['sine', 210, 52, 0.17, 0.115, 0, 0.003], ['noise', 5200, 2600, 0.055, 0.100, 0, 0.002], ['square', 1560, 780, 0.075, 0.026, 0, 0.003]] },
   clash: { urgent: true, parts: [
     ['noise', 6200, 3600, 0.06, 0.140, 0, 0.001], ['sine', 1244, 1236, 0.62, 0.062, 0, 0.002], ['sine', 2089, 2077, 0.50, 0.046, 0, 0.002],
     ['triangle', 3322, 3300, 0.36, 0.028, 0, 0.002], ['sine', 190, 70, 0.14, 0.080, 0, 0.002]
-  ] }
+  ] },
+  savurus: { parts: [['noise', 1500, 620, 0.10, 0.045, 0, 0.02]] },
+  savurus_agir: { parts: [['noise', 1100, 380, 0.17, 0.070, 0, 0.04]] },
+  agir: { urgent: true, parts: [['sine', 160, 46, 0.18, 0.130, 0, 0.003], ['noise', 2400, 700, 0.09, 0.090, 0, 0.002]] },
+  blok: { parts: [['noise', 5200, 3000, 0.05, 0.070, 0, 0.001], ['sine', 1480, 1440, 0.20, 0.040, 0, 0.002]] },
+  kalkan_kir: { urgent: true, parts: [['noise', 3600, 500, 0.30, 0.150, 0, 0.002], ['sine', 980, 300, 0.24, 0.060, 0, 0.002], ['sine', 130, 40, 0.30, 0.130, 0, 0.003]] },
+  savustur: { urgent: true, parts: [['noise', 5600, 3400, 0.05, 0.110, 0, 0.001], ['sine', 1318, 1310, 0.34, 0.055, 0, 0.002], ['sine', 1976, 1968, 0.26, 0.036, 0, 0.002]] },
+  atil: { parts: [['noise', 700, 2300, 0.14, 0.055, 0, 0.02]] },
+  kusursuz: { urgent: true, parts: [['sine', 880, 1320, 0.16, 0.060, 0, 0.004], ['sine', 1760, 1760, 0.40, 0.045, 0.07, 0.004]] },
+  don: { urgent: true, parts: [['noise', 420, 2200, 0.26, 0.110, 0, 0.05], ['sine', 120, 70, 0.22, 0.080, 0, 0.004]] },
+  kilit: { urgent: true, parts: [['square', 720, 700, 0.055, 0.022, 0, 0.002]] },   // uyarı kilitlendi: kaçma anı kulaktan da gelir
+  kilit_ok: { urgent: true, parts: [['triangle', 1180, 1240, 0.07, 0.045, 0, 0.002]] },
+  hamle: { parts: [['noise', 900, 300, 0.16, 0.070, 0, 0.01]] },
+  yere_vur: { parts: [['sine', 96, 38, 0.26, 0.140, 0, 0.003], ['noise', 700, 200, 0.16, 0.080, 0, 0.002]] },
+  ok_at: { parts: [['noise', 3000, 1100, 0.07, 0.060, 0, 0.002], ['triangle', 430, 170, 0.08, 0.050, 0, 0.002]] },
+  yara: { urgent: true, parts: [['sine', 140, 42, 0.24, 0.160, 0, 0.003], ['noise', 1300, 400, 0.12, 0.110, 0, 0.002]] },
+  sersem: { parts: [['triangle', 620, 380, 0.22, 0.040, 0, 0.004]] },
+  olum: { parts: [['noise', 1100, 180, 0.22, 0.080, 0, 0.003], ['triangle', 240, 62, 0.20, 0.070, 0, 0.003]] },
+  temiz: { urgent: true, parts: [['triangle', 523, 523, 0.30, 0.050], ['triangle', 659, 659, 0.32, 0.050, 0.09], ['triangle', 784, 784, 0.46, 0.055, 0.18]] },
+  altin: { urgent: true, parts: [['sine', 1568, 1568, 0.10, 0.045], ['sine', 2093, 2093, 0.24, 0.045, 0.07], ['triangle', 784, 784, 0.34, 0.040, 0.02]] },
+  dovme: { urgent: true, parts: [['noise', 4800, 2800, 0.05, 0.110, 0, 0.001], ['sine', 1180, 1170, 0.42, 0.055, 0, 0.002], ['sine', 1870, 1860, 0.30, 0.035, 0, 0.002], ['sine', 150, 60, 0.14, 0.090, 0, 0.003]] },
+  ustalik: { urgent: true, parts: [['triangle', 587, 587, 0.22, 0.050], ['triangle', 880, 880, 0.26, 0.050, 0.08], ['sine', 1175, 1175, 0.46, 0.045, 0.16]] },
+  cakil: { urgent: true, parts: [['sine', 82, 30, 0.42, 0.170, 0, 0.003], ['noise', 520, 140, 0.30, 0.120, 0, 0.003]] },
+  halka: { urgent: true, parts: [['sine', 70, 34, 0.55, 0.150, 0, 0.004], ['noise', 300, 1700, 0.60, 0.075, 0, 0.05]] },
+  ofke: { urgent: true, parts: [['sawtooth', 92, 58, 0.70, 0.060, 0, 0.05], ['sawtooth', 139, 86, 0.62, 0.040, 0.03, 0.05], ['noise', 420, 180, 0.60, 0.090, 0, 0.04]] },
+  cagri: { urgent: true, parts: [['triangle', 196, 196, 0.34, 0.060, 0, 0.03], ['triangle', 294, 294, 0.44, 0.060, 0.16, 0.03]] },
+  boss_olum: { urgent: true, parts: [['sine', 120, 28, 0.90, 0.170, 0, 0.003], ['noise', 900, 110, 0.80, 0.120, 0, 0.004], ['triangle', 392, 392, 0.40, 0.045, 0.30], ['triangle', 587, 587, 0.60, 0.045, 0.44]] },
+  yenilgi: { urgent: true, parts: [['triangle', 330, 311, 0.34, 0.060], ['triangle', 262, 247, 0.40, 0.060, 0.18], ['sine', 98, 60, 0.70, 0.110, 0.32]] }
 };
 export const SOUNDS = Object.freeze(Object.keys(RECIPES));
 
 export function createAudio({ hidden = () => document.hidden, Context = window.AudioContext || window.webkitAudioContext } = {}) {
-  let ctx = null, master = null, noise = null;
+  let ctx = null, master = null, noise = null, muted = false;
   const voices = [];           // çalan kaynaklar, eskiden yeniye
   const startedAt = new Map(); // tür → son başlangıç
   const running = () => ctx?.state === 'running';
@@ -93,12 +121,13 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
 
   return {
     unlock, suspend,
+    mute(on) { muted = on; if (on) for (const v of [...voices]) { try { v.src.stop(); } catch { /* henüz başlamamış */ } release(v); } },
     /* Arka plandan dönüş: bağlam yoksa kurmaz, onun için dokunuş gerekir. iOS'ta bu deneme sonuçsuz kalabilir; ilk dokunuş açar. */
     resume() { if (ctx) unlock(); },
     /* Bağlam çalışmıyorken kaynak oluşturulmaz: saat durduğu için hepsi birikip dönüşte aynı anda çalardı. */
     play(name) {
       const r = RECIPES[name];
-      if (!r || !running()) return false;
+      if (!r || muted || !running()) return false;
       try {
         if (!admit(name, r.parts.length, r.urgent)) return false;
         for (const p of r.parts) voice(p, r.urgent);

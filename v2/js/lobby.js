@@ -1,0 +1,174 @@
+/* ============================================================================
+ * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ==========================================================================*/
+import { LEVELS, ROLES, TRIALS } from './core/tuning.js';
+import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
+import { pointsLeft, pointsOf } from './core/mastery.js';
+import { clearRoom, earn, leaveRoom, recordKey, recordResult } from './core/save.js';
+import { ask, asking } from './shell/ui.js';
+import { showHome } from './shell/home-screen.js';
+import { showRoad } from './shell/road-screen.js';
+import { showGuide, showTraining } from './shell/side-screens.js';
+import { portrait, runHall, runMeeting } from './practice.js';
+import { startFight } from './fight.js';
+import { createWorkshop, gear } from './workshop.js';
+import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
+
+const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
+
+/* getSave(): canlı kayıt • persist(): kaydı yazar • notice(): menüde gösterilecek uyarı • onSettings(): Ayarlar'ı açar
+ * onScreen(derin): ekran değişti; derin: ana menünün dışındayız */
+export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, log = () => {}, onSettings, onScreen = () => {} }) {
+  const touch = window.matchMedia('(any-pointer: coarse)').matches;
+  const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
+  let fight = null, view = null; // view: açık menü sayfası { refresh, stop, deep, up }
+  const faces = {}, face = role => (faces[role] ||= portrait(role)), firstOf = act => (act - 1) * ACT + 1;
+
+  /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
+  function shut() { view?.stop?.(); view = null; }
+  /* up(): geri tuşu ve Esc nereye çıkar */
+  function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
+  const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open });
+
+  /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
+  const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
+  function onward(s) {
+    const { wait, act } = place(s);
+    return wait ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(act, wait.bolum, wait.can) } : { text: `Savaşa Gir • Perde ${act}`, run: () => fresh(act) };
+  }
+
+  /* ==================== ANA MENÜ ==================== */
+  function open() {
+    shut();
+    const home = showHome({ onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings });
+    visit(show, null, false); show(); home.sound(feel.on('ses'));
+    view.stop = runHall(home.canvas, quality, () => gear(getSave()), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
+
+    function show() {
+      const s = getSave(), { wait, act, at, life } = place(s), over = s.enBolum >= OPEN && !wait;
+      home.show({
+        gold: s.altin, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
+        rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
+        notice: notice() || (over ? 'Açık olan yolu bitirdin. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
+        main: wait ? { text: 'Devam Et', note: `Bölüm ${wait.bolum} • canın %${life}`, run: onward(s).run } : { text: 'Savaşa Gir', note: s.enBolum ? `Perde ${act} baştan` : 'İlk savaşın seni bekliyor', run: onward(s).run },
+        doors: [
+          { k: 'bolumler', ico: 'yol', ad: 'Bölümler', note: `Yolun ${s.enBolum} bölümü geçildi`, run: openRoad },
+          { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
+          { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
+          { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
+        ]
+      });
+    }
+  }
+
+  /* ==================== BÖLÜMLER ==================== */
+  function openRoad() {
+    let chosen = place(getSave()).act; const road = showRoad({ onBack: open }); visit(show); show();
+
+    function show() {
+      const s = getSave(), last = lastAct(s.enBolum), { wait } = place(s); if (chosen > last) chosen = last;
+      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
+      road.show({
+        gold: s.altin, picked: chosen,
+        acts: Array.from({ length: ACTS }, (_, i) => {
+          const n = i + 1, c = cleared(n), state = c === ACT ? 'gecti' : n <= last ? 'acik' : 'kilit';
+          return { n, state, range: `Bölüm ${firstOf(n)}–${n * ACT}`, text: state === 'gecti' ? 'Geçildi' : state === 'kilit' ? 'Kilitli' : c ? `${c} / ${ACT}` : 'Sırada', rooms: Array.from({ length: ACT }, (_, k) => (k < c ? 'done' : k === c && state === 'acik' ? 'now' : '')), run() { chosen = n; show(); } };
+        }),
+        detail: {
+          title: `Perde ${chosen}`, gold: done === ACT ? Math.round(full / 2) : full, goldNote: done === ACT ? 'tekrar geçince' : 'perdenin altını',
+          lines: [
+            { face: face('bekci'), title: `Bölüm ${chosen * ACT} • ${ROLES.bekci.ad}`, text: BOSS_TIPS[chosen] || BOSS_LATER },
+            ...(done === ACT ? [] : [{ face: null, title: 'İlk zaferin ödülü', text: 'Boss bir ustalık puanı verir.' }])
+          ],
+          main: resume ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(chosen, wait.bolum, wait.can) } : { text: 'Savaşa Gir', run: () => fresh(chosen) },
+          extra: resume && wait.bolum > firstOf(chosen) ? { text: 'Perdeye Baştan Başla', run: () => fresh(chosen) } : null
+        }
+      });
+    }
+  }
+  async function fresh(act) {
+    const { kosu } = getSave();
+    if (kosu && kosu.bolum > firstOf(actOf(kosu.bolum)) && !await ask('Kaldığın yer silinsin mi?', `Bölüm ${kosu.bolum} seni bekliyor. Perde ${act} baştan başlarsa oraya bu canla dönemezsin. Altının, Demirci'n ve ustalığın kalır.`, 'Evet, baştan başla')) return;
+    playRoad(act, firstOf(act), 1);
+  }
+
+  /* ==================== ANTRENMAN VE NASIL OYNANIR ==================== */
+  const best = (id, level) => {
+    const r = getSave().deneme[recordKey(id, level)], rooms = TRIALS[id].rooms.length;
+    return !r?.oda ? `${rooms} oda` : r.sure ? `Bitti • ${(r.sure / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : `En iyi: ${r.oda} / ${rooms} oda`;
+  };
+  function openTraining() {
+    const screen = showTraining({
+      trials: Object.entries(TRIALS).map(([id, t]) => ({ id, ad: t.ad, faces: [...new Set(t.rooms.flat(2))].map(r => portrait(r, 40)) })), levels: Object.entries(LEVELS).map(([id, l]) => [id, l.ad]), picked, record: best,
+      onPick(p) { settings.set('deneme', p.trial); settings.set('zorluk', p.level); }, onPlay: playTrial, onBack: open
+    });
+    visit(screen.show);
+  }
+  function openGuide() {
+    const met = getSave().tanidik; let watched = met.at(-1) || '';
+    const { canvas } = showGuide({
+      moves: moveTexts(touch), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
+      foes: Object.keys(FOES).map(role => ({ role, ad: ROLES[role].ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
+    });
+    visit(null, canvas && runMeeting(canvas, quality, () => watched));
+  }
+
+  /* ==================== SAVAŞ ==================== */
+  const spare = { input, audio, quality, feel, known: role => getSave().tanidik.includes(role), onMeet(role) { const s = getSave(); if (!s.tanidik.includes(role)) s.tanidik.push(role); persist(); } };
+  function away() { shut(); audio.unlock(); onScreen(true); window.scrollTo(0, 0); }
+  function playRoad(act, first, life) {
+    away();
+    let paid = 0, learned = 0;
+    const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
+    fight = startFight({
+      ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS,
+      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gear(s), life }; },
+      onRoom(w, n) {
+        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
+        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();
+      },
+      /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
+      onPause(w) { if (w.phase === 'intro' || w.phase === 'fight') { leaveRoom(getSave(), w.plan.rooms[w.room].bolum, w.hero.hp / w.hero.hpMax); persist(); } },
+      onLost() { getSave().kosu = null; first = firstOf(act); life = 1; settle(); },
+      onResult(w, { again, leave }) {
+        const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = shop.ready(s), left = pointsLeft(s);
+        const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
+        const smith = ['Demirci', () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
+        return {
+          heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı gelecek.' : '',
+          gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : [])],
+          rows: [[won ? 'Geçtiğin bölüm' : 'Düştüğün bölüm', String(n)]],
+          note: learned ? 'Yeni puanınla VUR, ATIL veya DÖN\'e bir kural ekle.' : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
+          actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
+        };
+      },
+      onLeave: open
+    });
+  }
+  function playTrial({ trial: id, level }) {
+    away();
+    log(`antrenman: ${id} ${level}`);
+    fight = startFight({
+      ...spare, title: () => `${TRIALS[id].ad} • ${LEVELS[level].ad}`, setup: () => ({ trial: id, level }),
+      onResult(w, { again, leave }) {
+        const better = recordResult(getSave(), w); persist();
+        log(`antrenman ${id} ${level} ${w.phase === 'won' ? 'bitti' : `oda ${w.room + 1}`} • ${Math.round(w.time)} sn • darbe ${JSON.stringify(w.tally.by)} • kusursuz ${w.tally.perfect}`);
+        return { record: better && !notice() ? 'Yeni en iyi sonucun!' : '', rows: [['Oda', `${w.phase === 'won' ? w.rooms.length : w.room + 1} / ${w.rooms.length}`]], actions: [['Tekrar Oyna', again, 'yenile'], ['Antrenmanı Değiştir', () => leave(openTraining), 'hedef']] };
+      },
+      onLeave: open
+    });
+  }
+
+  /* Klavyede Esc bir geri çıkarır; savaşın Esc'i fight.js'tedir. */
+  const onKey = e => { if (e.code === 'Escape' && view?.deep && !asking()) view.up(); };
+  window.addEventListener('keydown', onKey);
+  return {
+    open, visit, fight: () => fight,
+    /* Geri tuşu. Hâlâ menünün dışındaysak true. */
+    back() { if (asking()) { document.querySelector('.ask[open]').close(''); return true; } if (fight) return fight.back(); if (view?.deep) view.up(); return !!view?.deep; },
+    /* Kayıt dışarıdan değişti (başka sekme, sıfırlama): açık sayfa yeni kayıtla çizilir. */
+    refresh() { view?.refresh?.(); },
+    stop() { window.removeEventListener('keydown', onKey); fight?.stop(); shut(); fight = null; }
+  };
+}

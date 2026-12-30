@@ -1,0 +1,563 @@
+/* ============================================================================
+ * functions.js — v2'nin bütün işlevleri, dosya dosya ve birer cümleyle. Kimin kimi çağırdığı calls.js'tedir.
+ * Eksik veya fazla işlev testte yakalanır: koda işlev eklenince buraya da bir cümle eklenir.
+ * ==========================================================================*/
+export const LAYERS = Object.freeze({
+  core: { ad: 'Motor', ico: 'motor', ne: 'Kurallar ve matematik. Ekranı ve saati bilmez.' },
+  view: { ad: 'Çizim', ico: 'oyna', ne: 'Motoru yalnızca okur ve çizer.' },
+  app: { ad: 'Oyun', ico: 'kilic', ne: 'Motoru, çizimi ve ekranları birbirine bağlar.' },
+  shell: { ad: 'Kabuk', ico: 'ayar', ne: 'Ekranlar, dokunuş, ses, kayıt ve kapı. Kuralları bilmez.' }
+});
+
+export const BOOK = Object.freeze({
+  /* ==================== MOTOR ==================== */
+  'core/tuning.js': { ad: 'Sayı defteri', ico: 'carpan', ne: 'Savaşın bütün sayıları tek yerde.', islev: {
+    'tuning.freeze': 'Sayıları kilitler: oyun sürerken kimse değiştiremez.',
+    'tuning.mix': 'Kolay ile sert ucun arasını, baskıya göre düz bir çizgiyle doldurur.',
+    'tuning.axesAt': 'Baskıyı alır, zorluğun sekiz ayarını birden verir.'
+  } },
+  'core/battle.js': { ad: 'Savaşın akışı', ico: 'hedef', ne: 'Dünyayı kurar, oda ve dalgaları yönetir, savaşı bir adım yürütür.', islev: {
+    'battle.pressureOf': 'Antrenmandaki odanın baskısı: zorluk seviyesi, sonraki odalarda biraz daha.',
+    'battle.trialPlan': 'Antrenmanı odalara çevirir: altın yok, rakip gücü hep aynı.',
+    'battle.createBattle': 'Dünyayı kurar: kahraman, odalar, sayaçlar ve tohumlu zar.',
+    'battle.enterRoom': 'Odaya girer; zorluk ayarlarını ve rakip gücünü o odanınkiyle değiştirir.',
+    'battle.place': 'Rakibi senden uzak bir yere koyar. Duvar dibindeysen karşı yana alır.',
+    'battle.send': 'Bir grup rakibi çevrene halka gibi dağıtır.',
+    'battle.sendWave': 'Sıradaki dalgayı altınlarıyla birlikte yollar.',
+    'battle.watchBoss': 'Bossun canı azaldıkça yardım çağırtır; boss düşünce yardımcılarını da düşürür.',
+    'battle.direct': 'Sıradaki dalga, temizlenen oda, zafer ve yenilgi burada kararlaşır.',
+    'battle.isOver': 'Savaş bitti mi?',
+    'battle.step': 'Saniyede 60 kez çalışır ve bütün motoru bir adım yürütür.'
+  } },
+  'core/hero.js': { ad: 'Kahraman', ico: 'kilic', ne: 'Yürüme, VUR zinciri, ATIL ve DÖN.', islev: {
+    'hero.createHero': 'Kahramanı takımın canıyla arenaya koyar.',
+    'hero.begin': 'Yeni bir hamleye geçer ve saatini sıfırlar.',
+    'hero.dashed': 'ATIL yolunun ne kadarı aşıldı: hızlı çıkar, yumuşak durur.',
+    'hero.spinning': 'Kılıç şu an dönüyor mu?',
+    'hero.pickTarget': 'Kılıcın döneceği rakibi seçer: yakın olan ve baktığın yönde duran önce gelir.',
+    'hero.startSwing': 'Savuruşu başlatır: zincirin sırası, hedef ve sokulma payı.',
+    'hero.startDash': 'Atılışı başlatır. Yön yoksa geri sıçrar.',
+    'hero.startSpin': 'Dönüşün hazırlığını başlatır ve bekleyişini kurar.',
+    'hero.sweep': 'Kılıcın taradığı yerdeki herkesi bir kez keser. Kritik, damga ve kurallar burada işler.',
+    'hero.pullIn': 'Girdap kuralı: çevrendekileri dibine çeker.',
+    'hero.shadowCut': 'Gölge İzi kuralı: atılırken içinden geçtiğini keser.',
+    'hero.stepHero': 'Kahramanın bir adımı: basışı alır, hamleyi seçer, yürütür.'
+  } },
+  'core/enemies.js': { ad: 'Rakiplerin aklı', ico: 'kafa', ne: 'Yaklaşma, saldırı sırası, uyarı, vuruş ve açık kalma.', islev: {
+    'enemies.createEnemy': 'Rakibi kurar. Canı ve dengesi bölümün gücüyle çarpılır.',
+    'enemies.AIM.hamle': 'Hamlecinin çizgisini sana doğru uzatır.',
+    'enemies.AIM.ok': 'Okçunun nişan çizgisini sana çevirir.',
+    'enemies.AIM.darbe': 'Kalkanlının ve bossun önündeki yayı sana döndürür. Dönüşü ağırdır.',
+    'enemies.AIM.atla': 'Bossun ineceği daireyi ayağının altına koyar.',
+    'enemies.AIM.halka': 'Bossun halkasını kendi çevresine kurar.',
+    'enemies.AIM.yarik': 'Bossun üç yarığını sana doğru açar.',
+    'enemies.layLane': 'Bir çizginin iki ucunu yerleştirir.',
+    'enemies.aimLane': 'Çizgiyi sana veya varacağın yere çevirir. Önünü kesen budur.',
+    'enemies.dragShape': 'Rakip itilirse kilitli uyarısı da onunla kayar.',
+    'enemies.hurtFriends': 'Saldırının değdiği yoldaşlara da darbe verir.',
+    'enemies.STRIKE.hamle': 'Hamleci çizgisi boyunca koşar. Duvara çarparsa sersemler.',
+    'enemies.STRIKE.ok': 'Oku fırlatır.',
+    'enemies.STRIKE.darbe': 'Yaydaki herkese bir kez vurur.',
+    'enemies.STRIKE.atla': 'Boss havadan iner, dairenin içini ezer.',
+    'enemies.STRIKE.halka': 'Halkayı büyütür. İçinden ATIL ile geçilir.',
+    'enemies.STRIKE.yarik': 'Üç yarığı aynı anda patlatır.',
+    'enemies.clearShot': 'Okçunun önünde yoldaşı var mı diye bakar. Varsa atmaz.',
+    'enemies.wantsAttack': 'Dinlendi mi ve sana yeterince yakın mı?',
+    'enemies.movesFor': 'Bossun bu perdede bildiği ve bu uzaklığa uyan hamleleri.',
+    'enemies.giveTurns': 'Saldırı sırasını dağıtır: aynı anda kaç kişi, arada ne kadar boşluk.',
+    'enemies.roam': 'Beklerken yürüyüş: sırası gelen sokulur, öbürleri çevreni sarar.',
+    'enemies.steer': 'Hızı yumuşakça istenen yöne çevirir.',
+    'enemies.stepEnemy': 'Rakibin bir adımı: izle, kilitlen, vur, açık kal.',
+    'enemies.backToRoam': 'Yeniden yürüyüşe döner ve ne kadar dinleneceğini kurar.',
+    'enemies.slide': 'İtilen rakibi kaydırır, arenanın içinde tutar.',
+    'enemies.stepArrows': 'Okları uçurur ve neye değdiklerine bakar.',
+    'enemies.separate': 'Gövdeler iç içe geçmesin diye ayırır.',
+    'enemies.part': 'İki gövdeyi iter. Ağır olan az kayar.'
+  } },
+  'core/combat.js': { ad: 'Darbenin sonucu', ico: 'uyari', ne: 'Hasar, denge, kalkan, sersemleme ve kusursuz kaçınma.', islev: {
+    'combat.tell': 'Olan biteni duyurur. Ses ve efekt bunu dinler, kurallar dinlemez.',
+    'combat.alive': 'Rakip ayakta mı? Doğan ve düşen sayılmaz.',
+    'combat.setState': 'Rakibin durumunu değiştirir ve saatini sıfırlar.',
+    'combat.guarding': 'Kalkanı şu an havada mı?',
+    'combat.hitEnemy': 'Rakibe darbe: kalkan, can, denge, itilme.',
+    'combat.stagger': 'Dengesi biten rakibi sersemletir. Sonraki sefer daha zor olsun diye dengesini büyütür.',
+    'combat.kill': 'Rakibi düşürür, altınını yere bırakır.',
+    'combat.bleed': 'Testere damgası: kanayan rakip her adımda can verir.',
+    'combat.hitFriend': 'Rakibin saldırısı yoldaşına daha hafif değer.',
+    'combat.crash': 'Savurma kuralı: fırlayan rakip çarptığıyla birlikte ezilir.',
+    'combat.sendBack': 'Siper Dönüş kuralı: oku atana geri yollar.',
+    'combat.strikeHero': 'Sana gelen darbe: önce kusursuz mu, sonra dokunulmaz mısın, en son can.',
+    'combat.soften': 'Dövme Zırh: ağır darbenin fazlasını yarıya indirir.',
+    'combat.perfect': 'Kusursuz kaçınma: rakipler yavaşlar, ATIL geri gelir.'
+  } },
+  'core/forge.js': { ad: 'Demirci', ico: 'ors', ne: 'Parçalar, bedeller, damgalar ve savaş takımı.', islev: {
+    'forge.freshForge': 'Dövülmemiş takım: bütün parçalar sıfırda.',
+    'forge.kitOf': 'Seviyelerden savaşta kullanılan takımı çıkarır.',
+    'forge.priceOf': 'Sıradaki seviyenin altın bedeli.',
+    'forge.capOf': 'Geldiğin yola göre açık olan en yüksek seviye.',
+    'forge.opensAt': 'Bu seviye hangi bölümde açılır?',
+    'forge.blocked': 'Parça neden dövülemiyor: son seviye mi, kilitli mi, altın mı yetmiyor?',
+    'forge.upgrade': 'Altını alır, parçayı bir seviye yükseltir.',
+    'forge.setStamp': '5. seviyeden sonra parçanın damgasını seçer.',
+    'forge.setWeight': 'Kılıcın ağırlığını değiştirir. Bedavadır.',
+    'forge.spentOn': 'Parçalara bugüne dek harcanan altın.',
+    'forge.takeApart': 'Parçaları söker, altının tamamını geri verir.'
+  } },
+  'core/mastery.js': { ad: 'Ustalık', ico: 'usta', ne: 'Puanlar ve hamlelere eklenen kurallar.', islev: {
+    'mastery.pct': 'Kural sayısını yüzdeye çevirir; açıklama metni kendi sayısını buradan alır.',
+    'mastery.sn': 'Süreyi Türkçe yazıma çevirir.',
+    'mastery.pointsOf': 'Geçilen her perde bir puan eder.',
+    'mastery.spentPoints': 'Dağıttığın puanların toplamı.',
+    'mastery.pointsLeft': 'Elinde kalan puan.',
+    'mastery.freshMastery': 'Boş defter: puan ve seçim yok.',
+    'mastery.gateOpen': 'Hamlenin bu katı açıldı mı? 1, 3 ve 5. puan.',
+    'mastery.unchosen': 'Açılmış ama kuralı seçilmemiş kat sayısı.',
+    'mastery.givePoint': 'Hamleye bir puan verir.',
+    'mastery.isRule': 'Bu kural bu hamlenin bu katına ait mi?',
+    'mastery.setRule': 'Açık katın kuralını seçer.',
+    'mastery.takeBack': 'Puanları geri alır, seçimleri hatırlar.',
+    'mastery.activeRules': 'Şu an işleyen kuralların listesi.',
+    'mastery.trained': 'Demirci takımına puanların payını ve kuralları ekler.',
+    'mastery.withRules': 'Kuralları takımın sayılarına işler: menzil, süre, itme.'
+  } },
+  'core/road.js': { ad: 'Yol', ico: 'yol', ne: 'Bölüm numarasından oda, rakip, baskı ve altın çıkarır.', islev: {
+    'road.actOf': 'Bölüm hangi perdede?',
+    'road.roomOf': 'Bölüm, perdenin kaçıncı odası?',
+    'road.isBoss': 'Onuncu odalar boss odasıdır.',
+    'road.lastAct': 'Girebildiğin en ileri perde.',
+    'road.pressureAt': 'Bölümün baskısı. Zorluk eğrisinin kendisi.',
+    'road.growthAt': 'Rakiplerin o bölümdeki canı, dengesi ve darbesi kaç kat?',
+    'road.actGold': 'Perdenin toplam altını.',
+    'road.goldAt': 'Bölümün altını. Tekrar oynanan bölüm yarısını verir.',
+    'road.budgetAt': 'Odaya kaç rakiplik yer olduğu.',
+    'road.wavesAt': 'Bütçeyi rakiplere harcar ve dalgalara böler.',
+    'road.helpersAt': 'Bossun hangi canda kimi çağıracağı.',
+    'road.share': 'Odanın altınını rakiplere tam sayı olarak böler.',
+    'road.roomPlan': 'Bir odanın bütün planı: rakip, altın, baskı, güç.',
+    'road.actPlan': 'Perdenin on odasını arka arkaya dizer.'
+  } },
+  'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
+    'save.isObject': 'Gelen şey gerçekten bir kayıt mı?',
+    'save.whole': 'Sayıyı tam sayıya indirir, sınırın dışına taşırmaz.',
+    'save.recordKey': 'Antrenman sonucunun kayıttaki adı.',
+    'save.freshSave': 'Sıfırdan kayıt.',
+    'save.resetSave': 'İlerlemeyi siler, yalnızca Kurucu işareti kalır.',
+    'save.openSave': 'Kaydı okur, bozuk alanı onarır, eski biçimi taşır.',
+    'save.sameData': 'İki kayıt aynı mı?',
+    'save.earn': 'Altını ekler, tavanı aşırmaz.',
+    'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
+    'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
+    'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
+  } },
+  'core/geometry.js': { ad: 'Geometri', ico: 'yon', ne: 'Açılar, uzaklıklar ve tohumlu zar.', islev: {
+    'geometry.clamp': 'Sayıyı iki sınırın arasında tutar.',
+    'geometry.turnTo': 'İki yön arasındaki en kısa dönüş.',
+    'geometry.turnBy': 'Bir yöne en çok bu kadar döner.',
+    'geometry.lineDistance': 'Noktanın çizgiye uzaklığı.',
+    'geometry.touches': 'Saldırı alanı bu gövdeye değiyor mu? Çizim de aynı alanı okur.',
+    'geometry.createRandom': 'Tohumlu zar: aynı tohum her zaman aynı savaşı üretir.'
+  } },
+
+  /* ==================== ÇİZİM ==================== */
+  'view/scene.js': { ad: 'Sahne', ico: 'oyna', ne: 'Bir kareyi baştan sona çizer.', islev: {
+    'scene.createScene': 'Tuvali, kamerayı ve efektleri bir sahnede toplar.',
+    'scene.at': 'İki adımın arasını yumuşatır; 120 Hz ekranda da akar.',
+    'scene.paintEdge': 'Canın azken kızaran ekran kenarını bir kez hazırlar.',
+    'scene.resize': 'Ekran boyu değişince tuvali ve zemini yeniden kurar.',
+    'scene.restyle': 'Savaş içinde yalnızca efektlerin kalitesini değiştirir.',
+    'scene.release': 'Kapanan sahnenin belleğini bırakır.',
+    'scene.react': 'Olayı efekte ve sarsıntıya çevirir.',
+    'scene.draw': 'Zemin, uyarılar, karakterler, efektler: kareyi bu sırayla çizer.',
+    'scene.trail': 'ATIL\'ın ardındaki mavi gölgeler.',
+    'scene.pointers': 'Ekran dışındaki rakibi gösteren oklar.'
+  } },
+  'view/figures.js': { ad: 'Karakterler', ico: 'kafa', ne: 'Kahraman, kılıç, rakipler ve üstlerindeki çubuklar.', islev: {
+    'figures.ink': 'Vurulduğu an gövdeyi beyaza çevirir, yoksa kendi rengini verir.',
+    'figures.ease': 'Hareketi yumuşatır.',
+    'figures.mix': 'İki değerin arasını bulur.',
+    'figures.blob': 'Konturlu yuvarlak parça çizer.',
+    'figures.poly': 'Köşeli parça çizer.',
+    'figures.shadow': 'Karakterin yerdeki gölgesi.',
+    'figures.feet': 'Yürürken adım atan ayaklar.',
+    'figures.swordPose': 'Hamlenin anına göre kılıcın açısı.',
+    'figures.drawHero': 'Kahramanı çizer: pelerin, zırh, kol ve kılıç.',
+    'figures.arm': 'Omuzdan ele uzanan kol.',
+    'figures.sword': 'Kılıç. Boyu, eni ve rengi Demirci\'den gelir.',
+    'figures.drawSlash': 'Savuruşun ve dönüşün ışık izi.',
+    'figures.drawThrust': 'Saplama kuralının düz izi.',
+    'figures.strain': 'Saldırıya hazırlanan rakibin gerilmesi.',
+    'figures.hamleci': 'Hamlecinin gövdesi.',
+    'figures.okcu': 'Okçunun gövdesi ve gerilen yayı.',
+    'figures.kalkanli': 'Kalkanlının gövdesi ve kalkanı.',
+    'figures.bekci': 'Zindan Bekçisi ve baltası.',
+    'figures.arrow': 'Okun kendisi.',
+    'figures.drawArrow': 'Uçan oku yönüne çevirip çizer.',
+    'figures.drawEnemy': 'Role göre doğru gövdeyi seçer; vurulunca beyaz, sersemken sallanır.',
+    'figures.stars': 'Sersemleyenin başındaki yıldızlar.',
+    'figures.drawBars': 'Rakibin can ve denge çubuğu.'
+  } },
+  'view/warnings.js': { ad: 'Uyarılar', ico: 'uyari', ne: 'Darbenin ineceği yer. Vurulan alanın aynısı çizilir.', islev: {
+    'warnings.trace': 'Saldırı alanının kenarını çizer.',
+    'warnings.lane': 'Çizgi biçimindeki alan.',
+    'warnings.drawWarning': 'Uyarıyı doldurur; kilitlenince beyaz kenar verir.',
+    'warnings.wave': 'Bossun büyüyen halkası.',
+    'warnings.circle': 'Tek bir çember.',
+    'warnings.sight': 'Okçunun ince nişan çizgisi.',
+    'warnings.line': 'Tek bir çizgi.',
+    'warnings.drawSpawn': 'Rakibin doğacağı yerdeki işaret.'
+  } },
+  'view/effects.js': { ad: 'Efektler', ico: 'uyari', ne: 'Kıvılcım, halka, yazı ve altın. Sabit havuzdan gelir.', islev: {
+    'effects.createEffects': 'Bütün efektlerin yerini baştan ayırır; savaşta yenisi üretilmez.',
+    'effects.burst': 'Kıvılcım veya toz saçar.',
+    'effects.ring': 'Genişleyip sönen halka.',
+    'effects.word': 'Hasar sayısı ve kısa yazılar.',
+    'effects.drop': 'Düşen rakibin altınını yere serper.',
+    'effects.setQuality': 'Kaliteye göre parçacık sayısını ayarlar.',
+    'effects.step': 'Efektleri yürütür; oda bitince altını sana akıtır.',
+    'effects.drawCoins': 'Yerdeki altınları çizer.',
+    'effects.draw': 'Halkaları ve kıvılcımları çizer.',
+    'effects.drawWords': 'Yazıları en üste çizer.'
+  } },
+  'view/reactions.js': { ad: 'Tepkiler', ico: 'sarsinti', ne: 'Hangi olay hangi sesi, donmayı ve sarsıntıyı doğurur.', islev: {
+    'reactions.soundOf': 'Olayın sesi.',
+    'reactions.freezeOf': 'Vuruşta savaşın kaç milisaniye donacağı.',
+    'reactions.slowOf': 'Oda sonunda ve yenilgide ağır çekimin süresi.',
+    'reactions.shakeOf': 'Ekranın ne kadar sarsılacağı.'
+  } },
+  'view/camera.js': { ad: 'Kamera', ico: 'hedef', ne: 'Yakınlık her cihazda aynıdır.', islev: {
+    'camera.createCamera': 'Kamerayı kurar.',
+    'camera.hold': 'Kamerayı arenanın kenarında tutar.',
+    'camera.resize': 'Ekranın boş yerine göre yakınlığı ve ortayı bulur.',
+    'camera.follow': 'Seni yumuşakça izler ve sarsıntıyı uygular.',
+    'camera.sight': 'Şu an görünen arena parçası.'
+  } },
+  'view/arena.js': { ad: 'Arena', ico: 'yol', ne: 'Zemin ve duvarlar. Bir kez çizilip saklanır.', islev: {
+    'arena.paintArena': 'Zemini, halkayı, duvarları ve ışığı tek resimde birleştirir.',
+    'arena.floor': 'Taş döşeme.',
+    'arena.slab': 'Köşesi yuvarlak tek taş.',
+    'arena.crack': 'Taştaki çatlak.',
+    'arena.circle': 'Ortadaki oyma halka.',
+    'arena.ring': 'Tek bir çember çizgisi.',
+    'arena.walls': 'Çevredeki duvarlar ve lambalar.',
+    'arena.brick': 'Tek bir tuğla.',
+    'arena.shade': 'Lambaların ışığı ve köşelere doğru koyulaşan gölge.'
+  } },
+
+  /* ==================== OYUN ==================== */
+  'main.js': { ad: 'Giriş', ico: 'kilit', ne: 'Kapıyı açar, kaydı yükler, parçaları birbirine bağlar.', islev: {
+    'main.reload': 'Sayfayı baştan yükler.',
+    'main.askRemove': 'v2 kaldırılsın mı diye sorar.',
+    'main.enter': 'Admin yetkisini sorar; geçerse oyunu kurar.',
+    'main.lock': 'Kapı kapalı kalır, nedenini gösterir.',
+    'main.lock.remove': 'Kapıdayken v2\'yi bu cihazdan siler.',
+    'main.startShell': 'Kaydı, sesi, girdiyi ve menüyü kurar.',
+    'main.onExternal': 'Başka sekmede ilerlediysen o kaydı alır.',
+    'main.onWiped': 'v2 başka sekmede silindiyse burayı da kapatır.',
+    'main.onChange': 'Grafik seviyesi değişince savaşa ve Ayarlar\'a haber verir.',
+    'main.saveState': 'Ayarlar\'da yazan kayıt durumu.',
+    'main.open': 'Kaydı çekirdeğe açtırır, sonucu günlüğe yazar.',
+    'main.adopt': 'Yeni gelen kaydı oyuna geçirir.',
+    'main.persist': 'Kaydı cihaza yazar. Daha yeni bir sürümün kaydıysa yazmaz.',
+    'main.restart': 'Önce sorar, sonra ilerlemeyi sıfırlar.',
+    'main.openAtlas': 'Motor Odası\'nı indirir ve açar.',
+    'main.openSettingsPage': 'Ayarlar sayfasını açar.',
+    'main.startShell.remove': 'Oyunu durdurur ve v2\'nin izlerini siler.',
+    'main.stop': 'Savaşı, sesi ve geri tuşunu kapatır.',
+    'main.onHide': 'Uygulama arkaya gidince savaş durur, kayıt yazılır.',
+    'main.onShow': 'Geri dönünce kaydı ve oturumu yeniden denetler.'
+  } },
+  'lobby.js': { ad: 'Menüler', ico: 'yol', ne: 'Hangi ekran açık, savaş nasıl başlar, sonucu kayda nasıl geçer.', islev: {
+    'lobby.known': 'Hatırlanan seçim hâlâ varsa onu kullanır.',
+    'lobby.createLobby': 'Ana menüyü ve alt sayfaları kurar.',
+    'lobby.shut': 'Açık sayfanın sahnesini durdurur.',
+    'lobby.visit': 'Ekran değişince geri tuşuna haber verir.',
+    'lobby.place': 'Yolun neresinde olduğunu bulur: bölüm, perde, can.',
+    'lobby.onward': 'Büyük savaş düğmesinin ne yapacağına karar verir.',
+    'lobby.open': 'Ana menüyü açar.',
+    'lobby.open.show': 'Ana menünün yazılarını kayda göre yeniler.',
+    'lobby.openRoad': 'Bölümler sayfasını açar.',
+    'lobby.openRoad.show': 'Perdeleri ve seçilenin ayrıntısını yeniler.',
+    'lobby.cleared': 'Perdenin kaç odası geçildi?',
+    'lobby.fresh': 'Perdeyi baştan başlatır. Yarıda kalan yer varsa sorar.',
+    'lobby.best': 'Antrenmanın en iyi sonucunu yazıya çevirir.',
+    'lobby.openTraining': 'Antrenman sayfasını açar.',
+    'lobby.openGuide': 'Nasıl Oynanır sayfasını açar.',
+    'lobby.onMeet': 'Rakip artık tanıdık sayılır.',
+    'lobby.away': 'Menüden savaşa geçerken sahneyi kapatır, sesi uyandırır.',
+    'lobby.playRoad': 'Yoldaki savaşı başlatır ve kaydı ona bağlar.',
+    'lobby.settle': 'İlerlemeyi yazar.',
+    'lobby.setup': 'Her başlangıçta perdeyi ve takımını kayıttan okur.',
+    'lobby.onRoom': 'Oda bitince altını, bölümü ve puanı işler.',
+    'lobby.onPause': 'Yarıda çıkarsan yerini ve canını yazar.',
+    'lobby.onLost': 'Yenilgide kaldığın yeri siler, perde başına döner.',
+    'lobby.playRoad.onResult': 'Sonuç ekranının kazancını ve düğmelerini seçer.',
+    'lobby.playTrial': 'Antrenman savaşını başlatır.',
+    'lobby.playTrial.onResult': 'Antrenmanın sonucunu ve rekorunu gösterir.',
+    'lobby.onKey': 'Menüde Esc bir geri çıkarır.',
+    'lobby.back': 'Telefonun geri tuşu ne yapacak?',
+    'lobby.stop': 'Menüyü ve süren savaşı kapatır.'
+  } },
+  'fight.js': { ad: 'Savaş oturumu', ico: 'kilic', ne: 'Motoru, çizimi, sesi ve ekranı aynı karede buluşturur.', islev: {
+    'fight.startFight': 'Savaş ekranını ve sahneyi açar.',
+    'fight.begin': 'Yeni tohumla savaşı baştan kurar.',
+    'fight.layout': 'Ekran dönünce sahneyi yeniden yerleştirir.',
+    'fight.run': 'Kare döngüsünü başlatır.',
+    'fight.halt': 'Kare döngüsünü durdurur.',
+    'fight.frame': 'Her ekran karesi: gereken kadar motor adımı, sonra tek çizim.',
+    'fight.show': 'Canı ve düğmelerin dolmasını ekrana yazar.',
+    'fight.showBoss': 'Boss çubuğunu günceller.',
+    'fight.react': 'Olayları sese, donmaya, titreşime ve kayda çevirir.',
+    'fight.enter': 'Oda adını ve ipucunu gösterir; tanımadığın rakip varsa tanıtır.',
+    'fight.greet': 'Odanın adını ve ipucunu ekranda belirtir.',
+    'fight.introduce': 'Savaşı durdurup yeni rakibin kartını açar.',
+    'fight.onStart': 'Kart kapanınca savaşı sürdürür.',
+    'fight.pause': 'Duraklatır ve yerini kaydettirir.',
+    'fight.resume': 'Kaldığı yerden sürdürür.',
+    'fight.again': 'Aynı savaşı baştan başlatır.',
+    'fight.leave': 'Savaşı kapatıp istenen sayfaya geçer.',
+    'fight.finish': 'Savaşı bitirir ve sonuç ekranını doldurur.',
+    'fight.stop': 'Döngüyü, dinleyicileri ve ekranı kapatır.',
+    'fight.onKey': 'Savaşta Esc ve P duraklatır.',
+    'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.'
+  } },
+  'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
+    'workshop.gear': 'Kayıttan savaş takımını çıkarır: Demirci ve Ustalık birlikte.',
+    'workshop.tr': 'Sayıyı Türkçe yazar.',
+    'workshop.secs': 'Süreyi iki basamakla yazar.',
+    'workshop.createWorkshop': 'İki sayfayı kurar.',
+    'workshop.ready': 'Şu an kaç parça dövülebilir?',
+    'workshop.openForge': 'Demirci\'yi açar.',
+    'workshop.openForge.show': 'Parçaları, bedelleri ve takımın sayılarını yeniler.',
+    'workshop.openForge.show.change': 'Değişiklik olduysa yazar, ses çalar, sayfayı yeniler.',
+    'workshop.refund': 'Sorar, sonra parçaları söktürür.',
+    'workshop.openMastery': 'Ustalık\'ı açar.',
+    'workshop.waits': 'Bu hamlede seçim bekleyen kat var mı?',
+    'workshop.pickOf': 'Sayfa açılınca hangi kuralın oynatılacağı.',
+    'workshop.openMastery.show': 'Puanları, katları ve kuralları yeniler.',
+    'workshop.openMastery.show.change': 'Seçimi yazar, ses çalar, sayfayı yeniler.',
+    'workshop.forgeNote': 'Menüdeki Demirci düğmesinin alt yazısı.',
+    'workshop.masteryNote': 'Menüdeki Ustalık düğmesinin alt yazısı.',
+    'workshop.masteryMark': 'Ustalık düğmesinin köşesindeki işaret.'
+  } },
+  'practice.js': { ad: 'Canlı sahneler', ico: 'hedef', ne: 'Menüdeki sahneler. Hepsi gerçek motoru oynatır.', islev: {
+    'practice.calm': 'Cihazda "hareketi azalt" açık mı?',
+    'practice.runScene': 'Bir tuvalde sürekli dönen sahne kurar.',
+    'practice.runScene.frame': 'Sahnenin her karesi.',
+    'practice.stepAll': 'Geçen süre kadar motor adımı atar, olayları sahneye verir.',
+    'practice.runHall': 'Ana menüde talim yapan kahraman.',
+    'practice.runHall.tick': 'Talimin sıradaki hamlesini yaptırır.',
+    'practice.runAnvil': 'Demirci\'de savrulan kılıç.',
+    'practice.runAnvil.frame': 'Örs sahnesinin her karesi.',
+    'practice.circle': 'Rakipleri çevrene dizer.',
+    'practice.chain': 'Üç savuruşun kaç saniyede bittiği.',
+    'practice.three': 'VUR\'un üç savuruş boyunca basılı kaldığı aralık.',
+    'practice.LOCK': 'Uyarının başından darbeye kadar geçen süre.',
+    'practice.perform': 'Bir gösterinin dünyasını ve betiğini kurar.',
+    'practice.perform.tick': 'Gösterinin bir adımı.',
+    'practice.rehearse': 'Ustalık kuralını kuralsız ve kurallı oynatır.',
+    'practice.meeting': 'Rakibin saldırısını ve doğru cevabı oynatır.',
+    'practice.runShow': 'Gösterileri art arda döndürür.',
+    'practice.start': 'Sıradaki gösteriyi başlatır.',
+    'practice.runDemo': 'Ustalık sayfasının gösterimi.',
+    'practice.runMeeting': 'Tanıtım kartının gösterimi.',
+    'practice.portrait': 'Rakibin küçük resmi.'
+  } },
+  'settings.js': { ad: 'Ayarlar', ico: 'ayar', ne: 'Grafik, ses ve his seçimleri.', islev: {
+    'settings.openSettings': 'Sayfayı canlı önizleme sahnesiyle açar.',
+    'settings.set': 'Ses, sarsıntı veya titreşimi değiştirir.',
+    'settings.choose': 'Grafik seviyesini seçer.',
+    'settings.testAudio': 'Üç örnek ses çalar.',
+    'settings.showQuality': 'Geçerli seviyeyi ve kare hızını yazar.',
+    'settings.onFrame': 'Önizlemenin hızını ölçüp kalite korumasına verir.'
+  } },
+  'lore.js': { ad: 'Öğreten metinler', ico: 'kitap', ne: 'Rakip, hamle ve ipucu yazıları.', islev: {
+    'lore.moveTexts': 'Hamle açıklamalarını dokunmatiğe veya klavyeye göre yazar.'
+  } },
+
+  /* ==================== KABUK ==================== */
+  'shell/fight-screen.js': { ad: 'Savaş ekranı', ico: 'can', ne: 'Can, altın, düğmeler ve pencereler.', islev: {
+    'fight-screen.showFight': 'Tuvali, üst çubuğu ve düğmeleri kurar.',
+    'fight-screen.showFight.show': 'Yön çubuğunu parmağın altında gösterir.',
+    'fight-screen.close': 'Açık pencereyi kapatır.',
+    'fight-screen.open': 'Pencere açar; basılı kalan VUR onu atlatamaz.',
+    'fight-screen.insets': 'Düğmelerin örttüğü yeri ölçer; kahraman parmağın altında kalmaz.',
+    'fight-screen.life': 'Can ve kalkan çubuğu.',
+    'fight-screen.gold': 'Altın sayacı.',
+    'fight-screen.rooms': 'Bölüm adı ve oda noktaları.',
+    'fight-screen.boss': 'Bossun can ve denge çubuğu.',
+    'fight-screen.cool': 'Düğmenin dolma göstergesi.',
+    'fight-screen.steps': 'Çift Adım: kaç atılış hazır.',
+    'fight-screen.say': 'Ekranın ortasındaki kısa yazı.',
+    'fight-screen.meet': 'Yeni rakip kartı.',
+    'fight-screen.paused': 'Duraklatma penceresi.',
+    'fight-screen.paused.show': 'Duraklatmadaki ses ve sarsıntı düğmelerini yeniler.',
+    'fight-screen.result': 'Zafer ve yenilgi penceresi.',
+    'fight-screen.leave': 'Savaş ekranını kaldırır.'
+  } },
+  'shell/home-screen.js': { ad: 'Ana menü ekranı', ico: 'yol', ne: 'Ana menünün görünüşü.', islev: {
+    'home-screen.steps': 'Perdenin on odasını gösteren noktalar.',
+    'home-screen.showHome': 'Ana menüyü çizer.',
+    'home-screen.inset': 'Kahraman başlıkla menünün arasında dursun diye boş yeri ölçer.',
+    'home-screen.sound': 'Ses düğmesinin ikonunu değiştirir.',
+    'home-screen.show': 'Altını, perdeyi ve dört kapıyı yeniler.'
+  } },
+  'shell/road-screen.js': { ad: 'Bölümler ekranı', ico: 'yol', ne: 'On perdenin listesi.', islev: {
+    'road-screen.showRoad': 'Bölümler sayfasını çizer.',
+    'road-screen.show': 'Perde satırlarını yeniler.',
+    'road-screen.detail': 'Seçilen perdenin bossu, altını ve düğmeleri.'
+  } },
+  'shell/forge-screen.js': { ad: 'Demirci ekranı', ico: 'ors', ne: 'Örs, parçalar ve ağırlık.', islev: {
+    'forge-screen.showForge': 'Demirci sayfasını çizer.',
+    'forge-screen.show': 'Sayıları ve parça kartlarını yeniler.',
+    'forge-screen.part': 'Tek bir parçanın kartı.'
+  } },
+  'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
+    'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',
+    'mastery-screen.pass': 'Gösterimin kuralsız mı kurallı mı olduğunu yazar.',
+    'mastery-screen.show': 'Puanı, sekmeleri ve kural kartlarını yeniler.'
+  } },
+  'shell/side-screens.js': { ad: 'Yan ekranlar', ico: 'kitap', ne: 'Antrenman, Nasıl Oynanır ve Ayarlar.', islev: {
+    'side-screens.showTraining': 'Antrenman sayfasını çizer.',
+    'side-screens.showTraining.choose': 'Denemeyi veya zorluğu seçer.',
+    'side-screens.show': 'Seçilen denemeyi ve en iyi sonucu işaretler.',
+    'side-screens.moveList': 'Hamle listesini çizer.',
+    'side-screens.showGuide': 'Nasıl Oynanır sayfasını çizer.',
+    'side-screens.showGuide.choose': 'Sahnede oynatılacak rakibi seçer.',
+    'side-screens.showSettings': 'Ayarlar sayfasını çizer.',
+    'side-screens.quality': 'Seçili grafik seviyesini gösterir.',
+    'side-screens.save': 'Son kayıt zamanını gösterir.'
+  } },
+  'shell/screens.js': { ad: 'Kapı ekranları', ico: 'kilit', ne: 'Yetki beklenirken ve kapı kapalıyken görünenler.', islev: {
+    'screens.back': 'v1.3.4\'e dönüş bağlantısı.',
+    'screens.logo': 'Oyunun adı.',
+    'screens.gate': 'Kapı ekranının kalıbı.',
+    'screens.showChecking': 'Yetki soruluyor. Uzarsa yeniden deneme düğmesi çıkar.',
+    'screens.showLocked': 'Kapı kapalı ve nedeni.',
+    'screens.removeSection': 'v2\'yi kaldırma düğmesi.',
+    'screens.showRemoved': 'Kaldırma bitti, geride kalan varsa söyler.'
+  } },
+  'shell/ui.js': { ad: 'Ekran parçaları', ico: 'dugme', ne: 'Her ekranın kullandığı ortak parçalar.', islev: {
+    'ui.el': 'Ekrana konan her öğeyi kurar.',
+    'ui.line': 'Bir satır yazı.',
+    'ui.card': 'Başlıklı levha.',
+    'ui.button': 'İkonlu düğme.',
+    'ui.tool': 'Yalnızca ikonlu küçük düğme.',
+    'ui.coin': 'Altın miktarı.',
+    'ui.keyed': 'Öğeye kalıcı ad verir; sayfa yenilenince odak yerinde kalır.',
+    'ui.off': 'Düğmeyi kapatır veya açar.',
+    'ui.pickable': 'Seçili görünen düğme.',
+    'ui.swap': 'Sayfanın içini değiştirir, klavye odağını korur.',
+    'ui.switcher': 'Aç / kapat anahtarı.',
+    'ui.page': 'Alt sayfaların kalıbı: geri düğmesi, ad ve gövde.',
+    'ui.toast': 'Altta beliren kısa bildirim.',
+    'ui.ask': 'Onay penceresi.',
+    'ui.asking': 'Şu an onay bekleniyor mu?'
+  } },
+  'shell/icons.js': { ad: 'İkonlar', ico: 'dugme', ne: 'Oyunun kendi ikonları.', islev: {
+    'icons.icon': 'Adı verilen ikonu çizer.'
+  } },
+  'shell/input.js': { ad: 'Girdi', ico: 'yon', ne: 'Parmak, fare ve klavyeyi tek dile çevirir.', islev: {
+    'input.createInput': 'Basışların, basılı tuşların ve yönün defteri.',
+    'input.press': 'Basışı saatiyle yazar.',
+    'input.release': 'Parmak veya tuş kalktı.',
+    'input.clear': 'Birikmiş basışları siler.',
+    'input.consume': 'Motor basışı ister. Bayatlamadıysa bir kez verilir.',
+    'input.held': 'Bu hamle hâlâ basılı mı?',
+    'input.move': 'Çubuktan ve tuşlardan tek bir yön çıkarır.',
+    'input.listen': 'Klavyeyi ve parmağın kalkmasını dinler.',
+    'input.bindButton': 'VUR, ATIL ve DÖN düğmelerini dokunuşa bağlar.',
+    'input.bindStick': 'Yön çubuğunu parmağın değdiği yerde doğurur.',
+    'input.end': 'Parmak kalkınca çubuğu bırakır.'
+  } },
+  'shell/audio.js': { ad: 'Ses', ico: 'ses', ne: 'Ses dosyası yok; her tını o an üretilir.', islev: {
+    'audio.createAudio': 'Ses motorunu hazırlar.',
+    'audio.build': 'Ses zincirini kurar: kazanç, sınırlayıcı, çıkış.',
+    'audio.unlock': 'İlk dokunuşta sesi açar. Telefonlar bunu ister.',
+    'audio.suspend': 'Uygulama arkadayken sesi durdurur.',
+    'audio.release': 'Biten sesi bellekten bırakır.',
+    'audio.admit': 'Aynı anda çok ses varsa hangisinin çalacağını seçer.',
+    'audio.voice': 'Tek bir tınıyı üretir.',
+    'audio.mute': 'Sesi kapatır ve çalanları keser.',
+    'audio.play': 'Adı verilen efekti çalar.',
+    'audio.state': 'Sesin durumu.'
+  } },
+  'shell/feel.js': { ad: 'His', ico: 'sarsinti', ne: 'Bu cihazın ses, sarsıntı ve titreşim tercihi.', islev: {
+    'feel.createFeel': 'Tercihleri okur; düğmelere hafif tık sesini bağlar.',
+    'feel.on': 'Bu tercih açık mı?',
+    'feel.set': 'Tercihi yazar.',
+    'feel.buzz': 'Telefonu titretir.'
+  } },
+  'shell/back.js': { ad: 'Geri tuşu', ico: 'geri', ne: 'Telefonun geri hareketi oyunun içinde kalır.', islev: {
+    'back.createBack': 'Geri tuşunu oyuna bağlar.',
+    'back.sync': 'Menü dışındayken geçmişe tek bir ara kayıt koyar.'
+  } },
+  'shell/quality.js': { ad: 'Grafik kalitesi', ico: 'oyna', ne: 'Seviye seçimi ve Otomatik koruma.', islev: {
+    'quality.drawsInSoftware': 'Ekran kartı çalışıyor mu?',
+    'quality.open': 'Deneme için kısa ömürlü bir çizim alanı açar.',
+    'quality.readHardware': 'Cihazın çekirdeğine, belleğine ve ekranına bakar.',
+    'quality.suggestLevel': 'Bu cihaza uygun seviyeyi seçer.',
+    'quality.createQuality': 'Seviyeyi ve Otomatik korumayı yönetir.',
+    'quality.base': 'Seçilen veya önerilen seviye.',
+    'quality.suggest': 'Donanımı bir kez okuyup öneri ister.',
+    'quality.reset': 'Korumanın ölçümünü sıfırlar.',
+    'quality.restartWindow': 'Yeni bir ölçüm penceresi açar.',
+    'quality.choose': 'Oyuncunun seçimini yazar.',
+    'quality.frame': 'Kare süresini ölçer; uzun süre yavaşsa efektleri kısar.',
+    'quality.settle': 'Savaşın durduğu anda çözünürlüğü de eşitler.',
+    'quality.pixelRatio': 'Tuvalin kaç piksel olacağını hesaplar.'
+  } },
+  'shell/store.js': { ad: 'Kayıt deposu', ico: 'tamam', ne: 'Cihaza yazan tek yer. Yalnızca kua2_ adlarını kullanır.', islev: {
+    'store.localKeys': 'v2\'nin bu cihazdaki anahtarları.',
+    'store.parse': 'Yazıyı veriye çevirir. Bozuksa boş döner.',
+    'store.isEnvelope': 'Okunan şey geçerli bir kayıt zarfı mı?',
+    'store.asPromise': 'Veritabanı yanıtını beklenebilir yapar.',
+    'store.createStore': 'Kayıt, ayar ve günlük deposunu kurar.',
+    'store.writeLocal': 'Boy sınırını aşmadan yazar; v1\'in yerini daraltmaz.',
+    'store.readLocal': 'Kopyayı okur.',
+    'store.openDb': 'Yedek veritabanını açar.',
+    'store.drop': 'Veritabanı bağlantısını kapatır.',
+    'store.begin': 'Bir veritabanı işlemi başlatır ve izler.',
+    'store.transact': 'İşlemi yapar; bağlantı koptuysa bir kez daha dener.',
+    'store.load': 'İki kopyayı okur, yenisini seçer.',
+    'store.readBackup': 'Yedek kopyayı okur.',
+    'store.takeLate': 'Geç gelen yedek daha yeniyse onu alır.',
+    'store.backup': 'Kaydın yedeğini veritabanına yazar.',
+    'store.save': 'Kaydı damgalayıp yazar. Yeni kaydın üstüne eskisini yazmaz.',
+    'store.adopt': 'Başka sekmenin kaydını devralır.',
+    'store.checkExternal': 'Başka sekme daha yeni bir kayıt yazdı mı?',
+    'store.set': 'Tek bir ayarı yazar.',
+    'store.write': 'Günlüğe satır ekler.',
+    'store.read': 'Günlüğün son satırlarını okur.',
+    'store.flushLog': 'Biriken günlüğü toplu yazar.',
+    'store.leave': 'Sayfadan çıkarken veritabanını kilitli bırakmaz.'
+  } },
+  'shell/gate.js': { ad: 'Admin kapısı', ico: 'kilit', ne: 'Yetkiyi sunucuya sorar, hiçbir şey yazmaz.', islev: {
+    'gate.readSession': 'v1\'in açtığı oturumu yalnızca okur.',
+    'gate.checkAdmin': 'Bu hesap admin mi diye sunucuya sorar.',
+    'gate.get': 'Süreli tek bir okuma isteği yapar.',
+    'gate.sameUser': 'Hesap değişti mi?'
+  } },
+  'shell/lifecycle.js': { ad: 'Sayfanın ömrü', ico: 'dur', ne: 'Arkaya gitme, dönme ve ayrılma.', islev: {
+    'lifecycle.bindLifecycle': 'Uygulama arkaya gidince ve dönünce oyuna haber verir.'
+  } },
+  'shell/traces.js': { ad: 'Kaldırma', ico: 'kapat', ne: 'v2\'nin cihazdaki izleri. v1\'inkilere dokunmaz.', islev: {
+    'traces.ownWorkers': 'Yalnızca v2 klasörünün çevrimdışı kaydını bulur.',
+    'traces.ownCaches': 'Yalnızca v2\'nin önbelleklerini bulur.',
+    'traces.installWorker': 'Çevrimdışı çalışma dosyasını v2 klasörüne kurar.',
+    'traces.deleteDb': 'v2\'nin veritabanını siler.',
+    'traces.hasTraces': 'Bu cihazda v2\'den iz var mı?',
+    'traces.look': 'Çevrimdışı dosyaya ve önbelleğe bakar.',
+    'traces.wipeTraces': 'Bütün v2 izlerini sırayla siler.',
+    'traces.step': 'Bir silme adımını süreli yapar.'
+  } },
+  'shell/wait.js': { ad: 'Süreli bekleme', ico: 'dur', ne: 'Açılıştaki hiçbir adım sonsuza dek beklenmez.', islev: {
+    'wait.within': 'Yanıt süresinde gelmezse beklemeyi bırakır.'
+  } }
+});
+
+export const layerOf = file => (file.includes('/') ? file.slice(0, file.indexOf('/')) : 'app');
+const PLACE = Object.fromEntries(Object.entries(BOOK).flatMap(([file, b]) => Object.keys(b.islev).map(id => [id, file])));
+export const fileOf = id => PLACE[id] || '';
+export const saysOf = id => BOOK[PLACE[id]]?.islev[id] || '';
+/* Ekranda görünen kısa ad: dosya adı olmadan. */
+export const nameOf = id => id.slice(id.indexOf('.') + 1).split('.').at(-1);
