@@ -16,6 +16,7 @@ import { gearOf } from '../core/gear.js';
 import { TIERS, mirrorGrowth, tierOpensAt, winDuel } from '../core/duel.js';
 import { FIELDS } from '../core/fields.js';
 import { freezeOf, shakeOf, soundOf } from '../view/reactions.js';
+import { pieceLock } from '../core/showcase.js';
 import * as lab from './lab.js';
 
 /* yer: haritadaki sütun ve satır • islev: parçayı yürüten işlevler • hesap: machines.js'teki makineler */
@@ -47,7 +48,8 @@ export const NODES = Object.freeze([
   { id: 'ayna', ad: 'Ayna', ico: 'ayna', yer: [0, 6], ne: 'Senin kılıcınla gelen rakip. Seni gecikmeyle görür, uzaklığını ayarlar, sayılı hakla kaçar.', islev: ['mirror.stepMirror', 'mirror.look', 'mirror.decide', 'mirror.react', 'duel.duelPlan'], hesap: ['duello', 'goz'] },
   { id: 'kirik', ad: 'Kırık', ico: 'kirik', yer: [1, 6], ne: 'İkinci para. Yalnızca Ayna Düellosu\'ndan kazanılır, altına çevrilmez.', islev: ['duel.winDuel', 'duel.shardsFor', 'duel.rollDuel'], hesap: ['kirik'] },
   { id: 'kostum', ad: 'Kostüm', ico: 'kostum', yer: [2, 6], ne: 'Altı oynayış, eşit güç. Her biri tek bir hamleyi ödüllendirir.', islev: ['costumes.joinCostume', 'costumes.dressed', 'costumes.raiseCostume', 'costumes.wearCostume'], hesap: ['kostum'] },
-  { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] }
+  { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] },
+  { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', yer: [0, 7], ne: 'İz, parıltı, amblem ve unvan. Yalnızca görünür; hiçbir hesap onu okumaz.', islev: ['showcase.pieceLock', 'showcase.buyPiece', 'showcase.wearPiece', 'showcase.styleOf'], hesap: ['vitrin'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -56,6 +58,7 @@ const forge = levels => { const f = freshForge(); Object.assign(f.seviye, levels
 const mastery = points => { const m = freshMastery(); Object.assign(m.puan, points); return m; };
 const base = kitOf(), cut = kit => kit.swing[0].dmg, at = n => axesAt(pressureAt(n)), H = ROLES.hamleci;
 const owned = n => Object.assign(freshSave(), { enBolum: n, altin: 1000 }); // owned: o bölüme gelmiş, altını olan kayıt
+const openOf = (kind, id, { bolum = 0, ayna = 0, gorev = 0 }) => { const s = owned(bolum); s.ayna.gecti = ayna; s.gunluk.toplam = gorev; return pieceLock(s, kind, id) ? 'Kilitli' : 'Senin'; };
 const foes = n => roomPlan(n).waves.flat().length;
 /* kanit(): { yap: ne değişti, ad: neyin sayısı, once, sonra, d: ondalık } — metin de olabilir */
 export const LINKS = Object.freeze([
@@ -138,7 +141,12 @@ export const LINKS = Object.freeze([
   { a: 'kostum', b: 'don', ne: 'Yel Kaftanı DÖN\'e ikinci bir kesik ekler.', kanit: () => ({ yap: 'Kaftanla dön', ad: 'İkinci kesiğin götürdüğü', once: 0, sonra: lab.measureGuise(base, 'kaftan') }) },
   { a: 'don', b: 'gorev', ne: 'Sayaçlar savaşın kendi haberlerinden artar; ayrıca bir şey yapman gerekmez.', kanit: () => ({ yap: 'Dönüşle üç isabet yap', ad: 'Dönüş talimi', once: 0, sonra: lab.measureTask(3) }) },
   { a: 'gorev', b: 'altin', ne: 'Biten görevler altın öder, üçü birlikte prim getirir.', kanit: () => ({ yap: 'Üçüncü görevi de bitir', ad: 'Günün altını', once: lab.measureDaily(1, 2), sonra: lab.measureDaily(1, 3) }) },
-  { a: 'bolum', b: 'gorev', ne: 'Ödül, ulaştığın en ileri perdeyle büyür.', kanit: () => ({ yap: '1. perdeden 10. perdeye geç', ad: 'Günün altını', once: lab.measureDaily(1, 3), sonra: lab.measureDaily(10, 3) }) }
+  { a: 'bolum', b: 'gorev', ne: 'Ödül, ulaştığın en ileri perdeyle büyür.', kanit: () => ({ yap: '1. perdeden 10. perdeye geç', ad: 'Günün altını', once: lab.measureDaily(1, 3), sonra: lab.measureDaily(10, 3) }) },
+  { a: 'altin', b: 'vitrin', ne: 'Artan altın görünüşe gider. Parça bir kez alınır, hep senindir.', kanit: () => ({ yap: 'Kor izini al', ad: 'Keseden çıkan altın', once: 0, sonra: lab.measurePiece('iz', 'kor') }) },
+  { a: 'bolum', b: 'vitrin', ne: 'Geçtiğin perdeler bazı parçaları kendiliğinden açar.', kanit: () => ({ yap: '3. perdeyi geç', ad: 'Fırtına izi', once: openOf('iz', 'firtina', {}), sonra: openOf('iz', 'firtina', { bolum: ACT * 3 }) }) },
+  { a: 'ayna', b: 'vitrin', ne: 'Yendiğin kademeler ayna işlemeli parçaları açar.', kanit: () => ({ yap: '3. kademeyi yen', ad: 'Ayna izi', once: openOf('iz', 'ayna', {}), sonra: openOf('iz', 'ayna', { ayna: 3 }) }) },
+  { a: 'gorev', b: 'vitrin', ne: 'Biten görevlerin toplamı da parça açar.', kanit: () => ({ yap: 'On beşinci görevi bitir', ad: 'Gün Doğumu izi', once: openOf('iz', 'gunes', { gorev: 14 }), sonra: openOf('iz', 'gunes', { gorev: 15 }) }) },
+  { a: 'vitrin', b: 'goruntu', ne: 'Seçtiğin görünüş takımla savaşa gider; onu yalnızca çizim okur.', kanit: () => ({ yap: 'Zümrüt izini tak', ad: 'Çizilen iz', once: lab.measureTrace('gumus'), sonra: lab.measureTrace('zumrut') }) }
 ]);
 export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
 /* Etkinin yayılması: bu parçadan başlayınca hangi parçaya kaçıncı adımda varılır. */

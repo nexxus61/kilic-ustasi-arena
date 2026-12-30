@@ -38,7 +38,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
-      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
       if (key !== floorKey) { floor = paintArena(scale, profile.trim, area, dress); floorKey = key; }
       edge ||= paintEdge();
     },
@@ -50,7 +50,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;
       clock += dt; hurt = Math.max(0, hurt - dt * 2.2);
-      at(h, k); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
+      at(h, k); fx.wear(h.kit.style); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
       if (!focus) camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
       g.setTransform(1, 0, 0, 1, 0, 0);

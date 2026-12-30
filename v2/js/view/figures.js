@@ -6,6 +6,7 @@ import { HERO, ROLES } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
 import { WINDUP } from '../core/ulti.js';
 import { stormTurn } from './surges.js';
+import { FOE, traceOf } from './styles.js';
 
 const EDGE = '#141017';
 const BIG = 1.22;  // gövde, çarpıştığı daireden biraz büyük çizilir: kıl payı kaçışlar oyuncudan yana görünür
@@ -117,11 +118,11 @@ export function drawSlash(g, h, x, y) {
     const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, live = cut.windup + cut.active, half = cut.arc / 2;
     if (h.t < cut.windup || h.t > live + 0.12) return;
     if (cut.thrust) { drawThrust(g, h, x, y, cut, Math.min(1, (h.t - cut.windup) / cut.active), h.t < live ? 1 : 1 - (h.t - live) / 0.12); return; }
-    from = h.aim + side * half; to = from - side * cut.arc * Math.min(1, (h.t - cut.windup) / cut.active); reach = cut.reach; fade = h.t < live ? 1 : 1 - (h.t - live) / 0.12; color = h.step === 2 ? '255,214,120' : '236,243,255';
+    from = h.aim + side * half; to = from - side * cut.arc * Math.min(1, (h.t - cut.windup) / cut.active); reach = cut.reach; fade = h.t < live ? 1 : 1 - (h.t - live) / 0.12; color = traceOf(h.kit)[h.step === 2 ? 1 : 0];
   } else if (h.act === 'spin') {
     const s = h.kit.spin, k = (h.t - s.windup) / s.active;
     if (k < 0 || k > 1.6) return;
-    from = h.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75); to = h.face + 2.3 - TAU * 1.3 * Math.min(1, k); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = '150,220,255';
+    from = h.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75); to = h.face + 2.3 - TAU * 1.3 * Math.min(1, k); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = traceOf(h.kit)[2];
   } else return;
   crescent(g, x, y, from, to, reach, color, fade);
 }
@@ -135,9 +136,9 @@ function crescent(g, x, y, from, to, reach, color, fade) {
 }
 /* Saplama: hilal yerine menzilin ucuna kadar incelen düz bir iz. */
 function drawThrust(g, h, x, y, cut, k, fade) {
-  const c = Math.cos(h.aim), s = Math.sin(h.aim), far = cut.reach * k;
+  const color = traceOf(h.kit)[1], c = Math.cos(h.aim), s = Math.sin(h.aim), far = cut.reach * k;
   for (const [wide, alpha] of [[26, 0.24], [14, 0.5], [5, 0.95]]) {
-    g.fillStyle = `rgba(255,214,120,${alpha * fade})`; g.beginPath(); g.moveTo(x + c * 18, y + s * 18);
+    g.fillStyle = `rgba(${color},${alpha * fade})`; g.beginPath(); g.moveTo(x + c * 18, y + s * 18);
     g.lineTo(x + c * far * 0.6 - s * wide, y + s * far * 0.6 + c * wide); g.lineTo(x + c * far, y + s * far); g.lineTo(x + c * far * 0.6 + s * wide, y + s * far * 0.6 - c * wide); g.fill();
   }
 }
@@ -254,8 +255,8 @@ export function drawEnemy(g, e, x, y, detail, clock, twin) {
 export function drawEcho(g, e, x, y) {
   const cut = e.role === 'ayna' && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
   const live = e.state === 'strike', k = live ? clamp(e.t / Math.max(0.01, e.time), 0, 1) : 1, fade = live ? 1 : 1 - e.t / 0.12; if (fade <= 0) return;
-  if (cut.kind === 'darbe') crescent(g, x, y, e.face + cut.half, e.face + cut.half - 2 * cut.half * k, cut.reach, '205,176,255', fade);
-  else crescent(g, x, y, e.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75), e.face + 2.3 - TAU * 1.3 * k, cut.r, '205,176,255', fade);
+  if (cut.kind === 'darbe') crescent(g, x, y, e.face + cut.half, e.face + cut.half - 2 * cut.half * k, cut.reach, FOE, fade);
+  else crescent(g, x, y, e.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75), e.face + 2.3 - TAU * 1.3 * k, cut.r, FOE, fade);
 }
 function stars(g, x, y, k, clock) {
   for (let i = 0; i < 3; i++) {

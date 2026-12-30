@@ -8,5 +8,7 @@ import { activeRunes } from './runes.js';
 import { activeCharms } from './charms.js';
 import { activeUlti } from './ulti.js';
 import { activeCostume, dressed } from './costumes.js';
+import { styleOf } from './showcase.js';
 
-export const gearOf = save => dressed({ ...trained(kitOf(save.demirci), save.ustalik), runes: activeRunes(save), charms: activeCharms(save), ulti: activeUlti(save) }, activeCostume(save));
+/* style: Vitrin'in görünüşü. Savaş onu hiç okumaz, yalnızca çizime taşır. */
+export const gearOf = save => dressed({ ...trained(kitOf(save.demirci), save.ustalik), runes: activeRunes(save), charms: activeCharms(save), ulti: activeUlti(save), style: styleOf(save) }, activeCostume(save));

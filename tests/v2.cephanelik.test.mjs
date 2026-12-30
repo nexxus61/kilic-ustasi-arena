@@ -1,5 +1,5 @@
 /* ============================================================================
- * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
+ * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Vitrin, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
  * Çalıştırma: node --test   (Küçük bir sahte sayfa kullanır; ağa çıkmaz.)
  * ==========================================================================*/
 import test from 'node:test';
@@ -25,6 +25,7 @@ Object.assign(globalThis, {
 
 const { createArsenal } = await import('../v2/js/arsenal.js');
 const { createWardrobe } = await import('../v2/js/wardrobe.js');
+const { createShowroom } = await import('../v2/js/showroom.js');
 const { createDuelRoom } = await import('../v2/js/duel-room.js');
 const { createBattle } = await import('../v2/js/core/battle.js');
 const { freshSave } = await import('../v2/js/core/save.js');
@@ -59,6 +60,11 @@ for (const page of ['openRunes', 'openBoons']) for (const [name, make] of Object
 for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
   const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); assert.equal(room.mark(save), kirik ? '!' : '');
   for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); } assert.equal(save.kirik < kirik, kirik > 0); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
+});
+for (const [name, make] of Object.entries(SAVES)) for (const kurucu of [false, true]) test(`Vitrin: "${name}" kaydı${kurucu ? ', Kurucu' : ''}`, () => {
+  const save = Object.assign(make(), { kurucu }), before = save.altin; const room = createShowroom({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} }); room.open();
+  for (const raf of ['iz', 'parilti', 'amblem', 'unvan']) { const press = k => live().find(b => b.dataset.k === k)?.onclick(); press(`raf-${raf}`); const keys = live().map(b => b.dataset.k).filter(k => k?.startsWith('parca-')); assert.ok(keys.length >= 6, raf); for (const k of keys) { press(k); press('tak'); } assert.equal(app.all('span').some(n => n.className === 'founder'), kurucu && raf === 'unvan'); }
+  assert.ok(save.altin >= 0); assert.equal(save.altin < before, before >= 250); assert.equal(save.vitrin.secili.unvan === 'kurucu', kurucu); assert.match(room.note(save), /^Unvanın: ./);
 });
 test('Ulti sayfası iki parayı ayrı gösterir: Kırık düğmesi yalnızca Kırık harcar', () => {
   const save = SAVES['her şey takılı'](); save.kirik = 5; open('openBoons', save); live().find(b => b.dataset.k === 'sekme-ulti').onclick();

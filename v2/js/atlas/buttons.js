@@ -13,13 +13,14 @@ import { gearOf } from '../core/gear.js';
 import { resetSave } from '../core/save.js';
 import { TIERS, shardsFor, winDuel } from '../core/duel.js';
 import { TASKS, collectDaily, rollDaily } from '../core/daily.js';
+import { SHELVES, buyPiece, titleOf, wearPiece } from '../core/showcase.js';
 import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 
 const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * ACT + 1;
 /* Denemenin yapılabildiği bir kopya: gereken altın, bölüm veya puan yoksa eklenir. */
 const rich = (s, bolum = 20) => { const c = copy(s); c.enBolum = Math.max(c.enBolum, bolum); c.altin = Math.max(c.altin, 500); return c; };
 /* Güç sayfaları: yolu bitmiş, altını olan, hiçbir şeyi takılı olmayan kopya. Kırığı her basamağa yeter. */
-const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object.assign(c, { runler: empty.runler, tilsim: empty.tilsim, ulti: empty.ulti, kostum: empty.kostum, kirik: Math.max(c.kirik, 60) }); };
+const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object.assign(c, { runler: empty.runler, tilsim: empty.tilsim, ulti: empty.ulti, kostum: empty.kostum, vitrin: empty.vitrin, kirik: Math.max(c.kirik, 60) }); };
 const go = (from, to) => () => ({ ad: 'Ekran', once: from, sonra: to });
 const flip = (ad, once = 'Açık', sonra = 'Kapalı') => () => ({ ad, once, sonra });
 
@@ -48,6 +49,12 @@ export const SCREENS = Object.freeze([
     ]
   },
   {
+    id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', dugme: [
+      { id: 'v-bak', ad: SHELVES.unvan.liste.yolacan.ad, ico: 'unvan', tur: 'seg', yer: 0, ne: 'Senin olan parçaya dokunmak takar, olmayana dokunmak yalnızca gösterir.', zincir: 'showroom.open showroom.show showcase-screen.show showcase-screen.piece | showroom.look showcase.wearPiece showcase.pieceLock | showroom.look main.persist audio.play | practice.runStyle practice.modelling practice.perform', dene(s) { const c = bare(s), once = titleOf(c); wearPiece(c, 'unvan', 'yolacan'); return { ad: 'Unvanın', once, sonra: titleOf(c) }; } },
+      { id: 'v-al', ad: 'Al ve Tak', ico: 'altin', tur: 'primary', yer: 1, ne: 'Altın keseden çıkar, parça hep senin olur. Savaş gücün aynı kalır.', zincir: 'showroom.show showcase-screen.show rune-screen.deal | showroom.buy showcase.buyPiece showcase.pieceLock | showroom.buy showcase.wearPiece main.persist store.save', dene(s) { const c = bare(s), once = c.altin; buyPiece(c, 'iz', 'kor'); return { ad: 'Altının', once, sonra: c.altin }; } }
+    ]
+  },
+  {
     id: 'menu', ad: 'Ana menü', ico: 'yol', dugme: [
       { id: 'rehber', ad: 'Nasıl Oynanır', ico: 'kitap', tur: 'tool', yer: 0, ne: 'Karşılaştığın rakipler canlı sahnede durur.', zincir: 'lobby.open home-screen.showHome | lobby.openGuide side-screens.showGuide lore.moveTexts practice.portrait lobby.visit practice.runMeeting', dene: go('Ana menü', 'Nasıl Oynanır') },
       { id: 'ses', ad: 'Ses', ico: 'ses', tur: 'tool', yer: 0, ne: 'Bu cihazın tercihidir, kayda girmez.', zincir: 'lobby.open home-screen.showHome | feel.set store.set audio.mute | home-screen.sound', dene: flip('Ses') },
@@ -62,6 +69,7 @@ export const SCREENS = Object.freeze([
       { id: 'gorevler', ad: 'Günlük Görevler', ico: 'gorev', tur: 'where', yer: 1, ne: 'Şerit günün üç görevini gösterir; dokununca sayfası açılır.', zincir: 'lobby.open.show quests.strip quest-screen.questStrip home-screen.show | quests.open quest-screen.showQuests quests.show quests.turn', dene: go('Ana menü', 'Günlük Görevler') },
       { id: 'kostumler', ad: 'Kostümler', ico: 'kostum', tur: 'door', yer: 3, ne: 'Kırığın bir kostüme yetiyorsa işaret durur.', zincir: 'lobby.open.show home-screen.show | wardrobe.open wardrobe-screen.showWardrobe practice.runGuise wardrobe.show', dene: go('Ana menü', 'Kostümler') },
       { id: 'duello', ad: 'Ayna Düellosu', ico: 'ayna', tur: 'door', yer: 3, ne: 'Dövüşebileceğin yeni kademe varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | duel-room.open duel.rollDuel duel-screen.showDuel practice.runMeeting duel-room.show', dene: go('Ana menü', 'Ayna Düellosu') },
+      { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', tur: 'door', yer: 3, ne: 'Yalnızca görünüştür; bu yüzden işaretle çağırmaz.', zincir: 'lobby.open.show home-screen.show | showroom.open showcase-screen.showShowcase practice.runStyle showroom.show', dene: go('Ana menü', 'Vitrin') },
       { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
     ]
   },

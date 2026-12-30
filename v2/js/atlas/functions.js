@@ -304,6 +304,18 @@ export const BOOK = Object.freeze({
     'daily.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.',
     'daily.cleanDaily': 'Kayıttaki görev defterini onarır.'
   } },
+  'core/showcase.js': { ad: 'Vitrin', ico: 'vitrin', ne: 'Dört raf görünüş ve nasıl açıldıkları. Güç vermez.', islev: {
+    'showcase.shelf': 'Bir rafın parçalarını değişmez hâle getirir.',
+    'showcase.first': 'Rafın baştan senin olan ilk parçası.',
+    'showcase.freshShowcase': 'Yeni kaydın Vitrin\'i: her rafın ilk parçası takılı.',
+    'showcase.isPiece': 'Bu ad gerçekten bu raftaki bir parça mı?',
+    'showcase.pieceLock': 'Parça senin mi, alınabilir mi, yoksa hangi koşulu bekliyor?',
+    'showcase.buyPiece': 'Bedelini keseden alır, parçayı senin yapar.',
+    'showcase.wearPiece': 'Senin olan parçayı takar.',
+    'showcase.styleOf': 'Takımla savaşa giden üç görünüş; unvan gitmez.',
+    'showcase.titleOf': 'Takılı unvanın adı.',
+    'showcase.cleanShowcase': 'Bozuk veya senin olmayan parçayı ilkine döndürür.'
+  } },
   'core/unlock.js': { ad: 'Kilitler', ico: 'kilit', ne: 'Rün, tılsım ve ultinin ortak açılma yolu.', islev: {
     'unlock.earn': 'Altını ekler, tavanı aşırmaz.',
     'unlock.passed': 'Kaç perde bitirdin?',
@@ -462,6 +474,7 @@ export const BOOK = Object.freeze({
     'effects.ring': 'Genişleyip sönen halka.',
     'effects.word': 'Hasar sayısı ve kısa yazılar.',
     'effects.drop': 'Düşen rakibin altınını yere serper.',
+    'effects.glitter': 'Vitrin\'in parıltısını kritiğin ve kusursuz kaçınmanın üstüne saçar.',
     'effects.kizil': 'Kızıl Pelerin\'in yarım ayını kıvılcımla çizer.',
     'effects.gece': 'Gece Kuşağı\'nın ava çıkışını gösterir.',
     'effects.dag': 'Dağ Kürkü\'nün sarsıntısını toz ve halkayla çizer.',
@@ -473,6 +486,18 @@ export const BOOK = Object.freeze({
     'effects.drawCoins': 'Yerdeki altınları çizer.',
     'effects.draw': 'Halkaları ve kıvılcımları çizer.',
     'effects.drawWords': 'Yazıları en üste çizer.'
+  } },
+  'view/styles.js': { ad: 'Görünüşlerin renkleri', ico: 'vitrin', ne: 'İzlerin ve parıltıların rengi, amblemlerin çizimi.', islev: {
+    'styles.traceOf': 'Takımdaki izin üç rengi; tanınmayan iz gümüş çizilir.',
+    'styles.path': 'Noktaları birleştirip boyar.',
+    'styles.spin': 'Aynı şekli çember boyunca döndürerek çizer.',
+    'styles.kilic': 'Çapraz iki kılıç.',
+    'styles.ay': 'Hilal ve yanında yıldız.',
+    'styles.gunes': 'On iki ışınlı güneş.',
+    'styles.zirve': 'Yan yana iki doruk.',
+    'styles.kirik': 'Yedi parçaya ayrılmış ayna.',
+    'styles.cark': 'Dört kollu dişli çark.',
+    'styles.drawPiece': 'Karttaki küçük resmi çizer.'
   } },
   'view/reactions.js': { ad: 'Tepkiler', ico: 'sarsinti', ne: 'Hangi olay hangi sesi, donmayı ve sarsıntıyı doğurur.', islev: {
     'reactions.soundOf': 'Olayın sesi.',
@@ -559,6 +584,7 @@ export const BOOK = Object.freeze({
   'fight.js': { ad: 'Savaş oturumu', ico: 'kilic', ne: 'Motoru, çizimi, sesi ve ekranı aynı karede buluşturur.', islev: {
     'fight.nameOf': 'Rakibin veya tuzağın ekranda yazan adı.',
     'fight.startFight': 'Savaş ekranını ve sahneyi açar.',
+    'fight.floor': 'Zeminin giysisi: düello arenası mı, ortadaki amblem hangisi?',
     'fight.begin': 'Yeni tohumla savaşı baştan kurar.',
     'fight.layout': 'Ekran dönünce sahneyi yeniden yerleştirir.',
     'fight.run': 'Kare döngüsünü başlatır.',
@@ -644,6 +670,18 @@ export const BOOK = Object.freeze({
     'quests.strip': 'Ana menüdeki görev şeridini hazırlar.',
     'quests.join': 'Başlayan savaşı görevlere bağlar, biteni bildirir.'
   } },
+  'showroom.js': { ad: 'Vitrin\'in aklı', ico: 'vitrin', ne: 'Rafları ekrana anlatır, alınanı kayda yazar.', islev: {
+    'showroom.tr': 'Sayıyı Türkçe yazar.',
+    'showroom.needOf': 'Parçanın nasıl açıldığını söyler.',
+    'showroom.leftOf': 'Açılmasına ne kaldığını söyler.',
+    'showroom.createShowroom': 'Vitrin\'i kayda, sese ve canlı sahneye bağlar.',
+    'showroom.open': 'Vitrin\'i Kılıç İzi rafıyla açar.',
+    'showroom.face': 'Parçanın küçük resmini bir kez çizer, sonra saklar.',
+    'showroom.show': 'Rafı, parçaların durumunu ve düğmeyi yeniden yazar.',
+    'showroom.run': 'Başka bir rafa geçer, orada takılı olanı seçer.',
+    'showroom.look': 'Parçayı gösterir; seninse hemen takar.',
+    'showroom.buy': 'Parçayı alır, takar ve kaydeder.'
+  } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
     'workshop.tr': 'Sayıyı Türkçe yazar.',
     'workshop.secs': 'Süreyi iki basamakla yazar.',
@@ -692,10 +730,13 @@ export const BOOK = Object.freeze({
     'practice.runBoon': 'Tılsım ve ulti gösterimini oynatır.',
     'practice.posing': 'Kostümün hamlesini gösteren küçük sahne.',
     'practice.runGuise': 'Kostümler sayfasının canlı sahnesini yürütür.',
+    'practice.modelling': 'Seçilen görünüşü en iyi gösteren kısa oyun.',
+    'practice.runStyle': 'Vitrin\'in canlı sahnesi.',
     'practice.runMeeting': 'Tanıtım kartının gösterimi.',
     'practice.plaque': 'Küçük resim için keskin bir tuval açar.',
     'practice.portrait': 'Rakibin küçük resmi.',
-    'practice.likeness': 'Kahramanın o kostümle durağan resmi.'
+    'practice.likeness': 'Kahramanın o kostümle durağan resmi.',
+    'practice.swatch': 'Parçanın karttaki küçük resmi.'
   } },
   'settings.js': { ad: 'Ayarlar', ico: 'ayar', ne: 'Grafik, ses ve his seçimleri.', islev: {
     'settings.openSettings': 'Sayfayı canlı önizleme sahnesiyle açar.',
@@ -780,6 +821,12 @@ export const BOOK = Object.freeze({
     'quest-screen.showQuests': 'Günlük Görevler sayfasını kurar.',
     'quest-screen.show': 'Özeti, üç görevi ve primi ekrana koyar.',
     'quest-screen.quest': 'Tek görevin satırı: işi, ilerlemesi ve ödülü.'
+  } },
+  'shell/showcase-screen.js': { ad: 'Vitrin ekranı', ico: 'vitrin', ne: 'Canlı önizleme, dört raf ve Kurucu rozeti.', islev: {
+    'showcase-screen.founder': 'Taçlı Kurucu rozeti.',
+    'showcase-screen.showShowcase': 'Vitrin sayfasını kurar.',
+    'showcase-screen.show': 'Sayfayı yeni duruma göre çizer.',
+    'showcase-screen.piece': 'Tek parçanın kartı: resmi, koşulu, durumu.'
   } },
   'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
     'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',

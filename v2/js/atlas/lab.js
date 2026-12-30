@@ -14,6 +14,8 @@ import { createTraps } from '../core/traps.js';
 import { duelPlan, winDuel } from '../core/duel.js';
 import { dressed } from '../core/costumes.js';
 import { TASKS, collectDaily, joinDaily, rollDaily } from '../core/daily.js';
+import { buyPiece } from '../core/showcase.js';
+import { gearOf } from '../core/gear.js';
 import { imbue } from '../core/runes.js';
 import { freshSave } from '../core/save.js';
 
@@ -215,6 +217,14 @@ export function measureTask(n) {
   const s = freshSave(), w = bench(), e = dummy(w, 'hamleci', 64); s.gunluk.gorev = ['oda', 'kusursuz', 'don']; joinDaily(w, s);
   for (let i = 0; i < n; i++) { hitEnemy(w, e, { dmg: 0, poise: 0, push: 0, x: w.hero.x, y: w.hero.y, kind: 'don' }); step(w, hand()); } return s.gunluk.sayac[2];
 }
+
+/* ==================== VİTRİN ==================== */
+/* Bu görünüşle atılan bitirici vuruşun hasarı: görünüş savaşa karışsaydı burada görünürdü. */
+export const measureStyle = (kit, style) => measureHit({ ...kit, style }, { index: 2 }).dmg;
+/* Parçayı alan kesenin eksileni; ikinci alışta bir şey gitmez. */
+export function measurePiece(kind, id) { const s = Object.assign(freshSave(), { altin: 5000 }); buyPiece(s, kind, id); buyPiece(s, kind, id); return 5000 - s.altin; }
+/* Vitrin'den kuşanılan izin savaşa giden adı */
+export const measureTrace = id => { const s = freshSave(); s.vitrin.secili.iz = id; return bench({ kit: gearOf(s) }).hero.kit.style.iz; };
 
 /* ==================== RAKİP ==================== */
 /* Bir saldırının kalkanından ve canından götürdüğü. */

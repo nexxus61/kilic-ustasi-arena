@@ -20,7 +20,7 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
-  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel }) });
+  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel, amblem: w?.hero.kit.style?.amblem }) });
   let w, met, paused = false, seed = Date.now() % 2147483647, raf = 0, last = 0, debt = 0, freeze = 0, slow = 0, over = 0, running = false, ended = false, stopped = false;
 
   function begin() {

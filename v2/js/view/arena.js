@@ -4,20 +4,21 @@
  * ==========================================================================*/
 import { ARENA } from '../core/tuning.js';
 import { TAU, createRandom } from '../core/geometry.js';
+import { EMBLEM } from './styles.js';
 
 export const WALL = 56; // duvar kalınlığı, arena dışında
 
 export const WHOLE = Object.freeze({ x: -WALL, y: -WALL, w: ARENA.w + WALL * 2, h: ARENA.h + WALL * 2 });
 
 /* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar.
- * dress: zeminin giysisi { ayna: düello arenası } */
-export function paintArena(scale, trim, area = WHOLE, { ayna = false } = {}) {
+ * dress: zeminin giysisi { ayna: düello arenası, amblem: ortadaki işaret (Vitrin) } */
+export function paintArena(scale, trim, area = WHOLE, { ayna = false, amblem = 'kilic' } = {}) {
   const c = document.createElement('canvas'), { w: W, h: H } = WHOLE, R = createRandom(11);
   c.width = Math.ceil(area.w * scale); c.height = Math.ceil(area.h * scale);
   const g = c.getContext('2d', { alpha: false });
   g.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   g.fillStyle = '#0d0a11'; g.fillRect(-WALL, -WALL, W, H);
-  const lamp = ayna ? COLD : WARM; floor(g, R, trim); circle(g); if (ayna) shards(g); walls(g, R, trim, lamp); shade(g, lamp);
+  const lamp = ayna ? COLD : WARM; floor(g, R, trim); circle(g, amblem); if (ayna) shards(g); walls(g, R, trim, lamp); shade(g, lamp);
   return c;
 }
 function floor(g, R, trim) {
@@ -43,14 +44,14 @@ function crack(g, x, y, R) {
   g.stroke();
 }
 /* Ortadaki oyma halka: yön duygusu verir, uyarıyla karışmasın diye yalnızca taştan koyu. */
-function circle(g) {
+function circle(g, amblem) {
   const x = ARENA.w / 2, y = ARENA.h / 2;
   g.strokeStyle = 'rgba(10,6,12,0.4)'; g.lineWidth = 7; ring(g, x, y, 232); g.lineWidth = 3; ring(g, x, y, 212);
   g.strokeStyle = 'rgba(214,196,160,0.09)'; g.lineWidth = 2; ring(g, x, y, 236);
   g.fillStyle = 'rgba(10,6,12,0.34)';
   for (let i = 0; i < 8; i++) { g.save(); g.translate(x, y); g.rotate(i * TAU / 8); g.beginPath(); g.moveTo(196, 0); g.lineTo(178, -9); g.lineTo(150, 0); g.lineTo(178, 9); g.fill(); g.restore(); }
   g.save(); g.translate(x, y);
-  for (const s of [-1, 1]) { g.save(); g.rotate(s * 0.72); g.beginPath(); g.moveTo(0, -118); g.lineTo(10, -98); g.lineTo(8, 52); g.lineTo(30, 56); g.lineTo(30, 66); g.lineTo(7, 66); g.lineTo(7, 104); g.lineTo(-7, 104); g.lineTo(-7, 66); g.lineTo(-30, 66); g.lineTo(-30, 56); g.lineTo(-8, 52); g.lineTo(-10, -98); g.fill(); g.restore(); }
+  (EMBLEM[amblem] || EMBLEM.kilic)(g);
   g.restore();
 }
 /* Düello arenası: ortadaki halka kırık bir aynadır. Uyarılar okunsun diye bu da soluktur. */

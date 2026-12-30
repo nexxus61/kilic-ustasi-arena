@@ -1,6 +1,6 @@
 # Paket 2 devam notu (geçici)
 
-> GÜNCEL: Adım 2 ve Adım 3 bitti. Sırada Adım 4: Vitrin (core/showcase.js), sonra Adım 5. Aşağıdaki "kalanlar" bölümlerinden biten adımlara ait olanlar geçersizdir.
+> GÜNCEL: Adım 2, 3 ve 4 bitti. Sırada Adım 5: belgeler, sürüm 2.7.0, son Ayna ölçümü (N 120), bu dosyanın silinmesi, taslak PR. Aşağıdaki "kalanlar" geçersizdir.
 
 Bu dosya yalnızca `feat/v2-paket-2-lobi` dalında durur, **PR açılmadan önce silinir**. Son güncelleme: 30.12.2026.
 

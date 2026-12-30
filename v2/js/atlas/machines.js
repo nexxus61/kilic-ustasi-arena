@@ -16,6 +16,7 @@ import { DUEL, TIERS, mightOf } from '../core/duel.js';
 import { MINDS } from '../core/mirror.js';
 import { PRIZE, bonusGold, taskGold } from '../core/daily.js';
 import { COSTUMES, GUISE, STEPS, costumePower } from '../core/costumes.js';
+import { SHELVES } from '../core/showcase.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
 import * as lab from './lab.js';
@@ -36,6 +37,7 @@ const agirlik = sec('agirlik', 'Kılıcın ağırlığı', Object.entries(WEIGHT
 const ROLE_LIST = Object.entries(ROLES).filter(([, r]) => !r.duel).map(([id, r]) => [id, r.boss ? 'Bekçi' : r.ad]);
 const roles = sec('rol', 'Rakip', ROLE_LIST);
 const tier = cubuk('kademe', 'Kademe', 1, TIERS.length, n => TIERS[n - 1].ad);
+const piece = k => sec(k, SHELVES[k].ad, Object.entries(SHELVES[k].liste).map(([id, p]) => [id, p.ad]));
 const ELEMENT_LIST = Object.entries(ELEMENTS).map(([id, e]) => [id, e.ad]);
 const ruleName = id => Object.values(MASTERY).flatMap(b => b.kat.flat()).find(r => r.id === id).ad;
 const stampName = id => Object.values(PARTS).flatMap(p => p.damga).find(d => d.id === id).ad;
@@ -396,6 +398,14 @@ export const MACHINES = Object.freeze([
     hesap(v) {
       const daily = TIERS.slice(0, v.kademe).reduce((a, t) => a + t.odul, 0), zincir = [ilk('İlk zaferler', daily * DUEL.first, 0), topla(`${v.gun} gün × ${daily}`, daily * v.gun, 0)];
       return { zincir, birim: 'Kırık', yani: 'Kırık yalnızca Ayna Düellosu\'ndan gelir: ilk zafer iki kat, sonra her kademe günde bir kez.', motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => daily * (DUEL.first + n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
+    }
+  },
+  {
+    id: 'vitrin', grup: 'sen', ico: 'vitrin', ad: 'Vitrin', ne: 'Görünüşün üçüncü vuruşun hasarını değiştirir mi?', islev: ['showcase.styleOf', 'gear.gearOf', 'styles.traceOf', 'effects.glitter'],
+    ayar: [piece('iz'), piece('parilti'), piece('amblem'), level('namlu')], bas: s => ({ iz: s.vitrin.secili.iz, parilti: s.vitrin.secili.parilti, amblem: s.vitrin.secili.amblem, ...fromSave(s, 'namlu') }),
+    hesap(v) {
+      const kit = gearOf(v), zincir = [ilk('Üçüncü vuruş', kit.swing[2].dmg), ...['iz', 'parilti', 'amblem'].map(k => carp(SHELVES[k].liste[v[k]].ad, 1))], x = total(zincir);
+      return { zincir, birim: 'hasar', yani: 'Hayır: üç görünüş de çarpanı 1\'de bırakır. Vitrin\'i yalnızca çizim okur, savaşın haberi olmaz.', motor: { ad: 'Bu görünüşle vurunca', beklenen: x, olculen: lab.measureStyle(kit, v), pay: 0.01 }, cizim: { tip: 'sira', ad: 'İz değişince aynı vuruş', kutu: Object.entries(SHELVES.iz.liste).map(([id, p]) => ({ ad: p.ad, x: lab.measureStyle(kit, { iz: id }), on: id === v.iz })) } };
     }
   }
 ]);
