@@ -1,0 +1,7 @@
+<!DOCTYPE html><body style="margin:0;background:#4a4048"><canvas id=c width=1700 height=1000></canvas><script type=module>
+import {drawFigure} from '/home/user/kilic-ustasi-arena/v2/js/view/portraits.js';
+const g=c.getContext('2d');const put=(x,y,z,w,o)=>{g.setTransform(z,0,0,z,x,y);drawFigure(g,w,o)};
+put(230,960,4.4,'alaz',{kol:'kilic'});put(760,960,4.4,'sera',{kol:'kilic'});
+put(1130,480,2.2,'alaz',{kol:'sargi'});put(1420,480,2.2,'sera',{kol:'sargi'});
+put(1130,970,2.2,'alaz',{kol:'kirik',tarz:'gece'});put(1420,970,2.2,'sera',{kol:'kirik',tarz:'kaftan'});
+</script>

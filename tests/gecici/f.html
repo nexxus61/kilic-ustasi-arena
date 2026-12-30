@@ -1,0 +1,8 @@
+<!DOCTYPE html><body style="margin:0;background:#4a4048"><canvas id=c width=1500 height=1000></canvas><script type=module>
+import {foe} from '/home/user/kilic-ustasi-arena/v2/js/view/foes.js';
+import * as K from '/home/user/kilic-ustasi-arena/v2/js/view/kit.js';
+const g=c.getContext('2d');const Z=3.2;K.sharpen(Z);
+const put=(x,y,kin,o={},soy=false)=>{g.setTransform(Z,0,0,Z,x,y);K.shadow(g,0,0,1);foe(g,{face:0.3,vx:0,vy:0,walked:0,state:'roam',t:.1,time:1,r:18,...o},kin,false,soy,0)};
+const R=['hamleci','okcu','kalkanli','mizrakci','davulcu','akinci','kancaci','havanci'];
+R.forEach((r,i)=>{const x=90+i*185;put(x,150,r);put(x,345,r,{face:2.7,state:'windup',t:1,vx:50,walked:20},true);put(x,540,r,{face:-1.2});put(x,740,r,{face:1.4,state:'windup',t:.6});put(x,930,r,{face:0,state:'strike',t:1,move:{kind:r==='kancaci'?'kanca':'x',len:180}})});
+</script>

@@ -121,7 +121,7 @@ function sameData(a, b) {
  * iz: odanın Savaş DNA'sı (dna.js). 500 ve 750'nin hikâye bayrakları da burada döner: hepsi tek kayıtta yazılır, yarısı yazılmış bir geçiş olmaz. */
 export function clearRoom(save, bolum, life, iz = null) {
   save.enBolum = Math.max(save.enBolum, Math.min(OPEN, bolum));
-  advanceStory(save); learn(save.hikaye.dna, iz);
+  advanceStory(save); learn(save.hikaye.dna, iz); const talk = save.hikaye.sohbet; talk.kalan = Math.max(0, talk.kalan - 1);
   save.kosu = isBoss(bolum) ? null : { bolum: bolum + 1, can: life };
 }
 /* Odadan çıkıldı: aynı odaya, en çok çıktığı canla dönülür. Çıkıp girmek can yenilemez. */

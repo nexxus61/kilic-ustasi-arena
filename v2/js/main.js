@@ -18,6 +18,8 @@ import { showChecking, showLocked, showRemoved } from './shell/screens.js';
 import { openSettings } from './settings.js';
 import { openBest, openSave, resetSave } from './core/save.js';
 import { plainOf } from './core/gear.js';
+import { testSave } from './core/testbed.js';
+import { ENDINGS, HEROES } from './core/story.js';
 import { renew } from './practice.js';
 import { createLobby } from './lobby.js';
 
@@ -49,6 +51,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) reload(); });
 async function startShell(userId) {
   const worker = installWorker(sw, SCOPE);
   let save = null, panel = null, lobby = null, alive = true; // alive: v2 bu sayfada hâlâ kurulu
+  let real = null, trial = null; // Test Modu açıkken gerçek kayıt burada bekler, `save` saklanmayan kopyadır
   let ahead = false; // kaydı daha yeni bir v2 yazmış: sıfırlanmadıkça üstüne yazılmaz
 
   const store = createStore({
@@ -71,7 +74,7 @@ async function startShell(userId) {
     return opened.save;
   }
   /* Açılamayan kopya alınmaz: bellekteki ilerleme kalır. */
-  function adopt(data) { const opened = openSave(data, Date.now()); if (opened.durum === 'yeni') return false; save = take(opened); renew(); panel?.showSave(); lobby?.refresh(); return true; }
+  function adopt(data) { const opened = openSave(data, Date.now()); if (opened.durum === 'yeni') return false; if (real) { real = take(opened); return true; } save = take(opened); renew(); panel?.showSave(); lobby?.refresh(); return true; }
 
   const opened = openBest(await store.load(), Date.now());
   const broken = opened.sira !== 0 && store.setAside(); // üstüne yazılmadan önce
@@ -82,11 +85,16 @@ async function startShell(userId) {
     else if (!await ask('Kaydın açılamadı', 'Bu cihazdaki kopyaların hiçbiri okunamadı. Ham hâli saklandı. Yeni bir kayıtla başlamak ister misin?', 'Yeni kayıtla başla') && !save) { store.leave(); await lock('kayit_bozuk', reload); return; }
   }
   save ||= take(opened); // soru açıkken geç gelen yedek okunduysa asıl kayıt odur
-  const persist = (force = false) => { renew(); return !ahead && store.save(save, force); };
+  const persist = (force = false) => { renew(); return !ahead && !real && store.save(save, force); };
   if (opened.durum !== 'tamam') persist();
 
   /* ==================== OYUN ==================== */
+  /* Test Modu: istenen bölüme gelmiş bir kopyayla oynanır. Açıkken hiçbir şey yazılmaz; çıkınca, sayfa yenilenince de, gerçek kayıt geri gelir. */
+  function startTest(set) { real ||= save; trial = set; save = testSave(real, set); renew(); log.write('test', `bölüm ${set.bolum}${set.son ? ` • ${set.son}` : ''}`); lobby.open(); }
+  function endTest() { if (!real) return; save = real; real = trial = null; renew(); toast('Test bitti. Kaydın bıraktığın gibi.'); lobby.open(); }
+  const testPanel = () => ({ on: !!real, set: trial || { bolum: save.enBolum + 1, kahraman: save.hikaye.seciliKarakter || 'alaz', tam: false, son: '' }, heroes: Object.entries(HEROES).map(([id, h]) => [id, h.ad]), ends: Object.entries(ENDINGS).map(([id, e]) => [id, e.ad]), start: startTest, stop: endTest });
   async function restart() {
+    if (real) { toast('Önce Test Modu\'ndan çık.'); return; }
     if (!await ask('İlerlemen silinsin mi?', 'Bölümlerin, altının, Demirci seviyelerin, ustalığın ve antrenman sonuçların silinir. Geri alınamaz. Ayarların ve v1.3.4\'teki ilerlemen kalır.', 'Evet, sil')) return;
     ahead = false;
     save = resetSave(save, Date.now()); persist(true);
@@ -101,7 +109,7 @@ async function startShell(userId) {
     } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
   }
   function openSettingsPage() {
-    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, test: testPanel(), actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {
@@ -114,7 +122,7 @@ async function startShell(userId) {
 
   const back = createBack(() => !!lobby?.back());
   lobby = createLobby({
-    getSave: () => save, persist, notice: () => (ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, log: text => log.write('oyun', text),
+    getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, log: text => log.write('oyun', text),
     onSettings: openSettingsPage,
     onScreen: deep => back.set(deep)
   });

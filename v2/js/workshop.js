@@ -19,7 +19,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
   const cracks = s => (emberOpen(s) ? EMBER_PARTS.filter(p => !emberBlocked(s, p)).length : 0), idle = s => EMBER_PARTS.some(p => s.kirilim.kademe[p] && !s.kirilim.secim[p]);
   const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length + cracks(s);
   function openForge() {
-    const screen = showForge({ title: forgeName(getSave()), onBack }), stop = runAnvil(screen.canvas, () => gearOf(getSave()));
+    const screen = showForge({ title: forgeName(getSave()), onBack }), stop = runAnvil(screen.canvas, () => ({ ...gearOf(getSave()), kitap: getSave().hikaye.kitap }));
     visit(show, stop); show();
 
     function show() {

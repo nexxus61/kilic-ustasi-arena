@@ -1,0 +1,245 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Açılış, Karakter Seçimi, 12 Sistem İpuçları, Lobi Durumları, Yemin Adları ve Pencere Metinleri"
+  },
+  "openingAndCharacterSelect": {
+    "prologueLines": [
+      "Zifiri karanlıkta tek bir çelik parlar.",
+      "Kırk altı kez düştün. Kırk altı kez unuttun.",
+      "Bu gece, Kırk Yedinci Döngü başlıyor."
+    ],
+    "promptTitle": "Kılıcı Kim Kuşanacak?",
+    "promptSubtitle": "Seçmediğin kişi sığınakta yanında kalacak. Bu seçim döngü boyunca kilitlidir.",
+    "characters": {
+      "alaz": {
+        "defaultName": "Alaz",
+        "title": "Kor Kesimi",
+        "emblemName": "Kor Kırığı",
+        "palette": {
+          "primary": "#E5A93C",
+          "accent": "#B22234"
+        },
+        "styleSummary": "2 vuruşlu ağır kombo • Geniş yay • Geri iten DÖN • Pasif: Kızgın Uç (uç menzil ve hazırlık vuruşu zırh kırar)",
+        "flavorQuote": "Ağır inerim. Çelik bir kez konuştuysa ikincisine gerek kalmaz."
+      },
+      "sera": {
+        "defaultName": "Sera",
+        "title": "Gümüş Akış",
+        "emblemName": "Gümüş Girdap",
+        "palette": {
+          "primary": "#D9E4EC",
+          "accent": "#5CC8E5"
+        },
+        "styleSummary": "3 vuruşlu akıcı kombo • Uzun uç erişimi • Çift kesik DÖN • Pasif: Akış (3 yükte Gümüş Kanama)",
+        "flavorQuote": "Bana yetişemeyen kılıç, beni kesemez."
+      }
+    },
+    "nameInput": {
+      "label": "Özel Ad (İsteğe Bağlı — Tek Seferlik Kilitlenir)",
+      "placeholder": "Boş bırakırsan varsayılan ad kullanılır",
+      "lockWarning": "Onayladığında karakterin ve adın bu döngü boyunca değiştirilemez.",
+      "collisionError": "Seçtiğin ad, sığınaktaki ortağının adıyla ({ORTAK}) aynı olamaz.",
+      "confirmButton": "Yemini Mühürle ve Başla"
+    }
+  },
+  "defeatWakeup_501Plus": [
+    "Göğsündeki Kırık Yemin Mührü alevlenip seni soğuk taşa geri çekti. Bu hesap kapanmadan ölmene izin yok.",
+    "Kül öksürerek boş sığınakta uyandın. Seni tutan bir el yok; yalnızca yarım kalmış yeminin laneti.",
+    "Çember seni yine geri tükürdü. Sığınak sessiz, ocak soğuk. Ayağa kalk.",
+    "Kırık mühür göğsünde sızlıyor. Yukarıdaki borç ödenmeden bu taşlardan kurtuluş yok."
+  ],
+  "lobbyStates": {
+    "sicak": {
+      "label": "Sığınak — Sıcak Ocak",
+      "partnerSilhouette": true,
+      "partnerBandagedArm": true,
+      "emblem": "tam-tutulma",
+      "atmosphere": "Turuncu ocak ışığı, sakin kor kıvılcımları; ocağın yanında ortağının stilize silueti/portresi."
+    },
+    "bos": {
+      "label": "Boş Sığınak — Yasak Ocak",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "Soğuk obsidyen grisi, sönük köz, taş zeminde terk edilmiş beyaz sargı şeridi; örste kırık obsidyen kılıç."
+    },
+    "final_affet": {
+      "label": "Onarılan Sığınak — Altın Çatlak",
+      "partnerSilhouette": true,
+      "partnerBandagedArm": false,
+      "emblem": "onarilmis-yemin",
+      "atmosphere": "Ocak yeniden sıcak, çatlaklardan gerçek gün ışığı sızar; iki karakter yan yana, altın çatlaklı mühür parlar."
+    },
+    "final_infaz": {
+      "label": "Sessiz Sığınak — Kapanan Hesap",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "Soğuk ve sönük ocak, açık ama karanlık gece gökyüzü; yerde ikiye bölünmüş eski mühür, oyuncu tek başına."
+    },
+    "final_muhurle": {
+      "label": "Gardiyan Sığınağı — Zincirli Taht",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "Ağır gölgeli taş salon; 500'de çalınan eski kılıç örsün başına dönmüş, arka planda zincirli Taht yansıması."
+    },
+    "final_reddet": {
+      "label": "Mühürsüz Eşik — Açık Rüzgâr",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": null,
+      "atmosphere": "Çember ve mühür izlerinden tamamen arınmış, rüzgârlı sade karanlık; ne Taht ne eski simge kalmış."
+    }
+  },
+  "oathUltiOverlays": {
+    "note": "Claude koddaki mevcut 3 seçmeli ultinin gerçek ID'lerini okuyarak aşağıdaki 3 şablonu (slot 1/2/3) mekanik temalarına göre birebir bağlar. Mekanik/yatırım değişmez; gölge yalnızca görseldir.",
+    "slots": [
+      {
+        "slotIndex": 0,
+        "ikiliYemin": {
+          "name": "İkili Yemin: Tutulma Kesimi",
+          "flavor": "Mühür parlar; ortağının gölgesi darbeni tamamlar."
+        },
+        "kirikYemin": {
+          "name": "Kırık Yemin: Yalnız Kesim",
+          "flavor": "Yanında kimse belirmez. Yalnızca kendi çeliğinin öfkesi iner."
+        },
+        "onarilmisYemin": {
+          "name": "Onarılmış Yemin: Altın Kesim",
+          "flavor": "Altın çatlaklı mühür parlar; gölgesi bu kez yalansız döner."
+        }
+      },
+      {
+        "slotIndex": 1,
+        "ikiliYemin": {
+          "name": "İkili Yemin: Çifte Girdap",
+          "flavor": "İki simge aynı eksende döner; kor ve gümüş odayı süpürür."
+        },
+        "kirikYemin": {
+          "name": "Kırık Yemin: Kül Girdabı",
+          "flavor": "Yarım kalan mühür çatlayarak döner; ardında yalnızca kül bırakır."
+        },
+        "onarilmisYemin": {
+          "name": "Onarılmış Yemin: Altın Girdap",
+          "flavor": "Kırık izlerinden altın ışık taşar; iki stil yeniden buluşur."
+        }
+      },
+      {
+        "slotIndex": 2,
+        "ikiliYemin": {
+          "name": "İkili Yemin: Tam Tutulma",
+          "flavor": "Zaman bir salise durur; iki yemin tek darbede birleşir."
+        },
+        "kirikYemin": {
+          "name": "Kırık Yemin: Bozuk Tutulma",
+          "flavor": "Çatlak mühür karanlığı yarar; hiçbir gölge sana eşlik etmez."
+        },
+        "onarilmisYemin": {
+          "name": "Onarılmış Yemin: Yeni Tutulma",
+          "flavor": "Eski yaranın üstünde yeni bir yemin parlar."
+        }
+      }
+    ]
+  },
+  "twelveSystemsDualWhispers": {
+    "note": "12 sistemin 300 öncesi (yüzeysel), 300–500 (çatlak/kuşku) ve 501+ (çıplak gerçek) tek satırlık fısıltıları.",
+    "systems": {
+      "demirci": {
+        "before300": "Tek elle dövülen çelik bile seni yarı yolda bırakmaz.",
+        "stage300_500": "Kabzadaki damga her vuruşta biraz daha ısınıyor... sanki başka bir ele bağlı.",
+        "after501": "Yasak Ocak: Aktarım damgası söküldü. Bu ateş artık yalnızca sana itaat ediyor."
+      },
+      "kostum": {
+        "before300": "Sığınakta senin için saklanmış eski zırhlar. Üstüne şaşırtıcı biçimde tam oturuyor.",
+        "stage300_500": "Zırhın iç astarındaki ter ve kesik izleri... neden tam senin ölçünde?",
+        "after501": "Kostüm Uyanışı: Önceki 46 döngünün mezarlarından kalan zırhlar artık gerçek gücünü açıyor."
+      },
+      "run": {
+        "before300": "Çukurun taşlarına kazınmış kadim işaretler çeliğine hız ve güç katar.",
+        "stage300_500": "Rünlerin alt satırı özgürlükten değil, bir 'kurban bedelinden' söz ediyor.",
+        "after501": "Rün Aşımı: Çember'in kurban yazısı tersine çevrildi; mühür artık sahibini besliyor."
+      },
+      "tilsim": {
+        "before300": "Sığınaktan çıkarken avucuna sıkıştırılan küçük uğur taşları.",
+        "stage300_500": "Taşın arka yüzünde silik çentikler var... saydığında kırk altıyı buluyor.",
+        "after501": "Uğur değil, kilit taşıymış. Artık hangi kapıyı açtığını biliyorsun."
+      },
+      "ulti": {
+        "before300": "İkinizin mührü birleştiğinde gölgesi en zor anda yanında belirir.",
+        "stage300_500": "Mühür her dolduğunda gölgesi biraz daha gerçek, biraz daha mesafeli duruyor.",
+        "after501": "Kırık Yemin: Gölge silindi. Güç eksilmedi — ama artık tamamen yalnızsın."
+      },
+      "ayna": {
+        "before300": "Sırça, kendi dövüşünü tanıyıp aşman için kusursuz bir sınavdır.",
+        "stage300_500": "Aynadaki gölge senin alışkanlıklarını senden önce ezberlemiş gibi duruyor.",
+        "after501": "Savaş DNA'n yukarıdaki Taht'a kadar taşındı. Sırça artık seni değil, onun bildiği seni taklit ediyor."
+      },
+      "gunluk_gorev": {
+        "before300": "Her gün tamamlanan görevler kapıya giden yolu biraz daha kısaltır.",
+        "stage300_500": "Aynı odalar, aynı görevler... sanki biri seni belirli bir ritme alıştırıyor.",
+        "after501": "Çember'in alışkanlığını kırdın; artık görevleri onun için değil, kendi bileğin için yapıyorsun."
+      },
+      "ustalik": {
+        "before300": "Her kombo bitirici ve kusursuz kaçınma bileğine yeni bir alışkanlık kazandırır.",
+        "stage300_500": "Bileğin ilk kez yaptığın bir hamleyi sanki yıllardır biliyormuş gibi hatırlıyor.",
+        "after501": "Kırk altı döngünün kas hafızası uyandı; unutuş bile bunu silemedi."
+      },
+      "altin_ekonomi": {
+        "before300": "Düşenlerin bıraktığı altınlar ocağın ateşini canlı tutar.",
+        "stage300_500": "Sikkelerin üstündeki taç figürü, 500. Kapı'nın ötesindeki bir silueti andırıyor.",
+        "after501": "Yasak Ocak daha fazlasını istiyor; yukarıdaki her basamak ağır bedel ödetir."
+      },
+      "kirik_kaynak": {
+        "before300": "Mühür taşlarından kopan Kırıklar çeliğe gizli bir parıltı verir.",
+        "stage300_500": "Her Kırık aslında kırılmış bir eski yemin parçasından kopmuş gibi soğuk.",
+        "after501": "Çatlak Özü uyandı. Kırık artık yalnızca süs değil, 2. Kitap'ın yakıtı."
+      },
+      "perde_yol": {
+        "before300": "500. Kapı'nın ardında gökyüzü ve özgürlük seni bekliyor.",
+        "stage300_500": "Yukarı çıktıkça rüzgâr kesiliyor; bu duvarlar dışarıya değil, daha derine açılıyor.",
+        "after501": "Usta Yolu: 500 bir çıkış değil, eşikti. Gerçek hesap 1000. odada."
+      },
+      "siginak_yenilgi": {
+        "before300": "Düşsen bile seni her seferinde ocağın sıcaklığına geri çeken bir el var.",
+        "stage300_500": "Bazen gözünü açtığında sığınak bir anlığına çok eski ve soğuk görünüyor.",
+        "after501": "Seni geri çeken artık sevgi değil; tamamlanmamış yeminin laneti."
+      }
+    }
+  },
+  "lostLoopsWindow": {
+    "title": "Kayıp Döngüler",
+    "subtitle": "Kırk yedi döngüden geriye kalan kırıklar ve yankılar",
+    "tabs": {
+      "memories": {
+        "label": "Anı Kırıkları",
+        "emptyText": "Henüz uyanmış bir anı kırığı yok. 500. Kapı'nın ötesinde geçmiş konuşmaya başlar.",
+        "lockedLabel": "Kilitli Anı — Bölüm {STAGE} Eşiği"
+      },
+      "replays": {
+        "label": "Sahne Tekrarı",
+        "emptyText": "Henüz açılmış bir sahne yok.",
+        "watchButton": "Yeniden İzle",
+        "skipHint": "Tekrar izlemede 'Atla' tuşu etkindir."
+      }
+    }
+  },
+  "sonMuhurShelf": {
+    "title": "Kırk Yedinci Döngü — Son Mühür",
+    "hiddenBeforeEnding": true,
+    "unlockedBadge": "Mühürlendi",
+    "lockedBadge": "Seçilmeyen Yol",
+    "lockedDescription": "Kırk yedinci döngünün kararı verildi. Bu yol artık sonsuza dek kapalı."
+  },
+  "resetCycleModal": {
+    "settingsButton": "Yeni Döngü Başlat (Kaydı Sıfırla)",
+    "step1Title": "Yeni Döngü Başlatılsın mı?",
+    "step1Body": "Tüm bölüm ilerlemen, karakter seçimin, adın, yükseltmelerin ve final mührün kalıcı olarak silinecek.",
+    "step1Confirm": "Devam Et",
+    "step2Title": "Son Onay — Geri Alınamaz",
+    "step2Body": "Bu işlem mevcut kaydı tamamen temizler ve oyunu 1. bölümden, karakter seçiminden yeniden başlatır. Emin misin?",
+    "step2Confirm": "Evet, Kaydı Sil ve Yeni Döngü Başlat",
+    "cancel": "Vazgeç"
+  }
+}
