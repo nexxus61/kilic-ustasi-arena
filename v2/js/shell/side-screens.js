@@ -45,7 +45,7 @@ export function showGuide({ moves, rules, foes, watched, onWatch, onBack }) {
 const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['auto', 'Otomatik']];
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
 /* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı) }
- * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), restart, remove, readLog } — olmayan işlev çizilmez */
+ * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), atlas (Motor Odası), restart, remove, readLog } — olmayan işlev çizilmez */
 export function showSettings({ feel, about, actions, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' }), active = line('', 'note val'), save = line('', 'val'), saveNote = line(''), rows = el('ol', { className: 'log' });
   const picks = CHOICES.map(([id, name]) => pickable(button(name, () => actions.choose(id), 'seg'), false, `kalite-${id}`));
@@ -57,6 +57,7 @@ export function showSettings({ feel, about, actions, onBack }) {
     rows.replaceChildren(...list.map(r => el('li', { textContent: `${new Date(r.an).toLocaleTimeString('tr-TR')} • ${r.tur} • ${r.metin}` })));
   };
   page('settings', 'Ayarlar', onBack,
+    actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: 'Motor Odası' }), line('Oynamak yerine oyunun içini gör: neyin neye bağlı olduğunu, bütün hesapları, düğmeleri ve zorluğu.')), keyed(button('Motor Odasına Geç', actions.atlas, 'btn primary', 'motor'), 'motor')),
     card('Ses ve his', sound, keyed(switcher('Ekran sarsıntısı', 'Sert darbelerde ekran sarsılır.', feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
       feel.buzz === null ? null : keyed(switcher('Titreşim', 'Darbe yediğinde telefon titrer.', feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button('Tam Ekran', actions.full, 'btn small', 'tam'), 'tam'))),
     card('Grafik', el('div', { className: 'stage' }, canvas), el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,

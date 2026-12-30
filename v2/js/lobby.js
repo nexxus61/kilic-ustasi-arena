@@ -22,12 +22,13 @@ const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fall
 export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, log = () => {}, onSettings, onScreen = () => {} }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
-  let fight = null, view = null; // view: açık menü sayfası { refresh, stop }
+  let fight = null, view = null; // view: açık menü sayfası { refresh, stop, deep, up }
   const faces = {}, face = role => (faces[role] ||= portrait(role)), firstOf = act => (act - 1) * ACT + 1;
 
   /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
   function shut() { view?.stop?.(); view = null; }
-  function visit(refresh, stop, deep = true) { shut(); fight = null; view = { refresh, stop, deep }; onScreen(deep); }
+  /* up(): geri tuşu ve Esc nereye çıkar */
+  function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
   const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
@@ -159,13 +160,13 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     });
   }
 
-  /* Klavyede Esc alt sayfadan menüye döndürür; savaşın Esc'i fight.js'tedir. */
-  const onKey = e => { if (e.code === 'Escape' && view?.deep && !asking()) open(); };
+  /* Klavyede Esc bir geri çıkarır; savaşın Esc'i fight.js'tedir. */
+  const onKey = e => { if (e.code === 'Escape' && view?.deep && !asking()) view.up(); };
   window.addEventListener('keydown', onKey);
   return {
     open, visit, fight: () => fight,
     /* Geri tuşu. Hâlâ menünün dışındaysak true. */
-    back() { if (asking()) { document.querySelector('.ask[open]').close(''); return true; } if (fight) return fight.back(); if (view?.deep) open(); return false; },
+    back() { if (asking()) { document.querySelector('.ask[open]').close(''); return true; } if (fight) return fight.back(); if (view?.deep) view.up(); return !!view?.deep; },
     /* Kayıt dışarıdan değişti (başka sekme, sıfırlama): açık sayfa yeni kayıtla çizilir. */
     refresh() { view?.refresh?.(); },
     stop() { window.removeEventListener('keydown', onKey); fight?.stop(); shut(); fight = null; }

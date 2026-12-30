@@ -12,14 +12,15 @@ import { withRules } from './core/mastery.js';
 import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { createScene } from './view/scene.js';
 
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
 
 /* ==================== SAHNE ==================== */
 /* Tuvali her karede çizer. advance(dt, scene): dünyayı ilerletir ve döndürür • inset(): ekranda örtülü pay • lazy: kahraman dururken seyrek çizilir
- * onFrame(ms): kare süresi. Dönen işlev sahneyi kapatır ve belleğini bırakır. */
-function runScene(canvas, quality, { view, focus, inset = () => NONE, lazy = false, onFrame }, advance) {
-  const scene = createScene(canvas, { calm: true, view, focus });
+ * onFrame(ms): kare süresi • shaky: sarsıntı da oynar • time: { k: son iki adımın arası, rate: efektlerin hızı }, ağır çekimde sahne değiştirir
+ * Dönen işlev sahneyi kapatır ve belleğini bırakır. */
+export function runScene(canvas, quality, { view, focus, inset = () => NONE, lazy = false, onFrame, shaky = false, time = { k: 1, rate: 1 } }, advance) {
+  const scene = createScene(canvas, { calm: !shaky, view, focus });
   let raf = 0, last = 0, size = '', w = null;
   function frame(t) {
     raf = requestAnimationFrame(frame);
@@ -30,7 +31,7 @@ function runScene(canvas, quality, { view, focus, inset = () => NONE, lazy = fal
     const ratio = quality.pixelRatio(cw, ch, window.devicePixelRatio || 1), i = inset(), now = [cw, ch, ratio, p.id, i.top, i.left, i.right, i.bottom].join();
     if (now !== size) { size = now; scene.resize(cw, ch, i, ratio, p); }
     const dt = Math.min(0.1, ms / 1000);
-    w = advance(dt, scene); scene.draw(w, 1, dt);
+    w = advance(dt, scene); scene.draw(w, time.k, dt * time.rate);
   }
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); scene.release(); };

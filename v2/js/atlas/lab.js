@@ -1,0 +1,159 @@
+/* ============================================================================
+ * lab.js — Motor Odası'nın deney masası: savaşın gerçek motorunu boş bir arenada koşturur ve ölçer.
+ * Hesap makineleri kendi sonucunu buradaki ölçümle karşılaştırır; ekranda yazan sayı oyundakinden ayrılamaz.
+ * ==========================================================================*/
+import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
+import { createBattle, step } from '../core/battle.js';
+import { createEnemy, stepEnemy } from '../core/enemies.js';
+import { pickTarget } from '../core/hero.js';
+import { hitEnemy, hitFriend, setState, strikeHero } from '../core/combat.js';
+import { kitOf } from '../core/forge.js';
+import { actPlan } from '../core/road.js';
+
+const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
+const HERE = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
+
+/* Dalgası ve sırası gelmeyen dünya: yalnızca konan rakip durur, yürümez. */
+export function bench({ kit = kitOf(), pressure = 0, growth = EVEN, at = HERE } = {}) {
+  const w = createBattle({ kit, seed: 7 });
+  w.phase = 'deney'; w.axes = { ...axesAt(pressure), speed: 0 }; w.growth = growth; w.events.length = 0;
+  Object.assign(w.hero, { x: at.x, y: at.y, px: at.x, py: at.y, face: 0 });
+  return w;
+}
+/* Kahramandan dx, dy uzağa bir rakip koyar. Verilmeyen can ve denge bitmez. */
+export function dummy(w, role, dx, dy = 0, { state = 'roam', hp = FAR, poise = FAR, face = Math.atan2(-dy, -dx) } = {}) {
+  const e = createEnemy(w, role, w.hero.x + dx, w.hero.y + dy);
+  Object.assign(e, { hp, hpMax: hp, poise, poiseMax: poise, face });
+  setState(e, state, 99); w.enemies.push(e);
+  return e;
+}
+/* Tek hamlelik el: hold basılı tutulan, tap bir kez basılan hamle. */
+const hand = ({ hold = '', tap = '', x = 0, y = 0 } = {}) => { let left = tap; return { move: () => ({ x, y }), held: k => k === hold, consume(k) { if (k !== left) return false; left = ''; return true; } }; };
+/* done(w) doğru olana kadar yürütür; olaylar biriktirilir. Dönen: geçen adım. */
+function run(w, input, done, most = 1200) {
+  for (let n = 1; n <= most; n++) { step(w, input); if (done(w, n)) return n; w.events.length = 0; }
+  return most;
+}
+const seen = (w, ...types) => w.events.find(e => types.includes(e.type));
+
+/* ==================== KAHRAMAN ==================== */
+/* Bir savuruşun götürdüğü can ve denge. state: 'roam' ayakta • 'recover' ıskalayıp açık kaldı • 'stagger' sersem • 'kalkan' kalkanı önde */
+export function measureHit(kit, { index = 0, state = 'roam', crit = false, tip = false } = {}) {
+  const w = bench({ kit: { ...kit, crit: crit ? 1 : 0 } }), h = w.hero, guard = state === 'kalkan';
+  const e = dummy(w, guard ? 'kalkanli' : 'hamleci', tip ? Math.max(165, kit.swing[index].reach + 8) : 64, 0, { state: guard ? 'roam' : state });
+  h.step = index - 1; h.chain = index ? 1 : 0;
+  run(w, hand({ tap: 'vur' }), () => seen(w, 'isabet', 'blok'));
+  return { dmg: FAR - e.hp, poise: FAR - e.poise };
+}
+/* Bu sürede kaç savuruş başlar. */
+export function measureSwings(hold, seconds) {
+  const w = bench(); let n = 0;
+  for (let t = 0; t < seconds; t += TICK) { step(w, hand({ hold: hold ? 'vur' : '' })); if (seen(w, 'savurus')) n++; w.events.length = 0; }
+  return n;
+}
+/* Kritik yiyen rakibin saniyede kanaması. */
+export function measureBleed(kit) {
+  const w = bench({ kit: { ...kit, crit: 1, has: { ...kit.has, testere: true } } }), e = dummy(w, 'hamleci', 64);
+  run(w, hand({ tap: 'vur' }), () => e.bleed > 0);
+  return e.bleedBy;
+}
+/* Üç savuruşluk zincirin süresi (sn). */
+export function measureChain(kit, rhythm = 0) {
+  const w = bench({ kit }), starts = []; let t = 0;
+  while (starts.length < 4 && t < 900) { if (rhythm) { w.hero.rhythm = rhythm; w.hero.rhythmT = 9; } step(w, hand({ hold: 'vur' })); t++; if (seen(w, 'savurus')) starts.push(t); w.events.length = 0; }
+  return (starts[3] - starts[0]) * TICK;
+}
+/* Rakip kaçıncı savuruşta sersemler. round: kaçıncı sersemleme (her birinde denge büyür) */
+export function measureStagger(kit, role, poise, round = 1) {
+  const w = bench({ kit }), e = dummy(w, role, 60, 0, { poise }); let swings = 0, left = round;
+  e.broken = true; // kalkan önden vurmayı ölçüye katmasın
+  for (let n = 0; n < 4000 && left; n++) {
+    step(w, hand({ hold: 'vur' })); e.x = w.hero.x + ROLES[role].r + 40; e.y = w.hero.y; e.kx = e.ky = 0;
+    if (seen(w, 'isabet')) swings++;
+    if (seen(w, 'sersem')) { left--; if (left) { swings = 0; setState(e, 'roam'); } }
+    w.events.length = 0;
+  }
+  return swings;
+}
+/* ATIL: gidilen yol, yolun adım adım payı ve yeniden dolma süresi (düğmenin kapalı kaldığı süre). */
+export function measureDash(kit) {
+  const w = bench({ kit, at: { x: 120, y: ARENA.h / 2 } }), h = w.hero, x = h.x, path = [0], input = hand({ tap: 'atil', x: 1 });
+  let t = 0, dist = 0;
+  do { step(w, input); t++; if (h.act === 'dash' || !dist) path.push(h.x - x); if (h.act !== 'dash' && !dist) dist = h.x - x; } while (h.dashRest > 0 && t < 900);
+  return { dist, path, ready: t * TICK };
+}
+/* DÖN: n rakibi kestikten sonra kalan bekleme ve yetiştiği uzaklık. */
+export function measureSpin(kit, foes = 0) {
+  const w = bench({ kit }), h = w.hero;
+  for (let i = 0; i < foes; i++) dummy(w, 'hamleci', Math.cos(i * 2.4) * 70, Math.sin(i * 2.4) * 70);
+  let reach = 0; const input = hand({ tap: 'don' });
+  const n = run(w, input, () => { reach = Math.max(reach, seen(w, 'don')?.reach || 0); return reach && h.act === 'free'; });
+  return { reach, ready: h.spinRest + n * TICK };
+}
+/* Durağan hâlden tam hıza (sn) ve savururken yürüme hızı. */
+export function measureWalk() {
+  const w = bench(), h = w.hero, n = run(w, hand({ x: 1 }), () => h.vx >= HERO.speed * 0.999);
+  return n * TICK;
+}
+/* foes: [{ d, a }] kahramana uzaklık (gövdesinden) ve baktığın yönden açı. Dönen: seçilenin sırası. */
+export function measureTarget(foes, steer) {
+  const w = bench(), list = foes.map(f => dummy(w, 'hamleci', Math.cos(f.a) * (f.d + ROLES.hamleci.r), Math.sin(f.a) * (f.d + ROLES.hamleci.r)));
+  return list.indexOf(pickTarget(w, steer ? 1 : 0, 0));
+}
+/* Darbe, ATIL'a bastıktan ms sonra geldi. Dönen: 'perfect' | 'hit' | '' (dokunulmazdın). */
+export function measureDodge(kit, ms) {
+  const w = bench({ kit }), h = w.hero, input = hand({ tap: 'atil', x: 1 }), wide = () => ({ kind: 'disc', x: h.x, y: h.y, r: 400 });
+  step(w, input); h.since = ms / 1000; h.safe = Math.max(0, kit.dash.safe - ms / 1000);
+  const result = strikeHero(w, wide(), { x: h.x + 50, y: h.y, role: 'hamleci' }, 10);
+  return { result, slow: w.slow, ready: h.dashRest === 0 };
+}
+/* Bir oda bitince dönen can. */
+export function measureHeal(kit, life) {
+  const w = createBattle({ kit, life, plan: actPlan(1) }), h = w.hero, before = h.hp;
+  for (let n = 0; n < 900 && w.room === 0; n++) { for (const e of w.enemies) e.hp = Math.min(e.hp, 0.001), e.bleed = 1, e.bleedBy = 1; step(w); h.hp = Math.max(h.hp, w.room ? 0 : before); w.events.length = 0; }
+  return h.hp - before;
+}
+
+/* ==================== RAKİP ==================== */
+/* Bir saldırının kalkanından ve canından götürdüğü. */
+export function measureWound(kit, { dmg, pressure, growth, shield = 0 }) {
+  const w = bench({ kit, pressure, growth }), h = w.hero; h.shield = shield;
+  strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 10 }, { x: h.x + 40, y: h.y, role: 'hamleci' }, dmg);
+  return { life: h.hpMax - h.hp, shield: shield - h.shield };
+}
+/* Bir saldırının evreleri (sn): izleme, kilit, vuruş, açık kalma. */
+export function measureAttack(role, move, pressure) {
+  const w = bench({ pressure }), h = w.hero, e = dummy(w, role, 150), out = { track: 0, lock: 0, strike: 0, recover: 0 };
+  e.move = move; setState(e, 'windup'); e.blow = ++w.blows;
+  for (let n = 0; n < 900 && e.state !== 'roam'; n++) { h.safe = 9; const now = e.state === 'windup' ? (e.locked ? 'lock' : 'track') : e.state; stepEnemy(w, e, TICK); if (out[now] !== undefined) out[now] += TICK; }
+  return out;
+}
+/* Yukarı koşan kahramana kurulan nişanın, durduğu yere göre açısı. */
+export function measureLead(role, dist, pressure, lead) {
+  const w = bench({ pressure }), h = w.hero, e = dummy(w, role, dist);
+  h.vy = -HERO.speed; e.lead = lead; setState(e, 'windup'); stepEnemy(w, e, TICK);
+  return Math.abs(Math.atan2(Math.sin(e.shape.a - Math.PI), Math.cos(e.shape.a - Math.PI)));
+}
+/* İtilen rakibin aldığı yol. */
+export function measurePush(role, push) {
+  const w = bench({ at: { x: 60, y: ARENA.h / 2 } }), e = dummy(w, role, 90, 0, { state: 'recover' }), x = e.x;
+  hitEnemy(w, e, { dmg: 0, poise: 0, push, x: w.hero.x, y: w.hero.y, kind: 'deney' });
+  for (let n = 0; n < 150; n++) stepEnemy(w, e, TICK);
+  return e.x - x;
+}
+export function measureFriend(role, dmg) {
+  const w = bench(), e = dummy(w, role, 60, 0, { state: 'recover' }), other = dummy(w, 'hamleci', 200);
+  hitFriend(w, e, other, dmg);
+  return { dmg: FAR - e.hp, poise: FAR - e.poise };
+}
+/* Bossun canı bu paya inene dek kaç kez yardım çağırdığı ve öfkelenip öfkelenmediği. */
+export function measureBoss(act, share) {
+  const w = createBattle({ plan: actPlan(act, 0, act * 10), seed: 3 }), h = w.hero; let calls = 0, boss = null;
+  for (let n = 0; n < 420; n++) {
+    h.hp = h.hpMax; step(w);
+    boss ||= w.enemies.find(e => ROLES[e.role].boss);
+    if (boss && boss.state !== 'spawn' && n > 150) boss.hp = Math.max(boss.hpMax * share, boss.hp - boss.hpMax / 120);
+    calls += w.events.filter(e => e.type === 'cagri').length; w.events.length = 0;
+  }
+  return { calls, rage: boss.rage };
+}

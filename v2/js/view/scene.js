@@ -9,8 +9,8 @@ import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { createEffects } from './effects.js';
+import { shakeOf } from './reactions.js';
 
-const SHAKE = { carpti: 0.4, yara: 0.75, kalkan_kir: 0.6, duvar: 0.5, yere_vur: 0.45, olum: 0.38, yenilgi: 1, cakil: 0.7, halka: 0.5, yarik: 0.5, ofke: 0.8 };
 const GHOSTS = 5;
 
 /* calm: hareketi azalt • steady(): sarsıntı kapalı mı • view: kısa kenarda görünen uzaklık • focus: kamera kahramanı değil bu noktayı gösterir */
@@ -41,7 +41,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
     release() { canvas.width = canvas.height = 1; if (floor) floor.width = floor.height = 1; }, // iOS bırakılan tuvalin belleğini geç verir
     snap() { snap = true; }, // kamera sonraki karede yumuşatmadan yerine geçer
-    react(e) { fx.react(e); if (SHAKE[e.type] && !steady()) camera.shake = Math.min(1, camera.shake + SHAKE[e.type]); if (e.type === 'yara') hurt = 1; },
+    react(e) { fx.react(e); if (!steady()) camera.shake = Math.min(1, camera.shake + shakeOf(e)); if (e.type === 'yara') hurt = 1; },
     /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;

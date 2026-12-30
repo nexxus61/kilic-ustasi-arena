@@ -14,14 +14,22 @@ export const isBoss = n => n % ACT === 0;
 export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girilebilen en ileri perde
 
 /* ==================== EĞRİLER ==================== */
+/* Yolun bütün eğri sayıları. Motor Odası aynı sabitlerden anlatır. */
+export const CURVES = Object.freeze({
+  pressure: Object.freeze({ base: 0.02, rise: 0.57, bend: 0.78, act: 0.08 }), // başlangıç • yol boyunca artış ve büküm • perde içi tırmanış
+  growth: Object.freeze({ hp: 1.32, dmg: 0.6, poise: 0.88 }),                  // son bölümde eklenen pay
+  gold: Object.freeze({ base: 90, act: 65, room: 0.07, boss: 0.37, again: 0.5 }),
+  budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24 })
+});
+const { pressure: P, growth: G, gold: A } = CURVES;
 /* Baskı başta çabuk artar, sonra yavaşlar; perde içinde de hafifçe tırmanır ki yeni perde kısa bir nefes olsun. */
-export const pressureAt = n => clamp(0.02 + 0.57 * (n / OPEN) ** 0.78 + 0.08 * (roomOf(n) - 1) / (ACT - 1), 0, 1);
+export const pressureAt = n => clamp(P.base + P.rise * (n / OPEN) ** P.bend + P.act * (roomOf(n) - 1) / (ACT - 1), 0, 1);
 /* Rakibin canı, dengesi ve darbesi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
-export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + 1.32 * u, dmg: 1 + 0.6 * u, poise: 1 + 0.88 * u }; };
+export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + G.hp * u, dmg: 1 + G.dmg * u, poise: 1 + G.poise * u }; };
 
 /* ==================== ALTIN ==================== */
-export const actGold = act => 90 + 65 * act;
-export const goldAt = (n, again = false) => Math.round(actGold(actOf(n)) * (isBoss(n) ? 0.37 : 0.07) * (again ? 0.5 : 1)); // geçilmiş bölüm yarısını verir
+export const actGold = act => A.base + A.act * act;
+export const goldAt = (n, again = false) => Math.round(actGold(actOf(n)) * (isBoss(n) ? A.boss : A.room) * (again ? A.again : 1)); // geçilmiş bölüm yarısını verir
 
 /* ==================== ODALAR ==================== */
 const H = 'hamleci', O = 'okcu', K = 'kalkanli', B = 'bekci';
@@ -32,7 +40,7 @@ const MIXES = [
   { from: 11, mix: [H, H, O] }, { from: 11, mix: [H] }, { from: 12, mix: [K, H] }, { from: 13, mix: [O, O, H] }, { from: 15, mix: [K, O] },
   { from: 22, mix: [K, H, O] }, { from: 25, mix: [O, O, K] }, { from: 32, mix: [K, K, O] }, { from: 41, mix: [H, H, K] }, { from: 52, mix: [K, K, H, H] }
 ];
-export const budgetAt = n => 2.6 + 0.036 * n + 0.24 * (roomOf(n) - 1);
+export const budgetAt = n => CURVES.budget.base + CURVES.budget.room * n + CURVES.budget.act * (roomOf(n) - 1);
 function wavesAt(n) {
   if (isBoss(n)) return [[B]];
   if (n < ACT) return FIRST[n - 1];

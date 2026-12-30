@@ -13,7 +13,7 @@ import { createBack } from '../v2/js/shell/back.js';
 import { createAudio } from '../v2/js/shell/audio.js';
 
 const v2 = new URL('../v2/', import.meta.url), read = f => readFileSync(new URL(f, v2), 'utf8');
-const scripts = ['js/', 'js/shell/'].flatMap(d => readdirSync(new URL(d, v2)).filter(f => f.endsWith('.js')).map(f => d + f));
+const scripts = ['js/', 'js/shell/', 'js/atlas/'].flatMap(d => readdirSync(new URL(d, v2)).filter(f => f.endsWith('.js')).map(f => d + f));
 
 /* Geçmişi gerçeği gibi geç işleyen sahte pencere. */
 function fakeWindow() {

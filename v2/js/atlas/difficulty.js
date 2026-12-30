@@ -1,0 +1,74 @@
+/* ============================================================================
+ * difficulty.js — Zorluk bölümü: baskının sekiz ekseni, aynı odanın iki ayarla yarışı ve "senin gücün" terazisi.
+ * Hiçbir zorluk sayısı burada yazılı değildir; hepsi çekirdekten okunur veya motorda ölçülür.
+ * ==========================================================================*/
+import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
+import { growthAt, isBoss, pressureAt } from '../core/road.js';
+import { MAX_LEVEL, capOf, freshForge, kitOf } from '../core/forge.js';
+import { BRANCHES, BRANCH_MAX, freshMastery, pointsOf, trained } from '../core/mastery.js';
+import { createBattle, step } from '../core/battle.js';
+import { createEnemy, giveTurns } from '../core/enemies.js';
+import { setState } from '../core/combat.js';
+
+const tr = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), kat = n => `×${tr(n)}`, pct = n => `%${Math.round(n * 100)}`;
+const H = 'hamleci', O = 'okcu', K = 'kalkanli';
+/* oda: karşılaştırma sahnesinin rakipleri • taban: iki tarafta da aynı kalan ayar, fark görünsün diye • kos: kahraman hep aynı yöne koşar • olcu: yarışta sayılan şey */
+export const AXES = Object.freeze([
+  { k: 'attackers', ad: 'Birlikte saldıran', ico: 'kafa', ne: 'Aynı anda kaç rakip saldırabilir.', yaz: tr, oda: [H, H, H, H], taban: { rest: 0.4, gap: 0.2 }, olcu: 'Aynı anda saldıran', say: r => r.together, birim: '' },
+  { k: 'gap', ad: 'İki uyarı arası', ico: 'dur', ne: 'Bir uyarıdan sonraki uyarıya kadar geçen boşluk.', yaz: n => `${tr(n)} sn`, oda: [H, H, H, H], taban: { attackers: 4, rest: 0.1 }, olcu: 'Çıkan uyarı', say: r => r.warnings, birim: '' },
+  { k: 'rest', ad: 'Rakibin dinlenmesi', ico: 'can', ne: 'Saldıran rakip yeniden saldırmadan önce ne kadar bekler.', yaz: kat, oda: [H], olcu: 'Ölçülen dinlenme', say: r => r.rest, birim: ' sn' },
+  { k: 'track', ad: 'Seni izlemesi', ico: 'hedef', ne: 'Uyarı kilitlenmeden önce seni ne kadar izler.', yaz: kat, oda: [K], olcu: 'İzleme süresi', say: r => r.track, birim: ' sn' },
+  { k: 'lock', ad: 'Kaçış süren', ico: 'atil', ne: 'Beyaz kenardan vuruşa kadar geçen süre.', yaz: kat, oda: [K], olcu: 'Kaçış süren', say: r => r.lock, birim: ' sn' },
+  { k: 'predict', ad: 'Önünü kesme', ico: 'yon', ne: 'Saldırının varacağın yere kurulma ihtimali.', yaz: pct, oda: [O, O], kos: true, olcu: 'Önünü kesen', say: r => r.led, birim: '' },
+  { k: 'speed', ad: 'Rakibin hızı', ico: 'oyna', ne: 'Rakiplerin yürüyüşü.', yaz: kat, oda: [K], uzak: 330, olcu: 'Dibine gelmesi', say: r => r.arrive, birim: ' sn' },
+  { k: 'dmg', ad: 'Darbenin ağırlığı', ico: 'uyari', ne: 'Aynı darbenin götürdüğü can.', yaz: kat, oda: [H], olcu: 'Bir darbede giden can', say: r => (r.hits ? r.lost / r.hits : 0), birim: '' }
+]);
+/* Eksenin en kolay (0) ile en sert (1) ucu arasında nerede. */
+export function axisAt(k, n) { const a = axesAt(0)[k], b = axesAt(1)[k], now = axesAt(pressureAt(n))[k]; return { now, first: axesAt(pressureAt(1))[k], hard: (now - a) / (b - a), start: (axesAt(pressureAt(1))[k] - a) / (b - a) }; }
+
+/* ==================== YARIŞ ==================== */
+/* Aynı oda, aynı tohum; yalnızca seçilen eksen değişir. n: bölüm • hard: o bölümün ayarı mı, 1. bölümün ayarı mı */
+const RACE = 9;
+export function race(axis, n, hard) {
+  const w = createBattle({ kit: { ...kitOf(), hp: 1e6, crit: 0 }, seed: 11 }), h = w.hero, base = axesAt(pressureAt(1)), run = { together: 0, warnings: 0, track: 0, lock: 0, led: 0, arrive: 0, rest: 0, hits: 0, lost: 0 };
+  w.phase = 'resim'; w.events.length = 0; w.axes = { ...base, ...axis.taban, [axis.k]: axesAt(pressureAt(hard ? n : 1))[axis.k] };
+  Object.assign(h, { x: ARENA.w / 2, y: ARENA.h / 2, px: ARENA.w / 2, py: ARENA.h / 2 });
+  axis.oda.forEach((role, i) => { const a = i / axis.oda.length * Math.PI * 2 + 0.4, d = axis.uzak || 200, e = createEnemy(w, role, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d); setState(e, 'roam'); e.rest = axis.uzak ? 99 : 0.4 + i * 0.1; e.hp = e.hpMax = 1e5; w.enemies.push(e); });
+  let t = 0, dir = 1; const from = new Map(), hand = { move: () => (axis.kos ? { x: dir, y: 0 } : { x: 0, y: 0 }), held: () => false, consume: () => false };
+  return {
+    w, run, done: () => t >= RACE,
+    tick() {
+      w.phase = 'resim'; giveTurns(w, TICK); // resim: dalga ve oda akışı işlemez
+      for (const e of w.events) if (e.type === 'uyari') run.warnings++;
+      if (h.x > ARENA.w - 130) dir = -1; else if (h.x < 130) dir = 1;
+      step(w, hand); t += TICK;
+      let busy = 0;
+      for (const e of w.enemies) {
+        if (e.state === 'windup' || e.state === 'strike') busy++;
+        const now = `${e.state}${e.state === 'windup' && e.locked ? 'k' : ''}`, was = from.get(e) || { now: '', at: 0 };
+        if (now !== was.now) { if (was.now === 'windup' && now === 'windupk') { run.track = t - was.at; if (e.lead) run.led++; } if (was.now === 'windupk' && now === 'strike') run.lock = t - was.at; if (was.now === 'roam' && was.at) run.rest = t - was.at; from.set(e, { now, at: t }); }
+        if (axis.uzak && !run.arrive && Math.hypot(e.x - h.x, e.y - h.y) < e.r + h.r + 40) run.arrive = t;
+      }
+      run.together = Math.max(run.together, busy); run.hits = w.tally.hits; run.lost = w.tally.lost;
+      h.hp = h.hpMax; h.x = Math.max(h.r, Math.min(ARENA.w - h.r, h.x));
+      if (!axis.kos) { h.kx *= 0.5; h.ky *= 0.5; }
+    }
+  };
+}
+/* Yarışın bittiği andaki sayaç; ekranda beklemeden de gösterilir. */
+export function raceResult(axis, n, hard) { const r = race(axis, n, hard); while (!r.done()) { r.tick(); r.w.events.length = 0; } return axis.say(r.run); }
+
+/* ==================== TERAZİ ==================== */
+/* O bölümde o takımla: sıradan rakip kaç savuruşta düşer, sen kaç darbede düşersin. */
+export function balance(kit, n) {
+  const g = growthAt(n), role = isBoss(n) ? 'bekci' : 'hamleci', cfg = ROLES[role], attack = cfg.attack || cfg.moves.savur, cuts = kit.swing.map(s => s.dmg * (1 + kit.crit * (HERO.crit.mul - 1)));
+  let left = cfg.hp * g.hp, hits = 0; while (left > 0 && hits < 999) left -= cuts[hits++ % cuts.length];
+  return { rakip: cfg.ad, vurus: hits, darbe: Math.ceil(kit.hp / (attack.dmg * axesAt(pressureAt(n)).dmg * g.dmg)) };
+}
+/* O bölüme gelen birinin en çok neyi olabilir: bütün parçalar sınırda, bütün puanlar dağıtılmış. */
+export function bestKit(n) {
+  const forge = freshForge(), m = freshMastery(), cap = Math.min(MAX_LEVEL, capOf(n - 1)); let left = pointsOf(n - 1);
+  for (const p of Object.keys(forge.seviye)) forge.seviye[p] = cap;
+  for (const b of BRANCHES) { m.puan[b] = Math.min(BRANCH_MAX, left); left -= m.puan[b]; }
+  return trained(kitOf(forge), m);
+}

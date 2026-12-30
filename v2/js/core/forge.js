@@ -45,7 +45,8 @@ export function kitOf(forge = freshForge()) {
 }
 
 /* ==================== DÖVME ==================== */
-export const priceOf = level => 12 + 5 * level;
+export const PRICE = Object.freeze({ base: 12, step: 5 });
+export const priceOf = level => PRICE.base + PRICE.step * level;
 /* Seviye sınırı yolla açılır: altın biriktirip öne geçilmez. */
 export const capOf = enBolum => Math.min(MAX_LEVEL, lastAct(enBolum) * 2 + 1);
 /* Sınırdaki seviyenin açılacağı ilk bölüm. */

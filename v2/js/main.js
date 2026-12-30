@@ -85,6 +85,17 @@ async function startShell(userId) {
     log.write('kayit', 'baştan başlatıldı');
     toast('Yeni bir başlangıç. Yol açık olsun!'); lobby.open();
   }
+  /* Motor Odası ancak istenince iner: oyunun açılışını ağırlaştırmaz, oradaki bir hata oyunu durduramaz. */
+  async function openAtlas() {
+    try {
+      const { openRoom } = await import('./atlas-room.js');
+      if (panel) openRoom({ getSave: () => save, quality, audio, feel, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
+    } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
+  }
+  function openSettingsPage() {
+    panel = openSettings({ quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    lobby.visit(null, () => { panel?.stop(); panel = null; });
+  }
   async function remove() {
     if (!await askRemove()) return;
     await within(worker, 3000); // kurulum sürerken silinirse kayıt geri gelirdi
@@ -96,10 +107,7 @@ async function startShell(userId) {
   const back = createBack(() => !!lobby?.back());
   lobby = createLobby({
     getSave: () => save, persist, notice: () => (ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, log: text => log.write('oyun', text),
-    onSettings() {
-      panel = openSettings({ quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
-      lobby.visit(null, () => { panel?.stop(); panel = null; });
-    },
+    onSettings: openSettingsPage,
     onScreen: deep => back.set(deep)
   });
   lobby.open();

@@ -7,7 +7,7 @@ import { toast } from './shell/ui.js';
 import { runHall } from './practice.js';
 import { kitOf } from './core/forge.js';
 
-/* saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • actions: { restart, remove, readLog } */
+/* saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • actions: { atlas, restart, remove, readLog } */
 export function openSettings({ quality, audio, feel, saveState, version, old = false, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({

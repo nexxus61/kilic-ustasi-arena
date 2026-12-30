@@ -5,16 +5,11 @@
 import { ROLES, TICK } from './core/tuning.js';
 import { createBattle, isOver, step } from './core/battle.js';
 import { createScene } from './view/scene.js';
+import { freezeOf, slowOf, soundOf } from './view/reactions.js';
 import { showFight } from './shell/fight-screen.js';
 import { runMeeting } from './practice.js';
 import { BOSS_TIPS, FOES, TIPS, moveTexts } from './lore.js';
 
-/* Vuruş ağırlığı: isabette savaş çok kısa donar (ms). */
-const FREEZE = { olum: 48, kalkan_kir: 60, yara: 55, kusursuz: 40, duvar: 40, yere_vur: 24, cakil: 40, siper: 45, carpti: 24 };
-const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka' };
-const SOUND = { isabet: e => (e.crit ? 'kritik' : e.heavy ? 'agir' : 'vurus'), blok: () => 'blok', kalkan_kir: () => 'kalkan_kir', savurus: e => (e.step === 2 ? 'savurus_agir' : 'savurus'), atil: () => 'atil', kusursuz: () => 'kusursuz', don: () => 'don',
-  kilit: e => (e.kind === 'ok' ? 'kilit_ok' : 'kilit'), saldiri: e => START[e.kind] || '', yere_vur: () => 'yere_vur', cakil: () => 'cakil', yarik: () => 'cakil', ok_at: () => 'ok_at', ok_kes: () => 'blok', yara: () => 'yara', sersem: () => 'sersem', duvar: () => 'yere_vur', carpti: () => 'yere_vur', siper: () => 'savustur',
-  olum: e => (e.boss ? 'boss_olum' : 'olum'), ofke: () => 'ofke', cagri: () => 'cagri', temiz: e => (e.gold ? 'altin' : 'temiz'), yenilgi: () => 'yenilgi' };
 const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
@@ -71,9 +66,9 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   function react() {
     for (const e of w.events) {
       scene.react(e);
-      const sound = SOUND[e.type]?.(e); if (sound) audio.play(sound);
-      const ms = e.type === 'isabet' ? (e.crit ? 50 : e.heavy ? 42 : 20) : e.boss && e.type === 'olum' ? 140 : FREEZE[e.type]; if (ms && !calm) freeze = Math.max(freeze, ms);
-      if (e.type === 'yenilgi' || e.type === 'temiz') slow = e.type === 'yenilgi' ? 0.8 : e.boss ? 1.1 : 0.4;
+      const sound = soundOf(e); if (sound) audio.play(sound);
+      if (!calm) freeze = Math.max(freeze, freezeOf(e));
+      slow = slowOf(e) || slow;
       if (e.type === 'yara') feel.buzz(35);
       if (e.type === 'oda') enter(e.room);
       if (e.type === 'yenilgi') { feel.buzz([60, 50, 120]); onLost(w); } // hemen: sonuç ekranını beklemeden kapatan yenilgiden kaçamasın

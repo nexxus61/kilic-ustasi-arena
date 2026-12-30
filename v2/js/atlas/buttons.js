@@ -1,0 +1,125 @@
+/* ============================================================================
+ * buttons.js — Oyundaki her düğme: nerede durur, basınca hangi işlevler hangi sırayla çalışır, ne değişir.
+ * Zincirin halkaları gerçek çağrılardır; tests/v2.motor.test.mjs kaynak kodla karşılaştırır. Denemeler kaydın kopyasında yapılır.
+ * ==========================================================================*/
+import { ACT, OPEN, actOf, lastAct } from '../core/road.js';
+import { PARTS, STAMP_AT, WEIGHTS, blocked, kitOf, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from '../core/forge.js';
+import { GATES, MASTERY, givePoint, pointsLeft, setRule, spentPoints, takeBack, trained } from '../core/mastery.js';
+import { resetSave } from '../core/save.js';
+
+const copy = s => JSON.parse(JSON.stringify(s)), gear = s => trained(kitOf(s.demirci), s.ustalik), firstOf = act => (act - 1) * ACT + 1;
+/* Denemenin yapılabildiği bir kopya: gereken altın, bölüm veya puan yoksa eklenir. */
+const rich = (s, bolum = 20) => { const c = copy(s); c.enBolum = Math.max(c.enBolum, bolum); c.altin = Math.max(c.altin, 500); return c; };
+const go = (from, to) => () => ({ ad: 'Ekran', once: from, sonra: to });
+const flip = (ad, once = 'Açık', sonra = 'Kapalı') => () => ({ ad, once, sonra });
+
+/* zincir: ilk bölüm düğmeyi kuran ve çizen, sonrası basınca çalışan işlevler. Savaşta basış saklanır, savaş kendi adımında okur.
+ * tur: düğmenin görünüşü • yer: ekranda kaçıncı sırada • dene(kayıt): ne değişir • an: savaştaki canlı düğme */
+export const SCREENS = Object.freeze([
+  {
+    id: 'savas', ad: 'Savaş', ico: 'kilic', canli: true, dugme: [
+      { id: 'yuru', ad: 'Yürü', ico: 'yon', tur: 'stick', ne: 'Parmağın değdiği yerde yön çubuğu doğar.', zincir: 'fight.startFight fight-screen.showFight input.bindStick | fight.frame battle.step hero.stepHero input.move | scene.draw camera.follow' },
+      { id: 'vur', ad: 'VUR', ico: 'kilic', tur: 'act', ne: 'Basış saklanır, kılıç boşa çıkınca savrulur.', zincir: 'input.bindButton input.press | fight.frame battle.step hero.stepHero input.consume hero.startSwing hero.pickTarget | hero.sweep combat.hitEnemy combat.tell | fight.react reactions.soundOf audio.play' },
+      { id: 'atil', ad: 'ATIL', ico: 'atil', tur: 'act', ne: 'Yönün neresiyse oraya; darbe anındaysa kusursuz sayılır.', zincir: 'input.bindButton input.press | fight.frame battle.step hero.stepHero input.consume hero.startDash | hero.dashed | combat.strikeHero combat.perfect combat.tell | fight.react scene.react' },
+      { id: 'don', ad: 'DÖN', ico: 'don', tur: 'act', ne: 'Kısa bir hazırlıktan sonra kılıç tam tur döner.', zincir: 'input.bindButton input.press | fight.frame battle.step hero.stepHero input.consume hero.startSpin | hero.spinning | hero.sweep combat.hitEnemy combat.stagger | fight.react scene.react reactions.shakeOf' },
+      { id: 'dur', ad: 'Duraklat', ico: 'dur', tur: 'tool', ne: 'Savaş durur, canın ve yerin yazılır.', zincir: 'fight.startFight fight-screen.showFight | fight.pause fight.halt lobby.onPause save.leaveRoom main.persist store.save | fight-screen.paused', dene: flip('Savaş', 'Sürüyor', 'Durdu') }
+    ]
+  },
+  {
+    id: 'pencere', ad: 'Pencereler', ico: 'dur', dugme: [
+      { id: 'basla', ad: 'Savaşa Başla', ico: 'kilic', tur: 'primary', yer: 0, ne: 'Yeni rakibin kartı. Rakip "tanıtıldı" sayılır.', zincir: 'fight.introduce fight-screen.meet | fight.onStart lobby.onMeet main.persist fight.run fight.frame', dene: () => ({ ad: 'Bu rakibin kartı', once: 'Yeni', sonra: 'Tanıtıldı' }) },
+      { id: 'devam', ad: 'Devam Et', ico: 'oyna', tur: 'primary', yer: 1, ne: 'Kaldığı adımdan sürer; biriken basışlar silinir.', zincir: 'fight.pause fight-screen.paused | fight.resume fight-screen.close input.clear fight.run fight.frame', dene: flip('Savaş', 'Durdu', 'Sürüyor') },
+      { id: 'bastan', ad: 'Baştan Başla', ico: 'yenile', tur: 'btn', yer: 2, ne: 'Yalnızca antrenmanda: aynı odalar yeni tohumla kurulur.', zincir: 'fight.pause fight-screen.paused | fight.again fight.begin battle.createBattle battle.enterRoom', dene: flip('Oda', '3', '1') },
+      { id: 'cik', ad: 'Menüye Dön', ico: '', tur: 'btn', yer: 2, ne: 'Yolda çıkarsan aynı odaya şimdiki canınla dönersin.', zincir: 'lobby.playRoad fight.startFight | fight.pause fight-screen.paused | fight.leave fight.stop fight-screen.leave | lobby.open home-screen.showHome', dene: go('Savaş', 'Ana menü') },
+      { id: 'sonraki', ad: 'Sonraki Perde', ico: 'kilic', tur: 'primary', yer: 3, ne: 'Zaferden sonra, takımın yeniden okunarak.', zincir: 'fight.finish lobby.playRoad.onResult fight-screen.result | fight.again fight.begin lobby.setup road.actPlan workshop.gear', dene: s => { const a = Math.min(OPEN / ACT - 1, lastAct(s.enBolum)); return { ad: 'Perde', once: a, sonra: a + 1 }; } },
+      { id: 'yeniden', ad: 'Yeniden Dene', ico: 'yenile', tur: 'btn', yer: 4, ne: 'Yenilgiden sonra perdenin ilk odasından, tam canla.', zincir: 'fight.finish lobby.playRoad.onResult fight-screen.result | fight.again fight.begin lobby.setup | fight.begin battle.createBattle hero.createHero', dene: () => ({ ad: 'Canın', once: '%0', sonra: '%100' }) },
+      { id: 'sonuc-demirci', ad: 'Demirci', ico: 'ors', tur: 'btn', yer: 4, ne: 'Sonuç ekranından doğruca örse.', zincir: 'fight.finish lobby.playRoad.onResult fight-screen.result | fight.leave fight.stop | workshop.openForge workshop.openForge.show', dene: go('Sonuç', 'Demirci') }
+    ]
+  },
+  {
+    id: 'menu', ad: 'Ana menü', ico: 'yol', dugme: [
+      { id: 'rehber', ad: 'Nasıl Oynanır', ico: 'kitap', tur: 'tool', yer: 0, ne: 'Karşılaştığın rakipler canlı sahnede durur.', zincir: 'lobby.open home-screen.showHome | lobby.openGuide side-screens.showGuide lore.moveTexts practice.portrait lobby.visit practice.runMeeting', dene: go('Ana menü', 'Nasıl Oynanır') },
+      { id: 'ses', ad: 'Ses', ico: 'ses', tur: 'tool', yer: 0, ne: 'Bu cihazın tercihidir, kayda girmez.', zincir: 'lobby.open home-screen.showHome | feel.set store.set audio.mute | home-screen.sound', dene: flip('Ses') },
+      { id: 'ayar', ad: 'Ayarlar', ico: 'ayar', tur: 'tool', yer: 0, ne: 'Ayar sayfası kendi canlı sahnesiyle açılır.', zincir: 'main.startShell lobby.createLobby lobby.open home-screen.showHome | main.openSettingsPage settings.openSettings side-screens.showSettings practice.runHall', dene: go('Ana menü', 'Ayarlar') },
+      { id: 'yer', ad: 'Perde levhası', ico: 'yol', tur: 'where', yer: 1, ne: 'Yolun neresinde olduğun; dokununca Bölümler açılır.', zincir: 'lobby.open.show home-screen.show | lobby.openRoad lobby.place road-screen.showRoad lobby.openRoad.show', dene: go('Ana menü', 'Bölümler') },
+      { id: 'gir', ad: 'Savaşa Gir', ico: 'kilic', tur: 'enter', yer: 2, ne: 'Yarıda kalan oda varsa oradan, yoksa perdenin başından.', zincir: 'lobby.open.show home-screen.show | lobby.onward lobby.playRoad lobby.away fight.startFight fight.begin lobby.setup road.actPlan | battle.createBattle | fight.run fight.frame', dene: s => ({ ad: 'Gireceğin bölüm', once: 'Menü', sonra: `Bölüm ${s.kosu ? s.kosu.bolum : firstOf(lastAct(s.enBolum))}` }) },
+      { id: 'bolumler', ad: 'Bölümler', ico: 'yol', tur: 'door', yer: 3, ne: 'On perdenin listesi.', zincir: 'lobby.open.show home-screen.show | lobby.openRoad road-screen.showRoad lobby.visit lobby.openRoad.show', dene: go('Ana menü', 'Bölümler') },
+      { id: 'demirci', ad: 'Demirci', ico: 'ors', tur: 'door', yer: 3, ne: 'Kaç parçayı dövebileceğin düğmenin köşesinde yazar.', zincir: 'lobby.open.show home-screen.show | workshop.openForge forge-screen.showForge practice.runAnvil workshop.openForge.show', dene: go('Ana menü', 'Demirci') },
+      { id: 'ustalik', ad: 'Ustalık', ico: 'usta', tur: 'door', yer: 3, ne: 'Seçim bekleyen hamle öne gelir.', zincir: 'lobby.open.show home-screen.show | workshop.openMastery workshop.waits mastery-screen.showMastery practice.runDemo workshop.openMastery.show', dene: go('Ana menü', 'Ustalık') },
+      { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
+    ]
+  },
+  {
+    id: 'yol', ad: 'Bölümler', ico: 'yol', dugme: [
+      { id: 'geri', ad: 'Menüye Dön', ico: 'geri', tur: 'tool', yer: 0, ne: 'Her alt sayfada aynıdır. Esc ve telefonun geri tuşu da buraya çıkar.', zincir: 'lobby.openRoad road-screen.showRoad ui.page | lobby.open home-screen.showHome lobby.visit practice.runHall', dene: go('Bölümler', 'Ana menü') },
+      { id: 'perde', ad: 'Perde 1', ico: 'yol', tur: 'where', yer: 1, ne: 'Dokunulan perdenin ayrıntısı açılır.', zincir: 'lobby.openRoad.show road-screen.show | lobby.openRoad.show road.lastAct road.actGold | road-screen.show road-screen.detail', dene: () => ({ ad: 'Açık ayrıntı', once: 'Perde 2', sonra: 'Perde 1' }) },
+      { id: 'perde-gir', ad: 'Savaşa Gir', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Yarıda kalan koşu varsa önce sorar.', zincir: 'lobby.openRoad.show road-screen.show road-screen.detail | lobby.fresh ui.ask lobby.playRoad fight.startFight', dene: s => ({ ad: 'Yarıda kalan yer', once: s.kosu ? `Bölüm ${s.kosu.bolum}` : 'Yok', sonra: 'Perdenin başı' }) },
+      { id: 'perde-devam', ad: 'Devam Et', ico: 'kilic', tur: 'primary', yer: 3, ne: 'Aynı odaya, çıktığın canla.', zincir: 'lobby.openRoad.show road-screen.show road-screen.detail | lobby.playRoad fight.startFight fight.begin lobby.setup road.actPlan road.roomPlan', dene: s => ({ ad: 'Başladığın can', once: 'Menü', sonra: `%${Math.round((s.kosu?.can ?? 1) * 100)}` }) },
+      { id: 'perde-bastan', ad: 'Perdeye Baştan Başla', ico: '', tur: 'btn', yer: 4, ne: 'Kaldığın yeri siler; altın, Demirci ve ustalık kalır.', zincir: 'lobby.openRoad.show road-screen.show road-screen.detail | lobby.fresh ui.ask lobby.playRoad', dene: s => { const n = s.kosu?.bolum || 5; return { ad: 'Başladığın bölüm', once: n, sonra: n === firstOf(actOf(n)) ? 'Baştan' : firstOf(actOf(n)) }; } }
+    ]
+  },
+  {
+    id: 'ors', ad: 'Demirci', ico: 'ors', dugme: [
+      ...Object.entries(PARTS).map(([p, x]) => ({
+        id: `dov-${p}`, ad: `Döv: ${x.ad}`, ico: p, tur: 'primary', yer: 0, ne: x.ne, zincir: 'workshop.openForge.show forge-screen.show forge-screen.part | forge.upgrade forge.blocked forge.priceOf | workshop.openForge.show.change main.persist audio.play',
+        dene(s) { const c = rich(s); c.demirci.seviye[p] = Math.min(4, c.demirci.seviye[p]); const n = c.demirci.seviye[p], price = priceOf(n); upgrade(c, p); return { ad: `${x.ad} (${price} altın)`, once: x.etki(n), sonra: x.etki(c.demirci.seviye[p]) }; }
+      })),
+      { id: 'damga', ad: 'Damga seç', ico: 'agiz', tur: 'seg', yer: 1, ne: `Parça ${STAMP_AT}. seviyeye gelince iki damgadan biri. Bedava değişir.`, zincir: 'workshop.openForge.show forge-screen.show forge-screen.part | forge.setStamp | workshop.openForge.show.change main.persist store.save', dene(s) { const c = rich(s); c.demirci.seviye.namlu = STAMP_AT; c.demirci.damga.namlu = ''; const once = gear(c).swing[0].reach; setStamp(c, 'namlu', 'uzun'); return { ad: 'Uzun Namlu: menzil', once, sonra: gear(c).swing[0].reach }; } },
+      ...Object.entries(WEIGHTS).map(([id, x]) => ({
+        id: `agirlik-${id}`, ad: x.ad, ico: 'terazi', tur: 'seg', yer: 2, ne: x.ne, zincir: 'workshop.openForge.show forge-screen.show | forge.setWeight | workshop.openForge.show.change main.persist | workshop.openForge.show workshop.gear forge.kitOf',
+        dene(s) { const c = copy(s); c.demirci.agirlik = id === 'denge' ? 'agir' : 'denge'; const once = gear(c).swing[0].dmg; setWeight(c, id); return { ad: '1. savuruş', once, sonra: gear(c).swing[0].dmg }; }
+      })),
+      { id: 'sok', ad: 'Parçaları Sök', ico: 'yenile', tur: 'btn', yer: 3, ne: 'Önce sorar, sonra harcanan altının tamamını geri verir.', zincir: 'workshop.openForge.show forge-screen.show | workshop.refund ui.ask forge.takeApart forge.spentOn forge.freshForge | main.persist | ui.toast', dene(s) { const c = rich(s); if (!spentOn(c.demirci)) for (let i = 0; i < 4; i++) upgrade(c, 'namlu'); const once = c.altin; takeApart(c); return { ad: 'Altının', once, sonra: c.altin }; } },
+      { id: 'ors-savas', ad: 'Savaşa Gir', ico: 'kilic', tur: 'primary', yer: 4, ne: 'Yeni takımla kaldığın yere.', zincir: 'workshop.openForge.show forge-screen.show | lobby.onward lobby.playRoad fight.startFight fight.begin lobby.setup workshop.gear', dene: go('Demirci', 'Savaş') }
+    ]
+  },
+  {
+    id: 'defter', ad: 'Ustalık', ico: 'usta', dugme: [
+      ...Object.entries(MASTERY).map(([b, x]) => ({ id: `dal-${b}`, ad: x.ad, ico: { vur: 'kilic', atil: 'atil', don: 'don' }[b], tur: 'seg', yer: 0, ne: 'Hamlenin kurallarını açar, sahnede birini oynatır.', zincir: 'workshop.openMastery workshop.openMastery.show mastery-screen.show | workshop.openMastery.show mastery-screen.show | practice.runDemo practice.runShow practice.rehearse', dene: () => ({ ad: 'Açık hamle', once: b === 'vur' ? 'ATIL' : 'VUR', sonra: x.ad }) })),
+      { id: 'puan', ad: 'Puan Ver', ico: 'usta', tur: 'primary', yer: 1, ne: 'Bir puan bu hamleye gider.', zincir: 'workshop.openMastery.show mastery-screen.show | mastery.givePoint mastery.pointsLeft | workshop.openMastery.show.change main.persist audio.play', dene(s) { const c = rich(s); takeBack(c); const once = pointsLeft(c); givePoint(c, 'vur'); return { ad: 'Elindeki puan', once, sonra: pointsLeft(c) }; } },
+      ...MASTERY.don.kat[0].map(r => ({ id: `kural-${r.id}`, ad: r.ad, ico: 'don', tur: 'seg', yer: 2, ne: r.ne, zincir: 'workshop.openMastery.show mastery-screen.show | mastery.setRule mastery.isRule mastery.gateOpen | workshop.openMastery.show.change main.persist', dene(s) { const c = rich(s); takeBack(c); c.ustalik.puan.don = GATES[0]; c.ustalik.secim.don = ['', '', '']; const read = () => (r.id === 'cember' ? gear(c).spin.reach : gear(c).spin.windup), once = read(); setRule(c, 'don', 0, r.id); return { ad: r.id === 'cember' ? 'Dönüşün menzili' : 'Hazırlığı (sn)', once, sonra: read() }; } })),
+      { id: 'geri-al', ad: 'Puanları Geri Al', ico: 'yenile', tur: 'btn', yer: 3, ne: 'Bedavadır; seçtiğin kurallar unutulmaz.', zincir: 'workshop.openMastery.show mastery-screen.show | mastery.takeBack | main.persist | ui.toast', dene(s) { const c = rich(s); if (!spentPoints(c.ustalik)) givePoint(c, 'vur'); const once = pointsLeft(c); takeBack(c); return { ad: 'Elindeki puan', once, sonra: pointsLeft(c) }; } }
+    ]
+  },
+  {
+    id: 'talim', ad: 'Antrenman', ico: 'hedef', dugme: [
+      { id: 'deneme', ad: 'Karma Deneme', ico: 'hedef', tur: 'seg', yer: 0, ne: 'Hangi odalar oynanacak. Seçimin hatırlanır.', zincir: 'lobby.openTraining side-screens.showTraining | side-screens.showTraining.choose side-screens.show | lobby.best save.recordKey', dene: () => ({ ad: 'Oda sayısı', once: 4, sonra: 8 }) },
+      { id: 'zorluk', ad: 'Zor', ico: 'uyari', tur: 'seg', yer: 0, ne: 'Odaların başlangıç baskısını seçer.', zincir: 'lobby.openTraining side-screens.showTraining | side-screens.showTraining.choose | store.set store.writeLocal', dene: () => ({ ad: 'Baskı', once: '%0', sonra: '%65' }) },
+      { id: 'talim-gir', ad: 'Antrenmana Gir', ico: 'hedef', tur: 'primary', yer: 1, ne: 'Herkes aynı güçle oynar: Demirci ve Ustalık işlemez.', zincir: 'lobby.openTraining side-screens.showTraining | lobby.playTrial lobby.away fight.startFight fight.begin battle.createBattle battle.trialPlan battle.pressureOf', dene: go('Antrenman', 'Savaş') },
+      { id: 'izle', ad: 'Rakibi izle', ico: 'kafa', tur: 'seg', yer: 2, ne: 'Nasıl Oynanır\'daki portreler: saldırıyı ve cevabını oynatır.', zincir: 'lobby.openGuide side-screens.showGuide | side-screens.showGuide.choose | practice.runMeeting practice.meeting practice.perform', dene: () => ({ ad: 'Sahnedeki rakip', once: 'Hamleci', sonra: 'Okçu' }) }
+    ]
+  },
+  {
+    id: 'ayarlar', ad: 'Ayarlar', ico: 'ayar', dugme: [
+      { id: 'a-ses', ad: 'Ses', ico: 'ses', tur: 'switch', yer: 0, ne: 'Kapanınca çalan bütün sesler söner.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set store.set audio.mute', dene: flip('Ses') },
+      { id: 'a-sarsinti', ad: 'Ekran sarsıntısı', ico: 'sarsinti', tur: 'switch', yer: 0, ne: 'Yalnızca kamera durulur; savaş aynıdır.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set store.set | scene.react reactions.shakeOf', dene: flip('Sarsıntı') },
+      { id: 'a-titresim', ad: 'Titreşim', ico: 'uyari', tur: 'switch', yer: 0, ne: 'Yalnızca destekleyen telefonlarda görünür.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set | feel.buzz feel.on', dene: flip('Titreşim') },
+      { id: 'a-dene', ad: 'Sesi Dene', ico: 'ses', tur: 'btn', yer: 1, ne: 'Üç örnek ses çalar.', zincir: 'settings.openSettings side-screens.showSettings | settings.testAudio audio.unlock audio.play audio.voice', dene: flip('Hoparlör', 'Sessiz', 'Üç vuruş') },
+      { id: 'a-tam', ad: 'Tam Ekran', ico: 'tam', tur: 'btn', yer: 1, ne: 'Yüklü uygulamada ve iPhone\'da gerekmez, çizilmez.', zincir: 'main.startShell feel.createFeel main.openSettingsPage settings.openSettings side-screens.showSettings', dene: flip('Tam ekran', 'Kapalı', 'Açık') },
+      { id: 'a-kalite', ad: 'Yüksek', ico: 'oyna', tur: 'seg', yer: 2, ne: 'Işıma, parçacık ve çözünürlük değişir; kurallar değişmez.', zincir: 'main.startShell quality.createQuality main.openSettingsPage settings.openSettings side-screens.showSettings | settings.choose quality.choose quality.reset | main.onChange | scene.restyle effects.setQuality', dene: () => ({ ad: 'Grafik', once: 'Otomatik', sonra: 'Yüksek' }) },
+      { id: 'a-sifirla', ad: 'İlerlemeyi Sıfırla', ico: 'yenile', tur: 'danger', yer: 3, ne: 'Önce sorar. Yalnızca v2 kaydını siler.', zincir: 'main.openSettingsPage settings.openSettings side-screens.showSettings | main.restart ui.ask save.resetSave save.freshSave | main.persist | lobby.open', dene(s) { const c = rich(s); return { ad: 'Geçtiğin bölüm', once: c.enBolum, sonra: resetSave(c).enBolum }; } },
+      { id: 'a-motor', ad: 'Motor Odasına Geç', ico: 'motor', tur: 'btn', yer: 4, ne: 'Şu an içinde olduğun oda. Kaydına dokunmaz.', zincir: 'main.openSettingsPage settings.openSettings side-screens.showSettings | main.openAtlas', dene: go('Ayarlar', 'Motor Odası') },
+      { id: 'a-donus', ad: 'v1.3.4\'e Dön', ico: 'geri', tur: 'btn', yer: 4, ne: 'Düz bir bağlantıdır; v2 v1\'e hiçbir şey yazmaz.', zincir: 'main.openSettingsPage settings.openSettings side-screens.showSettings', dene: go('v2', 'v1.3.4') },
+      { id: 'a-kaldir', ad: 'v2\'yi Kaldır', ico: 'kapat', tur: 'danger', yer: 5, ne: 'Sorun giderme\'nin içinde: v2\'nin bu cihazdaki izlerini siler.', zincir: 'main.openSettingsPage settings.openSettings side-screens.showSettings screens.removeSection | main.startShell.remove main.askRemove ui.ask | traces.wipeTraces | screens.showRemoved', dene: flip('v2 izleri', 'Var', 'Yok') }
+    ]
+  },
+  {
+    id: 'kapi', ad: 'Kapı', ico: 'kilit', dugme: [
+      { id: 'kapi-tekrar', ad: 'Tekrar Dene', ico: 'yenile', tur: 'primary', yer: 0, ne: 'Yetki yeniden sunucudan sorulur. Admin değilsen kapı kapalı kalır.', zincir: 'main.enter main.lock screens.showLocked | main.enter gate.checkAdmin gate.readSession gate.get', dene: flip('Kapı', 'Kapalı', 'Soruluyor') },
+      { id: 'kapi-donus', ad: 'v1.3.4\'e Dön', ico: 'geri', tur: 'btn', yer: 1, ne: 'Düz bir bağlantıdır, hiçbir şey yazmaz.', zincir: 'main.lock screens.showLocked screens.back', dene: go('v2', 'v1.3.4') },
+      { id: 'kapi-kaldir', ad: 'v2\'yi Kaldır', ico: 'kapat', tur: 'danger', yer: 1, ne: 'Yalnızca bu cihazda v2 izi varsa görünür.', zincir: 'main.lock screens.showLocked screens.removeSection | main.lock.remove main.askRemove ui.ask | traces.wipeTraces | screens.showRemoved', dene: flip('v2 izleri', 'Var', 'Yok') },
+      { id: 'kapi-yeniden', ad: 'v2\'yi Yeniden Aç', ico: 'kilit', tur: 'btn', yer: 2, ne: 'Kaldırdıktan sonra çıkar, sayfayı baştan yükler.', zincir: 'main.lock.remove screens.showRemoved | main.reload', dene: go('Kaldırıldı', 'Kapı') }
+    ]
+  },
+  {
+    id: 'klavye', ad: 'Klavye', ico: 'dugme', dugme: [
+      { id: 'k-yuru', ad: 'W A S D', ico: 'yon', tur: 'key', yer: 0, ne: 'Ok tuşları da olur. F klavyede de aynı yerdedir.', zincir: 'main.startShell input.listen | hero.stepHero input.move', dene: () => ({ ad: 'Yön', once: 'Boş', sonra: 'Yukarı' }) },
+      { id: 'k-vur', ad: 'Boşluk', ico: 'kilic', tur: 'key', yer: 1, ne: 'Farenin sol tuşu da VUR\'dur.', zincir: 'main.startShell input.listen input.press | hero.stepHero input.consume hero.startSwing', dene: () => ({ ad: 'Hamle', once: 'Yok', sonra: 'VUR' }) },
+      { id: 'k-atil', ad: 'Shift', ico: 'atil', tur: 'key', yer: 1, ne: 'Sağdaki ve soldaki aynıdır.', zincir: 'main.startShell input.listen input.press | hero.stepHero input.consume hero.startDash', dene: () => ({ ad: 'Hamle', once: 'Yok', sonra: 'ATIL' }) },
+      { id: 'k-don', ad: 'E', ico: 'don', tur: 'key', yer: 1, ne: 'Hazır değilse 120 ms bekletilir.', zincir: 'main.startShell input.listen input.press | hero.stepHero input.consume hero.startSpin', dene: () => ({ ad: 'Hamle', once: 'Yok', sonra: 'DÖN' }) },
+      { id: 'k-dur', ad: 'Esc • P', ico: 'dur', tur: 'key', yer: 2, ne: 'Savaşta duraklatır, durmuşken sürdürür; menüde bir geri çıkar.', zincir: 'lobby.createLobby lobby.onward lobby.playRoad fight.startFight | fight.onKey fight.pause fight.halt | lobby.onKey | lobby.open', dene: flip('Savaş', 'Sürüyor', 'Durdu') }
+    ]
+  }
+]);
+export const chainOf = b => b.zincir.split(' | ').map(part => part.split(' '));
+export const usedBy = id => SCREENS.flatMap(s => s.dugme.filter(b => chainOf(b).flat().includes(id)).map(b => ({ ekran: s, dugme: b })));
