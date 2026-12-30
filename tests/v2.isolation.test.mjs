@@ -24,7 +24,7 @@ function references(file) {
 }
 
 test('klasör beklenen dosyaları içeriyor', () => {
-  for (const f of ['index.html', 'sw.js', 'ARCHITECTURE.md', 'js/main.js', 'js/lobby.js', 'js/workshop.js', 'js/settings.js', 'js/fight.js', 'js/practice.js', 'js/lore.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/atlas/calls.js', 'css/shell.css', 'css/menu.css', 'css/fight.css', 'css/atlas.css', 'fonts/grenze.woff2', 'fonts/grenze-gotisch.woff2', 'fonts/OFL.txt']) assert.ok(files.includes(f), f);
+  for (const f of ['index.html', 'sw.js', 'ARCHITECTURE.md', 'STORY.md', 'js/main.js', 'js/lobby.js', 'js/workshop.js', 'js/settings.js', 'js/fight.js', 'js/practice.js', 'js/lore.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/atlas/calls.js', 'css/shell.css', 'css/menu.css', 'css/fight.css', 'css/atlas.css', 'fonts/grenze.woff2', 'fonts/grenze-gotisch.woff2', 'fonts/OFL.txt']) assert.ok(files.includes(f), f);
 });
 
 test('(a) hiçbir dosya v2/ dışından kod, stil veya görsel almaz', () => {

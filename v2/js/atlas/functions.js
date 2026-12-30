@@ -338,6 +338,36 @@ export const BOOK = Object.freeze({
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
   } },
+  'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, anılar, finaller ve kayıttaki izleri.', islev: {
+    'story.locked': 'Tabloyu içindekilerle birlikte kilitler: oyun sürerken kimse değiştiremez.',
+    'story.isHero': 'Bu ad iki kahramandan biri mi?',
+    'story.epochOf': 'Bölümün hangi çağda olduğunu bulur.',
+    'story.bossAt': 'Her 50. bölümün büyük bossunun adı.',
+    'story.freshStory': 'Yeni kaydın hikâyesi: kahraman seçilmemiş, hiçbir sahne görülmemiş.',
+    'story.cleanName': 'Yazılan adı temizler ve kısaltır; uymayan ad boş kalır.',
+    'story.chooseHero': 'Kahramanı ve adını yazar, sonra ikisini de kilitler.',
+    'story.namesOf': 'Senin ve Sevgili\'nin ekranda görünen adları.',
+    'story.phaseOf': 'Sığınaktaki konuşmaların kaçıncı evresindesin?',
+    'story.sceneReady': 'Yolun bu sahneye yetti mi?',
+    'story.dueScene': 'O anda oynaması gereken, görülmemiş ilk sahne.',
+    'story.seeScene': 'Sahneyi görüldü yazar; ihanet sahnesi İkinci Kitap\'ı açar.',
+    'story.memoryReady': 'Yolun bu anıya yetti mi?',
+    'story.dueMemory': 'Açılmayı bekleyen ilk anı.',
+    'story.openMemory': 'Anıyı bir kez açar.',
+    'story.chooseEnding': 'Finali bir kez yazar; sonra değişmez.',
+    'story.ratio': 'Bozuk oranı sınırların içine çeker.',
+    'story.cleanStory': 'Kayıttaki hikâyeyi onarır; yolun yetişmediği hiçbir şeyi almaz.',
+    'story.storyOf': 'Hikâyenin o andaki özeti; Hikâye Durumu ekranı için.',
+    'story.previewStory': 'İstenen bölüme gelinmiş gibi bir kopya kurar; gerçek kayda dokunmaz.',
+    'story.before': 'O bölümden önce kalan sahne veya anıların adları.'
+  } },
+  'core/fighter-kits.js': { ad: 'Dövüş kontratı', ico: 'terazi', ne: 'İki kahramanın stili ve ortak bütçesi. Savaş henüz okumaz.', islev: {
+    'fighter-kits.lengthOf': 'Savuruş zincirinin toplam süresi.',
+    'fighter-kits.sum': 'Zincirdeki bir sayının toplamı.',
+    'fighter-kits.chainOf': 'Ortak hasar ve denge bütçesini stilin vuruşlarına böler.',
+    'fighter-kits.spinOf': 'DÖN\'ün toplam gücünü turlara böler.',
+    'fighter-kits.fighter': 'Kahramanın kontratını ortak tavanlardan ve kendi stilinden kurar.'
+  } },
   'core/day.js': { ad: 'Takvim', ico: 'yenile', ne: 'Günün sayısı. Yalnızca ileri gider, sunucu istemez.', islev: {
     'day.dayOf': 'Saatten takvim gününün sayısını çıkarır; cihazın saat dilimiyle.',
     'day.turnDay': 'Yeni gün başladı mı? Saat geri alınırsa bugün yeniden başlamaz.'

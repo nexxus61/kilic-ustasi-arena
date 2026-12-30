@@ -1,5 +1,5 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler, Vitrin ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler, Vitrin, hikâye ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
@@ -13,10 +13,11 @@ import { freshDuel, tierCount, tierOpensAt } from './duel.js';
 import { COSTUMES, FIRST, STEPS, freshCostumes, isCostume, wearCostume } from './costumes.js';
 import { cleanDaily, freshDaily } from './daily.js';
 import { cleanShowcase, freshShowcase } from './showcase.js';
+import { cleanStory, freshStory } from './story.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 6; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin
-const OLDER = [2, 3, 4, 5];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 7; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye
+const OLDER = [2, 3, 4, 5, 6];  // ilerlemesi taşınan eski şemalar
 const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -25,7 +26,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -88,6 +89,7 @@ export function openSave(raw, now = 0) {
     save.gunluk = cleanDaily(isObject(raw.gunluk) ? raw.gunluk : {});
     cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // en son: yola, Ayna'ya ve görevlere bakar
   }
+  if (raw.v >= 7) cleanStory(save, raw.hikaye);
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };

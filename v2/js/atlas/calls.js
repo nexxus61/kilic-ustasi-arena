@@ -158,6 +158,13 @@ export const CALLS = Object.freeze({
     'fields.shelter': 'fields.inside combat.tell fields.under status.afflict',
     'fields.stepFields': 'fields.shelter fields.koz fields.siginak'
   },
+  'core/fighter-kits.js': {
+    'fighter-kits.lengthOf': '',
+    'fighter-kits.sum': '',
+    'fighter-kits.chainOf': 'fighter-kits.lengthOf',
+    'fighter-kits.spinOf': '',
+    'fighter-kits.fighter': 'fighter-kits.chainOf fighter-kits.spinOf fighter-kits.lengthOf'
+  },
   'core/forge.js': {
     'forge.freshForge': '',
     'forge.kitOf': 'forge.freshForge',
@@ -296,9 +303,9 @@ export const CALLS = Object.freeze({
     'save.isObject': '',
     'save.whole': '',
     'save.recordKey': '',
-    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase',
+    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase story.freshStory',
     'save.resetSave': 'save.freshSave',
-    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily showcase.cleanShowcase save.sameData',
+    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily showcase.cleanShowcase story.cleanStory save.sameData',
     'save.sameData': 'save.isObject',
     'save.clearRoom': 'road.isBoss',
     'save.leaveRoom': '',
@@ -319,6 +326,29 @@ export const CALLS = Object.freeze({
   'core/status.js': {
     'status.afflict': '',
     'status.wear': 'combat.alive combat.kill'
+  },
+  'core/story.js': {
+    'story.locked': '',
+    'story.isHero': '',
+    'story.epochOf': '',
+    'story.bossAt': 'story.epochOf',
+    'story.freshStory': '',
+    'story.cleanName': '',
+    'story.chooseHero': 'story.isHero story.cleanName',
+    'story.namesOf': '',
+    'story.phaseOf': '',
+    'story.sceneReady': '',
+    'story.dueScene': 'story.sceneReady',
+    'story.seeScene': 'story.sceneReady',
+    'story.memoryReady': '',
+    'story.dueMemory': 'story.memoryReady',
+    'story.openMemory': 'story.memoryReady',
+    'story.chooseEnding': '',
+    'story.ratio': '',
+    'story.cleanStory': 'story.freshStory story.isHero story.cleanName story.seeScene story.chooseEnding story.openMemory story.ratio',
+    'story.storyOf': 'story.epochOf story.phaseOf story.namesOf story.sceneReady story.dueMemory',
+    'story.previewStory': 'story.cleanStory story.before',
+    'story.before': ''
   },
   'core/traps.js': {
     'traps.createTraps': '',
