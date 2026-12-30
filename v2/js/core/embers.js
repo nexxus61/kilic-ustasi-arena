@@ -23,7 +23,7 @@ export const EMBER = Object.freeze({
   sonkoz: Object.freeze({ at: 0.5, guard: [0.04, 0.06, 0.08] }),
   kulkabuk: Object.freeze({ r: 125, poise: 20, push: 280, dmg: [1, 1.5, 2] })
 });
-export const TIERS = 3, GATE = CURVES.climb.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
+export const TIERS = 3, GATE = CURVES.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
 export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 8, 16]) });
 const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `temel gücünün ${pct(n)} kadarı`;

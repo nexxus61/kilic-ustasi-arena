@@ -8,6 +8,7 @@ import { createHero, stepHero } from './hero.js';
 import { createEnemy, drum, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
 import { stepMirror } from './mirror.js';
 import { loverOf, readyLover, stepLover } from './lover.js';
+import { stepSeals } from './seals.js';
 import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
 import { breathe, kill, tell } from './combat.js';
@@ -40,7 +41,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     trial, level, plan, act: plan.act, rooms: plan.rooms.map(r => r.waves), room: 0, wave: 0, phase: 'intro', phaseT: 0, time: 0, // time: dövüş süresi
     random: createRandom(seed), ids: 0, blows: 0, dice: 0, gap: 0, slow: 0, slowAt: -99, axes: null, growth: null, helped: 0, loot: 0, gold: 0, // loot: yerde duran altın; oda temizlenince gold'a geçer
     iz: null, healed: 0, entry: life, run: 0, hunt: 0, landed: 0, // iz: Savaş DNA'sının bu odadaki ölçümü (dna.js) • healed: bu odada dönen can • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
-    hero: null, enemies: [], arrows: [], traps: [], fields: [], seals: [], events: [], news: [], hooks: {}, // seals: Sevgili'nin mühürleri (lover.js) • events: ekran için • news, hooks: kurallar için (hooks.js)
+    hero: null, enemies: [], arrows: [], traps: [], fields: [], seals: [], events: [], news: [], hooks: {}, // seals: yerdeki mühürler (seals.js) • events: ekran için • news, hooks: kurallar için (hooks.js)
     tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
@@ -84,7 +85,7 @@ function direct(w) {
     for (const e of w.enemies) if (e.state !== 'dead') left++;
     const more = w.wave < w.rooms[w.room].length;
     if (more && left <= ROOM.next && !(left === 1 && w.rooms[w.room][w.wave - 1].length === 1)) sendWave(w);
-    else if (!more && !left) { w.phase = 'clear'; w.phaseT = 0; for (const a of w.arrows) a.gone = true; const { loot } = w; w.gold += loot; w.loot = 0; tell(w, 'temiz', w.hero.x, w.hero.y, { room: w.room, bolum: w.plan.rooms[w.room].bolum, boss: w.plan.rooms[w.room].boss, gold: loot, iz: readTrace(w) }); }
+    else if (!more && !left) { w.phase = 'clear'; w.phaseT = 0; for (const a of w.arrows) a.gone = true; w.seals = []; const { loot } = w; w.gold += loot; w.loot = 0; tell(w, 'temiz', w.hero.x, w.hero.y, { room: w.room, bolum: w.plan.rooms[w.room].bolum, boss: w.plan.rooms[w.room].boss, gold: loot, iz: readTrace(w) }); }
   } else if (w.phase === 'clear' && w.phaseT >= ROOM.clear) {
     if (w.room + 1 >= w.rooms.length) { w.phase = 'won'; w.phaseT = 0; tell(w, 'zafer', w.hero.x, w.hero.y); return; }
     breathe(w, w.plan.heal);
@@ -108,6 +109,7 @@ export function step(w, input = IDLE) {
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
   if (w.phase === 'fight') { stalk(w, TICK); drum(w, pace); giveTurns(w, pace); }
   for (const e of w.enemies) if (e.cfg.duel) stepMirror(w, e, pace * e.haste); else if (e.cfg.sevgili) stepLover(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
+  stepSeals(w, pace);
   stepArrows(w, pace);
   separate(w);
   hear(w);

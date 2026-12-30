@@ -2,9 +2,9 @@
  * machines.js — Hesap makineleri: oyunun her formülü, çevrilebilen ayarları, adım adım zinciri ve motorun ölçümüyle birlikte.
  * Sayılar çekirdekten okunur. Zincirdeki adımlar sırayla işlenince sonucu verir; ölçüm (motor) lab.js'ten gelir.
  * ==========================================================================*/
-import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, TRAPS, WALL_STUN, axesAt } from '../core/tuning.js';
+import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, TRAPS, WALL_STUN, axesAt, movesOf } from '../core/tuning.js';
 import { clamp, touches, turnTo } from '../core/geometry.js';
-import { ACT, ACTS, CURVES, HEAL, OPEN, PILOT, actGold, actOf, climbAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
+import { ACT, ACTS, CURVES, HEAL, OPEN, PILOT, actGold, actOf, climb, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan, sharesAt } from '../core/road.js';
 import { MOVE_NAMES, chiefAt } from '../core/bosses.js';
 import { CORE, DEEP, MAX_LEVEL, PARTS, PRICE, STAMPS, STAMP_AT, WEIGHTS, capOf, freshForge, gainOf, kitOf, opensAt, priceOf, shardPrice, upgrade } from '../core/forge.js';
 import { BRANCH_MAX, GATES, MASTERY, RULES, freshMastery, pointsOf, trained, withRules } from '../core/mastery.js';
@@ -76,13 +76,16 @@ function gearOf(v) {
   return withRules(trained(kitOf(forgeWith(v)), m), ids);
 }
 const fromSave = (s, ...keys) => Object.fromEntries(keys.map(k => [k, k === 'agirlik' ? s.demirci.agirlik : k === 'bolum' ? Math.min(OPEN, s.enBolum + 1) : k.startsWith('p_') ? s.ustalik.puan[k.slice(2)] : s.demirci.seviye[k]]));
-const ATTACKS = [['hamleci', 'attack', 'Hamle'], ['okcu', 'attack', 'Ok'], ['kalkanli', 'attack', 'Kalkanlı'], ['bekci', 'savur', 'Savurma'], ['bekci', 'atla', 'Atlama'], ['bekci', 'halka', 'Halka'], ['bekci', 'yarik', 'Yarık']];
+const ATTACKS = [['hamleci', 'attack', 'Hamle'], ['okcu', 'attack', 'Ok'], ['kalkanli', 'attack', 'Kalkanlı'], ['bekci', 'savur', 'Savurma'], ['bekci', 'atla', 'Atlama'], ['bekci', 'halka', 'Halka'], ['bekci', 'yarik', 'Yarık'], ['kancaci', 'attack', 'Kanca'], ['havanci', 'attack', 'Gülle']];
 export const attackOf = i => { const [role, key] = ATTACKS[i]; return { role, move: key === 'attack' ? ROLES[role].attack : ROLES[role].moves[key] }; };
 const attacks = sec('saldiri', 'Saldırı', ATTACKS.map((a, i) => [i, a[2]]));
 const curve = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
 /* Üçlü zincirin hangi vuruşunda bitti: her savuruşun götürdüğü, sıfırlanana dek. */
 function drain(all, cuts, from = 0) { const left = []; let i = from, x = all; while (x > 0 && left.length < 60) { x -= cuts[i++ % cuts.length]; left.push(Math.max(0, x)); } return { left, next: i % cuts.length }; }
 
+/* Yol eğrisinin halkaları: taban ve üç payı (road.js → sharesAt) */
+const rise = (c, n) => { const s = sharesAt(c, n); return [ilk('Taban', c.base, 3), topla('Yatık parabol', s.root, 3), topla('Dik parabol', s.bend, 3), topla(`${CURVES.gate} duvarı`, s.wall, 3)]; };
+const WHERE = n => (n <= CURVES.gate ? 'Her bölümde artar; en hızlı başta, sonra daha ağır.' : n <= CURVES.wall ? `Duvar burada: ${CURVES.gate} ile ${CURVES.wall} arası yolun en dik yeridir.` : 'Duvarın ardında da sona kadar artar, hiçbir yerde düzleşmez.');
 /* ==================== MAKİNELER ==================== */
 /* ayar: çevrilebilenler • bas(kayıt): açılıştaki hâli • hesap(ayarlar): { zincir, birim, yani, cizim, motor }
  * motor: { ad, beklenen, olculen, pay } gerçek motorun ölçümü • cizim: atlas-parts.js'in bildiği şekillerden biri • islev: anlattığı işlevler */
@@ -318,26 +321,26 @@ export const MACHINES = Object.freeze([
 
   /* ==================== YOL ==================== */
   {
-    id: 'baski', grup: 'yol', ico: 'uyari', ad: 'Baskı', ne: 'Bu bölümde zorluk yüzde kaç?', islev: ['road.pressureAt', 'road.roomOf', 'geometry.clamp', 'tuning.mix'],
+    id: 'baski', grup: 'yol', ico: 'uyari', ad: 'Baskı', ne: 'Bu bölümde zorluk yüzde kaç?', islev: ['road.pressureAt', 'road.climb', 'road.sharesAt', 'road.roomOf', 'geometry.clamp', 'tuning.mix'],
     ayar: [bolum()], bas: s => fromSave(s, 'bolum'),
     hesap(v) {
-      const c = CURVES.pressure, zincir = [ilk('Başlangıç', c.base, 3), topla('İlk çağda', c.rise * Math.min(1, v.bolum / PILOT) ** c.bend, 3), topla('Sonraki tırmanış', c.late * climbAt(v.bolum), 3), topla('Perde içinde', c.act * (roomOf(v.bolum) - 1) / (ACT - 1), 3)];
-      return { zincir, birim: '', yuzde: true, yani: v.bolum <= PILOT ? `İlk ${PILOT} bölümde çabuk artar, sonra yavaşlar. Her yeni perde kısa bir nefes verir.` : v.bolum <= CURVES.climb.gate ? `${CURVES.climb.gate}. bölüme kadar gittikçe dikleşir.` : v.bolum <= CURVES.climb.wall ? `Duvar burada: ${CURVES.climb.gate} ile ${CURVES.climb.wall} arası yolun en dik yeridir.` : 'Duvarın ardında artış sürer ama yavaşlayarak sona varır.', motor: { ad: 'Savaşın aldığı baskı', beklenen: total(zincir), olculen: roomPlan(v.bolum).pressure, pay: 1e-9, yuzde: true }, cizim: { tip: 'egri', ad: 'Bölümlere göre baskı', x: curve(OPEN, String), seri: [{ ad: 'Baskı', renk: 'rakip', y: curve(OPEN, pressureAt) }], simdi: v.bolum - 1, uc: ['1', String(OPEN)], yuzde: true } };
+      const c = CURVES.pressure, zincir = [...rise(c, v.bolum), topla('Perde içinde', c.act * (roomOf(v.bolum) - 1) / (ACT - 1), 3)];
+      return { zincir, birim: '', yuzde: true, yani: `${WHERE(v.bolum)} Her yeni perde kısa bir nefes verir.`, motor: { ad: 'Savaşın aldığı baskı', beklenen: total(zincir), olculen: roomPlan(v.bolum).pressure, pay: 1e-9, yuzde: true }, cizim: { tip: 'egri', ad: 'Bölümlere göre baskı', x: curve(OPEN, String), seri: [{ ad: 'Baskı', renk: 'rakip', y: curve(OPEN, pressureAt) }], simdi: v.bolum - 1, uc: ['1', String(OPEN)], yuzde: true } };
     }
   },
   {
     id: 'guc', grup: 'yol', ico: 'zirh', ad: 'Rakip gücü', ne: 'Rakip ilk bölüme göre kaç kat güçlü?', islev: ['road.growthAt', 'enemies.createEnemy'],
     ayar: [sec('ne', 'Neyi?', [['hp', 'Canı'], ['poise', 'Dengesi'], ['dmg', 'Darbesi']]), bolum()], bas: s => ({ ne: 'hp', ...fromSave(s, 'bolum') }),
     hesap(v) {
-      const g = CURVES.growth[v.ne], late = CURVES.growth.late[v.ne], zincir = [ilk('İlk çağın payı', g), carp('İlk çağın neresi', Math.min(1, (v.bolum - 1) / (PILOT - 1)), 3), topla(`Sonrası: ${tr(late)} × ${pct(climbAt(v.bolum))}`, late * climbAt(v.bolum), 3), topla('Kendisi', 1)], w = createBattle(); w.growth = growthAt(v.bolum); const e = createEnemy(w, 'hamleci', 0, 0);
-      return { zincir, birim: 'kat', yani: 'Yolun o yerinde senden beklenen güç kadar büyür. Güçlenmezsen geride kalırsın.', motor: { ad: v.ne === 'dmg' ? 'Darbe katı' : 'Doğan Hamleci', beklenen: total(zincir), olculen: v.ne === 'hp' ? e.hpMax / ROLES.hamleci.hp : v.ne === 'poise' ? e.poiseMax / ROLES.hamleci.poise : lab.measureWound(kitOf(), { dmg: 10, pressure: 0, growth: w.growth }).life / 10 / axesAt(0).dmg, pay: 1e-6 }, cizim: { tip: 'egri', ad: 'Bölümlere göre kat', x: curve(OPEN, String), seri: [['hp', 'Can', 'rakip'], ['poise', 'Denge', 'sen'], ['dmg', 'Darbe', 'altin']].map(([k, ad, renk]) => ({ ad, renk, y: curve(OPEN, n => growthAt(n)[k]), on: k === v.ne })), simdi: v.bolum - 1, uc: ['1', String(OPEN)] } };
+      const zincir = rise(CURVES.growth[v.ne], v.bolum), w = createBattle(); w.growth = growthAt(v.bolum); const e = createEnemy(w, 'hamleci', 0, 0);
+      return { zincir, birim: 'kat', yani: `${WHERE(v.bolum)} Güçlenmezsen geride kalırsın.`, motor: { ad: v.ne === 'dmg' ? 'Darbe katı' : 'Doğan Hamleci', beklenen: total(zincir), olculen: v.ne === 'hp' ? e.hpMax / ROLES.hamleci.hp : v.ne === 'poise' ? e.poiseMax / ROLES.hamleci.poise : lab.measureWound(kitOf(), { dmg: 10, pressure: 0, growth: w.growth }).life / 10 / axesAt(0).dmg, pay: 1e-6 }, cizim: { tip: 'egri', ad: 'Bölümlere göre kat', x: curve(OPEN, String), seri: [['hp', 'Can', 'rakip'], ['poise', 'Denge', 'sen'], ['dmg', 'Darbe', 'altin']].map(([k, ad, renk]) => ({ ad, renk, y: curve(OPEN, n => growthAt(n)[k]), on: k === v.ne })), simdi: v.bolum - 1, uc: ['1', String(OPEN)] } };
     }
   },
   {
-    id: 'oda', grup: 'yol', ico: 'yol', ad: 'Odanın bütçesi', ne: 'Odaya kaç rakip sığar?', islev: ['road.budgetAt', 'road.wavesAt', 'road.roomPlan', 'geometry.createRandom'],
+    id: 'oda', grup: 'yol', ico: 'yol', ad: 'Odanın bütçesi', ne: 'Odaya kaç rakip sığar?', islev: ['road.budgetAt', 'road.fill', 'road.oathlessAt', 'road.wavesAt', 'road.roomPlan', 'geometry.createRandom'],
     ayar: [bolum()], bas: s => fromSave(s, 'bolum'),
     hesap(v) {
-      const c = CURVES.budget, n = v.bolum, plan = roomPlan(n), list = plan.waves.flat(), cost = list.reduce((t, r) => t + ROLES[r].cost, 0), byHand = n < ACT || isBoss(n), zincir = [ilk('Taban', c.base), topla('Bölüm', c.room * Math.min(PILOT, n)), topla('Perde içinde', c.act * (roomOf(n) - 1)), topla('Sonraki tırmanış', c.late * climbAt(n))], x = total(zincir);
+      const c = CURVES.budget, n = v.bolum, plan = roomPlan(n), list = plan.waves.flat(), cost = list.reduce((t, r) => t + ROLES[r].cost, 0), byHand = n < ACT || isBoss(n), zincir = [...rise(c, n), topla('Perde içinde', c.act * (roomOf(n) - 1))], x = total(zincir);
       return { zincir, birim: 'puan', cevap: [String(list.length), 'rakip'], yani: isBoss(n) ? `Boss odası: bütçe işlemez, tek rakip ${plan.chief.ad}.` : n < ACT ? 'İlk perde elle kurulur: her rakip önce tek başına öğrenilir.' : 'Aynı bölüm herkese aynı odayı verir; bir perdede aynı kurgu iki kez gelmez.', motor: { ad: 'Odadakilerin bedeli', beklenen: byHand ? cost : x, olculen: cost, pay: 1.25, not: 'Son rakip bütçeyi biraz aşabilir' }, cizim: { tip: 'dalga', dalga: plan.waves, bedel: Object.fromEntries(Object.entries(ROLES).map(([k, r]) => [k, r.cost])) } };
     }
   },

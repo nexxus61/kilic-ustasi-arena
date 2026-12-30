@@ -2,7 +2,7 @@
  * practice.js — Menüdeki canlı sahneler: ana menünün salonu, Demirci'nin örsü, Ustalık kurallarının ve rakiplerin gösterimi,
  * portreler. Hepsi savaşın kendi motorunu ve çizimini koşturur; ayrı bir önizleme çizimi yoktur.
  * ==========================================================================*/
-import { ARENA, HERO, ROLES, TICK, TRAPS, axesAt } from './core/tuning.js';
+import { ARENA, EVOLVED, HERO, ROLES, TICK, TRAPS, axesAt } from './core/tuning.js';
 import { TAU } from './core/geometry.js';
 import { createBattle, step } from './core/battle.js';
 import { createEnemy } from './core/enemies.js';
@@ -101,7 +101,7 @@ export function runAnvil(canvas, kit) {
 /* ==================== KURAL GÖSTERİMİ ==================== */
 /* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • can: kahramanın başlangıç canı (pay) • dolu: ulti hazırdır • kalkan: başlangıç kalkanı (pay) • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
  * Süreler takıma göre değişebilir: işlev verilirse kit ile çağrılır. */
-const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna', M = 'mizrakci', D = 'davulcu', C = 'akinci';
+const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna', M = 'mizrakci', D = 'davulcu', C = 'akinci', Z = 'kancaci', V = 'havanci', N = id => EVOLVED[id];
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
 const HIT = ROLES[K].attack.track * axesAt(0).track + ROLES[K].attack.lock * axesAt(0).lock; // kalkanlının darbesinin indiği an
 const chain = (kit, extra = 0) => 0.2 + kit.swing.reduce((t, s) => t + s.windup + s.active + s.recover, 0) - kit.swing.at(-1).recover + extra; // zincirin son savuruşunun bittiği an
@@ -130,6 +130,7 @@ export const DEMOS = Object.freeze({
 /* ==================== RAKİP VE TUZAK TANITIMI ==================== */
 /* Rakip saldırır, kahraman doğru cevabı verir. 'yuru': bu yöne kısa yürüyüş. */
 const LOCK = ({ track, lock }) => track * axesAt(0).track + lock * axesAt(0).lock; // uyarının başından vuruşa
+const first = (role, id) => LOCK(ROLES[role].moves[id || Object.keys(ROLES[role].moves)[0]]);
 const slash = LOCK(ROLES[B].moves.savur), thrust = LOCK(ROLES[A].moves.hamle);
 export const MEET = Object.freeze({
   hamleci: { len: () => 2.9, play: [[0.5, 'yuru', 0.1, 1, 0.3]], hold: () => [LOCK(ROLES[H].attack) + 0.25, 2.1], put: [[H, 186, 0, { vur: true, hp: 36 }]] },
@@ -138,6 +139,16 @@ export const MEET = Object.freeze({
   mizrakci: { len: () => 3, play: [[0.62, 'yuru', 0.1, 1, 0.3], [LOCK(ROLES[M].attack) + 0.12, 'atil', 1, -0.45]], hold: () => [LOCK(ROLES[M].attack) + 0.32, 2.4], put: [[M, 176, 0, { vur: true, hp: 36 }]] },
   davulcu: { len: () => 3.2, play: [[0.3, 'yuru', -1, 0, LOCK(ROLES[D].attack) - 0.3], [LOCK(ROLES[D].attack) + 0.2, 'atil', 1, 0]], hold: () => [LOCK(ROLES[D].attack) + 0.4, 2.7], put: [[D, 92, 0, { vur: true, hp: 36 }], [H, 172, -104], [H, 172, 104]] },
   akinci: { len: () => 3, play: [[0.7, 'yuru', -0.2, 1, LOCK(ROLES[C].attack) + ROLES[C].attack.strike - 0.72], [LOCK(ROLES[C].attack) + 0.5, 'atil', 0.1, -1]], hold: () => [LOCK(ROLES[C].attack) + 0.55, 2.5], put: [[C, 205, 0, { vur: true, hp: 36 }]] },
+  kancaci: { len: () => 3, play: [[0.5, 'yuru', 0.1, 1, 0.34], [LOCK(ROLES[Z].attack) + 0.16, 'atil', 1, -0.4]], hold: () => [LOCK(ROLES[Z].attack) + 0.36, 2.5], put: [[Z, 190, 0, { vur: true, hp: 36 }]] },
+  havanci: { len: () => 3.1, play: [[0.5, 'yuru', 0.55, 1, 0.55], [LOCK(ROLES[V].attack) + 0.3, 'atil', 0.9, -0.45]], hold: () => [LOCK(ROLES[V].attack) + 0.5, 2.6], put: [[V, 214, 0, { vur: true, hp: 36 }]] },
+  hamleci_y: { len: () => 3.4, play: [[0.5, 'yuru', 0.1, 1, 0.3], [first(N(H)) + 1.3, 'atil', -0.7, -0.6]], hold: () => [first(N(H)) + 1.5, 3], put: [[N(H), 178, 0, { vur: true, hp: 50 }]] },
+  okcu_y: { len: () => 3.1, play: [[0.7, 'yuru', 0.4, 1, 0.24], [1.35, 'atil', 1, -0.36]], hold: () => [1.55, 2.5], put: [[N(O), 212, 0, { vur: true, hp: 36 }]] },
+  mizrakci_y: { len: () => 3, play: [[0.6, 'yuru', 0, 1, 0.19], [first(N(M)) + 0.14, 'atil', 1, -0.3]], hold: () => [first(N(M)) + 0.34, 2.5], put: [[N(M), 170, 0, { vur: true, hp: 36 }]] },
+  kalkanli_y: { len: () => 3.2, play: [[0.6, 'yuru', 0.1, 1, 0.36], [first(N(K), 'kosu') + 0.42, 'atil', -0.7, -0.5]], hold: () => [first(N(K), 'kosu') + 0.62, 2.8], put: [[N(K), 184, 0, { vur: true, move: 'kosu', hp: 36 }]] },
+  akinci_y: { len: () => 3.9, play: [[0.6, 'yuru', -0.2, 1, 0.8], [first(N(C)) + 0.95, 'atil', -0.3, 1], [first(N(C)) + 1.75, 'atil', 0.3, -1]], hold: () => [first(N(C)) + 1.9, 3.5], put: [[N(C), 205, 0, { vur: true, hp: 40 }]] },
+  davulcu_y: { len: () => 3.2, play: [[first(N(D)) + 0.2, 'atil', 1, 0.1]], hold: () => [first(N(D)) + 0.55, 2.8], put: [[N(D), 178, 0, { vur: true, hp: 36 }], [H, 236, -110], [H, 236, 110]] },
+  kancaci_y: { len: () => 3.4, play: [[0.5, 'yuru', 0.1, 1, 0.34], [first(N(Z)) + 1.2, 'atil', 1, -0.4]], hold: () => [first(N(Z)) + 1.4, 3], put: [[N(Z), 176, 0, { vur: true, hp: 40 }]] },
+  havanci_y: { len: () => 3.8, play: [[0.5, 'yuru', 0.3, 1, 0.55], [first(N(V)) + 0.85, 'atil', 1, -0.5], [first(N(V)) + 1.5, 'atil', 0.8, -0.5]], hold: () => [first(N(V)) + 1.7, 3.4], put: [[N(V), 214, 0, { vur: true, hp: 36 }]] },
   bekci: { len: () => 3.2, play: [[0.4, 'yuru', -1, 0.12, slash - 0.4], [slash + 0.2, 'atil', 1, -0.08]], hold: () => [slash + 0.4, 2.7], put: [[B, 128, 0, { vur: true, move: 'savur' }]] },
   ayna: { len: () => 2, play: [[thrust - 0.34, 'yuru', 0.15, 1, 0.34]], hold: () => [thrust + 0.2, 1.6], put: [[A, 196, 0, { vur: true, move: 'hamle' }]] },
   diken: { len: () => 3, play: [[0.6, 'yuru', -1, 0, 0.4], [1.5, 'atil', 1, 0]], hold: () => [1.75, 2.5], put: [[H, 98, 0, { hp: 90 }]], traps: [['diken', 52, 0, 0, 0.35]] },
@@ -256,11 +267,11 @@ export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pi
 
 /* ==================== PORTRE ==================== */
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
-const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], mizrakci: [94, 16, 8], davulcu: [80, 6, 4], akinci: [78, 6, 2], ayna: [86, 10, 8] };
+const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], mizrakci: [94, 16, 8], davulcu: [80, 6, 4], akinci: [78, 6, 2], kancaci: [84, 14, 8], havanci: [84, 10, 4], ayna: [86, 10, 8] };
 const plaque = size => { const c = document.createElement('canvas'), r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true'); return c; };
 /* chief: bossun kimliği (bosses.js → chiefAt) */
 export function portrait(role, size = 56, chief = undefined) {
-  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [122, 14, 10] : chief && chief.no > 100 ? [170, 12, 12] : FRAME[role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span;
+  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [122, 14, 10] : chief && chief.no > 100 ? [170, 12, 12] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span;
   if (TRAPS[role]) { g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawTrap(g, role, areaOf(role, { x: 0, y: 0, a: 0 }), role === 'ates' ? 1 : 0.99, { trim: true }, 0); return c; }
   const e = createEnemy(createBattle(), role, 0, 0, 0, chief); setState(e, 'roam'); e.face = 0.42;
   g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);

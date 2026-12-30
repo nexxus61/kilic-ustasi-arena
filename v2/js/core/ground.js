@@ -34,3 +34,5 @@ export function layTraps(kinds, seed) {
   });
   return out;
 }
+/* Yere mühür koyar; patlatan seals.js'tir. c: { r, warn, live, dmg, role } • foe: yoldaşlarını da vurur */
+export function laySeal(w, x, y, { r, warn, live, dmg, role, foe = false }) { w.seals.push({ x, y, r, warn, live, dmg, role, foe, t: 0, state: 'warn', shape: { kind: 'disc', x, y, r } }); }

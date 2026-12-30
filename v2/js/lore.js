@@ -11,6 +11,16 @@ export const FOES = Object.freeze({
   mizrakci: 'Uzun mızrağıyla önündeki çizgiyi deler. Çizgiden yana kay ve dibine gir: oradayken mızrağını çeviremez, geri çekilmeye çalışır.',
   davulcu: 'Davulu çaldıkça yanındakiler hızlanır ve daha sık saldırır. Önce onu sustur. Yalnız kalınca üstüne yürür ve çevresini biçer.',
   akinci: 'Sıçrayıp üstüne iner. Daire kilitlenince dışına çık, yere inince bir süre açık kalır.',
+  kancaci: 'Çengelli zincirini fırlatır. Değerse seni önüne çeker, dibindeyken ötekiler vurur. Çizgi beyaz kenar alınca yana çekil, zinciri toplarken dibine gir.',
+  havanci: 'Uzakta durur, bastığın yere gülle atar. Gülle havadayken daire yerinde kalır: içinden çık, doldurduğu sırada üstüne koş.',
+  hamleci_y: 'Yeminini bozmuş Hamleci. Hamlesinden sonra dibinde kaldıysan durmaz, bir de çevresini biçer. İki hamlesini de atlat, sonra vur.',
+  okcu_y: 'Yeminini bozmuş Okçu. Tek ok değil, yelpaze gibi üç ok atar. Çizgilerin arasına gir ya da DÖN ile düşür; dibine girince yine geri sıçrar.',
+  mizrakci_y: 'Yeminini bozmuş Mızraklı. Aynı anda üç çizgi deler. Uzakta çizgilerin arası geniştir: araya gir, sonra dibine sokul.',
+  kalkanli_y: 'Yeminini bozmuş Kalkanlı. Uzaklaşırsan kalkanıyla üstüne koşar, dibindeysen topuzunu indirir. Koşusunu duvara yönelt: çarpınca sersemler.',
+  akinci_y: 'Yeminini bozmuş Akıncı. İner inmez bir daha sıçrar. İlk daireden çıkınca durma, ikincisinden de çık. Asıl açığı ondan sonradır.',
+  davulcu_y: 'Yeminini bozmuş Davulcu. Sesi daha uzağa gider, davulu yere vurunca halka büyür. Halka sana değmeden ATIL ile içinden geç.',
+  kancaci_y: 'Yeminini bozmuş Kancacı. Seni çekince beklemez, çevresini biçer. Yakalandıysan hemen ATIL ile uzaklaş.',
+  havanci_y: 'Yeminini bozmuş Havancı. Gülleleri çift atar: ikincisi kaçtığın yere düşer. İlk daireden çıkınca yönünü değiştir.',
   bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.',
   ayna: 'Senin kılıcını, senin gücünü taşır. Mesafeni ölçer, seni yemler, boşa giden hamleni cezalandırır. Birkaç kez kaçar, sonra hakkı dolana kadar kaçamaz: o an yüklen.',
   diken: 'Kehribar daire dolunca dikenler fırlar. Sen çık, rakibini üstünde tut: onu da deler ve dengesini kırar.',
@@ -26,6 +36,16 @@ export const TIPS = Object.freeze({
   mizrakci: 'Çizgiden yana kay, dibine gir. Yakındayken mızrağını çeviremez.',
   davulcu: 'Yanındakileri hızlandırır. Önce onu sustur.',
   akinci: 'Üstüne iner. Daireden çık, yere inince vur.',
+  kancaci: 'Çizgiden yana çekil. Seni önüne çekerse hemen uzaklaş.',
+  havanci: 'Daireden çık. Doldururken üstüne koş.',
+  hamleci_y: 'Hamlesinden sonra çevresini de biçer. İkincisini bekle, sonra vur.',
+  okcu_y: 'Üç ok birden atar. Araya gir veya DÖN ile düşür.',
+  mizrakci_y: 'Üç çizgi birden deler. Araya gir, dibine sokul.',
+  kalkanli_y: 'Uzaklaşırsan üstüne koşar. Yana çekil, duvara çarpsın.',
+  akinci_y: 'İner inmez bir daha sıçrar. İkisinden de çık, sonra vur.',
+  davulcu_y: 'Halkası büyür: değmeden ATIL ile içinden geç.',
+  kancaci_y: 'Çekince çevresini biçer. Yakalandıysan ATIL ile uzaklaş.',
+  havanci_y: 'Gülleleri çift atar. İlkinden çıkınca yönünü değiştir.',
   bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.',
   ayna: 'Uzaktan boşa savurma, onu bekler. Hamlesini ıskalat, açığında vur. Kaçış hakkı bitince ağır hamleni yap.',
   diken: 'Kehribar daire dolmadan çık, rakibini üstünde bırak.',
@@ -50,6 +70,14 @@ const SIGNS = Object.freeze({
 });
 export const BOSS_LATER = 'Bütün hamlelerini bilir. Öfkelenince ardı ardına bağlar, sonunda hep açık kalır.';
 const LOVER_TIP = 'Öteki yolun stiliyle dövüşür ve alışkanlığını okur. Zincirinin son savuruşundan kaç, açık kalınca vur.';
+/* Sevgili'nin senden öğrendiği: oda başında tek cümle. [az, çok] */
+const READ = Object.freeze({
+  atilSikligi: ['Az kaçtığını biliyor: ağır darbesine hazır ol.', 'Sık kaçtığını biliyor: zincirine daha çok girecek.'],
+  donOrani: ['DÖN\'ü sakladığını biliyor: dibine sokulacak.', 'Doldukça döndüğünü biliyor: uzaktan atılacak.'],
+  mesafeTercihi: ['Dibine girdiğini biliyor: çevresini biçecek.', 'Uzak durduğunu biliyor: üstüne atılacak.'],
+  ultiZamanlamasi: ['Ultiyi dolunca bastığını biliyor: dönerek karşılayacak.', 'Ultiyi beklettiğini biliyor: seni zinciriyle sıkıştıracak.']
+});
+export const habitLine = habits => (habits?.length ? READ[habits[0].id][habits[0].yon > 0 ? 1 : 0] : '');
 /* chief: bosses.js → chiefAt() */
 export const bossTip = (act, chief) => (chief?.sevgili ? LOVER_TIP : BOSS_TIPS[act]) || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
 /* Çağın adı ancak o çağa girince görünür. */

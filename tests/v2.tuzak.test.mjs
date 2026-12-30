@@ -8,7 +8,7 @@ import { ARENA, HERO, HUNT, ROLES, TICK, TRAPS, TRIALS, VIEW_SHORT, axesAt } fro
 import { touches } from '../v2/js/core/geometry.js';
 import { LAY, areaOf, gapOf, layTraps, reachOf } from '../v2/js/core/ground.js';
 import { createTraps, shun, stepTraps } from '../v2/js/core/traps.js';
-import { ACT, ACTS, OPEN, TRAP_ORDER, actPlan, isBoss, roomPlan, trapsAt } from '../v2/js/core/road.js';
+import { ACT, ACTS, CURVES, OPEN, TRAP_ORDER, actPlan, isBoss, roomPlan, trapsAt } from '../v2/js/core/road.js';
 import { createBattle, isOver, step, trialPlan } from '../v2/js/core/battle.js';
 import { createEnemy } from '../v2/js/core/enemies.js';
 import { hitEnemy, setState } from '../v2/js/core/combat.js';
@@ -92,8 +92,8 @@ test('oda başında ve biterken tuzak uykudadır; yeni odada kahramanın ayağı
 const everyRoom = () => [...Array.from({ length: OPEN }, (_, i) => [`bölüm ${i + 1}`, roomPlan(i + 1).traps]), ...Object.keys(TRIALS).flatMap(t => trialPlan(t, 'orta').rooms.map((r, i) => [`${t} ${i + 1}`, r.traps]))];
 test('yol: tuzaklar 5. bölümde başlar, ilk dört perde birer yenisini öğretir, sayıları perdeyle artar ve tavanı aşmaz', () => {
   for (let n = 1; n < 5; n++) assert.deepEqual(trapsAt(n), []); assert.deepEqual(trapsAt(5), ['diken']);
-  for (let act = 1; act <= ACTS; act++) for (let i = 1; i <= ACT; i++) { const n = (act - 1) * ACT + i, list = trapsAt(n); if (n < 5 || isBoss(n) && act < 3) continue; assert.ok(list.length >= 1 && list.length <= 4, `${n}`); assert.equal(list[0], TRAP_ORDER[(act - 1) % 4]); for (const k of list) assert.ok(TRAP_ORDER.indexOf(k) < act, `${n}: ${k} erken`); if (isBoss(n)) assert.ok(list.length <= 2); }
-  const mean = act => Array.from({ length: 9 }, (_, i) => trapsAt((act - 1) * ACT + i + 1).length).reduce((a, b) => a + b) / 9; assert.ok(mean(2) < mean(5) && mean(5) < mean(9)); assert.ok(new Set(Array.from({ length: OPEN }, (_, i) => trapsAt(i + 1)).flat()).size === 4);
+  for (let act = 1; act <= ACTS; act++) for (let i = 1; i <= ACT; i++) { const n = (act - 1) * ACT + i, list = trapsAt(n); if (n < 5 || isBoss(n) && act < 3) continue; assert.ok(list.length >= 1 && list.length <= (n >= CURVES.trap.late ? 5 : 4), `${n}`); assert.equal(list[0], TRAP_ORDER[(act - 1) % 4]); for (const k of list) assert.ok(TRAP_ORDER.indexOf(k) < act, `${n}: ${k} erken`); if (isBoss(n)) assert.ok(list.length <= 2); }
+  const mean = act => Array.from({ length: 9 }, (_, i) => trapsAt((act - 1) * ACT + i + 1).length).reduce((a, b) => a + b) / 9; assert.ok(mean(2) < mean(5) && mean(5) < mean(9) && mean(60) === 4 && mean(61) === 5, 'İkinci Kitap\'ın duvarından sonra beşinci tuzak'); assert.ok(new Set(Array.from({ length: OPEN }, (_, i) => trapsAt(i + 1)).flat()).size === 4);
 });
 test('yerleşim: aynı bölüm aynı zemindir; hepsi arenada, başlangıçtan uzak, aralarından geçilir ve ilki duvar dibindedir', () => {
   assert.deepEqual(roomPlan(63).traps, roomPlan(63).traps); assert.notDeepEqual(roomPlan(63).traps, roomPlan(64).traps);

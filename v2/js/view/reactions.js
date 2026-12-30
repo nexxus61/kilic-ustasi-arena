@@ -2,7 +2,7 @@
  * reactions.js — Olayın karşılığı: hangi ses çalar, savaş ne kadar donar veya ağırlaşır, ekran ne kadar sarsılır.
  * Savaş, çizim ve Motor Odası aynı tablodan okur.
  * ==========================================================================*/
-const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka' };
+const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka', kanca: 'hamle', havan: 'hamle' };
 const MELD = { buhar: 'patla', kivilcim: 'catirti', erime: 'eri', koz: 'eri', kirilma: 'catirti', kiragi: 'don_buz', sis: 'don_buz', miknatis: 'cekim', cakim: 'cekim', curume: 'eri' }; // tepkimenin tınısı
 const SURGE = { firtina: 'firtina', yargi: 'yargi', siginak: 'siginak' };
 const GARB = { kizil: 'savurus_agir', gece: 'kritik', dag: 'yere_vur', simya: 'catirti', kaftan: 'savurus', sur: 'savustur' }; // kostümün tınısı

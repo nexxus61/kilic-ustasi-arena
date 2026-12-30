@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA, FAIR, HERO, HUNT, ROLES, TICK, TRAPS, axesAt } from '../v2/js/core/tuning.js';
+import { ARENA, EVOLVED, FAIR, HERO, HUNT, LINKED, ROLES, TICK, TRAPS, axesAt, movesOf } from '../v2/js/core/tuning.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { createEnemy, drum, startWindup } from '../v2/js/core/enemies.js';
 import { hitEnemy, kill, stagger } from '../v2/js/core/combat.js';
@@ -123,4 +123,36 @@ test('yalnız okçular 1000 ölçeğinde de yürüyüp VUR\'a basana teslim olma
 test('yeni rakipler tuzağa da yakalanır, havadaki Akıncı yakalanmaz', () => {
   const on = state => { const s = stage('fight'), e = s.put('akinci', 600, 300); s.w.traps = [{ kind: 'diken', x: 600, y: 300, area: { kind: 'disc', x: 600, y: 300, r: TRAPS.diken.r }, state: 'live', t: 0, wait: 0, blast: 1, struck: {} }]; e.state = state; e.time = 9; if (state === 'strike') e.shape = { kind: 'disc', x: 600, y: 300, r: 78 }; const { hp } = e; step(s.w, hands()); return hp - e.hp; };
   assert.ok(on('roam') > 0); assert.equal(on('strike'), 0); assert.ok(ARENA.w > 0 && helpersAt(100).length);
+});
+
+/* ==================== İKİNCİ KİTAP ==================== */
+const YEMINSIZ = Object.keys(ROLES).filter(r => ROLES[r].soy);
+test('101–1000: rakip kadrosu yol boyunca büyür; her çağ yeni bir rakip, kurgu veya nitelik getirir', () => {
+  const first = {}; for (const n of all) { const p = roomPlan(n); for (const r of p.waves.flat()) first[r] ??= n; for (const t of (p.marks || []).flat()) if (t) first[`n_${t}`] ??= n; }
+  assert.equal(Object.keys(first).filter(k => !k.startsWith('n_')).length, Object.values(ROLES).filter(r => !r.duel).length, 'her rol yolda görünür');
+  for (let c = 0; c < OPEN / 100; c++) assert.ok(Object.values(first).some(n => n > c * 100 && n <= c * 100 + 100), `çağ ${c + 1}: yeni bir şey yok`);
+  for (const id of YEMINSIZ) { const n = first[id]; assert.ok(n >= ROLES[id].from && n < ROLES[id].from + 30, `${id}: ${n}`); assert.ok(n > first[ROLES[id].soy], `${id}: önce kendisi tanınır`); assert.equal(EVOLVED[ROLES[id].soy], id); }
+  assert.equal(YEMINSIZ.length, 8); const late = all.filter(n => n > 900 && !isBoss(n)).flatMap(n => roomPlan(n).waves.flat()); assert.ok(late.filter(r => ROLES[r].soy).length > late.length * 0.5, 'son çağda çoğunluk Yeminsizdir');
+});
+test('Yeminsiz de adildir: her hamlesi uyarır, kilitte ve bağlı hamlede kaçacak süre kalır, darbesi sınırı aşmaz', () => {
+  for (const id of [...YEMINSIZ, 'kancaci', 'havanci']) for (const [k, m] of Object.entries(movesOf(ROLES[id]))) {
+    assert.ok(m.lock * axesAt(1).lock >= 0.24, `${id} ${k}: kilit`); if (m.from < LINKED || !m.from) assert.ok(m.range <= FAIR, `${id} ${k}: menzil`); assert.ok(m.dmg * axesAt(1).dmg <= HERO.hp * 0.32, `${id} ${k}: darbe`);
+    if (m.sonra) assert.ok(movesOf(ROLES[id])[m.sonra], `${id} ${k}`); assert.ok(m.recover >= (m.sonra ? 0.15 : 0.6), `${id} ${k}: ${m.recover} sn açık`);
+  }
+  for (const id of YEMINSIZ) { const a = JSON.stringify(movesOf(ROLES[id])), b = JSON.stringify(movesOf(ROLES[ROLES[id].soy])); assert.notEqual(a, b, `${id}: deseni ayrı`); assert.ok(ROLES[id].speed * axesAt(1).speed <= HERO.speed * 1.02, id); }
+});
+test('Kancacı: zincir değerse kahramanı önüne çeker, yana kayan kurtulur', () => {
+  const s = stage(), e = s.put('kancaci', 640, 500); s.w.axes.speed = 0; s.w.axes.predict = 0; startWindup(s.w, e); const seen = s.run(1.8); assert.equal(s.w.tally.hits, 1); assert.ok(seen.some(x => x.type === 'cekti')); assert.ok(Math.hypot(s.h.x - e.x, s.h.y - e.y) < 150, 'önüne geldi');
+  const t = stage(), f = t.put('kancaci', 640, 500); t.w.axes.speed = 0; t.w.axes.predict = 0; startWindup(t.w, f); t.run(1.6, () => { if (f.locked && f.state === 'windup') t.h.y += HERO.speed * TICK; }); assert.equal(t.w.tally.hits, 0);
+});
+test('Havancı: gülle yalnızca çizilen daireye iner; oradan yürüyerek çıkılır', () => {
+  const s = stage(), e = s.put('havanci', 640, 500); s.w.axes.speed = 0; startWindup(s.w, e); s.run(2.4); assert.equal(s.w.tally.hits, 1);
+  const t = stage(), f = t.put('havanci', 640, 500); t.w.axes.speed = 0; t.w.axes.predict = 0; startWindup(t.w, f); t.run(2.4, () => { if (f.locked && f.state !== 'recover') t.h.y += HERO.speed * TICK; }); assert.equal(t.w.tally.hits, 0);
+});
+test('Mühürlü: düşünce yerine uyaran bir mühür bırakır; çıkan yanmaz, duran da yakınındaki rakip de yanar', () => {
+  const drop = (walk = false) => { const s = stage(), e = s.put('hamleci', 440, 500, 'muhurlu'), f = s.put('hamleci', 480, 520); kill(s.w, e, 'vur'); assert.equal(s.w.seals.length, 1); const hp = f.hp; let early = 0; s.run(1.4, () => { if (walk) s.h.x -= HERO.speed * TICK; if (s.w.seals[0]?.state === 'warn') early += s.w.tally.hits; f.x = 480; f.y = 520; }); assert.equal(early, 0, 'uyarı yakmaz'); return [s.w.tally.hits, f.hp < hp]; };
+  assert.deepEqual(drop(), [1, true]); assert.deepEqual(drop(true), [0, true]);
+});
+test('bağlı hamle zinciri sonsuza gitmez: İki Vuruşlu Yeminsiz de sonunda açık kalır', () => {
+  for (const id of YEMINSIZ) { const s = stage('fight'), e = s.put(id, 560, 500, 'ikili'); e.rest = 0; let chain = 0, most = 0, last = ''; s.w.axes.speed = 0; s.run(20, () => { s.h.hp = s.h.hpMax; s.h.safe = 9; e.hp = e.hpMax; if (e.state !== last) { if (e.state === 'windup') chain++; if (e.state === 'roam') chain = 0; most = Math.max(most, chain); last = e.state; } }); assert.ok(most >= 1 && most <= 4, `${id}: ${most} hamle ardı ardına`); }
 });

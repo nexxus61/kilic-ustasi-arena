@@ -32,11 +32,13 @@ export const CALLS = Object.freeze({
     'battle.watchBoss': 'combat.kill battle.send combat.tell',
     'battle.direct': 'battle.sendWave battle.watchBoss combat.tell dna.readTrace combat.breathe battle.enterRoom',
     'battle.isOver': '',
-    'battle.step': 'traps.stepTraps status.wear fields.stepFields hero.stepHero enemies.stalk enemies.drum enemies.giveTurns mirror.stepMirror lover.stepLover enemies.stepEnemy enemies.stepArrows enemies.separate hooks.hear dna.traceStep battle.direct'
+    'battle.step': 'traps.stepTraps status.wear fields.stepFields hero.stepHero enemies.stalk enemies.drum enemies.giveTurns mirror.stepMirror lover.stepLover enemies.stepEnemy seals.stepSeals enemies.stepArrows enemies.separate hooks.hear dna.traceStep battle.direct'
   },
   'core/bosses.js': {
     'bosses.move': '',
-    'bosses.build': 'story.bossAt story.epochOf',
+    'bosses.toughAt': '',
+    'bosses.eased': '',
+    'bosses.build': 'story.bossAt bosses.toughAt bosses.eased story.epochOf',
     'bosses.chiefAt': ''
   },
   'core/charms.js': {
@@ -190,6 +192,8 @@ export const CALLS = Object.freeze({
     'enemies.yaylim': 'enemies.shoot',
     'enemies.STRIKE.darbe': 'combat.strikeHero enemies.hurtFriends combat.tell',
     'enemies.STRIKE.atla': 'combat.strikeHero enemies.hurtFriends combat.tell',
+    'enemies.havan': 'combat.strikeHero enemies.hurtFriends combat.tell',
+    'enemies.kanca': 'combat.strikeHero combat.tell',
     'enemies.STRIKE.halka': 'combat.tell combat.strikeHero',
     'enemies.STRIKE.yarik': 'combat.strikeHero enemies.hurtFriends combat.tell',
     'enemies.STRIKE.cark': 'combat.strikeHero combat.tell',
@@ -207,8 +211,9 @@ export const CALLS = Object.freeze({
     'enemies.steer': '',
     'enemies.pulse': 'combat.setState enemies.slide combat.bleed',
     'enemies.prepare': 'combat.tell enemies.dragShape combat.setState enemies.AIM.hamle enemies.ok enemies.AIM.darbe enemies.AIM.atla enemies.AIM.halka enemies.AIM.yarik enemies.AIM.cark enemies.AIM.yargi',
-    'enemies.land': 'enemies.STRIKE.hamle enemies.yaylim enemies.STRIKE.darbe enemies.STRIKE.atla enemies.STRIKE.halka enemies.STRIKE.yarik enemies.STRIKE.cark enemies.STRIKE.yargi',
-    'enemies.stepEnemy': 'enemies.pulse combat.tell enemies.hopAway enemies.roam enemies.steer enemies.prepare enemies.land combat.setState enemies.backToRoam enemies.busyCount enemies.clearShot enemies.startWindup enemies.slide combat.crash',
+    'enemies.land': 'enemies.STRIKE.hamle enemies.yaylim enemies.STRIKE.darbe enemies.STRIKE.atla enemies.havan enemies.kanca enemies.STRIKE.halka enemies.STRIKE.yarik enemies.STRIKE.cark enemies.STRIKE.yargi',
+    'enemies.stepEnemy': 'enemies.pulse combat.tell enemies.hopAway enemies.roam enemies.steer enemies.startWindup enemies.prepare enemies.land enemies.bindNext combat.setState enemies.backToRoam enemies.busyCount enemies.clearShot enemies.slide combat.crash',
+    'enemies.bindNext': '',
     'enemies.backToRoam': 'combat.setState enemies.urge traits.restOf',
     'enemies.slide': 'geometry.clamp',
     'enemies.stepArrows': 'combat.alive geometry.touches combat.hitEnemy combat.strikeHero combat.sendBack combat.hitFriend combat.tell geometry.clamp',
@@ -273,7 +278,8 @@ export const CALLS = Object.freeze({
     'ground.pointsOf': '',
     'ground.gapOf': 'ground.pointsOf ground.reachOf',
     'ground.byWall': '',
-    'ground.layTraps': 'geometry.createRandom ground.byWall ground.areaOf ground.reachOf ground.gapOf'
+    'ground.layTraps': 'geometry.createRandom ground.byWall ground.areaOf ground.reachOf ground.gapOf',
+    'ground.laySeal': ''
   },
   'core/hero.js': {
     'hero.createHero': 'geometry.clamp',
@@ -303,13 +309,12 @@ export const CALLS = Object.freeze({
   'core/lover.js': {
     'lover.movesOf': '',
     'lover.weightsOf': '',
-    'lover.loverOf': 'lover.movesOf dna.habitsOf lover.weightsOf',
+    'lover.loverOf': 'lover.movesOf bosses.eased dna.habitsOf lover.weightsOf',
     'lover.readyLover': '',
     'lover.flee': 'combat.setState combat.tell',
     'lover.crown': 'combat.setState combat.tell',
-    'lover.laySeals': 'geometry.clamp combat.tell',
-    'lover.stepSeals': 'lover.laySeals combat.tell combat.strikeHero',
-    'lover.stepLover': 'combat.alive enemies.stepEnemy lover.flee lover.crown enemies.startWindup lover.stepSeals'
+    'lover.laySeals': 'ground.laySeal geometry.clamp combat.tell',
+    'lover.stepLover': 'combat.alive enemies.stepEnemy lover.flee lover.crown lover.laySeals'
   },
   'core/mastery.js': {
     'mastery.pct': '',
@@ -360,20 +365,23 @@ export const CALLS = Object.freeze({
     'road.roomOf': '',
     'road.isBoss': '',
     'road.lastAct': 'road.actOf',
-    'road.climbAt': '',
-    'road.pressureAt': 'geometry.clamp road.climbAt road.roomOf',
-    'road.growthAt': 'road.climbAt',
+    'road.curve': '',
+    'road.sharesAt': 'geometry.clamp',
+    'road.climb': 'road.sharesAt',
+    'road.pressureAt': 'geometry.clamp road.climb road.roomOf',
+    'road.growthAt': 'road.climb',
     'road.actGold': '',
     'road.goldAt': 'road.actGold road.actOf road.isBoss',
-    'road.budgetAt': 'road.roomOf road.climbAt',
+    'road.budgetAt': 'road.climb road.roomOf',
     'road.dealt': 'road.actOf geometry.createRandom road.roomOf',
-    'road.fill': '',
+    'road.oathlessAt': '',
+    'road.fill': 'road.oathlessAt',
     'road.slice': '',
     'road.wavesAt': 'road.isBoss road.dealt road.fill road.budgetAt road.slice geometry.createRandom',
-    'road.helpersAt': '',
+    'road.helpersAt': 'road.oathlessAt',
     'road.trapsAt': 'road.actOf road.isBoss geometry.createRandom',
     'road.share': '',
-    'road.roomPlan': 'road.wavesAt traits.traitsAt road.climbAt road.share road.goldAt road.pressureAt road.growthAt traits.markWaves road.isBoss bosses.chiefAt ground.layTraps road.trapsAt road.helpersAt road.actOf',
+    'road.roomPlan': 'road.wavesAt traits.traitsAt road.climb road.share road.goldAt road.pressureAt road.growthAt traits.markWaves road.isBoss bosses.chiefAt ground.layTraps road.trapsAt road.helpersAt road.actOf',
     'road.actPlan': 'road.roomPlan story.epochOf'
   },
   'core/runes.js': {
@@ -413,6 +421,9 @@ export const CALLS = Object.freeze({
     'save.clearRoom': 'story.advanceStory dna.learn road.isBoss',
     'save.leaveRoom': '',
     'save.recordResult': 'save.recordKey'
+  },
+  'core/seals.js': {
+    'seals.stepSeals': 'combat.tell combat.strikeHero combat.alive geometry.touches combat.hitFriend'
   },
   'core/showcase.js': {
     'showcase.shelf': '',
@@ -466,7 +477,7 @@ export const CALLS = Object.freeze({
     'traits.paceOf': '',
     'traits.restOf': '',
     'traits.pushOf': '',
-    'traits.avenge': ''
+    'traits.avenge': 'ground.laySeal'
   },
   'core/traps.js': {
     'traps.createTraps': '',
@@ -479,6 +490,9 @@ export const CALLS = Object.freeze({
   },
   'core/tuning.js': {
     'tuning.freeze': '',
+    'tuning.born': '',
+    'tuning.reap': '',
+    'tuning.movesOf': '',
     'tuning.mix': '',
     'tuning.axesAt': ''
   },
@@ -569,7 +583,9 @@ export const CALLS = Object.freeze({
     'effects.drawWords': ''
   },
   'view/figures.js': {
-    'figures.ink': '',
+    'figures.duskOf': 'figures.at',
+    'figures.at': '',
+    'figures.ink': 'figures.duskOf',
     'figures.ease': 'geometry.clamp',
     'figures.mix': '',
     'figures.blob': 'figures.ink',
@@ -613,10 +629,14 @@ export const CALLS = Object.freeze({
     'figures.akinci': 'figures.strain figures.ease figures.mix figures.feet figures.poly figures.lines figures.blob figures.arm figures.ink',
     'figures.okcu': 'figures.strain figures.feet figures.poly figures.blob figures.arm figures.ink figures.arrow',
     'figures.kalkanli': 'figures.strain figures.ease figures.feet figures.mix figures.poly figures.blob figures.ink',
+    'figures.kancaci': 'figures.strain figures.ease figures.mix geometry.clamp figures.feet figures.poly figures.ink figures.arm figures.blob',
+    'figures.havanci': 'figures.strain figures.ease figures.feet figures.blob figures.arm figures.poly figures.lines',
     'figures.bekci': 'figures.strain figures.ease styles.ageOf figures.feet figures.poly figures.mix figures.blob figures.ink figures.balta figures.topuz figures.mizrak figures.kilic',
     'figures.arrow': 'figures.poly',
     'figures.drawArrow': 'figures.poly figures.arrow',
-    'figures.drawEnemy': 'figures.ease figures.shadow figures.strain figures.stars figures.ayna figures.golge figures.hamleci figures.mizrakci figures.davulcu figures.akinci figures.okcu figures.kalkanli figures.bekci',
+    'figures.brokenOath': 'figures.poly',
+    'figures.drawShell': 'geometry.clamp figures.mix figures.blob',
+    'figures.drawEnemy': 'figures.ease figures.shadow figures.strain geometry.clamp figures.brokenOath figures.stars figures.ayna figures.golge figures.hamleci figures.mizrakci figures.davulcu figures.akinci figures.okcu figures.kalkanli figures.kancaci figures.havanci figures.bekci',
     'figures.drawEcho': 'geometry.clamp figures.crescent',
     'figures.stars': '',
     'figures.drawBars': 'geometry.clamp'
@@ -635,7 +655,7 @@ export const CALLS = Object.freeze({
     'scene.restyle': 'effects.setQuality',
     'scene.release': '',
     'scene.react': 'reactions.shakeOf',
-    'scene.draw': 'scene.at snares.drawTraps auras.drawFields snares.drawSeals surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign scene.trail figures.drawEnemy figures.drawHero surges.drawReady figures.drawSlash surges.drawSurge figures.drawEcho figures.drawArrow auras.drawTags badges.drawTrait figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
+    'scene.draw': 'scene.at snares.drawTraps auras.drawFields snares.drawSeals surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign scene.trail figures.drawEnemy figures.drawHero surges.drawReady figures.drawSlash surges.drawSurge figures.drawEcho figures.drawShell figures.drawArrow auras.drawTags badges.drawTrait figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
     'scene.trail': '',
     'scene.pointers': 'geometry.clamp'
   },
@@ -744,7 +764,7 @@ export const CALLS = Object.freeze({
     'fight.calledOf': 'fight.bossName fight.nameOf',
     'fight.react': 'reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter fight.layout scene.react audio.play feel.buzz fight-screen.gold quality.settle',
     'fight.enter': 'fight.introduce fight.greet fight-screen.rooms',
-    'fight.greet': 'lore.bossTip fight.nameOf fight.bossName fight-screen.say',
+    'fight.greet': 'lore.habitLine lore.bossTip fight.nameOf fight.bossName fight-screen.say',
     'fight.introduce': 'fight.halt fight.show fight.nameOf lore.moveTexts practice.runMeeting fight.layout input.clear fight-screen.meet',
     'fight.onStart': 'fight.run fight-screen.close input.clear',
     'fight.pause': 'battle.isOver fight.halt fight.resume fight.again fight.leave fight.layout input.clear fight-screen.paused feel.on feel.set',
@@ -794,6 +814,7 @@ export const CALLS = Object.freeze({
     'lobby.stop': 'lobby.onKey lobby.shut'
   },
   'lore.js': {
+    'lore.habitLine': '',
     'lore.bossTip': '',
     'lore.moveTexts': ''
   },
@@ -828,10 +849,12 @@ export const CALLS = Object.freeze({
     'practice.runHall.tick': 'battle.step',
     'practice.runAnvil': 'practice.calm practice.runAnvil.frame',
     'practice.runAnvil.frame': 'battle.createBattle battle.step figures.drawHero figures.drawSlash',
+    'practice.N': '',
     'practice.circle': '',
     'practice.chain': '',
     'practice.three': 'practice.chain',
     'practice.LOCK': 'tuning.axesAt',
+    'practice.first': 'practice.LOCK',
     'practice.twice': '',
     'practice.both': 'practice.twice',
     'practice.swarm': '',

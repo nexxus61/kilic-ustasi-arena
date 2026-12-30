@@ -23,7 +23,7 @@ import { LOVER, loverOf, weightsOf } from '../v2/js/core/lover.js';
 import { ENDINGS, HEROES, chooseEnding, chooseHero, endingDue, endingShelf } from '../v2/js/core/story.js';
 import { SCHEMA, clearRoom, freshSave, openSave } from '../v2/js/core/save.js';
 import { ACT, OPEN, actPlan, goldAt } from '../v2/js/core/road.js';
-import { chiefAt } from '../v2/js/core/bosses.js';
+import { TOUGH, chiefAt } from '../v2/js/core/bosses.js';
 
 const copy = x => JSON.parse(JSON.stringify(x)), near = (a, b, pay, note) => assert.ok(Math.abs(a - b) <= Math.abs(b) * pay, `${note}: ${a} ≠ ${b}`), IDS = Object.keys(FIGHTER_KITS), KITS = [null, ...IDS];
 const kitFor = id => kitOf(undefined, FIGHTER_KITS[id]);
@@ -182,14 +182,23 @@ function duel(n, hero = null, seed = 5) {
 test('Sevgili oyuncunun seçmediği kahramanın kitiyle dövüşür; her hamlesi uyarır ve kaçacak süre bırakır', () => {
   for (const n of [750, 1000]) for (const [hero, other] of [['alaz', 'sera'], ['sera', 'alaz'], [null, 'sera']]) {
     const c = loverOf(chiefAt(n), hero, DNA), kit = FIGHTER_KITS[other], chain = Object.keys(c.moves).filter(k => k.startsWith('kesik')); assert.equal(c.kahraman, other); assert.equal(chain.length, kit.swing.length); chain.forEach((k, i) => assert.equal(c.moves[k].sonra, i < chain.length - 1 ? `kesik${i + 2}` : undefined)); assert.equal(!!c.moves.don2, kit.spin.tur === 2); assert.equal('yemin' in c.moves, n === 1000);
-    for (const [k, m] of Object.entries(c.moves)) { assert.ok(m.lock >= 0.3 && m.recover > 0 && m.dmg > 0, k); assert.ok(m.range <= FAIR, k); } const sum = chain.reduce((t, k) => t + c.moves[k].dmg, 0); near(sum, LOVER.zincir, 0.05, 'zincirin toplamı kitten bağımsızdır');
+    for (const [k, m] of Object.entries(c.moves)) { assert.ok(m.lock >= 0.3 && m.recover > 0 && m.dmg > 0, k); assert.ok(m.range <= FAIR, k); } const sum = chain.reduce((t, k) => t + c.moves[k].dmg, 0); near(sum, LOVER.zincir * (1 - TOUGH.darbe * n / OPEN), 0.05, 'zincirin toplamı kitten bağımsızdır');
     const d = duel(n, hero); assert.equal(d.b.cfg.kahraman, other); const kinds = new Set(); d.run(40, hands(), () => { d.b.hp = d.b.hpMax; if (d.b.state === 'windup') kinds.add(d.b.move); }); assert.ok(kinds.size >= chain.length + 1, `${n} ${hero}: ${kinds.size} hamle`); assert.equal(d.w.enemies.length, 1, 'düelloda yardım yoktur');
   }
 });
-test('uyarlanma hafiftir: 750 bir, 1000 iki alışkanlığa bakar; hiçbir hamle %15\'ten çok ağırlaşmaz', () => {
-  const [a, b] = [750, 1000].map(n => loverOf(chiefAt(n), 'alaz', DNA)); assert.deepEqual([a.aliskanlik.map(x => x.id), b.aliskanlik.map(x => x.id)], [['donOrani'], ['donOrani', 'atilSikligi']]); assert.deepEqual(loverOf(chiefAt(750), 'alaz').tart, {}); for (const c of [a, b]) for (const [k, x] of Object.entries(c.tart)) assert.ok(k in c.moves && x > 1 && x <= 1.15, `${k} ${x}`);
-  for (const id of Object.keys(HABITS)) for (const yon of [1, -1]) for (const c of [a, b]) { const w = weightsOf([{ id, yon, guc: 1 }], c.moves, 0.15); assert.equal(Object.keys(w).length, 1); assert.ok(Object.keys(w)[0] in c.moves); }
-  const w = createBattle({ seed: 9 }), list = ['kesik1', 'don', 'atil'], got = { kesik1: 0, don: 0, atil: 0 }; for (let i = 0; i < 60000; i++) got[pickMove(w, list, { kesik1: 1.15 })]++; near(got.kesik1 / got.don, 1.15, 0.03, 'seçim ağırlığı');
+test('uyarlanma gerçektir ama yalnızca sıklıktır: 750 bir, 1000 iki alışkanlığa bakar; hiçbir hamle yarısından çok ağırlaşmaz', () => {
+  const [a, b] = [750, 1000].map(n => loverOf(chiefAt(n), 'alaz', DNA)), bare = loverOf(chiefAt(1000), 'alaz'); assert.deepEqual([a.aliskanlik.map(x => x.id), b.aliskanlik.map(x => x.id)], [['donOrani'], ['donOrani', 'atilSikligi']]); assert.deepEqual(bare.tart, {}); for (const c of [a, b]) for (const [k, x] of Object.entries(c.tart)) assert.ok(k in c.moves && x > 1 && x <= 1 + LOVER.uyum, `${k} ${x}`);
+  assert.deepEqual(b.moves, bare.moves, 'uyarı ve hasar değişmez');
+  for (const id of Object.keys(HABITS)) for (const yon of [1, -1]) for (const c of [a, b]) { const w = weightsOf([{ id, yon, guc: 1 }], c.moves, LOVER.uyum); assert.equal(Object.keys(w).length, 1); assert.ok(Object.keys(w)[0] in c.moves); }
+  const w = createBattle({ seed: 9 }), list = ['kesik1', 'don', 'atil'], got = { kesik1: 0, don: 0, atil: 0 }; for (let i = 0; i < 60000; i++) got[pickMove(w, list, { kesik1: 1.5 })]++; near(got.kesik1 / got.don, 1.5, 0.03, 'seçim ağırlığı');
+});
+test('Savaş DNA\'sı gerçek dövüşte iş görür: çok atılana hızlı kesik sıklaşır; aynı hamle en çok iki kez üst üste gelir', () => {
+  const fight = dna => { const got = {}; let all = 0, most = 0;
+    for (let seed = 1; seed <= 10; seed++) { const s = rich(999); chooseHero(s, 'alaz'); const w = createBattle({ plan: { ...actPlan(100, 999, 1000), dna }, kit: { ...gearOf(s), hp: 1e6 }, seed }), i = hands(); w.traps.length = 0; let last = '', run = 0;
+      for (let t = 0; t < 60 / TICK; t++) { const h = w.hero, b = w.enemies[0]; if (b && b.state !== 'spawn') { b.hp = b.hpMax; const a = Math.atan2(b.y - h.y, b.x - h.x), d = Math.hypot(b.x - h.x, b.y - h.y), k = d > 190 ? 1 : d < 120 ? -1 : 0; i.x = Math.cos(a) * k; i.y = Math.sin(a) * k; } w.hero.hp = w.hero.hpMax; w.events.length = 0; step(w, i);
+        for (const e of w.events) if (e.type === 'uyari' && e.role === 'bekci') { const id = Object.keys(b.cfg.moves).find(x => b.cfg.moves[x] === b.move); if (b.cfg.moves[id].from > 900) continue; run = id === last ? run + 1 : 1; last = id; most = Math.max(most, run); got[id] = (got[id] || 0) + 1; all++; } } }
+    assert.ok(most <= LOVER.ustuste, `${most} kez üst üste`); return id => (got[id] || 0) / all; };
+  const plain = fight(null), learned = fight({ ...DNA, atilSikligi: 1, donOrani: 0.12, mesafeTercihi: 0.5 }); assert.ok(learned('kesik1') > plain('kesik1') * 1.12, `${plain('kesik1').toFixed(3)} → ${learned('kesik1').toFixed(3)}`);
 });
 test('750: canı %30\'a inince kaçar; hiçbir hasar yolu eşiği delmez, zafer ve ödül tamdır, 751 açılır', () => {
   const ways = { darbe: (w, b) => hitEnemy(w, b, { dmg: 1e9, poise: 1, push: 0, x: 0, y: 0, kind: 'vur' }), ulti: (w, b) => hitEnemy(w, b, { dmg: 1e9, poise: 1e9, push: 0, x: 0, y: 0, kind: 'yargi', through: true }), infaz: (w, b) => kill(w, b, 'kirilim'), kanama: (w, b) => { b.bleed = 1; b.bleedBy = 1e9; bleed(w, b, TICK); }, gumus: (w, b) => { b.gumus = 1; b.gumusBy = 1e9; bleed(w, b, TICK); }, iz: (w, b) => { afflict(b, 'kor', 5); w.hero.kit = { ...w.hero.kit, base: { ...w.hero.kit.base, dmg: 1e9 } }; wear(w, TICK); } };

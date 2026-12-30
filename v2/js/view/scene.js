@@ -7,10 +7,9 @@ import { RULES } from '../core/mastery.js';
 import { GUISE } from '../core/costumes.js';
 import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
-import { drawArrow, drawBars, drawEcho, drawEnemy, drawHero, drawSlash } from './figures.js';
+import { drawArrow, drawBars, drawEcho, drawShell, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawSeals, drawTraps } from './snares.js';
-import { LOVER } from '../core/lover.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
 import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
@@ -60,7 +59,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, LOVER.muhur.warn);
+      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w);
       drawOmen(g, h, h.dx_, h.dy_);
       for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
       fx.drawCoins(g); trail(h, dt);
@@ -72,7 +71,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
       if (h.guise > 0 && h.kit.costume?.id === 'gece') { g.beginPath(); g.arc(h.dx_, h.dy_, 30, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.guise / GUISE.gece.time)); g.strokeStyle = 'rgba(127,212,255,0.8)'; g.lineWidth = 2.5; g.stroke(); }
-      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile); for (const e of w.enemies) drawEcho(g, e, e.dx_, e.dy_);
+      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile); for (const e of w.enemies) { drawEcho(g, e, e.dx_, e.dy_); drawShell(g, e, e.dx_, e.dy_); }
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);
       for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawTrait(g, e, e.dx_, e.dy_); drawBars(g, e, e.dx_, e.dy_); }

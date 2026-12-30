@@ -5,7 +5,7 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT, OPEN, goldAt } from '../v2/js/core/road.js';
+import { ACT, OPEN, goldAt, growthAt } from '../v2/js/core/road.js';
 import { MAX_LEVEL, PARTS, SHARD_STEPS, capOf, priceOf, shardPrice, spentOn, takeApart, upgrade, worthOf } from '../v2/js/core/forge.js';
 import { ELEMENTS } from '../v2/js/core/runes.js';
 import { CHARMS } from '../v2/js/core/charms.js';
@@ -16,6 +16,7 @@ import { RANK_AT, WAKES } from '../v2/js/core/awaken.js';
 import { SHELVES } from '../v2/js/core/showcase.js';
 import { DUEL, tierCount, tierOf } from '../v2/js/core/duel.js';
 import { freshSave, openSave } from '../v2/js/core/save.js';
+import { gearOf } from '../v2/js/core/gear.js';
 import { journey } from '../v2/js/atlas/journey.js';
 
 const AGES = [100, 500, OPEN], age = n => AGES.findIndex(to => n <= to), copy = x => JSON.parse(JSON.stringify(x)), sum = list => list.reduce((a, b) => a + b, 0);
@@ -49,6 +50,12 @@ test('yalnızca kazandığını harcayan oyuncu yolun hiçbir yerinde seviyesiz 
     const a = at(), b = at({ gunluk: 1 }); assert.ok(a >= plain, `${n}: ${a.toFixed(2)}`); assert.ok(b >= tasks && b >= a, `${n}, görevlerle: ${b.toFixed(2)}`);
   }
   const { save } = journey(OPEN); assert.ok(Object.values(save.kirilim.kademe).every(t => t === 3), 'son kırılım 1000\'den önce gelir'); assert.equal(save.kostum.seviye[save.kostum.secili], STEPS.max);
+});
+test('süre endeksi: kazandığını harcayan oyuncunun bir rakibi kesme süresi 100\'de tepe yapmaz; 500\'den 1000\'e hiç gevşemez', () => {
+  const cut = kit => sum(kit.swing.map(c => c.dmg)) * (1 + kit.crit * 0.8) / sum(kit.swing.map(c => c.windup + c.active + c.recover)), bare = cut(gearOf(freshSave()));
+  const at = n => growthAt(n).hp * bare / cut(gearOf(journey(n, { gunluk: 0.5 }).save)), list = [1, 101, 201, 301, 401, 501, 601, 701, 801, 901, OPEN].map(n => [n, at(n)]);
+  for (let i = 1; i < list.length; i++) assert.ok(list[i][1] >= list[i - 1][1] * 0.995, `${list[i - 1]} → ${list[i]}`);
+  const x = Object.fromEntries(list); assert.ok(x[501] > x[101] * 1.2, 'yüzden sonra da tırmanır'); assert.ok(x[601] > x[501] * 1.2, 'duvar'); assert.ok(x[601] >= x[1] * 1.7 && x[OPEN] >= x[1] * 2, `${x[601].toFixed(2)} → ${x[OPEN].toFixed(2)}`); assert.ok(x[OPEN] > x[601] * 1.08, 'duvardan sonra da artar');
 });
 test('ödenen altın kayda yazılır: fiyat değişse de sökünce verdiğin döner', () => {
   const s = Object.assign(freshSave(), { enBolum: 300, altin: 1e6 }); for (let i = 0; i < 25; i++) upgrade(s, 'namlu'); assert.equal(spentOn(s.demirci), worthOf(25)); assert.equal(s.altin, 1e6 - worthOf(25));
