@@ -49,12 +49,6 @@ export const SCREENS = Object.freeze([
     ]
   },
   {
-    id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', dugme: [
-      { id: 'v-bak', ad: SHELVES.unvan.liste.yolacan.ad, ico: 'unvan', tur: 'seg', yer: 0, ne: 'Senin olan parçaya dokunmak takar, olmayana dokunmak yalnızca gösterir.', zincir: 'showroom.open showroom.show showcase-screen.show showcase-screen.piece | showroom.look showcase.wearPiece showcase.pieceLock | showroom.look main.persist audio.play | practice.runStyle practice.modelling practice.perform', dene(s) { const c = bare(s), once = titleOf(c); wearPiece(c, 'unvan', 'yolacan'); return { ad: 'Unvanın', once, sonra: titleOf(c) }; } },
-      { id: 'v-al', ad: 'Al ve Tak', ico: 'altin', tur: 'primary', yer: 1, ne: 'Altın keseden çıkar, parça hep senin olur. Savaş gücün aynı kalır.', zincir: 'showroom.show showcase-screen.show rune-screen.deal | showroom.buy showcase.buyPiece showcase.pieceLock | showroom.buy showcase.wearPiece main.persist store.save', dene(s) { const c = bare(s), once = c.altin; buyPiece(c, 'iz', 'kor'); return { ad: 'Altının', once, sonra: c.altin }; } }
-    ]
-  },
-  {
     id: 'menu', ad: 'Ana menü', ico: 'yol', dugme: [
       { id: 'rehber', ad: 'Nasıl Oynanır', ico: 'kitap', tur: 'tool', yer: 0, ne: 'Karşılaştığın rakipler canlı sahnede durur.', zincir: 'lobby.open home-screen.showHome | lobby.openGuide side-screens.showGuide lore.moveTexts practice.portrait lobby.visit practice.runMeeting', dene: go('Ana menü', 'Nasıl Oynanır') },
       { id: 'ses', ad: 'Ses', ico: 'ses', tur: 'tool', yer: 0, ne: 'Bu cihazın tercihidir, kayda girmez.', zincir: 'lobby.open home-screen.showHome | feel.set store.set audio.mute | home-screen.sound', dene: flip('Ses') },
@@ -140,6 +134,12 @@ export const SCREENS = Object.freeze([
   {
     id: 'gorevler', ad: 'Günlük Görevler', ico: 'gorev', dugme: [
       { id: 'g-topla', ad: 'Ödülü Topla', ico: 'altin', tur: 'primary', yer: 0, ne: 'Biten görevlerin hepsi tek dokunuşla ödenir; üçü de bittiyse prim eklenir.', zincir: 'quests.open quests.show quest-screen.showQuests quest-screen.show | quests.collect daily.collectDaily daily.readyGold unlock.earn | quests.collect main.persist store.save audio.play ui.toast', dene(s) { const c = copy(s); rollDaily(c, 20000); c.gunluk.sayac = c.gunluk.gorev.map(id => TASKS[id].hedef); const once = c.altin; collectDaily(c); return { ad: 'Altının', once, sonra: c.altin }; } }
+    ]
+  },
+  {
+    id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', dugme: [
+      { id: 'v-bak', ad: SHELVES.unvan.liste.yolacan.ad, ico: 'unvan', tur: 'seg', yer: 0, ne: 'Senin olan parçaya dokunmak takar, olmayana dokunmak yalnızca gösterir.', zincir: 'showroom.open showroom.show showcase-screen.show showcase-screen.piece | showroom.look showcase.wearPiece showcase.pieceLock | showroom.look main.persist audio.play | practice.runStyle practice.modelling practice.perform', dene(s) { const c = bare(s), once = titleOf(c); wearPiece(c, 'unvan', 'yolacan'); return { ad: 'Unvanın', once, sonra: titleOf(c) }; } },
+      { id: 'v-al', ad: 'Al ve Tak', ico: 'altin', tur: 'primary', yer: 1, ne: 'Altın keseden çıkar, parça hep senin olur. Savaş gücün aynı kalır.', zincir: 'showroom.show showcase-screen.show rune-screen.deal | showroom.buy showcase.buyPiece showcase.pieceLock | showroom.buy showcase.wearPiece main.persist store.save', dene(s) { const c = bare(s), once = c.altin; buyPiece(c, 'iz', 'kor'); return { ad: 'Altının', once, sonra: c.altin }; } }
     ]
   },
   {
