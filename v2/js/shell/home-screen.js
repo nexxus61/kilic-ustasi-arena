@@ -1,6 +1,6 @@
 /* ============================================================================
  * home-screen.js — Ana menü: arenanın kendisi. Ortada talim yapan kahraman, altında yolun neresinde olduğun, büyük savaş
- * düğmesi ve dört kapı. Yalnızca DOM kurar; metinleri lobby.js verir.
+ * düğmesi ve kapılar. Yalnızca DOM kurar; metinleri lobby.js verir.
  * ==========================================================================*/
 import { app, coin, el, keyed, swap, tool } from './ui.js';
 import { icon } from './icons.js';

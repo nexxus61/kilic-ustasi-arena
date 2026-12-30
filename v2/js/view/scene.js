@@ -9,6 +9,7 @@ import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawTraps } from './snares.js';
+import { drawFields, drawSign, drawTags } from './auras.js';
 import { createEffects } from './effects.js';
 import { shakeOf } from './reactions.js';
 
@@ -55,8 +56,8 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      drawTraps(g, w, profile, clock);
-      for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }
+      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock);
+      for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
       fx.drawCoins(g); trail(h, dt);
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
@@ -68,7 +69,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       drawSlash(g, h, h.dx_, h.dy_);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);
-      for (const e of w.enemies) drawBars(g, e, e.dx_, e.dy_);
+      for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawBars(g, e, e.dx_, e.dy_); }
       fx.drawWords(g);
 
       g.setTransform(ratio, 0, 0, ratio, 0, 0);

@@ -15,7 +15,7 @@
 .where b { font: 700 20px/1 var(--title); } .where .val { justify-self: end; color: var(--dim); font-size: 14.5px; } .where .steps { grid-column: 1 / -1; }
 .enter { min-height: 68px; padding: 8px 18px 10px; } .enter .ico { width: 34px; height: 34px; } .enter > span { display: grid; gap: 3px; justify-items: start; text-align: left; }
 .enter b { font-size: 26px; line-height: 1; } .enter small { font-weight: 600; font-size: 14px; color: #4b3207; }
-.doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .door { --fill: linear-gradient(rgba(47, 36, 56, .97), rgba(32, 24, 40, .97)); min-height: 74px; padding: 10px 2px 9px; display: grid; justify-items: center; align-content: center; gap: 7px; color: var(--text); font: 700 16px/1 var(--title); cursor: pointer; touch-action: manipulation; }
 .door .ico { width: 26px; height: 26px; color: var(--gold); } .door b { font-weight: 700; }
 .door.hot { --edge: var(--gold); }
@@ -103,6 +103,18 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 @media (min-width: 760px), (orientation: landscape) and (min-width: 560px) {
   .mastery .body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mastery .side { position: sticky; top: calc(84px + var(--pt)); }
 }
+
+/* ==================== RÜNLER ==================== */
+.el-kor { color: rgb(255, 132, 54); } .el-ayaz { color: rgb(134, 212, 255); } .el-simsek { color: rgb(255, 228, 96); } .el-pas { color: rgb(206, 150, 82); } .el-kul { color: rgb(190, 176, 206); } /* view/auras.js → INK */
+.runes .pass { display: flex; align-items: center; gap: 5px; background: #120d16; color: var(--text); } .runes .pass .rune { width: 18px; height: 18px; } .runes .watch p { min-height: 0; }
+.slot-pick, .gem { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 9px 3px 10px; min-height: 92px; } .slot-pick .ico { width: 34px; height: 34px; } .slot-pick .hole { color: #5d4c62; } .slot-pick b { font-size: 17px; line-height: 1.1; }
+.slot-pick small, .gem small { font: 400 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); }
+:is(.slot-pick, .gem, .meld).on { --fill: #3a2b41; --edge: var(--gold); --w: 2.5px; color: var(--text); } :is(.slot-pick, .gem).shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .slot-pick.shut b { font-size: 14px; }
+.gems { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .gem { min-height: 84px; } .gem .rune { width: 28px; height: 28px; } .gem b { font-size: 16px; line-height: 1.1; } .gem .coin { font-size: 15px; gap: 4px; } .gem .coin i { width: 11px; height: 11px; border-width: 1.5px; } .gem .lock { width: 14px; height: 14px; } .gem.shut .rune { opacity: .45; } .gem.worn small { color: var(--ok); font-weight: 700; }
+.runes .deal small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.3; } .runes .deal .gain b { font: 700 18px/1.2 var(--title); }
+.melds { display: grid; gap: 6px; } .meld { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 1px 10px; min-height: 54px; padding: 8px 12px 9px 10px; text-align: left; color: var(--dim); } .meld b { font-size: 17px; } .meld small { grid-column: 2; font: 400 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.duo { grid-row: 1 / span 2; display: flex; } .duo .rune { width: 25px; height: 25px; } .meld:not(.live) .duo { opacity: .5; } .meld.live { --edge: var(--trim); color: var(--text); } .meld.live b { color: var(--gold-hi); } .meld.live.on { --edge: var(--gold); }
+.bonds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 14px; } .bonds li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 24px 58px; align-items: center; gap: 9px; } .bonds .face { width: 40px; height: 40px; } .bonds .rune { width: 22px; height: 22px; } .bonds b { font: 700 16px/1.15 var(--title); } .bonds span { color: var(--dim); font-size: 14px; }
 
 /* ==================== ANTRENMAN ==================== */
 .trials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

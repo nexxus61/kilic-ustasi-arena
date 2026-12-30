@@ -11,6 +11,7 @@ import { areaOf } from './core/ground.js';
 import { createTraps } from './core/traps.js';
 import { kitOf } from './core/forge.js';
 import { withRules } from './core/mastery.js';
+import { REACTIONS } from './core/runes.js';
 import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { drawTrap } from './view/snares.js';
 import { createScene } from './view/scene.js';
@@ -93,7 +94,7 @@ export function runAnvil(canvas, kit) {
 }
 
 /* ==================== KURAL GÖSTERİMİ ==================== */
-/* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
+/* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
  * Süreler takıma göre değişebilir: işlev verilirse kit ile çağrılır. */
 const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci';
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
@@ -136,15 +137,34 @@ export const MEET = Object.freeze({
   ates: { len: () => 3, play: [[1.1, 'don']], put: [[H, 92, 0, { hp: 90 }]], traps: [['ates', 158, -190, Math.PI / 2, 0.35]] }
 });
 
+/* ==================== TEPKİME GÖSTERİMİ ==================== */
+/* İlk savuruş birinci elementin izini bırakır, ikincisi tepkimeyi doğurur. */
+const twice = (more = 1.5) => k => 0.3 + k.swing[0].windup + k.swing[0].active + k.swing[0].recover + k.swing[1].windup + k.swing[1].active + more, both = k => [0.3, twice(-0.02)(k)];
+const swarm = d => [[H, d, 66], [H, d, -66]];
+export const SHOWS = Object.freeze({
+  buhar: { len: twice(), hold: both, put: [[H, 78, 0], ...swarm(150)] },
+  kivilcim: { len: twice(), hold: both, put: [[H, 78, 0], [H, 210, 96], [H, 226, -84]] },
+  erime: { len: twice(1.9), hold: k => [0.3, twice(0.8)(k)], put: [[K, 88, 0]] },
+  koz: { len: twice(2.4), hold: both, put: [[H, 84, 0], [H, 118, 48], [H, 122, -44]] },
+  kirilma: { len: twice(), hold: both, put: [[B, 98, 0, { denge: k => k.swing[0].poise * 1.3 + k.swing[1].poise * 1.3 + 40 }]] },
+  kiragi: { len: twice(2), hold: both, play: [[1.45, 'atil', -0.3, 1]], put: [[K, 92, 0, { kirik: true, vur: true }]] },
+  sis: { len: twice(1.8), hold: both, put: [[H, 78, 0], [H, 150, 92, { gec: 0.32 }], [H, 150, -92, { gec: 0.32 }]] },
+  miknatis: { len: twice(), hold: both, put: [[B, 100, 0], [H, 214, 128], [H, 214, -128], [H, 286, 10]] },
+  cakim: { len: twice(1.6), hold: both, at: [330, 500], play: [[0.05, 'atil', 1, 0], [1.02, 'atil', -0.2, 1], [1.3, 'atil', -0.2, -1]], put: [[H, 262, 0], [H, 300, 60]] },
+  curume: { len: twice(1.9), hold: both, put: [[H, 78, 0], ...swarm(120)] }
+});
+
 /* Gösterimin dünyası: rakipler yerinde durur, yalnızca betikteki saldırıyı yapar. traps: [tür, dx, dy, yön, ilk bekleyiş] */
 function perform(demo, kit, rules = []) {
   const w = createBattle({ kit: { ...withRules(kit, rules), crit: 0 }, seed: 5 }), h = w.hero, [x, y] = demo.at || [420, 500];
   w.phase = 'resim'; w.axes = { ...axesAt(0), speed: 0 }; w.events.length = 0;
   Object.assign(h, { x, y, px: x, py: y, face: 0 });
+  const late = [];
   for (const [role, dx, dy, more = {}] of demo.put) {
     const e = createEnemy(w, role, x + dx, y + dy), poise = more.denge?.(kit) || 4000;
     Object.assign(e, { hp: more.hp || 4000, hpMax: more.hp > 1 ? more.hp : 4000, poise, poiseMax: poise, face: Math.atan2(-dy, -dx) });
     if (more.move) e.move = ROLES[role].moves[more.move];
+    if (more.kirik) e.broken = true; if (more.gec) late.push([more.gec, e]);
     setState(e, more.sersem ? 'stagger' : more.vur ? 'windup' : 'roam', 99); if (more.vur) e.blow = ++w.blows;
     w.enemies.push(e);
   }
@@ -157,6 +177,7 @@ function perform(demo, kit, rules = []) {
     tick() {
       const cue = demo.play?.[next];
       if (cue && t >= cue[0]) { hand.act = cue[1]; hand.x = cue[2] || 0; hand.y = cue[3] || 0; next++; until = t + (cue[4] || 0.12); }
+      while (late.length && t >= late[0][0]) { const [, e] = late.shift(); setState(e, 'windup', 99); e.blow = ++w.blows; }
       step(w, input); t += TICK;
       if (t >= until) hand.act = ''; // geç kalan basış saklanmaz: kural yoksa hamle gelmez
       if (!hand.act) hand.x = hand.y = 0;
@@ -180,6 +201,9 @@ function runShow(canvas, quality, key, make, rounds) {
 /* Önce kuralsız, sonra kurallı. pick(): { id, kit } • onPass(kurallı mı) */
 export const runDemo = (canvas, quality, pick, onPass) => runShow(canvas, quality, () => { const { id, kit } = pick(); return id + JSON.stringify(kit); },
   n => { const { id, kit } = pick(), on = n % 2 === 1; onPass(on); return rehearse(id, kit, on); }, 2);
+/* pick(): { id, kit } — tepkimenin iki elementi ilk iki yuvaya takılır. */
+export const showing = (id, kit) => perform(SHOWS[id], { ...kit, runes: [...REACTIONS[id].of, ''] });
+export const runRune = (canvas, quality, pick) => runShow(canvas, quality, () => { const { id, kit } = pick(); return id + JSON.stringify(kit); }, () => showing(pick().id, pick().kit), 1);
 /* pick(): gösterilecek rakibin rolü veya tuzağın türü */
 export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pick, () => meeting(pick()), 1);
 

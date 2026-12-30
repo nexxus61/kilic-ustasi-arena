@@ -19,7 +19,7 @@ export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girileb
 export const CURVES = Object.freeze({
   pressure: Object.freeze({ base: 0.02, rise: 0.57, bend: 0.78, act: 0.08 }), // başlangıç • yol boyunca artış ve büküm • perde içi tırmanış
   growth: Object.freeze({ hp: 1.32, dmg: 0.6, poise: 0.88 }),                  // son bölümde eklenen pay
-  gold: Object.freeze({ base: 90, act: 65, room: 0.07, boss: 0.37, again: 0.5 }),
+  gold: Object.freeze({ base: 90, act: 75, room: 0.07, boss: 0.37, again: 0.5 }),
   budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24 }),
   trap: Object.freeze({ from: 5, base: 1.2, act: 0.36, spread: 0.7, most: 4, boss: 3 })                 // ilk tuzaklı bölüm • sayısı: taban, perde payı, zar, tavan • tuzaklı ilk boss perdesi
 });

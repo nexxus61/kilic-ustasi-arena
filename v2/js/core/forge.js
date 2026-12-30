@@ -36,7 +36,7 @@ export function kitOf(forge = freshForge()) {
   for (const p of Object.keys(PARTS)) if (forge.damga[p] && forge.seviye[p] >= STAMP_AT) has[forge.damga[p]] = true;
   const dmg = (1 + at('namlu')) * weight.dmg, poise = (1 + at('balcak')) * weight.poise;
   return {
-    hp: Math.round(HERO.hp * (1 + at('zirh'))), crit: HERO.crit.chance + at('agiz'), has,
+    hp: Math.round(HERO.hp * (1 + at('zirh'))), crit: HERO.crit.chance + at('agiz'), has, runes: ['', '', ''], // rünler: gear.js
     swing: HERO.swing.map(s => ({ ...s, windup: s.windup * time, active: s.active * time, recover: s.recover * time, dmg: s.dmg * dmg, poise: s.poise * poise, push: s.push * weight.push, arc: s.arc + (has.enli ? STAMP.arc : 0), reach: s.reach * (has.uzun ? STAMP.reach : 1) })),
     spin: { ...HERO.spin, dmg: HERO.spin.dmg * (1 + at('namlu')), poise: HERO.spin.poise * (1 + at('balcak')) },
     dash: { ...HERO.dash, slow: HERO.perfect.time, rest: HERO.dash.rest * (has.dokuma ? STAMP.woven : 1) },

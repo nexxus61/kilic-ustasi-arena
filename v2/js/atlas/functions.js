@@ -82,7 +82,8 @@ export const BOOK = Object.freeze({
     'enemies.part': 'İki gövdeyi iter. Ağır olan az kayar.'
   } },
   'core/combat.js': { ad: 'Darbenin sonucu', ico: 'uyari', ne: 'Hasar, denge, kalkan, sersemleme ve kusursuz kaçınma.', islev: {
-    'combat.tell': 'Olan biteni duyurur. Ses ve efekt bunu dinler, kurallar dinlemez.',
+    'combat.tell': 'Olan biteni duyurur: ekran için bir kopya, onu bekleyen kural için bir haber.',
+    'combat.breakGuard': 'Kalkanlının kalkanını kırar; kırık kalkan geri gelmez.',
     'combat.healLeft': 'Bu odada daha ne kadar can dönebilir? Bütün iyileşmeler aynı bütçeden düşer.',
     'combat.heal': 'Oda içinde can verir. Odanın bütçesi ve canının tavanı burada zorlanır.',
     'combat.guardUp': 'Kalkan verir; canının beşte birinden fazlası birikmez.',
@@ -147,6 +148,53 @@ export const BOOK = Object.freeze({
     'road.trapsAt': 'Bu odada hangi tuzaklar var? İlki perdenin kendi tuzağıdır.',
     'road.roomPlan': 'Bir odanın bütün planı: rakip, altın, baskı, güç.',
     'road.actPlan': 'Perdenin on odasını arka arkaya dizer.'
+  } },
+  'core/hooks.js': { ad: 'Kancalar', ico: 'bag', ne: 'Kuralların olaylara bağlandığı tek yer.', islev: {
+    'hooks.listen': 'Bir kuralı beklediği olaya bağlar.',
+    'hooks.hear': 'Her adımın sonunda o adımın haberlerini bekleyen kurallara dağıtır.'
+  } },
+  'core/status.js': { ad: 'Hâller', ico: 'terazi', ne: 'Rakibin üstündeki geçici izler ve tepkimelerin sonucu.', islev: {
+    'status.afflict': 'Rakibe bir hâl verir. Aynısı üst üste binmez, süresi yenilenir.',
+    'status.wear': 'Hâllerin süresini işletir, hepsini dört çarpana indirir ve yakar.'
+  } },
+  'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
+    'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
+    'fields.under': 'Alanın içinde duran rakipler kimler?',
+    'fields.koz': 'Köz: içindeki rakibi yarım saniyede bir yakar.',
+    'fields.stepFields': 'Alanların saatini işletir, süresi dolanı kaldırır.'
+  } },
+  'core/runes.js': { ad: 'Rünler', ico: 'run', ne: 'Üç yuva, beş element, on tepkime.', islev: {
+    'runes.reactionOf': 'İki element hangi tepkimeyi verir?',
+    'runes.freshRunes': 'Boş yuvalar, alınmamış elementler.',
+    'runes.isElement': 'Böyle bir element var mı?',
+    'runes.runeLock': 'Element senin mi, alınabilir mi, neden alınamaz?',
+    'runes.slotOpen': 'Yuvanın perdesi geçildi mi?',
+    'runes.setRune': 'Yuvaya rün takar veya yuvayı boşaltır.',
+    'runes.activeRunes': 'Savaşa giren rünler: açık yuvada duran, senin olanlar.',
+    'runes.reachable': 'Takılı rünler kendi aralarında hangi tepkimeleri verir?',
+    'runes.joinRunes': 'Rünleri isabet ve blok olaylarına bağlar. Rün yoksa hiç bağlanmaz.',
+    'runes.touch': 'Vuran savuruşun, dönüşün veya tuzağın elementini bulur.',
+    'runes.onIce': 'Rakip buzun üstünde mi? Buz da Ayaz izi sayılır.',
+    'runes.imbue': 'Rakibe element değdirir: iz bırakır ya da izle tepkimeye girer.',
+    'runes.react': 'Tepkimeyi işletir, duyurur ve aynı rakibi kısa süre dinlendirir.',
+    'runes.near': 'Bu uzaklıkta duran rakipler kimler?',
+    'runes.strike': 'Tepkimenin darbesi: gücünü takımından alır, kalkan tutmaz.',
+    'runes.buhar': 'Buhar: patlar ve çevredekileri savurur.',
+    'runes.kivilcim': 'Kıvılcım: en yakın iki rakibe sıçrar ve Kor izi bırakır.',
+    'runes.erime': 'Erime: kalkanı kırar, rakip bir süre daha çok hasar alır.',
+    'runes.sis': 'Sis: kilitlenmemiş saldırıları boşa düşürür, rakipleri bekletir.',
+    'runes.miknatis': 'Mıknatıs: çevredekileri bu rakibin yanına çeker.',
+    'runes.cakim': 'Çakım: ATIL\'ı doldurur, DÖN\'ü yaklaştırır.',
+    'runes.curume': 'Çürüme: çevredekiler bir süre daha hafif vurur.'
+  } },
+  'core/unlock.js': { ad: 'Kilitler', ico: 'kilit', ne: 'Rün, tılsım ve ultinin ortak açılma yolu.', islev: {
+    'unlock.passed': 'Kaç perde bitirdin?',
+    'unlock.lockOf': 'Bu senin mi, alınabilir mi, neden alınamaz?',
+    'unlock.buy': 'Altını düşer ve açar.',
+    'unlock.cleanOwned': 'Kayıttan okunan listeden geçersiz adları ayıklar.'
+  } },
+  'core/gear.js': { ad: 'Takım', ico: 'zirh', ne: 'Kayıt ile savaş arasındaki tek köprü.', islev: {
+    'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık ve rünler birlikte.'
   } },
   'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
     'save.isObject': 'Gelen şey gerçekten bir kayıt mı?',
@@ -235,6 +283,14 @@ export const BOOK = Object.freeze({
     'warnings.sight': 'Okçunun ince nişan çizgisi.',
     'warnings.line': 'Tek bir çizgi.',
     'warnings.drawSpawn': 'Rakibin doğacağı yerdeki işaret.'
+  } },
+  'view/auras.js': { ad: 'İz çizimi', ico: 'run', ne: 'Rakipteki element izi, hâller ve yerdeki alanlar.', islev: {
+    'auras.kor': 'Kor işareti: alev.', 'auras.ayaz': 'Ayaz işareti: kar tanesi.', 'auras.simsek': 'Şimşek işareti: çakım.', 'auras.pas': 'Pas işareti: dişli.', 'auras.kul': 'Kül işareti: yığın.',
+    'auras.glyph': 'Elementin küçük işaretini kendi renginde çizer.',
+    'auras.drawSign': 'Ayağın altındaki halka: izin kalan ömrü.',
+    'auras.drawTags': 'Donan, eriyen ve çürüyen rakibin görünüşü.',
+    'auras.koz': 'Yerdeki közü çizer.',
+    'auras.drawFields': 'Yerdeki bütün alanları çizer.'
   } },
   'view/snares.js': { ad: 'Tuzak çizimi', ico: 'dag', ne: 'Yerdeki iz, kehribar uyarı ve yanış.', islev: {
     'snares.disc': 'Tek bir daire yolu.',
@@ -362,8 +418,21 @@ export const BOOK = Object.freeze({
     'fight.onKey': 'Savaşta Esc ve P duraklatır.',
     'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.'
   } },
+  'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler sayfasının aklı.', islev: {
+    'arsenal.tr': 'Sayıyı Türkçe yazar.',
+    'arsenal.createArsenal': 'Sayfayı kurar.',
+    'arsenal.emptySlot': 'Açık ama boş duran ilk yuva hangisi?',
+    'arsenal.onSale': 'Altının yeten kaç yeni element var?',
+    'arsenal.openRunes': 'Rünler\'i açar: boş yuva ve onun için bir element öne gelir.',
+    'arsenal.show': 'Yuvaları, elementleri ve tepkime rehberini yeniler.',
+    'arsenal.change': 'Değişiklik olduysa yazar, ses çalar, sayfayı yeniler.',
+    'arsenal.look': 'Dokunulan element senindeyse takar veya çıkarır, değilse gösterir.',
+    'arsenal.take': 'Gerekirse elementi altınla alır, sonra yuvaya takar.',
+    'arsenal.put': 'Yuvayı değiştirir ve kurulan tepkimeyi sahnede oynatır.',
+    'arsenal.runeNote': 'Menüdeki Rünler düğmesinin alt yazısı.',
+    'arsenal.runeMark': 'Rünler düğmesinin köşesindeki işaret.'
+  } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
-    'workshop.gear': 'Kayıttan savaş takımını çıkarır: Demirci ve Ustalık birlikte.',
     'workshop.tr': 'Sayıyı Türkçe yazar.',
     'workshop.secs': 'Süreyi iki basamakla yazar.',
     'workshop.createWorkshop': 'İki sayfayı kurar.',
@@ -398,6 +467,11 @@ export const BOOK = Object.freeze({
     'practice.perform.tick': 'Gösterinin bir adımı.',
     'practice.rehearse': 'Ustalık kuralını kuralsız ve kurallı oynatır.',
     'practice.meeting': 'Rakibin saldırısını ve doğru cevabı oynatır.',
+    'practice.twice': 'İlk iki savuruşun bittiği an.',
+    'practice.both': 'VUR\'un iki savuruş boyunca basılı kaldığı aralık.',
+    'practice.swarm': 'İki yana birer hamleci koyar.',
+    'practice.showing': 'İki elementi takar ve tepkimesini oynatır.',
+    'practice.runRune': 'Seçilen tepkimeyi döndürüp durur.',
     'practice.runShow': 'Gösterileri art arda döndürür.',
     'practice.start': 'Sıradaki gösteriyi başlatır.',
     'practice.runDemo': 'Ustalık sayfasının gösterimi.',
@@ -452,6 +526,15 @@ export const BOOK = Object.freeze({
     'forge-screen.showForge': 'Demirci sayfasını çizer.',
     'forge-screen.show': 'Sayıları ve parça kartlarını yeniler.',
     'forge-screen.part': 'Tek bir parçanın kartı.'
+  } },
+  'shell/rune-screen.js': { ad: 'Rünler ekranı', ico: 'run', ne: 'Canlı gösterim, yuvalar ve tepkime rehberi.', islev: {
+    'rune-screen.rune': 'Elementin ikonunu kendi rengiyle kurar.',
+    'rune-screen.showRunes': 'Sahneyi ve gövdeyi kurar.',
+    'rune-screen.show': 'Yuvaları, elementleri, rehberi ve tuzakları yeniler.',
+    'rune-screen.socket': 'Bir yuvanın düğmesini çizer.',
+    'rune-screen.gem': 'Bir elementin düğmesini, kilidini veya bedelini çizer.',
+    'rune-screen.deal': 'Tak, çıkar veya al düğmesini çizer.',
+    'rune-screen.meld': 'Bir tepkimenin satırını çizer.'
   } },
   'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
     'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',

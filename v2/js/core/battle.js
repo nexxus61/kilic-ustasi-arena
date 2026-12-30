@@ -10,6 +10,10 @@ import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
 import { breathe, kill, tell } from './combat.js';
 import { kitOf } from './forge.js';
+import { hear } from './hooks.js';
+import { wear } from './status.js';
+import { stepFields } from './fields.js';
+import { joinRunes } from './runes.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
 export const pressureOf = (level, room, rooms) => LEVELS[level].base + ROOM.ramp * (rooms > 1 ? room / (rooms - 1) : 0);
@@ -27,17 +31,18 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     trial, level, plan, act: plan.act, rooms: plan.rooms.map(r => r.waves), room: 0, wave: 0, phase: 'intro', phaseT: 0, time: 0, // time: dövüş süresi
     random: createRandom(seed), ids: 0, blows: 0, dice: 0, gap: 0, slow: 0, slowAt: -99, axes: null, growth: null, helped: 0, loot: 0, gold: 0, // loot: yerde duran altın; oda temizlenince gold'a geçer
     healed: 0, entry: life, run: 0, hunt: 0, landed: 0, // healed: bu odada dönen can • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
-    hero: null, enemies: [], arrows: [], traps: [], events: [],
-    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0 } // trapped: tuzağın vurduğu rakip
+    hero: null, enemies: [], arrows: [], traps: [], fields: [], events: [], news: [], hooks: {}, // events: ekran için • news, hooks: kurallar için (hooks.js)
+    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
+  joinRunes(w);
   enterRoom(w, 0);
   return w;
 }
 function enterRoom(w, room) {
   const plan = w.plan.rooms[room];
   w.room = room; w.wave = 0; w.phase = 'intro'; w.phaseT = 0; w.helped = 0; w.healed = 0; w.run = 0; w.hunt = 0; w.entry = w.hero.hp / w.hero.hpMax;
-  w.axes = axesAt(plan.pressure); w.growth = plan.growth; w.traps = createTraps(plan.traps);
+  w.axes = axesAt(plan.pressure); w.growth = plan.growth; w.traps = createTraps(plan.traps); w.fields = [];
   tell(w, 'oda', w.hero.x, w.hero.y, { room, bolum: plan.bolum, boss: plan.boss });
 }
 /* Rakip kahramanın dibinde doğmaz ve önce yerde işaretlenir. */
@@ -89,12 +94,13 @@ export function step(w, input = IDLE) {
   w.slow = Math.max(0, w.slow - TICK);
   const pace = TICK * (w.slow > 0 ? HERO.perfect.slow : 1);
 
-  stepTraps(w, pace);
+  stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
   if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
   for (const e of w.enemies) stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);
+  hear(w);
   direct(w);
   w.enemies = w.enemies.filter(e => e.state !== 'dead' || e.t < e.time);
   w.arrows = w.arrows.filter(a => !a.gone);

@@ -1,6 +1,6 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler arsenal.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
@@ -12,7 +12,9 @@ import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
 import { portrait, runHall, runMeeting } from './practice.js';
 import { startFight } from './fight.js';
-import { createWorkshop, gear } from './workshop.js';
+import { createWorkshop } from './workshop.js';
+import { createArsenal } from './arsenal.js';
+import { gearOf } from './core/gear.js';
 import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
@@ -29,7 +31,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function shut() { view?.stop?.(); view = null; }
   /* up(): geri tuşu ve Esc nereye çıkar */
   function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
-  const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open });
+  const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -43,7 +45,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     shut();
     const home = showHome({ onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings });
     visit(show, null, false); show(); home.sound(feel.on('ses'));
-    view.stop = runHall(home.canvas, quality, () => gear(getSave()), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
+    view.stop = runHall(home.canvas, quality, () => gearOf(getSave()), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
 
     function show() {
       const s = getSave(), { wait, act, at, life } = place(s), over = s.enBolum >= OPEN && !wait;
@@ -56,6 +58,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'bolumler', ico: 'yol', ad: 'Bölümler', note: `Yolun ${s.enBolum} bölümü geçildi`, run: openRoad },
           { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
+          { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
         ]
       });
@@ -123,7 +126,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS,
-      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gear(s), life }; },
+      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
       onRoom(w, n) {
         const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
         earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();

@@ -7,8 +7,12 @@ import { touches, turnTo } from './geometry.js';
 import { STAMPS } from './forge.js';
 import { RULES } from './mastery.js';
 
-/* Olaylar ses ve efekt içindir; hiçbir kural olaya bakmaz. */
-export function tell(w, type, x, y, data) { if (w.events.length < 160) w.events.push({ type, x, y, ...data }); }
+/* Olan biteni söyler. w.events ses ve efekt içindir, ekran boşaltır; w.news o olayı bekleyen kurallar içindir (hooks.js). */
+export function tell(w, type, x, y, data) {
+  const e = { type, x, y, ...data };
+  if (w.events.length < 160) w.events.push(e);
+  if (w.hooks[type]) w.news.push(e);
+}
 
 /* ==================== CAN VE KALKAN ==================== */
 /* Kahramana can ve kalkan veren tek yer burasıdır; iki sert tavan da burada durur (HERO.heal, HERO.shield).
@@ -35,20 +39,23 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 
 /* ==================== RAKİBE DARBE ==================== */
 export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' • through: kalkan tutmaz
+export function breakGuard(w, e, a = e.face) { if (!ROLES[e.role].guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' • through: kalkan tutmaz
+ * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
   const cfg = ROLES[e.role], from = Math.atan2(hit.y - e.y, hit.x - e.x);
   let { dmg, poise, push } = hit, blocked = false;
   if (guarding(e) && !hit.through) {
-    if (hit.kind === 'don') { e.broken = true; e.poise = 0; tell(w, 'kalkan_kir', e.x, e.y, { a: from }); }
+    if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
   if (e.state === 'stagger') dmg *= STAGGER.dmg;
+  dmg *= e.soft; poise *= e.frail; // status.js
   e.hp -= dmg; e.poise -= poise; e.calm = cfg.calm || STAGGER.calm; e.flash = 0.1; e.shown = 1;
   e.kx -= Math.cos(from) * push / cfg.mass; e.ky -= Math.sin(from) * push / cfg.mass;
   if (e.hp <= 0) { kill(w, e, hit.kind); return 'kill'; }
-  tell(w, blocked ? 'blok' : 'isabet', e.x, e.y, { a: from, kind: hit.kind, heavy: hit.heavy ?? hit.poise >= 20, crit: !!hit.crit, dmg });
+  tell(w, blocked ? 'blok' : 'isabet', e.x, e.y, { a: from, kind: hit.kind, step: hit.step, trap: hit.trap, heavy: hit.heavy ?? hit.poise >= 20, crit: !!hit.crit, dmg, foe: e });
   if (e.poise <= 0) stagger(w, e, cfg.stun || STAGGER.time);
   return blocked ? 'block' : 'hit';
 }
@@ -63,7 +70,7 @@ export function kill(w, e, kind) {
   const boss = !!ROLES[e.role].boss;
   setState(e, 'dead', boss ? 1.1 : 0.55); e.hp = 0;
   w.tally.kills++; w.loot += e.gold;
-  tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss });
+  tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e });
 }
 /* Testere damgası: rakip kanadıkça can verir. */
 export function bleed(w, e, dt) {
@@ -99,7 +106,7 @@ export function strikeHero(w, shape, source, dmg) {
   if (!source.trap && h.since <= dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
   if (h.safe > 0 || !touches(shape, h.x, h.y, h.r * HERO.hitbox)) return '';
   if (has.siper && !source.trap && h.act === 'spin' && h.t < spin.windup + spin.active) { tell(w, 'siper', h.x, h.y, { a: Math.atan2(source.y - h.y, source.x - h.x) }); return 'siper'; }
-  const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg), held = Math.min(h.shield, amount);
+  const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg * (source.force ?? 1)), held = Math.min(h.shield, amount);
   h.shield -= held; h.hp = Math.max(0, h.hp - amount + held); if (h.hp < 0.5) h.hp = 0; // ekranda 0 görünürken yaşamasın
   h.rhythm = 0;
   if (has.deri) h.spinRest *= STAMPS.leather; h.safe = HERO.hurt.safe; h.flash = 0.16;

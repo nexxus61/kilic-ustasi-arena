@@ -142,7 +142,7 @@ export function stepHero(w, input, dt) {
     walk = h.t < live ? HERO.swingWalk : HERO.recoverWalk;
     h.face = turnBy(h.face, h.aim, HERO.turn * 2 * dt);
     if (h.t < live) { forceX = Math.cos(h.aim) * h.lunge / live * pace; forceY = Math.sin(h.aim) * h.lunge / live * pace; }
-    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur', heavy: h.step === 2 });
+    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur', step: h.step, heavy: h.step === 2 });
     if (h.t >= live + cut.recover + h.recoil) { begin(h, 'free'); h.chain = HERO.chainKeep; if (!h.landed) w.tally.missed++; }
   } else if (h.act === 'spin') {
     const s = h.kit.spin;
