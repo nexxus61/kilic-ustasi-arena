@@ -135,7 +135,8 @@ export const CALLS = Object.freeze({
     'duel.tierOf': 'mirror.habitOf duel.roman',
     'duel.tierOpen': 'duel.tierCount unlock.passed duel.tierOpensAt',
     'duel.cutRate': '',
-    'duel.mightOf': 'duel.cutRate costumes.crushOf',
+    'duel.mightOf': 'duel.cutRate duel.all costumes.crushOf',
+    'duel.all': '',
     'duel.mirrorGrowth': 'duel.mightOf duel.tierOf',
     'duel.duelPlan': 'duel.tierOf duel.mirrorGrowth',
     'duel.freshDuel': '',
@@ -343,6 +344,7 @@ export const CALLS = Object.freeze({
     'mirror.blank': '',
     'mirror.look': '',
     'mirror.read': '',
+    'mirror.follow': '',
     'mirror.yaklas': '',
     'mirror.bekle': '',
     'mirror.yemle': '',
@@ -357,8 +359,9 @@ export const CALLS = Object.freeze({
     'mirror.react': 'mirror.threat mirror.hop',
     'mirror.pick': 'mirror.weigh',
     'mirror.weigh': '',
+    'mirror.chain': '',
     'mirror.attack': 'enemies.startWindup',
-    'mirror.stepMirror': 'mirror.mindOf mirror.wake mirror.look enemies.pulse mirror.read mirror.dangerOf mirror.react enemies.slide mirror.decide mirror.rangeFor mirror.walk geometry.turnBy mirror.attack combat.setState mirror.pick geometry.clamp enemies.prepare enemies.steer enemies.land mirror.hop'
+    'mirror.stepMirror': 'mirror.mindOf mirror.wake mirror.look enemies.pulse mirror.read mirror.dangerOf mirror.follow mirror.react enemies.slide mirror.decide mirror.rangeFor mirror.walk geometry.turnBy mirror.chain mirror.attack combat.setState mirror.pick geometry.clamp enemies.prepare enemies.steer enemies.land mirror.hop'
   },
   'core/road.js': {
     'road.actOf': '',

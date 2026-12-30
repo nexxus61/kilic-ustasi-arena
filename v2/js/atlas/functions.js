@@ -112,6 +112,7 @@ export const BOOK = Object.freeze({
     'mirror.yemle': 'Menziline girip çıkarak seni boşa savurtma isteği.',
     'mirror.ceza': 'Boşa giden VUR veya DÖN\'ün ardından üstüne gelme isteği.',
     'mirror.kac': 'Uzaklaşma isteği: ultin hazırlanırken, darbe yiyince ve sana vurduktan sonra.',
+    'mirror.follow': 'Ara vermeden aynı ritimle kesenin ritmini sayar; altıncı kesikte bir kaçış hakkı kazanır.',
     'mirror.decide': 'Beş niyeti puanlar, en ağır basanı seçer; alt kademeler daha dalgın seçer.',
     'mirror.rangeFor': 'Niyetinin istediği uzaklık.',
     'mirror.walk': 'İstediği uzaklığa yürür, orada çevrende dolanır, köşeye sıkışmaz.',
@@ -121,6 +122,7 @@ export const BOOK = Object.freeze({
     'mirror.react': 'Aynı hamlene bir kez zar atar; tutarsa ve hakkı varsa atılır.',
     'mirror.pick': 'Bu uzaklıkta işe yarayan hamlelerinden birini seçer.',
     'mirror.weigh': 'Bir hamlenin bu uzaklıktaki ağırlığı.',
+    'mirror.chain': 'Zincirin devamı: yakındaysan kesik, atılıp kaçtıysan peşinden hamle.',
     'mirror.attack': 'Seçtiği hamlenin uyarısını başlatır, iştahını sıfırlar.',
     'mirror.stepMirror': 'Ayna\'nın bir adımı: görür, karar verir, yürür, saldırır veya kaçar.'
   } },
@@ -352,6 +354,7 @@ export const BOOK = Object.freeze({
     'duel.tierOpen': 'Kademe açık mı? Perdesi geçilmiş ve önceki kademe yenilmiş olmalı.',
     'duel.cutRate': 'Takımın saniyede ne kadar can ve denge götürdüğü.',
     'duel.mightOf': 'Takımının çıplak takıma göre kaç kat güçlü olduğu: kesme, can ve denge kırma.',
+    'duel.all': 'Bir kademe tablosunun toplamı.',
     'duel.mirrorGrowth': 'Ayna\'nın canını senin kesme gücünden, darbesini senin canından türetir.',
     'duel.duelPlan': 'Düelloyu tek odalık bir savaşa çevirir: tuzak yok, altın yok, yalnızca Ayna.',
     'duel.freshDuel': 'Hiç düello yapmamış kaydın alanı.',

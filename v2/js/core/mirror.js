@@ -3,7 +3,7 @@
  * basanı seçer: yaklaş, menzilin dışında bekle, yemle, boşa giden hamleni cezalandır, kaç.
  * Ayakları kılıcından ayrıdır: hazırlanırken de toparlanırken de yer değiştirir. Yalnızca sersemleyince durur.
  * ==========================================================================*/
-import { ARENA, FAIR, HERO, ROLES } from './tuning.js';
+import { ARENA, FAIR, HERO, ROLES, TICK } from './tuning.js';
 import { clamp, lineDistance, turnBy, turnTo } from './geometry.js';
 import { setState, tell } from './combat.js';
 import { land, prepare, pulse, slide, startWindup, steer } from './enemies.js';
@@ -11,31 +11,31 @@ import { ULTIS, WINDUP, stormReach } from './ulti.js';
 import { FIELDS } from './fields.js';
 
 /* Kademenin aklı. see: seni kaç saniye geriden görür • think: iki karar arası • rest: iki saldırı arasında iştahının dolma süresi • noise: kararındaki dalgınlık
- * react: gördüğü hamleye atılma olasılığı • dodge, refill: atılış hakkı ve birinin dolma süresi • care: temkin • bait, punish: yemleme ve cezalandırma isteği • combo: ilk kesiğe en çok kaç kesik daha bağlar • moves: bildiği hamleler */
+ * react: gördüğü hamleye atılma olasılığı • dodge, refill: atılış hakkı ve birinin dolma süresi • care: temkin • bait, punish: yemleme ve cezalandırma isteği • chase: zincirden atılıp kaçanın peşinden hamleyle gelme olasılığı • combo: ilk kesiğe en çok kaç kesik daha bağlar • least: zincirin kesin gelen kesiği • steady: kusursuz kaçışının yavaşlatmasına ne kadar direnir • moves: bildiği hamleler */
 export const MINDS = Object.freeze([
-  { see: 0.45, think: 0.26, rest: 1.55, noise: 0.5, react: 0.55, dodge: 1, refill: 3.8, care: 0.35, bait: 0.1, punish: 0.3, combo: 0, moves: ['savur', 'cark'] },
-  { see: 0.4, think: 0.23, rest: 1.4, noise: 0.42, react: 0.62, dodge: 1, refill: 3.4, care: 0.45, bait: 0.2, punish: 0.4, combo: 1, moves: ['savur', 'cark'] },
-  { see: 0.35, think: 0.2, rest: 1.1, noise: 0.34, react: 0.7, dodge: 1, refill: 3, care: 0.55, bait: 0.35, punish: 0.55, combo: 1, moves: ['savur', 'cark', 'hamle'] },
-  { see: 0.3, think: 0.17, rest: 1, noise: 0.26, react: 0.78, dodge: 2, refill: 3, care: 0.65, bait: 0.5, punish: 0.7, combo: 2, moves: ['savur', 'cark', 'hamle'] },
-  { see: 0.25, think: 0.14, rest: 0.88, noise: 0.18, react: 0.86, dodge: 2, refill: 2.6, care: 0.75, bait: 0.6, punish: 0.85, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] },
-  { see: 0.2, think: 0.12, rest: 0.78, noise: 0.12, react: 0.94, dodge: 2, refill: 2.2, care: 0.85, bait: 0.7, punish: 1, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] }
-].map(m => Object.freeze({ ...m, moves: Object.freeze(m.moves) })));
+  { see: 0.45, think: 0.26, rest: 1.15, noise: 0.5, react: 0.55, dodge: 1, refill: 3.8, care: 0.35, bait: 0.1, punish: 0.3, chase: 0, combo: 0, moves: ['savur', 'cark'] },
+  { see: 0.4, think: 0.23, rest: 1.06, noise: 0.42, react: 0.62, dodge: 1, refill: 3.4, care: 0.45, bait: 0.2, punish: 0.4, chase: 0.1, combo: 1, moves: ['savur', 'cark'] },
+  { see: 0.35, think: 0.2, rest: 0.98, noise: 0.34, react: 0.7, dodge: 1, refill: 3, care: 0.55, bait: 0.35, punish: 0.55, chase: 0.25, combo: 1, moves: ['savur', 'cark', 'hamle'] },
+  { see: 0.3, think: 0.17, rest: 0.91, noise: 0.26, react: 0.78, dodge: 2, refill: 3, care: 0.65, bait: 0.5, punish: 0.7, chase: 0.4, combo: 2, moves: ['savur', 'cark', 'hamle'] },
+  { see: 0.25, think: 0.14, rest: 0.84, noise: 0.18, react: 0.86, dodge: 2, refill: 2.6, care: 0.75, bait: 0.6, punish: 0.85, chase: 0.55, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] },
+  { see: 0.2, think: 0.12, rest: 0.78, noise: 0.12, react: 0.94, dodge: 2, refill: 2.2, care: 0.85, bait: 0.7, punish: 1, chase: 0.7, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] }
+].map(m => Object.freeze({ ...m, least: 0, steady: 0, moves: Object.freeze(m.moves) })));
 /* Yansımalar: altıncı kademeden sonra her çağın sonunda gelen Ayna. Güçten çok huyla ayrılırlar ve üç huy sırayla döner.
- * from, to: ilk ve son yansımanın aklı, arası düz uzanır • longer: bu yansımadan sonra zincire bir kesik daha eklenir • gözü bir insanın tepkisinden hızlı olmaz */
+ * from, to: ilk ve son yansımanın aklı, arası düz uzanır • longer: bu yansımadan sonra zincire bir kesik daha eklenir • firm: bu kadar yansımada bir, zincirin kesin gelen hamlesi artar • gözü bir insanın tepkisinden hızlı olmaz */
 export const HABITS = Object.freeze({
-  avci: Object.freeze({ ne: 'Boşa giden her hamlenin üstüne gelir.', punish: 1.4, rest: 0.74 }),
-  sabirli: Object.freeze({ ne: 'Seni yemler, kolay yakalanmaz.', bait: 1.45, punish: 1.3, refill: 0.7, rest: 0.66 }),
-  hircin: Object.freeze({ ne: 'Kesiklerini durmadan bağlar, nefes aldırmaz.', combo: 1, rest: 0.95, care: 0.75 })
+  avci: Object.freeze({ ne: 'Boşa giden her hamlenin üstüne gelir.', punish: 1.4, rest: 0.82 }),
+  sabirli: Object.freeze({ ne: 'Seni yemler, kolay yakalanmaz.', bait: 1.45, punish: 1.3, refill: 0.7, rest: 0.54 }),
+  hircin: Object.freeze({ ne: 'Kesiklerini durmadan bağlar, nefes aldırmaz.', combo: 1, rest: 0.8, care: 0.75 })
 });
 export const DEEP = Object.freeze({
-  count: 9, longer: 4, from: Object.freeze({ see: 0.195, think: 0.115, rest: 0.75, noise: 0.11, react: 0.945, refill: 2.15, care: 0.86, bait: 0.7, punish: 1.02 }),
-  to: Object.freeze({ see: 0.165, think: 0.09, rest: 0.52, noise: 0.04, react: 0.97, refill: 1.7, care: 0.95, bait: 0.85, punish: 1.2 })
+  count: 9, longer: 4, firm: 4, from: Object.freeze({ see: 0.195, think: 0.115, rest: 0.75, noise: 0.11, react: 0.945, refill: 2.15, care: 0.86, bait: 0.7, punish: 1.02, chase: 0.75, steady: 0.15 }),
+  to: Object.freeze({ see: 0.165, think: 0.09, rest: 0.38, noise: 0.04, react: 0.97, refill: 1.7, care: 0.95, bait: 0.85, punish: 1.2, chase: 1, steady: 1 })
 });
 export const habitOf = i => Object.keys(HABITS)[(i - MINDS.length) % 3];
 const REFLECTIONS = Array.from({ length: DEEP.count }, (_, n) => {
   const base = MINDS.at(-1), h = HABITS[habitOf(n + MINDS.length)], k = n / (DEEP.count - 1), m = { ...base };
   for (const id of Object.keys(DEEP.from)) m[id] = (DEEP.from[id] + (DEEP.to[id] - DEEP.from[id]) * k) * (h[id] || 1);
-  m.combo += (h.combo || 0) + (n >= DEEP.longer ? 1 : 0); m.react = Math.min(0.97, m.react); return Object.freeze(m);
+  m.combo += (h.combo || 0) + (n >= DEEP.longer ? 1 : 0); m.least = Math.floor(n / DEEP.firm); m.react = Math.min(0.97, m.react); return Object.freeze(m);
 });
 /* i: kademenin aklı (duel.js); yol uzarsa son yansımada kalır */
 export const mindAt = i => MINDS[i] || REFLECTIONS[Math.min(REFLECTIONS.length, i - MINDS.length + 1) - 1];
@@ -51,7 +51,7 @@ export const dangerOf = kit => kit.swing[0].reach + kit.swing[0].step + HERO.r;
 
 function wake(w) {
   const b = mindOf(w), blank = () => ({ at: -1, x: w.hero.x, y: w.hero.y, vx: 0, vy: 0, act: 'free', t: 0, step: 0, aim: 0, strike: 0 });
-  return { clock: 0, log: Array.from({ length: MEMORY }, blank), head: 0, eye: 0, goal: 'bekle', left: 0, side: w.random() < 0.5 ? -1 : 1, sideT: 1, hunger: 0.4, charges: b.dodge, refill: 0, key: '', roll: false, combo: 0, hurt: 0, scored: 0, next: 0, hp: Infinity, want: 0, lure: 0, spun: 0 };
+  return { clock: 0, log: Array.from({ length: MEMORY }, blank), head: 0, eye: 0, goal: 'bekle', left: 0, side: w.random() < 0.5 ? -1 : 1, sideT: 1, hunger: 0.4, charges: b.dodge, refill: 0, key: '', roll: false, combo: 0, hurt: 0, scored: 0, next: 0, hp: Infinity, want: 0, lure: 0, spun: 0, same: 0, beat: -1, idle: 0 };
 }
 
 /* ==================== GÖZ ==================== */
@@ -73,13 +73,20 @@ function read(w, s, late) {
   return { eta: 9, open: 0, end: 0 };
 }
 
+/* Aynı ritim: araya DÖN, ATIL veya bir boşluk koymadan art arda kesen okunur. n: kaç kesikte • want: cezalandırma isteğine eklenen • gap: ritmi bozan boşluk (sn) • Okuduğu anda bir atılış hakkı daha kazanır. */
+export const RHYTHM = Object.freeze({ n: 6, want: 0.5, gap: 0.3 });
+function follow(m, b, s, dt) {
+  if (s.act === 'swing') { m.idle = 0; if (s.strike !== m.beat) { m.beat = s.strike; if (++m.same === RHYTHM.n) m.charges = Math.min(b.dodge + 1, m.charges + 1); } }
+  else if (s.act !== 'free' || (m.idle += dt) > RHYTHM.gap) m.same = 0;
+}
+
 /* ==================== NİYET ==================== */
 /* Her niyetin puanı; en yükseği seçilir. d: gördüğü uzaklık • seen: gördüğü an • r: o hamlenin kalanı */
 export const INTENTS = Object.freeze({
   yaklas: ({ m, b, d, danger, busy }) => 0.12 + 0.98 * Math.min(1.5, m.hunger) + (m.spun > 0 ? 0.2 : 0) - (busy && d < danger + 30 ? 0.6 * b.care : 0),
   bekle: ({ m, d, danger }) => 0.66 - 0.35 * m.hunger + (d < danger ? 0.12 : 0),
   yemle: ({ m, b, d, danger }) => (m.lure > 0 || d < danger - 50 || d > danger + 130 ? 0 : 0.55 * b.bait + 0.62 * Math.min(1, m.hunger + 0.35)),
-  ceza: ({ b, d, whiff }) => (whiff && d < 250 ? 0.55 + 0.75 * b.punish : 0),
+  ceza: ({ m, b, d, whiff }) => (d < 250 ? (whiff ? 0.55 + 0.75 * b.punish : 0) + (m.same >= RHYTHM.n ? RHYTHM.want : 0) : 0),
   kac: ({ e, m, b, surge }) => (surge ? 1.6 * b.care + 0.4 : 0) + (m.hurt > 0 ? 0.5 + 0.5 * b.care : 0) + (m.scored > 0 ? 0.45 * b.care : 0) + (e.poise < e.poiseMax * 0.35 ? 0.3 * b.care : 0)
 });
 const HOLD = { yaklas: 0.5, bekle: 0.4, yemle: 0.6, ceza: 0.55, kac: 0.45 }; // sn: niyetine en çok bu kadar bağlı kalır
@@ -144,7 +151,7 @@ function react(w, e, m, b, s, r) {
 }
 
 /* ==================== SALDIRI ==================== */
-const WEIGHT = { savur: 1, cark: 0.4, hamle: 0.7, yargi: 0.45 };
+const WEIGHT = { savur: 1, cark: 0.4, hamle: 0.7, yargi: 0.3 };
 /* Bu uzaklıkta işe yarayan hamlelerinden biri; hiçbiri olmazsa ''. Üstüne gelene kesiği erken başlatır: vuruş, sen menziline girerken iner. */
 function pick(w, m, b, near, close) {
   const { moves } = ROLES.ayna, weigh = k => { const d = near - (moves[k].min ? 0 : close * FOOT.lead); return d >= moves[k].min && d <= moves[k].range ? WEIGHT[k] * (k === 'cark' && m.hurt > 0 ? 2.5 : 1) : 0; };
@@ -152,14 +159,17 @@ function pick(w, m, b, near, close) {
   left *= w.random(); for (const k of b.moves) { const v = weigh(k); if (v && (left -= v) <= 0) return k; }
   return '';
 }
+/* Zincirin devamı: dibindeysen bir kesik daha; atılıp kaçtıysan, ATIL'ın dolmadan, peşinden hamle. Hamlenin çizgisinden yürüyerek çıkılır. */
+function chain(w, b, d) { const { min, range } = ROLES.ayna.moves.hamle; return d < 165 ? 'savur' : b.moves.includes('hamle') && d >= min && d <= range && w.random() < b.chase ? 'hamle' : ''; }
 function attack(w, e, m, id, quick = 1) { e.move = ROLES.ayna.moves[id]; e.last = id; m.hunger = 0; startWindup(w, e, quick); }
 
 /* ==================== ADIM ==================== */
 export function stepMirror(w, e, dt) {
-  const h = w.hero, b = mindOf(w), m = e.mind ||= wake(w), s = look(w, m, b, dt); e.rest = Infinity; // saldırı sırasını kendisi verir (enemies.js → giveTurns karışmaz)
+  const h = w.hero, b = mindOf(w); if (w.slow > 0) dt += (TICK - dt) * b.steady; const m = e.mind ||= wake(w), s = look(w, m, b, dt); e.rest = Infinity; // saldırı sırasını kendisi verir (enemies.js → giveTurns karışmaz)
   if (!pulse(w, e, dt)) return;
   const late = m.clock - s.at, r = read(w, s, late), px = s.x + s.vx * late, py = s.y + s.vy * late, d = Math.hypot(px - e.x, py - e.y), danger = dangerOf(h.kit);
   if (e.hp < m.hp - 1 && e.flash > 0.06) { m.hurt = 0.7; m.hunger += FOOT.spite; } m.hp = e.hp; // vuruldukça karşılık isteği artar
+  follow(m, b, s, dt);
   m.hurt -= dt; m.lure -= dt; m.left -= dt; m.next -= dt; m.scored -= dt; m.spun -= dt; if (s.act === 'spin') m.spun = h.kit.spin.rest - 0.6;
   m.hunger = Math.min(1.6, m.hunger + dt / (b.rest * w.axes.rest) * (e.state === 'roam' ? 1 : FOOT.busy)); // iştah asıl yürürken dolar: iki saldırının arası mesafe oyunudur
   if (m.charges < b.dodge && (m.refill += dt) >= b.refill) { m.refill = 0; m.charges++; }
@@ -171,8 +181,8 @@ export function stepMirror(w, e, dt) {
     if (m.next <= 0 || m.left <= 0) decide(w, e, m, b, view);
     m.want = rangeFor(m, danger); walk(w, e, m, { x: px, y: py }, dt, m.want, state === 'roam' ? 1 : FOOT.open);
     e.face = turnBy(e.face, Math.atan2(py - e.y, px - e.x), ROLES.ayna.turn * dt);
-    if (state === 'recover') { if (e.t >= e.time) { if (m.combo > 0 && d < 165 && !over) { m.combo--; attack(w, e, m, 'savur', 0.55); } else setState(e, 'roam'); } }
-    else if (!over && w.phase !== 'intro' && d <= FAIR && (m.goal === 'ceza' || m.goal === 'yaklas' && m.hunger >= 1)) { const id = pick(w, m, b, d, clamp(-(s.vx * (px - e.x) + s.vy * (py - e.y)) / (d || 1), 0, HERO.speed)); if (id) { m.combo = id === 'savur' ? Math.floor(w.random() * (b.combo + 1)) : 0; attack(w, e, m, id); } }
+    if (state === 'recover') { if (e.t >= e.time) { const next = m.combo > 0 && !over ? chain(w, b, d) : ''; if (next) { m.combo--; attack(w, e, m, next, next === 'hamle' ? 0.3 : 0.55); } else setState(e, 'roam'); } }
+    else if (!over && w.phase !== 'intro' && d <= FAIR && (m.goal === 'ceza' || m.goal === 'yaklas' && m.hunger >= 1)) { const id = pick(w, m, b, d, clamp(-(s.vx * (px - e.x) + s.vy * (py - e.y)) / (d || 1), 0, HERO.speed)); if (id) { m.combo = id === 'cark' ? 0 : b.least + Math.floor(w.random() * (b.combo - b.least + 1)); attack(w, e, m, id); } }
   } else if (state === 'windup') {
     /* Kilitlenene kadar sokulur; kilitlenince yalnızca geri çekilir: çizilen alan sana doğru kaymaz. */
     walk(w, e, m, { x: px, y: py }, dt, e.locked ? 400 : e.move.kind === 'darbe' ? 98 : e.move.kind === 'cark' ? 84 : 190, e.locked ? FOOT.back : FOOT.prep);

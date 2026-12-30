@@ -97,7 +97,7 @@ const BORN = {
       savur: { kind: 'darbe', min: 0, range: 152, track: 0.24, lock: 0.3, reach: 114, half: 0.9, strike: 0.1, recover: 0.46, dmg: 14 },
       cark: { kind: 'cark', min: 0, range: 104, track: 0.26, lock: 0.34, r: 126, strike: 0.16, recover: 0.52, dmg: 17 },
       hamle: { kind: 'hamle', min: 132, range: 232, track: 0.26, lock: 0.34, len: 236, half: 22, strike: 0.2, recover: 0.56, dmg: 16 },
-      yargi: { kind: 'yargi', min: 120, range: FAIR, track: 0.36, lock: 0.42, len: 340, half: 34, strike: 0.14, recover: 0.8, dmg: 23 }
+      yargi: { kind: 'yargi', min: 120, range: FAIR, track: 0.36, lock: 0.42, len: 340, half: 34, strike: 0.14, recover: 0.8, dmg: 20 }
     }
   }
 };

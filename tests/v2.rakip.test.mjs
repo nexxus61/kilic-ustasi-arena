@@ -112,13 +112,19 @@ test('kenarda durmadan koşan 1000 bölümün hiçbir yerinde yaşayamaz', () =>
     assert.equal(w.phase, 'lost', `perde ${act}: ${w.time.toFixed(0)} sn`);
   }
 });
-test('yalnız okçular 1000 ölçeğinde de yürüyüp VUR\'a basana teslim olmaz', () => {
-  for (const n of [195, 495, 595, 995]) {
-    const act = actOf(n), base = roomPlan(n), waves = [Array(3).fill('okcu'), Array(4).fill('okcu')], plan = { act, cag: 1, heal: 0, rooms: [{ ...base, waves, coins: null, marks: [['', 'cevik', ''], ['cevik', '', '', 'kindar']], traps: [], helpers: [], boss: false, chief: null, pressure: pressureAt(n) }] }; let won = 0;
-    for (let seed = 1; seed <= 12; seed++) { const w = createBattle({ plan, kit: armed(act), seed: seed * 77 }), i = hands(); i.hold.add('vur');
-      for (let k = 0; k < 60 * 120 && !isOver(w); k++) { const h = w.hero; let t = null, b = 1e9; for (const e of w.enemies) if (e.state !== 'dead' && e.state !== 'spawn') { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < b) { b = d; t = e; } } i.x = i.y = 0; if (t && b > 70) { i.x = (t.x - h.x) / b; i.y = (t.y - h.y) / b; } step(w, i); w.events.length = 0; } won += w.phase === 'won' && w.hero.hp > w.hero.hpMax * 0.7; }
-    assert.ok(won <= 6, `bölüm ${n}: ${won} / 12 rahat zafer`);
-  }
+/* En yakına yürüyüp VUR'u basılı tutan el. Dönen: canının %70'inden çoğuyla kazandığı oda sayısı ve bütün zaferleri. */
+function masher(n, room, seeds = 12) {
+  const act = actOf(n), plan = { act, cag: 1, heal: 0, rooms: [{ ...roomPlan(n), coins: null, boss: false, chief: null, helpers: [], ...room }] }; let easy = 0, won = 0;
+  for (let seed = 1; seed <= seeds; seed++) { const w = createBattle({ plan, kit: armed(act), seed: seed * 77 }), i = hands(); i.hold.add('vur');
+    for (let k = 0; k < 60 * 120 && !isOver(w); k++) { const h = w.hero; let t = null, b = 1e9; for (const e of w.enemies) if (e.state !== 'dead' && e.state !== 'spawn') { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < b) { b = d; t = e; } } i.x = i.y = 0; if (t && b > 70) { i.x = (t.x - h.x) / b; i.y = (t.y - h.y) / b; } step(w, i); w.events.length = 0; }
+    won += w.phase === 'won'; easy += w.phase === 'won' && w.hero.hp > w.hero.hpMax * 0.7; }
+  return { easy, won };
+}
+test('yalnız okçular 1000 ölçeğinde de yürüyüp VUR\'a basana teslim olmaz: 12 odanın en çok üçü rahat geçilir', () => {
+  for (const n of [195, 495, 595, 995]) { const { easy } = masher(n, { waves: [Array(3).fill('okcu'), Array(4).fill('okcu')], marks: [['', 'cevik', ''], ['cevik', '', '', 'kindar']], traps: [] }); assert.ok(easy <= 3, `bölüm ${n}: ${easy} / 12 rahat zafer`); }
+});
+test('karma oda: yürüyüp VUR\'a basmak yolun hiçbir çağında rahat zafer vermez, sonunda hiç yetmez', () => {
+  for (const n of [195, 395, 595, 795, 995]) { const { easy, won } = masher(n, {}); assert.ok(easy <= 3, `bölüm ${n}: ${easy} / 12 rahat zafer`); if (n > 900) assert.ok(won <= 3, `bölüm ${n}: ${won} / 12 zafer`); }
 });
 test('yeni rakipler tuzağa da yakalanır, havadaki Akıncı yakalanmaz', () => {
   const on = state => { const s = stage('fight'), e = s.put('akinci', 600, 300); s.w.traps = [{ kind: 'diken', x: 600, y: 300, area: { kind: 'disc', x: 600, y: 300, r: TRAPS.diken.r }, state: 'live', t: 0, wait: 0, blast: 1, struck: {} }]; e.state = state; e.time = 9; if (state === 'strike') e.shape = { kind: 'disc', x: 600, y: 300, r: 78 }; const { hp } = e; step(s.w, hands()); return hp - e.hp; };
