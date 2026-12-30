@@ -355,6 +355,7 @@ export const BOOK = Object.freeze({
     'story.dueMemory': 'Açılmayı bekleyen ilk anı.',
     'story.openMemory': 'Anıyı bir kez açar.',
     'story.chooseEnding': 'Finali bir kez yazar; sonra değişmez.',
+    'story.endingShelf': 'Son Mühür rafı: seçtiğin yol mühürlü, öteki üçü kalıcı kilitli.',
     'story.ratio': 'Bozuk oranı sınırların içine çeker.',
     'story.cleanStory': 'Kayıttaki hikâyeyi onarır; yolun yetişmediği hiçbir şeyi almaz.',
     'story.storyOf': 'Hikâyenin o andaki özeti; Hikâye Durumu ekranı için.',
@@ -366,7 +367,8 @@ export const BOOK = Object.freeze({
     'fighter-kits.sum': 'Zincirdeki bir sayının toplamı.',
     'fighter-kits.chainOf': 'Ortak hasar ve denge bütçesini stilin vuruşlarına böler.',
     'fighter-kits.spinOf': 'DÖN\'ün toplam gücünü turlara böler.',
-    'fighter-kits.fighter': 'Kahramanın kontratını ortak tavanlardan ve kendi stilinden kurar.'
+    'fighter-kits.fighter': 'Kahramanın kontratını ortak tavanlardan ve kendi stilinden kurar.',
+    'fighter-kits.oathOf': 'Seçili ultinin üstüne giyilen Yemin: adı, rengi, mührü ve gölgesi.'
   } },
   'core/day.js': { ad: 'Takvim', ico: 'yenile', ne: 'Günün sayısı. Yalnızca ileri gider, sunucu istemez.', islev: {
     'day.dayOf': 'Saatten takvim gününün sayısını çıkarır; cihazın saat dilimiyle.',

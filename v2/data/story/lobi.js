@@ -9,5 +9,6 @@ export const LOBI = [
   { id: 'soz-ver', evre: 3, an: 'ocak', satir: [
     ['sevgili', 'Söz ver... benden nefret etsen bile nefes almaya devam edeceksin.'],
     ['sen', 'Senden niye nefret edeyim ki?']
-  ] }
+  ] },
+  { id: 'soguk-tas', evre: 4, an: 'yenilgi', satir: [['anlatici', 'Boş sığınağın soğuk taşında, kül öksürerek uyanırsın. Kırık mühür, hesap kapanmadan ölmene izin vermez.']] }
 ];

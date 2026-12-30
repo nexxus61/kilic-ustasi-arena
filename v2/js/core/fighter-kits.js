@@ -4,8 +4,8 @@
  * swing, spin ve dash satırları HERO'nunkilerle aynı biçimdedir: kitOf() taban olarak doğrudan alabilsin.
  * ==========================================================================*/
 import { HERO } from './tuning.js';
-import { WINDUP } from './ulti.js';
-import { HEROES, locked } from './story.js';
+import { ULTIS, WINDUP } from './ulti.js';
+import { BOOKS, HEROES, locked } from './story.js';
 
 const RAD = Math.PI / 180;
 const lengthOf = chain => chain.reduce((t, c) => t + c.windup + c.active + c.recover, 0), sum = (chain, k) => chain.reduce((t, c) => t + c[k], 0);
@@ -32,7 +32,8 @@ function fighter(id, { swing, spin, ...rest }) {
   return { id, ...HEROES[id], swing: chain, spin: spinOf(...spin), dash: HERO.dash, isabet: SHARED.isabet * lengthOf(chain) / chain.length, ...rest };
 }
 
-/* yuva: savuruşların rün yuvası; DÖN iki stilde de üçüncü yuvayı taşır • pasif.dolar, siler: savaşın haberleri (combat.js → tell) • ulti: kitaba göre • muhur: iki simge birleşir mi */
+/* yuva: savuruşların rün yuvası; DÖN iki stilde de üçüncü yuvayı taşır • pasif.dolar, siler: savaşın haberleri (combat.js → tell)
+ * yemin: ultinin kitaba göre üst kimliği. Oyuncunun seçtiği ultiyi (ulti.js) değiştirmez, üstüne ad, renk ve görüntü giydirir; sayı taşımaz */
 export const FIGHTER_KITS = locked({
   alaz: fighter('alaz', {
     stil: 'Kor Kesimi', ne: 'Ağır, geniş, kırıcı.', yuva: [0, 1], spin: [1, HERO.spin.push],
@@ -41,9 +42,9 @@ export const FIGHTER_KITS = locked({
       { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 106, push: 320, step: 70, pay: 0.6, sars: 0.68 }
     ],
     pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir' },
-    ulti: {
-      1: { yemin: 'İkili Yemin', ad: 'Tutulma Yarığı', muhur: true, ne: 'Alaz öne geniş bir kor yarığı çizer; Sera\'nın gümüş girdabı alanı sarıp mührü kilitler.' },
-      2: { yemin: 'Kırık Yemin', ad: 'Yalnız Kor', muhur: false, ne: 'Kılıç yere çakılır; eksik halkanın yerinde kırık, karanlık kor çatlakları patlar.' }
+    yemin: {
+      1: { ad: 'Tutulma Yarığı', renk: ['kor altını', 'ay gümüşü'], ne: 'Mühür yanar; hamleyi Sera\'nın gümüş kesikleri tamamlar.' },
+      2: { ad: 'Yalnız Kor', renk: ['karanlık kor'], ne: 'Yanında kimse belirmez; eksik halkanın yerinde kırık, karanlık kor çatlakları patlar.' }
     },
     kilic: { 1: 'Geniş, düz, tek ağızlı ağır uzun kılıç', 2: 'Çatlak Obsidyen Büyük Kırığı' }, iz: 'Kısa kor kıvılcımı', ses: 'Tok, ağır metal çınlaması ve alçak kor harlaması'
   }),
@@ -55,10 +56,16 @@ export const FIGHTER_KITS = locked({
       { windup: 0.1, active: 0.07, recover: 0.22, derece: 95, reach: 132, push: 160, step: 80, pay: 0.44, sars: 0.52 }
     ],
     pasif: { ad: 'Akış', ne: 'Darbe yemeden isabet ettikçe ve kusursuz kaçındıkça yük birikir; üçüncü yükte sıradaki saplama veya DÖN derin gümüş kanama bırakır.', yuk: 3, dolar: ['isabet', 'kusursuz'], kosul: [], siler: ['yara'], is: 'gumusKanama' },
-    ulti: {
-      1: { yemin: 'İkili Yemin', ad: 'Gümüş Kafes', muhur: true, ne: 'Sera üç hızlı çizgiyle alanı kesip hedefi sarar; Alaz\'ın kor gölgesi merkeze kılıç indirip mührü kilitler.' },
-      2: { yemin: 'Kırık Yemin', ad: 'Çatlak Hilal', muhur: false, ne: 'Merkezdeki kor darbesi yoktur; Sera boşluğu soğuk mavi-gümüş kesiklerle tek başına doldurup patlatır.' }
+    yemin: {
+      1: { ad: 'Gümüş Kafes', renk: ['ay gümüşü', 'kor altını'], ne: 'Mühür yanar; hamleyi Alaz\'ın kor darbesi tamamlar.' },
+      2: { ad: 'Çatlak Hilal', renk: ['soğuk mavi-gümüş'], ne: 'Yanında kimse belirmez; merkezdeki boşluğu soğuk mavi-gümüş kesikler tek başına doldurur.' }
     },
     kilic: { 1: 'İnce, hafif kavisli uzun kılıç', 2: 'Jilet İnce Obsidyen Kırığı' }, iz: 'İnce gümüş rüzgâr izi', ses: 'İnce, keskin rüzgâr yırtılması ve kristal çelik tınısı'
   })
 });
+
+/* Ulti basılınca görünen kimlik. ulti: oyuncunun seçtiği • alt: onun kendi adı • golge: hamleyi tamamlayan kahraman, yoksa ''. Gölge görüntüdür: vurmaz, süreyi uzatmaz. */
+export function oathOf(hero, kitap, ulti) {
+  const { yemin, muhur, golge } = BOOKS[kitap];
+  return { ulti, alt: ULTIS[ulti].ad, yemin, muhur, golge: golge ? HEROES[hero].es : '', ...FIGHTER_KITS[hero].yemin[kitap] };
+}

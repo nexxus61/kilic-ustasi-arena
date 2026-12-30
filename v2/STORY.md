@@ -26,10 +26,25 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 | Can, yürüyüş hızı, ATIL'ın tamamı, iyileşme ve kalkan tavanı, kritik | Vuruş sayısı (2 / 3), yay (140° / 95°), erişim, itiş |
 | Kesintisiz VUR'un saniyedeki hasarı ve denge kırışı | Bütçenin vuruşlara dağılımı (`pay`, `sars`) |
 | DÖN'ün toplam hasarı, bekleyişi ve menzili | Alaz tek tur ve iter; Sera iki tur, itmez (`tur`) |
-| Ulti hazırlığı (`WINDUP`) | Pasif, ultinin kimliği, kılıç, iz, ses |
+| Üç seçmeli ulti, hazırlığı ve yükseltmeleri | Pasif, ultinin üst kimliği (Yemin), kılıç, iz, ses |
 
 - **Pasif bütçenin dışındadır.** Kızgın Uç ve Akış'ın gücü belgede sayı olarak yoktur; ikinci stil yazılırken birlikte ölçülür.
-- **Ulti kimliği kitaba bağlıdır**, oynanan bölüme değil: `FIGHTER_KITS[id].ulti[kitap]`. 1: İkili Yemin (Tutulma Yarığı / Gümüş Kafes). 2: Kırık Yemin (Yalnız Kor / Çatlak Hilal).
+
+## Yemin: ultinin üst kimliği (kilitli)
+
+Oyuncu üç ultiden (Kılıç Fırtınası, Yargı, Sığınak) birini seçer; Yemin onun **üstüne** ad, renk ve görüntü giydirir. Ultinin işi, dolumu, altın ve Kırık basamakları iki kitapta da bire bir aynıdır.
+
+| | Birinci Kitap: İkili Yemin | İkinci Kitap: Kırık Yemin |
+|---|---|---|
+| Mühür | Tam Tutulma Mührü yanar | Kırık çizilir, eksik yarının yeri karanlıktır |
+| Gölge | Hamleyi Sevgili tamamlar: Alaz'a Sera'nın gümüş kesikleri, Sera'ya Alaz'ın kor darbesi | Yoktur, yanında kimse belirmez |
+| Ad (Alaz / Sera) | Tutulma Yarığı / Gümüş Kafes | Yalnız Kor / Çatlak Hilal |
+| Renk | İki simgenin rengi birlikte | Karanlık kor / soğuk mavi-gümüş |
+
+- **`oathOf(kahraman, kitap, ulti)`** ekranın okuyacağı her şeyi verir. Yemin'in adı üstte, seçilen ultinin adı altta görünür.
+- **Gölge görüntüdür:** vurmaz, süreyi uzatmaz, uyarıları örtmez. Kaybolması gücü düşürmez, yalnızlığı gösterir.
+- **501'de ilk ulti** açıklanmaz: bildirim ve ipucu metni çıkmaz, yanında kimsenin olmadığını oyuncu kendisi görür.
+- **Kitaba bağlıdır**, oynanan bölüme değil: ihanetten sonra eski bir bölüm yeniden oynanınca da Kırık Yemin'dir.
 
 ## Yol: iki kitap, on çağ
 
@@ -41,7 +56,10 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 - **Büyük bosslar** her çağın 50. ve 100. odasındadır (`bossAt`). Aradaki perde bossları şimdiki gibi kalır.
 - **Kitabı bölüm sayısı değil sahne açar.** 500 temizlenir, ihanet sahnesi biter, `kitap` 2 ve `lobiDurumu` `bos` olur. 500'ü yenip oyunu kapatan sahneyi dönünce görür; görmeden 501'e giremez.
 - **Geçilmiş bölümü yeniden oynamak** hikâyeyi geri almaz: sahne bir kez oynar, kitap değişmez.
-- **Yenilgi** iki kitapta da perdenin ilk odasına döndürür. Birinci Kitap'ta seni mühür çeker.
+- **Yenilgi** iki kitapta da perdenin ilk odasına döndürür; değişen, seni kimin çektiğidir (`BOOKS` → `ceken`). Birinci Kitap'ta Sevgili'nin elidir. İkinci Kitap'ta bir insan değil, göğsündeki **Kırık Yemin Mührü**'dür:
+  Çember yarım kalmış yeminin sahibini, hesap kapanmadan ölüme bırakmaz. Oyuncu boş sığınağın soğuk taşında, kül öksürerek tek başına uyanır; sıcak karşılama ve teselli sözü yoktur.
+- **Çalınan kılıç güç götürmez (kilitli).** İhanet hiçbir altını, Demirci seviyesini, damgayı veya yükseltmeyi silmez, düşürmez. Obsidyen kırığına 500 odalık bilek ustalığı işler; eski kılıçtaki gizli aktarım damgası da kalktığı için
+  çalınan pay ilk kez bütünüyle sana akar. Değişen yalnızca kimliktir: Demirci'nin adı ve yüzü **Yasak Ocak** olur (`BOOKS` → `ocak`). Sahnede birikimin Sevgili'ye akması görüntüdür, sayıya dokunmaz.
 
 **550'den sonra ilerleme.** Düz stat artışı sıfırlanmaz ama asimptotik olarak yavaşlar; asıl güç yataydır: Yasak Ocak'ın mekanik kırılımları, Çatlak Rünleri ve uyanmış tılsımlar yeni yapı verir, düz çarpan vermez.
 Usta oyuncu az kaynakla çıkar, sabırlı ortalama oyuncu da doğru yapıyla 1000'i bitirebilir. Hiçbir bölüm yalnızca kaynakla veya yalnızca bilekle geçilen bir duvar olmaz.
@@ -85,7 +103,12 @@ Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 | `muhurle` | Tersine Döngü | Soğuk Adalet | Çember Gardiyanı |
 | `reddet` | Mühür Kıran | Mühür Kıran | Özgür Kılıç |
 
-Ödüller yalnızca görünüştür, güç vermez.
+**Son Mühür rafı (kilitli).** Ödüller Vitrin'de, standart parçalardan ayrı ve en altta duran tek bir prestij rafındadır: **"Kırk Yedinci Döngü — Son Mühür"** (`LAST_SEAL`). `endingShelf(kayıt)` dört satırı verir:
+
+- Seçilen yolun giysisi ve unvanı açılır, **"Mühürlendi"** damgasıyla parlar (`muhurlendi`).
+- Öteki üçü siluet olarak, **"Seçilmeyen Yol"** adıyla kalıcı kilitlidir (`secilmeyen`). Altınla, Kırık'la veya görevle açılmaz.
+- Seçimden önce raf görünmez: finalleri önceden ele vermez.
+- Ödüller yalnızca görünüştür, güç vermez.
 
 ## On iki ipucu
 
@@ -138,7 +161,6 @@ Bugünkü kod ile belgenin buluştuğu yerler. Her biri kendi diliminde kapanır
   Motor Odası. Hepsi "zincirin son savuruşu" olmalıdır. Rün yuvaları kontrattadır (`yuva`): Alaz'da üçüncü yuvayı yalnızca DÖN taşır.
 - Ulti, rün, kostüm ve bazı Ustalık kuralları gücünü `swing[0].dmg`'den alır. Ağır vuran Alaz'da bunlar kendiliğinden 1,65 kat, Sera'da 0,84 kat olurdu: ölçü `SHARED.birim` olmalıdır.
 - İsabet başına dolan her şey (ulti, Tel Kabza, Yel Kaftanı, Sur Zırhı, Simya) `kit.isabet` ile çarpılır; DÖN'ün payı da `tur`'a bölünür. Yoksa Sera, Alaz'dan iki kat hızlı doldurur.
-- Üç seçmeli ulti (Fırtına, Yargı, Sığınak) ve Kırık'la alınan basamakları vardır; belge kahraman başına tek ulti anlatır. Öneri: Yemin, seçilen ultinin görünüşü ve adı olur, oyuncunun yatırımı kaybolmaz. **Karar sahibinindir.**
 - Kızgın Uç ile Uzun Namlu (ucuyla vurma), Akış ile Ritim Tut ve Testere Ağız benzer iş yapar; birlikte ölçülür.
 
 **Yol 100'ü geçince**
@@ -147,9 +169,8 @@ Bugünkü kod ile belgenin buluştuğu yerler. Her biri kendi diliminde kapanır
 - Demirci 91. bölümde tavana, Ustalık 15 puanla 150. bölümde sona varır. 101–500 arasında yükselen kılıç için yeni basamak gerekir.
 
 **Dilim 4 — ihanet**
-- Çalınan kılıcın Demirci seviyelerine ne olacağı, Yasak Ocak ve Çatlak Özü'nün kaydı burada tasarlanır. Demirci'de sökülen altın geri verilir: ihanetten önce söken oyuncu kılıcı boşaltabilir.
-- İkinci Kitap'ta yenilince seni kimin geri çektiği belgede yazmaz. Öneri: göğsündeki yarım yüzük.
+- Yasak Ocak'ın yeni kırılımları ve Çatlak Özü'nün kaydı burada tasarlanır. Demirci'nin `demirci` alanı aynen sürer, yenisi onun yanına eklenir.
 - Günlük görevlerin sözü Takip İzleri'ne döner; ödülü ve sayaçları kalır, yoksa altın akışı kesilir.
 
 **Dilim 5 — final**
-- Vitrin'de giysi rafı yoktur; "kostüm" adı da güç veren altı kostümündür. Dört final giysisi için yeni bir raf ve `final` koşulu gerekir. Unvanlar var olan rafa girer; kimlikleri ayrılmıştır.
+- Vitrin'de giysi yuvası yoktur; Son Mühür rafı `vitrin` kaydına kuşanılan giysi için bir alan ve çizim ister. Final giysisi, güç veren altı kostümün üstüne giyilen görünüştür; onların yerini almaz.

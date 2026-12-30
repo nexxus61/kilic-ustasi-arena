@@ -5,13 +5,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { BETRAYAL, ENDINGS, EPOCHS, HEROES, LOVER_AT, MEMORIES, MUSIC, NAME, PHASES, SCENES, THRONE, bossAt, chooseEnding, chooseHero, cleanName, cleanStory, dueMemory, dueScene, epochOf, freshStory, namesOf, openMemory, phaseOf, previewStory, sceneReady, seeScene, storyOf } from '../v2/js/core/story.js';
-import { FIGHTER_KITS, SHARED } from '../v2/js/core/fighter-kits.js';
+import { BETRAYAL, BOOKS, ENDINGS, EPOCHS, HEROES, LAST_SEAL, LOVER_AT, MEMORIES, MUSIC, NAME, PHASES, SCENES, THRONE, bossAt, chooseEnding, chooseHero, cleanName, cleanStory, dueMemory, dueScene, endingShelf, epochOf, freshStory, namesOf, openMemory, phaseOf, previewStory, sceneReady, seeScene, storyOf } from '../v2/js/core/story.js';
+import { FIGHTER_KITS, SHARED, oathOf } from '../v2/js/core/fighter-kits.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 import { ARENA, FAIR, HERO, ROLES } from '../v2/js/core/tuning.js';
 import { MAX_LEVEL, kitOf } from '../v2/js/core/forge.js';
 import { BRANCHES, BRANCH_MAX } from '../v2/js/core/mastery.js';
 import { SHELVES } from '../v2/js/core/showcase.js';
+import { ULTIS, activeUlti } from '../v2/js/core/ulti.js';
+import { gearOf } from '../v2/js/core/gear.js';
 import { COSTUMES } from '../v2/js/core/costumes.js';
 import { TIERS } from '../v2/js/core/duel.js';
 import { OPEN, isBoss } from '../v2/js/core/road.js';
@@ -116,6 +118,21 @@ test('önizleme: istenen bölümün sahnesi bekler, öncekiler görülmüştür;
   assert.equal(JSON.stringify(s), was); assert.equal(previewStory(s, NaN).enBolum, 0);
 });
 
+test('ihanet hiçbir gücü almaz: altın, Demirci, ulti ve bütün takım bire bir aynı kalır; yalnızca kimlikler döner', () => {
+  const s = at(500); s.altin = 4321; s.kirik = 17; for (const p of Object.keys(s.demirci.seviye)) s.demirci.seviye[p] = MAX_LEVEL; s.demirci.damga.namlu = 'uzun'; s.ulti.acik = ['yargi']; s.ulti.secili = 'yargi'; s.ulti.altin.yargi = 3; s.ulti.kirik.yargi = 5;
+  const rest = () => { const { hikaye, ...x } = s; return JSON.stringify(x); }, was = rest(), kit = JSON.stringify(gearOf(s)), power = activeUlti(s).power, warm = storyOf(s); assert.ok(seeScene(s, 'ihanet500')); const cold = storyOf(s);
+  assert.equal(rest(), was); assert.equal(JSON.stringify(gearOf(s)), kit); assert.equal(activeUlti(s).power, power);
+  assert.deepEqual([warm.ocak, warm.ceken, cold.ocak, cold.ceken], ['Demirci', 'sevgili', 'Yasak Ocak', 'muhur']); assert.deepEqual([BOOKS[1].lobi, BOOKS[2].lobi], [warm.lobi, cold.lobi]);
+});
+test('Son Mühür rafı: seçimden önce yoktur; sonra yalnızca seçilen yol açılır, üçü kalıcı kilitlidir', () => {
+  assert.equal(LAST_SEAL, 'Kırk Yedinci Döngü — Son Mühür');
+  for (const mine of Object.keys(ENDINGS)) {
+    const s = at(THRONE, { kitap: 2 }); assert.deepEqual(endingShelf(s), []); assert.ok(chooseEnding(s, mine)); const shelf = endingShelf(s); assert.deepEqual(shelf.map(x => x.id), Object.keys(ENDINGS));
+    for (const x of shelf) { assert.equal(x.durum, x.id === mine ? 'muhurlendi' : 'secilmeyen'); assert.ok(x.unvan.length === 2 && x.giysi.length === 2); }
+    for (const other of Object.keys(ENDINGS)) assert.equal(chooseEnding(s, other), false); assert.deepEqual(endingShelf(s), shelf);
+  }
+});
+
 /* ==================== DÖVÜŞ KONTRATI ==================== */
 const time = k => k.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0), total = (k, x) => k.swing.reduce((t, c) => t + c[x], 0), [alaz, sera] = [FIGHTER_KITS.alaz, FIGHTER_KITS.sera];
 test('kontrat: iki stil aynı tavanı paylaşır: can, hız, ATIL, iyileşme, saniyedeki hasar ve denge', () => {
@@ -142,9 +159,15 @@ test('kontrat: rün yuvası, pasif ve ulti iki kitapta da tanımlıdır; pasif g
   const told = new Set(readdirSync(new URL('js/core/', v2)).flatMap(f => [...read(`js/core/${f}`).matchAll(/\btell\(w, (?:\w+ \? '(\w+)' : )?'(\w+)'/g)].flatMap(m => [m[1], m[2]].filter(Boolean)))), names = [];
   for (const k of [alaz, sera]) {
     assert.equal(k.yuva.length, k.swing.length); assert.ok(k.yuva.every(i => i >= 0 && i < 3)); for (const e of [...k.pasif.dolar, ...k.pasif.siler]) assert.ok(told.has(e), e);
-    assert.deepEqual([k.ulti[1].yemin, k.ulti[1].muhur, k.ulti[2].yemin, k.ulti[2].muhur], ['İkili Yemin', true, 'Kırık Yemin', false]); names.push(k.ulti[1].ad, k.ulti[2].ad, k.pasif.ad); assert.ok(k.kilic[1] && k.kilic[2] && k.ses && k.iz);
+    names.push(k.yemin[1].ad, k.yemin[2].ad, k.pasif.ad); assert.ok(k.kilic[1] && k.kilic[2] && k.ses && k.iz);
   }
   assert.deepEqual(names, ['Tutulma Yarığı', 'Yalnız Kor', 'Kızgın Uç', 'Gümüş Kafes', 'Çatlak Hilal', 'Akış']); assert.equal(sera.pasif.yuk, 3); assert.equal(SHARED.hazirlik, 0.42);
+});
+test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'tadır, kimlik hiçbir sayı taşımaz', () => {
+  for (const [id, k] of Object.entries(FIGHTER_KITS)) for (const ulti of Object.keys(ULTIS)) {
+    const one = oathOf(id, 1, ulti), two = oathOf(id, 2, ulti); assert.deepEqual([one.yemin, one.muhur, one.golge, two.yemin, two.muhur, two.golge], ['İkili Yemin', 'tam', k.es, 'Kırık Yemin', 'kirik', '']);
+    for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
+  }
 });
 test('dilim 0: savaş, çizim ve ekran hikâyeyi ve kontratı henüz okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
@@ -178,6 +201,6 @@ test('müzik: iki anın yeri hazırdır; klasöre yalnızca adı, türü ve boyu
 });
 test('belge: STORY.md tablolardaki her kimliği anlatır', () => {
   const text = read('STORY.md'); for (const id of [...Object.keys(ENDINGS), ...Object.keys(freshStory()), 'ihanet500', 'lobi501', 'yuzlesme750', 'final1000', 'acilis']) assert.ok(text.includes(id), id);
-  for (const k of Object.values(FIGHTER_KITS)) for (const w of [k.ad, k.stil, k.simge.ad, k.ulti[1].ad, k.ulti[2].ad]) assert.ok(text.includes(w), w); for (const e of EPOCHS) assert.ok(text.includes(e.ad), e.ad); for (const e of Object.values(ENDINGS)) for (const w of [e.son, e.odul.unvan[1], e.odul.giysi[1]]) assert.ok(text.includes(w), w);
+  for (const k of Object.values(FIGHTER_KITS)) for (const w of [k.ad, k.stil, k.simge.ad, k.yemin[1].ad, k.yemin[2].ad]) assert.ok(text.includes(w), w); for (const w of [LAST_SEAL, 'Mühürlendi', 'Seçilmeyen Yol', BOOKS[2].ocak, 'Kırık Yemin Mührü']) assert.ok(text.includes(w), w); for (const e of EPOCHS) assert.ok(text.includes(e.ad), e.ad); for (const e of Object.values(ENDINGS)) for (const w of [e.son, e.odul.unvan[1], e.odul.giysi[1]]) assert.ok(text.includes(w), w);
   assert.ok(sceneReady(at(0), 'acilis'));
 });

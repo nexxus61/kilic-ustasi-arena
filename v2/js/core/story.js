@@ -14,6 +14,13 @@ export const HEROES = locked({
 export const SEAL = 'Tam Tutulma Mührü'; // iki simge aynı merkezde, hiçbir çizgi eksilmeden
 export const isHero = id => typeof id === 'string' && Object.hasOwn(HEROES, id);
 
+/* Kitapla birlikte değişen her şey. İhanet yalnızca bu kimlikleri çevirir; altına, Demirci'ye, ultiye ve hiçbir yükseltmeye dokunmaz.
+ * muhur: ultide yanan mühür • golge: hamleyi Sevgili'nin gölgesi tamamlar mı • ocak: Demirci'nin adı • ceken: yenilince seni kim geri çeker */
+export const BOOKS = locked({
+  1: { ad: 'Yemin ve Küller', yemin: 'İkili Yemin', muhur: 'tam', golge: true, ocak: 'Demirci', ceken: 'sevgili', lobi: 'sicak' },
+  2: { ad: 'Kırık Yemin', yemin: 'Kırık Yemin', muhur: 'kirik', golge: false, ocak: 'Yasak Ocak', ceken: 'muhur', lobi: 'bos' }
+});
+
 /* ==================== YOL ==================== */
 /* Çağ yüz bölümdür. boss: 50. ve 100. odasının sahibi */
 export const EPOCHS = locked([
@@ -50,7 +57,8 @@ export const SCENES = locked({
 export const MUSIC = locked({ 'ihanet-500': { an: 'temiz', bolum: BETRAYAL }, 'final-1000': { an: 'oda', bolum: THRONE }, most: 200 * 1024 });
 /* Geri dönen anılar. bolum: temizlenince açılır */
 export const MEMORIES = locked({ elYazisi: { bolum: 550 }, dongu1: { bolum: 650, dongu: 1 }, dongu14: { bolum: 700, dongu: 14 }, dongu32: { bolum: 850, dongu: 32 }, dongu41: { bolum: 900, dongu: 41 } });
-/* Finaller. Ödülün kimlikleri burada ayrılır, görünüşleri son dilimde gelir. */
+/* Finaller ve ödülleri. Ödül yalnızca görünüştür, satılmaz; kendi prestij rafında durur. Görünüşleri son dilimde gelir. */
+export const LAST_SEAL = 'Kırk Yedinci Döngü — Son Mühür';
 export const ENDINGS = locked({
   affet: { ad: 'Affet', son: 'Kırk Sekizinci Şafak', odul: { unvan: ['merhametli', 'Merhametli Çelik'], giysi: ['safakYemini', 'Şafak Yemini'] } },
   infaz: { ad: 'İnfaz Et', son: 'Kısas', odul: { unvan: ['yalnizHukumdar', 'Yalnız Hükümdar'], giysi: ['kisasTaci', 'Kısas Tacı'] } },
@@ -92,7 +100,7 @@ export const dueScene = (save, an, bolum = 0) => Object.keys(SCENES).find(id => 
 /* Sahne bitince (veya atlanınca) çağrılır. Seçim isteyen sahne, seçim yapılmadan bitmiş sayılmaz. */
 export function seeScene(save, id) {
   const s = save.hikaye; if (!Object.hasOwn(SCENES, id) || !sceneReady(save, id) || id === 'acilis' && !s.seciliKarakter || id === 'final1000' && !s.finalSecimi) return false;
-  s.sahne[id] = true; if (id === 'ihanet500') { s.kitap = 2; s.lobiDurumu = 'bos'; }
+  s.sahne[id] = true; if (id === 'ihanet500') { s.kitap = 2; s.lobiDurumu = BOOKS[2].lobi; }
   return true;
 }
 const memoryReady = (save, id) => save.hikaye.kitap === 2 && save.enBolum >= MEMORIES[id].bolum;
@@ -100,6 +108,9 @@ export const dueMemory = save => Object.keys(MEMORIES).find(id => memoryReady(sa
 export function openMemory(save, id) { const list = save.hikaye.acilanAnilar; if (!Object.hasOwn(MEMORIES, id) || !memoryReady(save, id) || list.includes(id)) return false; list.push(id); return true; }
 /* Final bir kez seçilir, geri alınmaz. */
 export function chooseEnding(save, id) { const s = save.hikaye; if (!Object.hasOwn(ENDINGS, id) || s.finalSecimi || s.kitap !== 2 || save.enBolum < THRONE) return false; s.finalSecimi = id; return true; }
+
+/* Son Mühür rafı: seçimden önce yoktur ([]), finalleri ele vermez. Sonra seçilen yol 'muhurlendi', öteki üçü kalıcı olarak 'secilmeyen'. */
+export function endingShelf(save) { const { finalSecimi: mine } = save.hikaye; return mine ? Object.entries(ENDINGS).map(([id, { son, odul }]) => ({ id, son, ...odul, durum: id === mine ? 'muhurlendi' : 'secilmeyen' })) : []; }
 
 /* Onarım. save: yolu (enBolum) okunmuş kayıt. Yolun yetişmediği kitap, sahne, anı ve final alınmaz. */
 const ratio = (v, low) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(low, Math.min(1, v)) : 0);
@@ -117,7 +128,7 @@ export function cleanStory(save, raw) {
 /* Hikâyenin o andaki özeti: Hikâye Durumu ekranı ve sığınak konuşmaları buradan okur. */
 export function storyOf(save) {
   const s = save.hikaye, bolum = Math.min(s.kitap === 1 ? BETRAYAL : THRONE, save.enBolum + 1); // ihanet görülmeden 501 başlamaz
-  return { bolum, kitap: s.kitap, cag: epochOf(bolum), evre: phaseOf(save), lobi: s.lobiDurumu, ...namesOf(save), sahneler: Object.keys(SCENES).filter(id => !s.sahne[id] && sceneReady(save, id)), ani: dueMemory(save), final: s.finalSecimi };
+  return { bolum, kitap: s.kitap, cag: epochOf(bolum), evre: phaseOf(save), lobi: s.lobiDurumu, ocak: BOOKS[s.kitap].ocak, ceken: BOOKS[s.kitap].ceken, ...namesOf(save), sahneler: Object.keys(SCENES).filter(id => !s.sahne[id] && sceneReady(save, id)), ani: dueMemory(save), final: s.finalSecimi };
 }
 /* n bölüm geçilmiş gibi bir kopya: önceki sahneler ve anılar görülmüş, n'ninki bekliyor. Kaydın kendisine dokunmaz ve kopya kaydedilmez. */
 export function previewStory(save, n, hero = save.hikaye.seciliKarakter || 'alaz') {

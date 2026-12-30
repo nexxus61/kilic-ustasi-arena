@@ -163,7 +163,8 @@ export const CALLS = Object.freeze({
     'fighter-kits.sum': '',
     'fighter-kits.chainOf': 'fighter-kits.lengthOf',
     'fighter-kits.spinOf': '',
-    'fighter-kits.fighter': 'fighter-kits.chainOf fighter-kits.spinOf fighter-kits.lengthOf'
+    'fighter-kits.fighter': 'fighter-kits.chainOf fighter-kits.spinOf fighter-kits.lengthOf',
+    'fighter-kits.oathOf': ''
   },
   'core/forge.js': {
     'forge.freshForge': '',
@@ -344,6 +345,7 @@ export const CALLS = Object.freeze({
     'story.dueMemory': 'story.memoryReady',
     'story.openMemory': 'story.memoryReady',
     'story.chooseEnding': '',
+    'story.endingShelf': '',
     'story.ratio': '',
     'story.cleanStory': 'story.freshStory story.isHero story.cleanName story.seeScene story.chooseEnding story.openMemory story.ratio',
     'story.storyOf': 'story.epochOf story.phaseOf story.namesOf story.sceneReady story.dueMemory',
