@@ -7,13 +7,17 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { FILES, blank, rawOf, readGraph, textOf, writeCalls } from './v2.source.mjs';
 import { createRandom } from '../v2/js/core/geometry.js';
+import { CHARMS } from '../v2/js/core/charms.js';
+import { COSTUMES } from '../v2/js/core/costumes.js';
+import { EMBERS } from '../v2/js/core/embers.js';
 import { PARTS, kitOf } from '../v2/js/core/forge.js';
 import { MASTERY } from '../v2/js/core/mastery.js';
 import { OPEN } from '../v2/js/core/road.js';
+import { ELEMENTS } from '../v2/js/core/runes.js';
 import { freshSave } from '../v2/js/core/save.js';
 import { SCREENS, chainOf } from '../v2/js/atlas/buttons.js';
 import { CALLS } from '../v2/js/atlas/calls.js';
-import { AXES, axisAt, balance, bestKit, raceResult } from '../v2/js/atlas/difficulty.js';
+import { AXES, affordKit, axisAt, balance, bestKit, foeAt, raceResult } from '../v2/js/atlas/difficulty.js';
 import { BOOK, LAYERS, fileOf, layerOf, nameOf } from '../v2/js/atlas/functions.js';
 import { GROUPS, MACHINES, outcome, turn } from '../v2/js/atlas/machines.js';
 import { EVENTS, LINKS, NODES, STEPS, echoOf, linksOf, spread } from '../v2/js/atlas/systems.js';
@@ -102,7 +106,7 @@ test('haritadaki her bağın kanıtı motorda ölçülür: ilk parça değişinc
 });
 test('bir adımın sırası savaş döngüsündeki sıradır', () => {
   const at = (id, from) => new RegExp(`(?<![\\w$.])${from ? '\\w+\\.' : ''}${nameOf(id)}\\(`).exec(textOf(from || 'battle.step').slice(20))?.index ?? -1;
-  const core = STEPS.slice(0, 11).map(s => at(s.fn)); assert.ok(core.every(i => i > 0), String(core)); assert.deepEqual(core, [...core].sort((a, b) => a - b));
+  const core = STEPS.filter(s => !/^(fight|scene)\./.test(s.fn)).map(s => at(s.fn)); assert.ok(core.every(i => i > 0), String(core)); assert.deepEqual(core, [...core].sort((a, b) => a - b));
   const frame = textOf('fight.frame'), places = ['step(', 'react(', 'scene.draw('].map(x => frame.indexOf(x)); assert.ok(places.every(i => i >= 0)); assert.deepEqual(places, [...places].sort((a, b) => a - b));
 });
 test('motorun söylediği her olay gösterilir ve doğru işlevden gelir', () => {
@@ -126,4 +130,22 @@ test('oda yalnızca okur: kayda yazmaz, oyundan ayrı yüklenir, her girişte oy
   for (const f of room) assert.doesNotMatch(blank(read(f)), /persist|setItem|localStorage|indexedDB|store\.|settings\.set|\bfetch\(/, f);
   const main = read('js/main.js'); assert.match(main, /import\('\.\/atlas-room\.js'\)/); assert.doesNotMatch(main, /from '\.\/atlas/);
   for (const f of FILES.filter(f => f !== 'main.js')) assert.doesNotMatch(read(`js/${f}`), /atlas(?:-|\/)/, `${f} odayı bilmez`);
+});
+
+test('Zorluk: 750 ve 1000 gerçek Sevgili\'yi tartar, "altının yettiği takım" sınırı aşmaz', () => {
+  for (const hero of ['alaz', 'sera']) for (const n of [750, 1000]) {
+    const foe = foeAt(n, hero); assert.equal(foe.cfg?.kahraman ?? foe.kahraman, hero === 'alaz' ? 'sera' : 'alaz', `${n}: karşına öteki kahraman çıkar`);
+  }
+  for (const n of [40, 100, 300, 500, 750, 1000]) {
+    const can = affordKit(n, 'alaz'), best = bestKit(n, 'alaz'), a = balance(can, n), b = balance(best, n);
+    assert.ok(can.hp <= best.hp && can.base.dmg <= best.base.dmg + 1e-9, `${n}: altının yettiği, sınırdakinden güçlü olamaz`); assert.ok(a.vurus >= b.vurus, `${n}: daha az güç, daha çok savuruş`);
+  }
+});
+
+test('işlev ağı: kural tablolarının satırları ağdadır ve bağlandıkları işlevden okunur', () => {
+  const all = Object.assign({}, ...Object.values(CALLS)), tables = {
+    'charms.joinCharms': Object.keys(CHARMS), 'costumes.joinCostume': Object.keys(COSTUMES), 'embers.joinEmbers': Object.values(EMBERS).flat().map(r => r.id),
+    'awaken.joinAwake': [...Object.keys(ELEMENTS), 'yemin'], 'instinct.joinPassive': ['kalkanKir', 'gumusKanama']
+  };
+  for (const [join, rules] of Object.entries(tables)) for (const r of rules) { const id = `${join.split('.')[0]}.${r}`; assert.ok(id in all, `ağda yok: ${id}`); assert.ok(all[join].split(' ').includes(id), `${join} → ${id}`); }
 });

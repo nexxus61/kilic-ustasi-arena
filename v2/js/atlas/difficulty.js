@@ -4,12 +4,16 @@
  * ==========================================================================*/
 import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
 import { chiefAt } from '../core/bosses.js';
-import { growthAt, pressureAt } from '../core/road.js';
+import { actOf, growthAt, oathlessAt, pressureAt } from '../core/road.js';
 import { MAX_LEVEL, capOf, freshForge, kitOf } from '../core/forge.js';
 import { BRANCHES, BRANCH_MAX, freshMastery, pointsOf, trained } from '../core/mastery.js';
+import { FIGHTER_KITS } from '../core/fighter-kits.js';
+import { gearOf } from '../core/gear.js';
+import { loverOf } from '../core/lover.js';
 import { createBattle, step } from '../core/battle.js';
 import { createEnemy, giveTurns } from '../core/enemies.js';
 import { setState } from '../core/combat.js';
+import { journey } from './journey.js';
 
 const tr = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), kat = n => `×${tr(n)}`, pct = n => `%${Math.round(n * 100)}`;
 const H = 'hamleci', O = 'okcu', K = 'kalkanli';
@@ -60,16 +64,21 @@ export function race(axis, n, hard) {
 export function raceResult(axis, n, hard) { const r = race(axis, n, hard); while (!r.done()) { r.tick(); r.w.events.length = 0; } return axis.say(r.run); }
 
 /* ==================== TERAZİ ==================== */
+/* Bölümün boss tablosu; 750 ve 1000'de seçmediğin kahramanın kendisi (lover.js). Kaçanın canı eşikte biter. */
+export function foeAt(n, hero = '') { const chief = chiefAt(n); if (!chief) return { ...ROLES[oathlessAt(H, n) ? 'hamleci_y' : H], pay: 1 }; const cfg = chief.sevgili ? loverOf(chief, hero) : chief; return { ...cfg, pay: cfg.sevgili && !cfg.tacli ? 1 - cfg.esik : 1 }; }
 /* O bölümde o takımla: sıradan rakip kaç savuruşta düşer, sen kaç darbede düşersin. */
 export function balance(kit, n) {
-  const g = growthAt(n), cfg = chiefAt(n) || ROLES.hamleci, attack = cfg.attack || Object.values(cfg.moves)[0], cuts = kit.swing.map(s => s.dmg * (1 + kit.crit * (HERO.crit.mul - 1)));
-  let left = cfg.hp * g.hp, hits = 0; while (left > 0 && hits < 999) left -= cuts[hits++ % cuts.length];
+  const g = growthAt(n), cfg = foeAt(n, kit.kahraman), attack = cfg.attack || Object.values(cfg.moves)[0], cuts = kit.swing.map(s => s.dmg * (1 + kit.crit * (HERO.crit.mul - 1)));
+  let left = cfg.hp * g.hp * cfg.pay, hits = 0; while (left > 0 && hits < 9999) left -= cuts[hits++ % cuts.length];
   return { rakip: cfg.ad, vurus: hits, darbe: Math.ceil(kit.hp / (attack.dmg * axesAt(pressureAt(n)).dmg * g.dmg)) };
 }
-/* O bölüme gelen birinin en çok neyi olabilir: bütün parçalar sınırda, bütün puanlar dağıtılmış. */
-export function bestKit(n) {
+/* Yolun izin verdiği en yüksek takım: bütün parçalar sınırda, bütün puanlar dağıtılmış. Altına bakmaz. */
+export function bestKit(n, hero = '') {
   const forge = freshForge(), m = freshMastery(), cap = Math.min(MAX_LEVEL, capOf(n - 1)); let left = pointsOf(n - 1);
   for (const p of Object.keys(forge.seviye)) forge.seviye[p] = cap;
   for (const b of BRANCHES) { m.puan[b] = Math.min(BRANCH_MAX, left); left -= m.puan[b]; }
-  return trained(kitOf(forge), m);
+  return trained(kitOf(forge, FIGHTER_KITS[hero]), m);
 }
+/* Altının yettiği takım: yalnızca ilk geçişte kazandığını harcayarak o bölüme gelen oyuncunun kuşandığı (journey.js). Perde içinde değişmez. */
+const walked = {};
+export const affordKit = (n, hero = '') => (walked[`${hero}${actOf(n)}`] ||= gearOf(journey(n, { kahraman: hero }).save));

@@ -28,7 +28,7 @@ export function showHard(root, { zor, road, kits, start, live, face, go, calm })
 
   function draw() {
     const p = road.pressure(n), g = road.growth(n), room = road.room(n), boss = road.boss(n);
-    clip.setAttribute('width', x(n)); flag.style.left = `${x(n) / 10}%`; flag.classList.toggle('flip', n > N * 0.82); flag.firstChild.textContent = `Bölüm ${n}`; slider.setAttribute('aria-valuetext', `Bölüm ${n}, baskı ${pct(p)}`);
+    clip.setAttribute('width', x(n)); flag.style.left = `${x(n) / 10}%`; flag.classList.toggle('flip', n > N * 0.7); flag.firstChild.textContent = `Bölüm ${n}`; slider.setAttribute('aria-valuetext', `Bölüm ${n}, baskı ${pct(p)}`);
     const tile = (id, ico, ad, value, note, ...more) => keyed(el('button', { type: 'button', className: 'plate branch-tile', onclick: () => go('hesap', id) }, icon(ico), el('small', { textContent: ad }), el('b', { className: 'num', textContent: value }), ...more, el('span', { textContent: note })), `dal-${id}`);
     const bar = share => { const i = el('i'); i.style.width = `${share * 100}%`; return el('span', { className: 'meter' }, i); };
     swap(branch, tile('baski', 'uyari', 'Baskı', pct(p), 'nasıl saldırırlar', bar(p)), tile('guc', 'zirh', 'Rakip gücü', `×${num(g.hp)}`, 'ne kadar dayanırlar', bar((g.hp - 1) / (road.growth(N).hp - 1))), tile('oda', 'kafa', 'Oda', boss ? 'Boss' : `${room.length} rakip`, boss ? 'yardım da çağırır' : 'kimler gelir', el('span', { className: 'faces' }, ...[...new Set(room)].map(r => face(r)))));

@@ -18,7 +18,7 @@ export const MOVES = Object.freeze({
   hamle: move({ kind: 'hamle', min: 120, len: 330, half: 34, strike: 0.36, recover: 1.05, dmg: 20, rest: 0.8 }),
   yaylim: move({ kind: 'yaylim', min: 110, gap: 0.3, lanes: 3, speed: 520, len: FAIR * 1.6, half: 5, recover: 0.8, dmg: 12 })
 });
-export const MOVE_NAMES = Object.freeze({ savur: 'Savurma', atla: 'Atlama', halka: 'Halka', yarik: 'Yarık', pence: 'Pençe', cark: 'Çark', ucurum: 'Uçurum', yelpaze: 'Yelpaze', zincir: 'Zincir', hamle: 'Hamle', yaylim: 'Yaylım' });
+export const MOVE_NAMES = Object.freeze({ savur: 'Savurma', atla: 'Atlama', halka: 'Halka', yarik: 'Yarık', pence: 'Pençe', cark: 'Çark', ucurum: 'Uçurum', yelpaze: 'Yelpaze', zincir: 'Zincir', hamle: 'Hamle', yaylim: 'Yaylım', kesik1: 'İlk kesik', kesik2: 'İkinci kesik', kesik3: 'Üçüncü kesik', don: 'Dönüş', don2: 'İkinci dönüş', atil: 'Atılış', yemin: 'Yemin' }); // kesik1 ve sonrası Sevgili'nindir (lover.js)
 const CODE = { s: 'savur', p: 'pence', c: 'cark', h: 'halka', a: 'atla', u: 'ucurum', y: 'yarik', e: 'yelpaze', z: 'zincir', m: 'hamle', o: 'yaylim' };
 /* Cüsse: iri olan ağır ve dayanıklı, çevik olan hızlı ve narindir. */
 const BUILD = { '+': { r: 38, speed: 114, hp: 1.1 }, '-': { r: 28, speed: 148, hp: 0.9 }, '': { r: BASE.r, speed: BASE.speed, hp: 1 } };

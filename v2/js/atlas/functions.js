@@ -248,6 +248,16 @@ export const BOOK = Object.freeze({
     'embers.flare': 'Kırılımın işlediğini ekrana ve sese haber verir.',
     'embers.near': 'Bir noktanın çevresindeki ayakta rakipler.',
     'embers.swung': 'Darbe kılıcın kendisinden mi geldi?',
+    'embers.infaz': 'İnfaz: canı sınırın altına inen rakibi tek kesikte bitirir.',
+    'embers.yanki': 'Çelik Yankısı: zincirin son savuruşu bir kez daha işler.',
+    'embers.kivilcimli': 'Kızgın Ağız: kritik vuruş ultiyi doldurur.',
+    'embers.sicrama': 'Sıçrayan Kesik: kritik vuruş yandaki rakibe de sıçrar.',
+    'embers.akis': 'Kor Akışı: kusursuz kaçınmadan sonra savuruş hızlanır.',
+    'embers.soluk': 'Derin Soluk: son savuruş değince atılış erken dolar.',
+    'embers.deprem': 'Çatlak Zemin: sersemleyen rakip yanındakilerin dengesini sarsar.',
+    'embers.ezici': 'Örs Darbesi: sersem rakibe kesikler daha derin işler.',
+    'embers.sonkoz': 'Son Köz: can azken düşen rakip kalkan verir.',
+    'embers.kulkabuk': 'Kül Kabuğu: darbe yiyince çevreyi savurur ve yakar.',
     'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
   } },
   'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
@@ -301,6 +311,11 @@ export const BOOK = Object.freeze({
     'charms.charmSlotOpen': 'Tılsım yuvasının perdesi geçildi mi?',
     'charms.setCharm': 'Yuvaya tılsım takar; başka yuvadaysa oradan taşır.',
     'charms.activeCharms': 'Savaşa giren tılsımlar: açık yuvada duran, senin olanlar.',
+    'charms.muska': 'Kale Muskası: her oda kalkanla başlar.',
+    'charms.tuy': 'Ak Tüy: kusursuz kaçınma can verir.',
+    'charms.kan': 'Kan Taşı: düşen her rakip can verir.',
+    'charms.cark': 'Demir Çark: dönüşün kestiği her rakip kalkan verir.',
+    'charms.nefes': 'Son Nefes: can azalınca odada bir kez kalkan ve kısa bir dokunulmazlık verir.',
     'charms.joinCharms': 'Takılı tılsımları bekledikleri olaylara bağlar.'
   } },
   'core/ulti.js': { ad: 'Ulti', ico: 'ulti', ne: 'Dolum, hazırlık ve üç ultinin işi.', islev: {
@@ -342,6 +357,12 @@ export const BOOK = Object.freeze({
     'costumes.strike': 'Kostümün darbesi. Kritik, rün veya ulti dolumu tetiklemez.',
     'costumes.shock': 'Yerden yayılan darbe: çevredeki herkese değer.',
     'costumes.show': 'Kostümün işlediğini ekrana ve sese haber verir.',
+    'costumes.kizil': 'Kızıl Pelerin: zincirin son savuruşu önüne bir dalga salar.',
+    'costumes.gece': 'Gece Kuşağı: kusursuz kaçınmadan sonraki kesikler daha derin işler.',
+    'costumes.dag': 'Dağ Zırhı: sersemleyen rakip yeri sarsar.',
+    'costumes.simya': 'Simya Cübbesi: birkaç vuruşta bir rakibe sıradaki elementi sürer.',
+    'costumes.kaftan': 'Yel Kaftanı: vuruşlar dönüşü doldurur, dönüş ikinci kez keser.',
+    'costumes.sur': 'Sur Pelerini: vuruşlar kalkan biriktirir, kalkana gelen darbe çevreyi sarsar.',
     'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
   } },
   'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, dokuz yansıma, Ayna\'nın gücü ve Kırık.', islev: {
@@ -457,6 +478,8 @@ export const BOOK = Object.freeze({
     'instinct.swung': 'Bu haber kendi savuruşundan veya DÖN\'ünden mi geldi?',
     'instinct.show': 'Pasifin işini ekrana ve sese bildirir.',
     'instinct.power': 'Pasifin gücü: kostümün desteğiyle birlikte.',
+    'instinct.kalkanKir': 'Alaz\'ın pasifi: ölçülü vuruş kılıcı ısıtır, sıradaki savuruş kalkanı kırar.',
+    'instinct.gumusKanama': 'Sera\'nın pasifi: darbesiz zincirler gümüş biriktirir, dolunca kestiği rakip kanar.',
     'instinct.joinPassive': 'Takımdaki kahramanın pasifini savaşa bağlar; kahraman yoksa hiçbir şey yapmaz.'
   } },
   'core/seals.js': { ad: 'Mühürler', ico: 'uyari', ne: 'Yerde uyarıp patlayan daireler: Sevgili\'nin ve Mühürlü\'nün.', islev: {
@@ -500,6 +523,14 @@ export const BOOK = Object.freeze({
     'awaken.strike': 'Uyanışın darbesi: ortak ölçüyle büyür, başka yetenek tetiklemez.',
     'awaken.near': 'Bir noktanın yakınındaki ayakta rakipler.',
     'awaken.closing': 'Bu haber zincirin son savuruşundan mı geldi?',
+    'awaken.kizil': 'Uyanmış Kızıl Pelerin: son savuruş açık kalan rakibe bir kez daha işler.',
+    'awaken.sur': 'Uyanmış Sur Pelerini: darbeden sonraki dokunulmaz an uzar.',
+    'awaken.kor': 'Kor Aşımı: yanarken düşen rakip izini yanındakilere sıçratır.',
+    'awaken.ayaz': 'Ayaz Aşımı: son savuruş üşüyen rakibi dondurur.',
+    'awaken.simsek': 'Şimşek Aşımı: izli rakibe kritik vuruş yandakine de çakar.',
+    'awaken.pas': 'Pas Aşımı: son savuruş paslı kalkanı kırar ve derin işler.',
+    'awaken.kul': 'Kül Aşımı: kusursuz kaçınma yakındaki izli rakiplerin elini hafifletir.',
+    'awaken.yemin': 'Kırık Yemin: ultinin değdiği rakibin zırhını parçalar, üst kademede ardında bir etki bırakır.',
     'awaken.joinAwake': 'Açılmış kademelerin tetiklerini savaşa bağlar.'
   } },
   'core/fighter-kits.js': { ad: 'Dövüş kontratı', ico: 'terazi', ne: 'İki kahramanın stili ve ortak bütçesi. Takım buradan kurulur.', islev: {

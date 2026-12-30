@@ -284,8 +284,8 @@ export function measureFriend(role, dmg) {
   return { dmg: FAR - e.hp, poise: FAR - e.poise };
 }
 /* Bossun canı bu paya inene dek kaç kez yardım çağırdığı ve öfkelenip öfkelenmediği. */
-export function measureBoss(act, share) {
-  const w = createBattle({ plan: actPlan(act, 0, act * 10), seed: 3 }), h = w.hero; let calls = 0, boss = null;
+export function measureBoss(act, share, kit = kitOf()) {
+  const w = createBattle({ plan: actPlan(act, 0, act * 10), kit, seed: 3 }), h = w.hero; let calls = 0, boss = null;
   for (let n = 0; n < 420; n++) {
     h.hp = h.hpMax; step(w);
     boss ||= w.enemies.find(e => e.cfg.boss);

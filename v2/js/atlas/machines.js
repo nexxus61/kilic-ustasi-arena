@@ -22,6 +22,9 @@ import { SHELVES } from '../core/showcase.js';
 import { COST, EMBER_PARTS, EXTRA, GATE, TIERS as CRACKS, shardsOf } from '../core/embers.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
+import { FIGHTER_KITS } from '../core/fighter-kits.js';
+import { loverOf } from '../core/lover.js';
+import { HEROES } from '../core/story.js';
 import * as lab from './lab.js';
 
 export const GROUPS = Object.freeze({ sen: 'Sen', rakip: 'Rakip', yol: 'Yol', kazanc: 'Kazanç' });
@@ -312,10 +315,10 @@ export const MACHINES = Object.freeze([
   },
   {
     id: 'boss', grup: 'rakip', ico: 'kafa', ad: 'Perdenin bossu', ne: 'Boss iki hamle arasında ne kadar durur?', islev: ['enemies.movesFor', 'battle.watchBoss', 'road.helpersAt', 'enemies.backToRoam'],
-    ayar: [cubuk('perde', 'Perde', 1, OPEN / ACT), cubuk('kalan', 'Canı', 5, 100, n => `%${n}`, 5)], bas: s => ({ perde: lastAct(s.enBolum), kalan: 100 }),
+    ayar: [cubuk('perde', 'Perde', 1, OPEN / ACT), cubuk('kalan', 'Canı', 5, 100, n => `%${n}`, 5), sec('kahraman', 'Senin kahramanın', Object.entries(HEROES).map(([id, h]) => [id, h.ad]))], bas: s => ({ perde: lastAct(s.enBolum), kalan: 100, kahraman: s.hikaye.seciliKarakter || 'alaz' }),
     hesap(v) {
-      const cfg = chiefAt(v.perde * ACT), pilot = v.perde <= PILOT / ACT && !cfg.buyuk, share = v.kalan / 100, rage = share <= cfg.rage.at, helpers = cfg.sevgili ? [] : helpersAt(v.perde), called = helpers.filter(h => share <= h.at).length, a = axesAt(pressureAt(v.perde * ACT)), m = lab.measureBoss(v.perde, share);
-      return { zincir: [ilk(`${MOVE_NAMES[Object.keys(cfg.moves)[0]]} sonrası`, Object.values(cfg.moves)[0].rest), carp('Baskı', a.rest), carp('Öfke', rage ? cfg.rage.rest : 1)], birim: 'sn', yani: `${cfg.ad}. ` + (cfg.sevgili ? 'Seçmediğin kahramandır: kendi stiliyle dövüşür, yardım çağırmaz.' : rage ? `Öfkeli: ${kat(cfg.rage.speed)} hızlı yürür, hamlelerinin ${pct(cfg.rage.combo)} kadarını ardı ardına bağlar.` : `Canı ${pct(cfg.rage.at)} olunca öfkelenir.`), motor: { ad: 'Yardım çağrısı', beklenen: called, olculen: m.calls, pay: 0 }, cizim: { tip: 'boss', can: share, isaret: [...helpers.map(h => ({ at: h.at, roller: h.list })), { at: cfg.rage.at, ofke: true }], hamle: pilot ? Object.entries(ROLES.bekci.moves).map(([k, m]) => ({ ad: MOVE_NAMES[k], on: !!cfg.moves[k], from: m.from })) : Object.keys(cfg.moves).map(k => ({ ad: MOVE_NAMES[k], on: true })) } };
+      const chief = chiefAt(v.perde * ACT), cfg = chief.sevgili ? loverOf(chief, v.kahraman) : chief, pilot = v.perde <= PILOT / ACT && !cfg.buyuk, share = v.kalan / 100, rage = !!cfg.rage && share <= cfg.rage.at, helpers = cfg.sevgili ? [] : helpersAt(v.perde), called = helpers.filter(h => share <= h.at).length, a = axesAt(pressureAt(v.perde * ACT)), m = lab.measureBoss(v.perde, share, kitOf(undefined, FIGHTER_KITS[v.kahraman]));
+      return { zincir: [ilk(`${MOVE_NAMES[Object.keys(cfg.moves)[0]]} sonrası`, Object.values(cfg.moves)[0].rest), carp('Baskı', a.rest), carp('Öfke', rage ? cfg.rage.rest : 1)], birim: 'sn', yani: `${cfg.ad}. ` + (cfg.sevgili ? `Seçmediğin kahraman ${HEROES[cfg.kahraman].ad}: kendi stiliyle dövüşür, yardım çağırmaz. Canı ${pct(cfg.esik)} olunca ${cfg.tacli ? 'yüz değiştirir, yere mühür serer' : 'kaçar'}.` : rage ? `Öfkeli: ${kat(cfg.rage.speed)} hızlı yürür, hamlelerinin ${pct(cfg.rage.combo)} kadarını ardı ardına bağlar.` : `Canı ${pct(cfg.rage.at)} olunca öfkelenir.`), motor: { ad: 'Yardım çağrısı', beklenen: called, olculen: m.calls, pay: 0 }, cizim: { tip: 'boss', can: share, isaret: [...helpers.map(h => ({ at: h.at, roller: h.list })), ...(cfg.rage ? [{ at: cfg.rage.at, ofke: true }] : [])], hamle: pilot ? Object.entries(ROLES.bekci.moves).map(([k, m]) => ({ ad: MOVE_NAMES[k], on: !!cfg.moves[k], from: m.from })) : Object.keys(cfg.moves).map(k => ({ ad: MOVE_NAMES[k], on: true })) } };
     }
   },
 
@@ -412,7 +415,7 @@ export const MACHINES = Object.freeze([
     ayar: [cubuk('kademe', 'Yenebildiğin kademe', 0, LADDER.length, n => (n ? LADDER[n - 1].ad : 'Yok')), cubuk('gun', 'Sonraki gün', 0, 30), anahtar('kitap', 'İkinci Kitap')], bas: s => ({ kademe: Math.max(1, s.ayna.gecti), gun: 7, kitap: s.hikaye.kitap === 2 }),
     hesap(v) {
       const all = LADDER.slice(0, v.kademe).reduce((a, t) => a + t.odul, 0), most = v.kitap ? DUEL.dailyLate : DUEL.daily, daily = Math.min(most, all), zincir = [ilk('İlk zaferler', all * DUEL.first, 0), topla(`${v.gun} gün × ${daily}`, daily * v.gun, 0)];
-      return { zincir, birim: 'Kırık', yani: `Kırık yalnızca Ayna Düellosu'ndan gelir: ilk zafer iki kat, sonra her kademe günde bir kez, hepsi birlikte günde en çok ${most}. İkinci Kitap'ta bu tavan ${DUEL.dailyLate} olur.`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun, v.kitap), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => all * DUEL.first + daily * (n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
+      return { zincir, birim: 'Kırık', yani: `Kırık yalnızca Ayna Düellosu'ndan gelir: ilk zafer iki kat ve sınırsız, sonra her kademe günde bir kez, hepsi birlikte günde en çok ${most}.${v.kitap ? '' : ` İkinci Kitap'ta bu tavan ${DUEL.dailyLate} olur.`}`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun, v.kitap), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => all * DUEL.first + daily * (n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
     }
   },
   {

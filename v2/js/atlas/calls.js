@@ -20,7 +20,15 @@ export const CALLS = Object.freeze({
     'awaken.strike': 'combat.hitEnemy',
     'awaken.near': 'combat.alive',
     'awaken.closing': 'forge.isComboFinisher',
-    'awaken.joinAwake': 'hooks.listen'
+    'awaken.kizil': 'awaken.closing combat.alive awaken.show awaken.strike awaken.at',
+    'awaken.sur': 'awaken.at',
+    'awaken.kor': 'awaken.near status.afflict awaken.at awaken.show',
+    'awaken.ayaz': 'awaken.closing combat.alive status.afflict awaken.at awaken.show',
+    'awaken.simsek': 'awaken.near awaken.show awaken.strike awaken.at',
+    'awaken.pas': 'awaken.closing combat.alive combat.breakGuard awaken.show awaken.strike awaken.at',
+    'awaken.kul': 'awaken.near status.afflict awaken.at awaken.show',
+    'awaken.yemin': 'combat.alive combat.breakGuard status.afflict awaken.at awaken.show ulti.stormReach awaken.near',
+    'awaken.joinAwake': 'hooks.listen awaken.kizil awaken.sur awaken.kor awaken.ayaz awaken.simsek awaken.pas awaken.kul awaken.yemin'
   },
   'core/battle.js': {
     'battle.pressureOf': '',
@@ -50,7 +58,12 @@ export const CALLS = Object.freeze({
     'charms.charmSlotOpen': 'unlock.passed',
     'charms.setCharm': 'charms.charmSlotOpen charms.isCharm charms.charmLock',
     'charms.activeCharms': 'charms.charmSlotOpen charms.charmLock',
-    'charms.joinCharms': 'hooks.listen'
+    'charms.muska': 'combat.guardUp',
+    'charms.tuy': 'combat.heal',
+    'charms.kan': 'combat.heal',
+    'charms.cark': 'combat.guardUp',
+    'charms.nefes': 'combat.guardUp',
+    'charms.joinCharms': 'hooks.listen charms.muska charms.tuy charms.kan charms.cark charms.nefes'
   },
   'core/combat.js': {
     'combat.tell': '',
@@ -91,7 +104,13 @@ export const CALLS = Object.freeze({
     'costumes.strike': 'combat.hitEnemy',
     'costumes.shock': 'combat.alive costumes.strike',
     'costumes.show': 'combat.tell',
-    'costumes.joinCostume': 'hooks.listen'
+    'costumes.kizil': 'forge.isComboFinisher costumes.show combat.alive geometry.lineDistance costumes.strike',
+    'costumes.gece': 'costumes.show combat.alive costumes.strike',
+    'costumes.dag': 'costumes.show costumes.shock',
+    'costumes.simya': 'combat.alive costumes.show runes.imbue costumes.strike',
+    'costumes.kaftan': 'combat.alive costumes.strike costumes.show',
+    'costumes.sur': 'combat.guardUp costumes.show costumes.shock',
+    'costumes.joinCostume': 'hooks.listen costumes.kizil costumes.gece costumes.dag costumes.simya costumes.kaftan costumes.sur'
   },
   'core/daily.js': {
     'daily.road': '',
@@ -173,7 +192,17 @@ export const CALLS = Object.freeze({
     'embers.flare': 'combat.tell',
     'embers.near': 'combat.alive',
     'embers.swung': '',
-    'embers.joinEmbers': 'hooks.listen'
+    'embers.infaz': 'embers.swung combat.alive embers.flare combat.kill',
+    'embers.yanki': 'forge.isComboFinisher combat.alive embers.flare embers.burn',
+    'embers.kivilcimli': 'embers.swung',
+    'embers.sicrama': 'embers.swung embers.near combat.alive embers.flare embers.burn',
+    'embers.akis': 'embers.flare',
+    'embers.soluk': 'forge.isComboFinisher',
+    'embers.deprem': 'embers.flare embers.near embers.burn',
+    'embers.ezici': 'embers.swung embers.burn',
+    'embers.sonkoz': 'combat.guardUp embers.flare',
+    'embers.kulkabuk': 'embers.flare embers.near embers.burn',
+    'embers.joinEmbers': 'hooks.listen embers.infaz embers.yanki embers.kivilcimli embers.sicrama embers.akis embers.soluk embers.deprem embers.ezici embers.sonkoz embers.kulkabuk'
   },
   'core/enemies.js': {
     'enemies.createEnemy': 'traits.wearTrait',
@@ -311,7 +340,9 @@ export const CALLS = Object.freeze({
     'instinct.swung': '',
     'instinct.show': 'combat.tell',
     'instinct.power': '',
-    'instinct.joinPassive': 'hooks.listen'
+    'instinct.kalkanKir': 'instinct.swung instinct.show combat.alive combat.breakGuard combat.hitEnemy instinct.power',
+    'instinct.gumusKanama': 'instinct.show forge.isComboFinisher combat.alive instinct.power',
+    'instinct.joinPassive': 'hooks.listen instinct.kalkanKir instinct.gumusKanama'
   },
   'core/lover.js': {
     'lover.movesOf': '',
@@ -725,7 +756,7 @@ export const CALLS = Object.freeze({
     'arsenal.emptySlot': 'runes.slotOpen',
     'arsenal.onSale': 'runes.runeLock',
     'arsenal.openRunes': 'practice.portrait arsenal.emptySlot runes.runeLock runes.reachable runes.activeRunes rune-screen.showRunes arsenal.show practice.runRune gear.plainOf',
-    'arsenal.show': 'runes.reachable runes.activeRunes gear.gearOf runes.runeLock runes.slotOpen arsenal.wakeRow arsenal.change awaken.awaken arsenal.slotName arsenal.look arsenal.tr arsenal.take',
+    'arsenal.show': 'runes.reachable runes.activeRunes gear.gearOf runes.runeLock runes.slotOpen arsenal.wakeRow arsenal.change awaken.awaken arsenal.slotName arsenal.look arsenal.tr arsenal.take rune-screen.show',
     'arsenal.change': 'arsenal.show audio.play',
     'arsenal.look': 'arsenal.show arsenal.show.put',
     'arsenal.take': 'unlock.buy arsenal.show.put',
@@ -735,7 +766,7 @@ export const CALLS = Object.freeze({
     'arsenal.noUlti': 'ulti.ultiLock',
     'arsenal.firstOf': '',
     'arsenal.openBoons': 'arsenal.noUlti arsenal.freeHole arsenal.firstOf charms.charmLock ulti.ultiLock boon-screen.showBoons arsenal.draw practice.runBoon gear.plainOf ulti.powerOf',
-    'arsenal.draw': 'arsenal.ultiPage arsenal.charmPage',
+    'arsenal.draw': 'arsenal.ultiPage arsenal.charmPage boon-screen.show',
     'arsenal.settle': 'arsenal.draw audio.play',
     'arsenal.charmPage': 'charms.charmSlotOpen charms.charmLock arsenal.draw arsenal.row arsenal.touch arsenal.offer unlock.buy arsenal.charmPage.put',
     'arsenal.charmPage.put': 'charms.setCharm arsenal.freeHole arsenal.settle',

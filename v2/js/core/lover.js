@@ -46,7 +46,7 @@ export function weightsOf(habits, moves, most) {
   for (const { id, yon, guc } of habits) { const pick = ANSWER[id][yon > 0 ? 0 : 1], k = Object.hasOwn(moves, pick) ? pick : 'atil'; out[k] = Math.min(1 + most, (out[k] || 1) + most * guc); }
   return out;
 }
-/* chief: bölümün bossu (bosses.js) • hero: oyuncunun kahramanı; seçim ekranı gelene kadar boştur ve Alaz sayılır • dna: Savaş DNA'sı */
+/* chief: bölümün bossu (bosses.js) • hero: oyuncunun kahramanı; seçimsiz eski kayıtta boştur ve Alaz sayılır • dna: Savaş DNA'sı */
 export function loverOf(chief, hero, dna = null) {
   const kahraman = HEROES[hero || 'alaz'].es, crowned = chief.no === THRONE, moves = Object.fromEntries(Object.entries(movesOf(FIGHTER_KITS[kahraman], crowned)).map(([k, m]) => [k, eased(m, chief.no)])), habits = dna ? habitsOf(dna, crowned ? 2 : 1) : [];
   return { ...chief, kahraman, moves, rage: crowned ? LOVER.ofke : null, esik: crowned ? LOVER.faz : LOVER.kacis, tacli: crowned, aliskanlik: habits, tart: weightsOf(habits, moves, LOVER.uyum), ustuste: LOVER.ustuste, near: 40, far: 100, turn: 7, takip: LOVER.takip };

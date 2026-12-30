@@ -12,7 +12,7 @@ import { CALLS } from './atlas/calls.js';
 import { ACT, OPEN, growthAt, isBoss, pressureAt, roomPlan } from './core/road.js';
 import { kitOf } from './core/forge.js';
 import { calm, portrait } from './practice.js';
-import { gearOf } from './core/gear.js';
+import { fighterOf, gearOf } from './core/gear.js';
 import { HEROES } from './core/story.js';
 import { roomOf, runBoard, runBout, runRace, yard } from './atlas-scenes.js';
 import { el, keyed, line, pickable, tool } from './shell/ui.js';
@@ -38,17 +38,17 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
   let now = '', stop = null, trail = [];
   const face = role => { const src = (faces[role] ||= portrait(role, 40)), c = src.cloneNode(); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c; };
   const fn = { name: book.nameOf, says: book.saysOf, where: id => book.BOOK[book.fileOf(id)].ad, card: id => { trail = []; openCard(id); } };
-  const frame = showRoomFrame({ tabs: TABS, onTab: id => open(id), onBack, onHome });
+  const hero = () => save.hikaye.seciliKarakter || '', frame = showRoomFrame({ tabs: TABS, onTab: id => open(id), onBack, onHome });
 
   function open(id, what) {
     stop?.(); stop = null; frame.shut(); now = id; frame.tab(id, TABS.find(t => t.id === id).ne);
     if (id === 'dugme' || id === 'zorluk') frame.view.append(tester(() => open(id)));
     stop = SHOW[now](frame.view, what);
   }
-  /* Yalnızca test içindir: seçim ekranı gelene kadar iki kahramanın kiti burada denenir. Kaydın kopyasını değiştirir, gerçek kayda dokunmaz. */
+  /* Yemin'i bozmadan öteki kahramanın kiti de burada denenir. Kaydın kopyasını değiştirir, gerçek kayda dokunmaz. */
   function tester(again) {
     const now = save.hikaye.seciliKarakter;
-    return el('div', { className: 'segs', role: 'group', 'aria-label': 'Test kahramanı' }, ...[[null, 'Ortak kit'], ...Object.entries(HEROES).map(([id, h]) => [id, h.ad])].map(([id, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { save.hikaye.seciliKarakter = id; again(); } }), id === now, `test-${id || 'ortak'}`)));
+    return el('div', { className: 'segs', role: 'group', 'aria-label': 'Denenen kahraman' }, ...[[null, 'Ortak kit'], ...Object.entries(HEROES).map(([id, h]) => [id, h.ad])].map(([id, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { save.hikaye.seciliKarakter = id; again(); } }), id === now, `test-${id || 'ortak'}`)));
   }
   const live = {
     steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gearOf(save)), ...more }),
@@ -63,7 +63,7 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     dugme: (root, first) => showButtons(root, { btn, fn, save, calm: still, live, first }),
     zorluk: root => showHard(root, {
       zor, live, face, go: open, calm: still, start: Math.min(OPEN, save.enBolum + 1), road: { open: OPEN, act: ACT, great: 50, pressure: pressureAt, growth: growthAt, boss: isBoss, room: n => roomPlan(n).waves.flat() },
-      kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf() }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'tam', ad: 'En iyi takım', kit: zor.bestKit }]
+      kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf(undefined, fighterOf(save)) }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'yeten', ad: 'Altının yettiği', kit: n => zor.affordKit(n, hero()) }, { id: 'tam', ad: 'Sınırdaki takım', kit: n => zor.bestKit(n, hero()) }]
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),
     islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length })
