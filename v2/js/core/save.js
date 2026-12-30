@@ -16,8 +16,8 @@ import { cleanShowcase, freshShowcase } from './showcase.js';
 import { cleanStory, freshStory } from './story.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 7; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye
-const OLDER = [2, 3, 4, 5, 6];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 8; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol (şema 7'yi bilen sürüm 100'den ilerisini kırpardı)
+const OLDER = [2, 3, 4, 5, 6, 7];  // ilerlemesi taşınan eski şemalar
 const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);

@@ -229,7 +229,7 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 - **Kaçınma.** Üçüncü savuruşu, DÖN'ü ve ulti hazırlığını görünce kademesine göre bir olasılıkla atılır. Hakkı sayılıdır, zamanla dolar; atılış dokunulmazlık vermez. Hakkı bitince vurulur.
 - **Güç.** Canı senin kesme gücünden, darbesi canından, dengesi denge kırışından türer (`mirrorGrowth`). `bend` 1'den küçüktür: güçlenen biraz öne geçer.
 - **Kırık** yalnızca buradan gelir. Bir kademenin ilk zaferi iki kat öder (altısı 24 Kırık), sonra her kademe günde bir kez (en çok 12). Altına çevrilmez.
-- **Uzun yol.** Yol 30 perdeyi geçince her beş perdede bir kademe açılır (`tierCount`, `tierOpensAt`); altıncıdan sonrası Gerçek Ayna'nın güçlenen hâlidir.
+- **Uzun yol.** İlk altı kademenin perdesi (`DUEL.opens`) yol uzasa da değişmez. Sonra her on perdede bir kademe açılır (`tierCount`, `tierOpensAt`): Gerçek Ayna'nın güçlenen hâli.
 - **Ayar.** Ayna'nın sayısı değişince iki botla ölçülür: üstüne yürüyüp VUR basılı tutan ve normal oynayan. Hareketsiz payı %10'un altında, basılı tutanın Gerçek Ayna'yı yenmesi istisna kalmalıdır.
 
 ## Kostümler
@@ -311,7 +311,7 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (7)
+v          şema sürümü (8)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
@@ -334,6 +334,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
+- Şema 7 yolu 100 bölümde bitiriyordu: ilerleme aynen taşınır, geçilmiş Ayna kademeleri korunur. O sürüm yeni kaydı açmaz, yoksa 100'den ilerisini kırpardı.
 - Şema 6'da hikâye yoktu: ilerleme aynen taşınır, kahraman seçilmemiş gelir.
 - Şema 5'te Ayna, kostüm, görev ve Vitrin yoktu: ilerleme ve varsa Kırık aynen taşınır, yeni alanlar baştan başlar. Senin olmayan kostüm ve parça ilkine döner.
 - Şema 4'te rün, tılsım, ulti ve Kırık yoktu: ilerleme aynen taşınır, yuvalar boş gelir. Perdesi geçilmemiş yuva, alınmamış element, tılsım ve ulti boşalır; senin olmayan ultinin basamağı sıfırlanır.

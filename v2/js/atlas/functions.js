@@ -270,7 +270,7 @@ export const BOOK = Object.freeze({
     'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
   } },
   'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, perdeyle açılışı, Ayna\'nın gücü ve Kırık.', islev: {
-    'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: on perdede altı, uzun yolda her beş perdeye bir.',
+    'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: ilk on perdede altı, sonra her on perdede bir.',
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
     'duel.roman': 'Uzun yoldaki kademelerin Roma rakamı.',
     'duel.tierOf': 'Kademenin adı, ödülü ve gücü. Altıncıdan sonrası Gerçek Ayna\'nın güçlenen hâlidir.',

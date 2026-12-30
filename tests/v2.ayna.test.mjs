@@ -90,10 +90,10 @@ test('kademeler perdeyle ve sırayla açılır: 1, 2, 4, 6, 8, 10', () => {
   assert.deepEqual(TIERS.map((_, i) => tierOpensAt(i)), [1, 2, 4, 6, 8, 10]); assert.equal(tierCount(), 6); assert.equal(new Set(TIERS.map(t => t.ad)).size, 6);
   const s = freshSave(); assert.ok(!tierOpen(s, 0)); s.enBolum = 10; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.enBolum = OPEN; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.ayna.gecti = 1; assert.ok(tierOpen(s, 1) && !tierOpen(s, 2)); assert.ok(!tierOpen(s, -1) && !tierOpen(s, 6));
 });
-test('1000 bölüme parametrik uzar: her 5 perdede bir kademe, hepsi yolun içinde ve giderek güçlü', () => {
-  for (const acts of [30, 50, 100]) { const n = tierCount(acts); assert.equal(n, Math.max(6, acts / DUEL.step)); assert.ok(tierOpensAt(n - 1, acts) <= acts); for (let i = 1; i < n; i++) assert.equal(tierOpensAt(i, acts) - tierOpensAt(i - 1, acts), 5); }
-  let last = 0; const names = new Set(); for (let i = 0; i < tierCount(100); i++) { const t = tierOf(i); assert.ok(t.can > last && t.odul >= 1 && t.odul <= 3, `${i}`); last = t.can; names.add(t.ad); } assert.equal(names.size, 20); assert.equal(tierOf(6).ad, 'Gerçek Ayna II'); assert.equal(tierOf(19).ad, 'Gerçek Ayna XV');
-  const w = createBattle({ plan: duelPlan(19, kitOf()), seed: 1 }); for (let n = 0; n < 200; n++) step(w); assert.equal(w.enemies[0].role, 'ayna'); assert.equal(w.plan.duel.akil, 5);
+test('1000 bölüme parametrik uzar: ilk altısı yerinde kalır, sonra her çağda bir kademe, hepsi yolun içinde ve giderek güçlü', () => {
+  for (const acts of [10, 30, 50, 100]) { const n = tierCount(acts); assert.equal(n, 6 + (acts - 10) / DUEL.step); assert.equal(tierOpensAt(n - 1), acts); assert.deepEqual([0, 1, 2, 3, 4, 5].map(tierOpensAt), [1, 2, 4, 6, 8, 10]); for (let i = 6; i < n; i++) assert.equal(tierOpensAt(i) - tierOpensAt(i - 1), 10); }
+  let last = 0; const names = new Set(); for (let i = 0; i < tierCount(100); i++) { const t = tierOf(i); assert.ok(t.can > last && t.odul >= 1 && t.odul <= 3, `${i}`); last = t.can; names.add(t.ad); } assert.equal(names.size, 15); assert.equal(tierOf(6).ad, 'Gerçek Ayna II'); assert.equal(tierOf(14).ad, 'Gerçek Ayna X');
+  const w = createBattle({ plan: duelPlan(14, kitOf()), seed: 1 }); for (let n = 0; n < 200; n++) step(w); assert.equal(w.enemies[0].role, 'ayna'); assert.equal(w.plan.duel.akil, 5);
 });
 test('Ayna senin gücünü yansıtır: güçlenince o da güçlenir ama sen öne geçersin', () => {
   const strong = (() => { const f = freshForge(); for (const p in PARTS) f.seviye[p] = 20; return kitOf(f); })(), base = kitOf(), a = mightOf(base), b = mightOf(strong); for (const k of ['dmg', 'hp', 'poise']) { assert.ok(Math.abs(a[k] - 1) < 1e-9, k); assert.ok(b[k] > 1.3, k); }
@@ -124,4 +124,8 @@ test('şema 6: eski kayıtlar kayıpsız taşınır, bozuk Ayna alanı tek baş�
   s.ayna = { gecti: 3, gun: 20000, bugun: [0, 2], kac: 7 }; assert.equal(openSave(copy(s)).durum, 'tamam');
   for (const junk of [null, 5, [], { gecti: 99, gun: -4, bugun: [0, 0, 7, 'x'], kac: 'çok' }, { gecti: 2.7, gun: Infinity, bugun: 'hepsi' }]) { const c = copy(s); c.ayna = junk; const o = openSave(c); assert.equal(o.durum, 'onarildi'); assert.equal(o.save.altin, 420); assert.equal(o.save.kirik, 9); assert.ok(o.save.ayna.gecti <= 4 && o.save.ayna.bugun.every(i => i < o.save.ayna.gecti)); assert.equal(openSave(copy(o.save)).durum, 'tamam'); }
   const early = copy(s); early.enBolum = 9; assert.equal(openSave(early).save.ayna.gecti, 0); assert.deepEqual(resetSave(s).ayna, freshDuel()); assert.equal(resetSave(s).kirik, 0);
+});
+test('şema 7\'nin sonuna gelmiş kayıt 1000 bölümlük yola kayıpsız geçer: altı kademe, görünüşleri ve ilerleme durur', () => {
+  const s = freshSave(3); Object.assign(s, { enBolum: 100, altin: 900, kirik: 40, kurucu: true }); s.ayna = { gecti: 6, gun: 20000, bugun: [0, 5], kac: 30 }; s.vitrin.secili.unvan = 'kiran'; s.vitrin.secili.amblem = 'kirik'; for (const p of Object.keys(PARTS)) s.demirci.seviye[p] = 20;
+  const o = openSave({ ...copy(s), v: 7 }); assert.equal(o.durum, 'yukseldi'); assert.deepEqual(o.save, { ...copy(s), v: SCHEMA }); assert.equal(openSave(copy(o.save)).durum, 'tamam');
 });

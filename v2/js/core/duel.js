@@ -19,21 +19,21 @@ export const TIERS = Object.freeze([
   { ad: 'Üstat', ne: 'Yargı\'yı bilir, boşa giden hamleni affetmez.', odul: 3, baski: 0.6, can: 1.16, darbe: 1.12, denge: 1.1 },
   { ad: 'Gerçek Ayna', ne: 'Seni neredeyse anında görür.', odul: 3, baski: 0.75, can: 1.24, darbe: 1.18, denge: 1.15 }
 ].map(Object.freeze));
-/* first: bir kademenin ilk zaferi ödülün bu katı • step: uzun yolda kaç perdede bir yeni kademe • wide: yol bu kadar perdeyse uzundur
+/* first: bir kademenin ilk zaferi ödülün bu katı • opens: ilk altı kademenin perdesi; yol uzasa da değişmez, geçilmiş kademe geri kapanmaz • step: sonrası bu kadar perdede bir
  * more: altıncıdan sonraki her kademenin eklediği güç • bend: Demirci'ye yatırımın Ayna'ya geçen payı (1'den küçük: güçlenen öne geçer) • gear: takılı her kuralın (damga, ustalık), rünün, tılsımın ve ultinin payı */
-export const DUEL = Object.freeze({ first: 2, step: 5, wide: 30, more: 0.05, bend: 0.9, gear: Object.freeze({ rule: 0.025, rune: 0.05, charm: 0.03, ulti: 0.1, costume: 0.1 }) });
+export const DUEL = Object.freeze({ first: 2, opens: Object.freeze([1, 2, 4, 6, 8, 10]), step: 10, more: 0.05, bend: 0.9, gear: Object.freeze({ rule: 0.025, rune: 0.05, charm: 0.03, ulti: 0.1, costume: 0.1 }) });
 
 /* ==================== KADEMELER ==================== */
-/* Şimdiki yolda altı kademe on perdeye yayılır. Yol uzayınca her beş perdede bir yenisi gelir, altıncıdan sonrası Gerçek Ayna'nın güçlenen hâlidir. */
-export const tierCount = (acts = ACTS) => (acts < DUEL.wide ? TIERS.length : Math.max(TIERS.length, Math.floor(acts / DUEL.step)));
-export const tierOpensAt = (i, acts = ACTS) => (acts < DUEL.wide ? Math.max(1, Math.round(acts * i / (TIERS.length - 1))) : DUEL.step * (i + 1));
+/* Altı kademe ilk on perdeye yayılır. Sonra her çağın sonunda bir yenisi gelir: Gerçek Ayna'nın güçlenen yansıması. */
+export const tierCount = (acts = ACTS) => TIERS.length + Math.max(0, Math.floor((acts - DUEL.opens[TIERS.length - 1]) / DUEL.step));
+export const tierOpensAt = i => (i < TIERS.length ? DUEL.opens[i] : DUEL.opens[TIERS.length - 1] + DUEL.step * (i - TIERS.length + 1));
 const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const roman = n => { let s = ''; for (const [v, c] of ROMAN) while (n >= v) { s += c; n -= v; } return s; };
 export function tierOf(i) {
   const last = TIERS.length - 1, more = Math.max(0, i - last), t = TIERS[Math.min(i, last)], k = 1 + more * DUEL.more;
   return more ? { ...t, ad: `${t.ad} ${roman(more + 1)}`, can: t.can * k, darbe: t.darbe * k } : t;
 }
-export const tierOpen = (save, i, acts = ACTS) => i >= 0 && i < tierCount(acts) && passed(save) >= tierOpensAt(i, acts) && (i === 0 || save.ayna.gecti >= i); // sırayla: önceki kademe geçilmeli
+export const tierOpen = (save, i, acts = ACTS) => i >= 0 && i < tierCount(acts) && passed(save) >= tierOpensAt(i) && (i === 0 || save.ayna.gecti >= i); // sırayla: önceki kademe geçilmeli
 
 /* ==================== GÜÇ ==================== */
 /* Takımın gücü, çıplak takıma göre: kesme hızı, can ve denge kırma. */
