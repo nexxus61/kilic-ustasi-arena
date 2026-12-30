@@ -1,0 +1,12 @@
+<!DOCTYPE html><body style="margin:0;background:#4a4048"><canvas id=c width=1500 height=1000></canvas><script type=module>
+import {person,lookOf,bladeOf} from '/home/user/kilic-ustasi-arena/v2/js/view/heroes.js';
+import * as K from '/home/user/kilic-ustasi-arena/v2/js/view/kit.js';
+const g=c.getContext('2d');const Z=3.3;K.sharpen(Z);
+const base={aim:0.3,pose:{a:0.95,out:15},still:true,fast:0,sway:0,walk:0,move:0,whirl:0,lean:0,idle:0,flash:false};
+const put=(x,y,pal,bl,o={})=>{g.setTransform(Z,0,0,Z,x,y);K.shadow(g,0,0,1);person(g,{...base,...o},pal,bl)};
+const R=['kizil','gece','dag','simya','kaftan','sur'];
+['alaz','sera'].forEach((w,j)=>R.forEach((r,i)=>put(110+i*245,140+j*190,lookOf(w,r),bladeOf(w,{tier:i%3}))));
+['alaz','sera'].forEach((w,j)=>R.forEach((r,i)=>put(70+j*750+i*125,510,lookOf(w,r),bladeOf(w,{tier:0}),{aim:-1.2,pose:{a:0.4,out:15},still:false})));
+['alaz','sera'].forEach((w,j)=>{put(110+j*750,690,lookOf(w,'kizil'),bladeOf(w,{tier:0},true),{aim:0.1,still:false,pose:{a:-1.2,out:21},fast:1,move:1,walk:0.9});put(330+j*750,690,lookOf(w,'kizil'),bladeOf(w,{tier:0}),{aim:2.9,still:false,pose:{a:0.6,out:21},fast:.5,move:1,walk:2.3});put(560+j*750,690,lookOf(w,'kaftan'),bladeOf(w,{tier:0}),{aim:0,still:false,pose:{a:2,out:21},whirl:1})
+put(110+j*750,880,lookOf(w,'gece',0,'ortulu'),bladeOf(w,{tier:0},false,'ortulu'));put(330+j*750,880,lookOf(w,'kizil',0,'ayna'),bladeOf(w,{tier:0},false,'ayna'));put(560+j*750,880,lookOf(w,'kizil'),bladeOf(w,{tier:0,wide:1,long:1},true),{aim:2.6})});
+</script>
