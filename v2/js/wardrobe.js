@@ -1,0 +1,38 @@
+/* ============================================================================
+ * wardrobe.js — Kostümler sayfası: hangi kostüm giyili, kaçıncı basamakta, sıradaki basamak kaç Kırık. Kuralların sayılarını ekran
+ * metnine çevirir, seçimi kayda işler. Kostümlerin işi core/costumes.js'tedir.
+ * ==========================================================================*/
+import { COSTUMES, STEPS, costumeBlocked, costumePower, raiseCostume, wearCostume } from './core/costumes.js';
+import { kitOf } from './core/forge.js';
+import { showWardrobe } from './shell/wardrobe-screen.js';
+import { likeness, runGuise } from './practice.js';
+
+const NOTE = 'Altısı da eşit güçtedir, yalnızca oynayışı değiştirir. Hangi hamleyi seviyorsan onu ödüllendireni giy; değiştirmek bedavadır.';
+
+export function createWardrobe({ getSave, persist, audio, quality, visit, onward, onBack }) {
+  const ready = s => Object.keys(COSTUMES).filter(id => !costumeBlocked(s, id)).length;
+  function open() {
+    let looked = getSave().kostum.secili; const screen = showWardrobe({ onBack }), faces = Object.fromEntries(Object.keys(COSTUMES).map(id => [id, likeness(id, 46)]));
+    visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: kitOf(s.demirci), power: costumePower(s.kostum.seviye[looked]) }; })); show();
+
+    function show() {
+      const s = getSave(), { secili, seviye } = s.kostum, c = COSTUMES[looked], n = seviye[looked], stop = costumeBlocked(s, looked), price = STEPS.price[n], now = c.guc(costumePower(n));
+      screen.show({
+        shards: s.kirik, fight: onward(s), watch: { ad: c.ad, ne: c.ne }, note: NOTE,
+        items: Object.entries(COSTUMES).map(([id, x]) => ({ id, face: faces[id], ad: x.ad, tarz: x.tarz, text: id === secili ? 'Üstünde' : 'Senin', price: seviye[id] ? 0 : STEPS.price[0], worn: id === secili, on: id === looked, run: () => look(id) })),
+        pick: {
+          ad: c.ad, ne: c.ne, steps: Array.from({ length: STEPS.max }, (_, i) => i < n), gain: now,
+          why: stop === 'son' ? 'Son basamakta.' : stop ? `${price - s.kirik} Kırık daha gerekiyor. Kırık, Ayna Düellosu'ndan gelir.` : n ? `Sonraki basamak: ${c.guc(costumePower(n + 1))}` : 'Açınca hemen giyersin.',
+          text: stop === 'son' ? 'Tamam' : n ? 'Güçlendir' : 'Aç ve Giy', price: stop === 'son' ? 0 : price, shard: true, off: !!stop, done: stop === 'son', run: raise
+        }
+      });
+    }
+    function look(id) { looked = id; if (id !== getSave().kostum.secili && wearCostume(getSave(), id)) { persist(); audio.play('dokun'); } show(); }
+    function raise() { const s = getSave(); if (raiseCostume(s, looked)) { wearCostume(s, looked); persist(); audio.play('dovme'); } show(); }
+  }
+  return {
+    open,
+    note: s => (ready(s) ? 'Kırığın bir kostüme yetiyor' : `Üstünde: ${COSTUMES[s.kostum.secili].ad}`),
+    mark: s => (ready(s) ? '!' : '')
+  };
+}

@@ -8,9 +8,16 @@ import { createEnemy, stepEnemy } from '../core/enemies.js';
 import { pickTarget } from '../core/hero.js';
 import { hitEnemy, hitFriend, kill, setState, strikeHero } from '../core/combat.js';
 import { kitOf } from '../core/forge.js';
-import { actPlan, growthAt, pressureAt } from '../core/road.js';
+import { ACT, actPlan, growthAt, pressureAt } from '../core/road.js';
 import { areaOf } from '../core/ground.js';
 import { createTraps } from '../core/traps.js';
+import { duelPlan, winDuel } from '../core/duel.js';
+import { dressed } from '../core/costumes.js';
+import { TASKS, collectDaily, joinDaily, rollDaily } from '../core/daily.js';
+import { buyPiece } from '../core/showcase.js';
+import { gearOf } from '../core/gear.js';
+import { imbue } from '../core/runes.js';
+import { freshSave } from '../core/save.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
 const HERE = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
@@ -149,6 +156,18 @@ export function measureUlti(kit, id, power = 1) {
   run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
   return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
 }
+/* Kostümün tek rakibe tek darbesi: her kostüm kendi beklediği hamleyle tetiklenir. */
+export function measureGuise(kit, id, power = 1) {
+  const w = bench({ kit: dressed({ ...kit, crit: 0, runes: ['', '', ''], charms: ['', ''] }, { id, power }) }), h = w.hero, e = dummy(w, 'hamleci', 64, 0, { poise: id === 'dag' ? 1 : FAR }), hurt = id === 'dag' ? dummy(w, 'hamleci', 64, 100) : e; let dmg = 0; // sarsıntı yandakinden ölçülür: sersemleyen zaten fazla yer
+  if (id === 'kizil') Object.assign(h, { step: 1, chain: 1 });
+  if (id === 'gece') { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); }
+  if (id === 'simya') { imbue(w, e, 'kor'); imbue(w, e, 'ayaz'); }
+  if (id === 'sur') { h.shield = 9; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); }
+  run(w, hand({ tap: { kizil: 'vur', gece: 'vur', dag: 'vur', kaftan: 'don' }[id] || '' }), () => { dmg = w.events.find(n => n.type === 'isabet' && n.kind === 'kostum' && n.foe === hurt)?.dmg || 0; return dmg; }, 120);
+  return dmg;
+}
+/* Kusursuz sayılan aralık (sn) */
+export const measureWindow = (kit, id) => dressed(kit, { id, power: 1 }).dash.perfect;
 /* Bu kadar iş ultinin ne kadarını doldurur. */
 export function measureCharge({ vur = 0, don = 0, kusursuz = 0, olum = 0 }) {
   const w = bench({ kit: { ...kitOf(), ulti: { id: 'yargi', power: 1 } } }), h = w.hero, e = dummy(w, 'hamleci', 300); step(w);
@@ -165,6 +184,47 @@ export function measureTrap(kind, who, n) {
   run(w, hand(), (_, t) => { if (seen(w, 'tuzak_uyari')) from = t; if (seen(w, 'tuzak')) warn = (t - from) * TICK; return e ? e.hp < FAR : h.hp < life; });
   return { dmg: e ? FAR - e.hp : life - h.hp, warn };
 }
+
+/* ==================== AYNA ==================== */
+/* Gerçek bir düello, Ayna ayağa kalkana kadar yürütülür. */
+function facing(kit, i) { const w = createBattle({ kit, plan: duelPlan(i, kit), seed: 3 }); run(w, hand(), () => w.enemies[0]?.mind && w.enemies[0].state === 'roam'); w.events.length = 0; return w; }
+export const measureMirror = (kit, i) => { const { hpMax, poiseMax } = facing(kit, i).enemies[0]; return { hp: hpMax, poise: poiseMax }; };
+/* Hamleye başladığın andan Ayna'nın belleğinde belirdiği ana kadar (sn). what: 'don' | 'ulti' */
+export function measureSight(i, what) {
+  const w = facing({ ...kitOf(), ulti: { id: 'yargi', power: 1 } }, i), h = w.hero, { mind } = w.enemies[0], act = what === 'don' ? 'spin' : 'ulti'; let from = 0, seenAt = 0; h.ult = 1;
+  run(w, hand({ tap: what }), (_, n) => { h.safe = 9; if (h.act === act) from ||= n; if (mind.log[mind.eye].act === act) seenAt = n; return seenAt; });
+  return (seenAt - from) * TICK;
+}
+/* Dibindeki Gerçek Ayna'ya dönünce kalan atılış hakkı. */
+export function measureEvade() {
+  const w = facing(kitOf(), 5), e = w.enemies[0], once = e.mind.charges; Object.assign(e, { x: w.hero.x + 90, y: w.hero.y });
+  run(w, hand({ tap: 'don' }), () => e.state === 'hop', 60); return { once, sonra: e.mind.charges };
+}
+/* İlk gün k kademeyi yenen, sonra her gün yeniden yenen kesedeki Kırık. */
+export function measureShards(k, days) {
+  const s = Object.assign(freshSave(), { enBolum: 100 }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
+  return s.kirik;
+}
+
+/* ==================== GÜNLÜK GÖREVLER ==================== */
+/* Perde n'deyken bir günde k görev bitirip toplayanın kazandığı altın */
+export function measureDaily(act, k) {
+  const s = Object.assign(freshSave(), { enBolum: (act - 1) * ACT }); rollDaily(s, 20000); s.gunluk.gorev.forEach((id, i) => { if (i < k) s.gunluk.sayac[i] = TASKS[id].hedef; });
+  return collectDaily(s).gold;
+}
+/* Bu kadar DÖN isabeti görevin sayacını kaç yapar */
+export function measureTask(n) {
+  const s = freshSave(), w = bench(), e = dummy(w, 'hamleci', 64); s.gunluk.gorev = ['oda', 'kusursuz', 'don']; joinDaily(w, s);
+  for (let i = 0; i < n; i++) { hitEnemy(w, e, { dmg: 0, poise: 0, push: 0, x: w.hero.x, y: w.hero.y, kind: 'don' }); step(w, hand()); } return s.gunluk.sayac[2];
+}
+
+/* ==================== VİTRİN ==================== */
+/* Bu görünüşle atılan bitirici vuruşun hasarı: görünüş savaşa karışsaydı burada görünürdü. */
+export const measureStyle = (kit, style) => measureHit({ ...kit, style }, { index: 2 }).dmg;
+/* Parçayı alan kesenin eksileni; ikinci alışta bir şey gitmez. */
+export function measurePiece(kind, id) { const s = Object.assign(freshSave(), { altin: 5000 }); buyPiece(s, kind, id); buyPiece(s, kind, id); return 5000 - s.altin; }
+/* Vitrin'den kuşanılan izin savaşa giden adı */
+export const measureTrace = id => { const s = freshSave(); s.vitrin.secili.iz = id; return bench({ kit: gearOf(s) }).hero.kit.style.iz; };
 
 /* ==================== RAKİP ==================== */
 /* Bir saldırının kalkanından ve canından götürdüğü. */

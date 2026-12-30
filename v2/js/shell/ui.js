@@ -19,7 +19,9 @@ export const line = (text, className = 'note') => el('p', { textContent: text, c
 export const card = (title, ...children) => el('section', { className: 'card' }, title && el('h2', { textContent: title }), ...children);
 export const button = (text, onclick, className = 'btn', ico = '') => el('button', { type: 'button', className, onclick }, ico && icon(ico), el('span', { textContent: text }));
 export const tool = (ico, label, onclick) => el('button', { type: 'button', className: 'tool', onclick, 'aria-label': label, title: label }, icon(ico));
-export const coin = n => el('span', { className: 'coin' }, el('i', { 'aria-hidden': 'true' }), el('b', { textContent: n.toLocaleString('tr-TR') }), el('span', { className: 'sr', textContent: ' altın' }));
+const chip = (n, className, unit) => el('span', { className }, el('i', { 'aria-hidden': 'true' }), el('b', { textContent: n.toLocaleString('tr-TR') }), el('span', { className: 'sr', textContent: ` ${unit}` }));
+export const coin = n => chip(n, 'coin', 'altın');
+export const shard = n => chip(n, 'coin shard', 'Kırık'); // Ayna Düellosu'nun parası
 
 /* data-k: öğenin kalıcı adı. Ekran yenilenince klavye odağı aynı düğmede kalır. */
 export const keyed = (node, k) => { node.dataset.k = k; return node; };

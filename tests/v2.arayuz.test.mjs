@@ -71,7 +71,7 @@ test('ilk perde her odada en çok bir yeni rakip tanıtır: iki kart arka arkaya
     assert.ok(fresh.length <= 1, `bölüm ${room.bolum}: ${fresh}`);
     fresh.forEach(r => met.add(r));
   }
-  assert.deepEqual([...met].sort(), Object.keys(ROLES).sort());
+  assert.deepEqual([...met].sort(), Object.keys(ROLES).filter(r => !ROLES[r].duel).sort()); // Ayna yolda çıkmaz, düelloda tanıtılır
   for (let act = 1; act <= ACTS; act++) assert.ok(actPlan(act).rooms.at(-1).boss);
   for (const n of Object.keys(LESSONS)) assert.ok(n < 10); assert.ok(BOSS_TIPS[1] && BOSS_TIPS[3]);
 });

@@ -1,5 +1,5 @@
 /* ============================================================================
- * tests/v2.cephanelik.test.mjs — Rünler ile Tılsım ve Ulti sayfaları: her kayıtta kurulur, her düğmesine basılır.
+ * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Vitrin, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
  * Çalıştırma: node --test   (Küçük bir sahte sayfa kullanır; ağa çıkmaz.)
  * ==========================================================================*/
 import test from 'node:test';
@@ -24,6 +24,10 @@ Object.assign(globalThis, {
 });
 
 const { createArsenal } = await import('../v2/js/arsenal.js');
+const { createWardrobe } = await import('../v2/js/wardrobe.js');
+const { createShowroom } = await import('../v2/js/showroom.js');
+const { createDuelRoom } = await import('../v2/js/duel-room.js');
+const { createBattle } = await import('../v2/js/core/battle.js');
 const { freshSave } = await import('../v2/js/core/save.js');
 const { ELEMENTS } = await import('../v2/js/core/runes.js');
 const { CHARMS } = await import('../v2/js/core/charms.js');
@@ -43,6 +47,7 @@ function open(page, save) {
   let draw = null; const arsenal = createArsenal({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit: f => { draw = f; }, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} });
   arsenal[page](); return { draw };
 }
+const closet = save => createWardrobe({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} });
 const live = () => app.all('button').filter(b => b.onclick && !b.disabled);
 
 /* ==================== TESTLER ==================== */
@@ -52,7 +57,36 @@ for (const page of ['openRunes', 'openBoons']) for (const [name, make] of Object
     for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 5, `${i}. düğmeden sonra sayfa boş`); }
   });
 }
+for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
+  const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); assert.equal(room.mark(save), kirik ? '!' : '');
+  for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); } assert.equal(save.kirik < kirik, kirik > 0); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
+});
+for (const [name, make] of Object.entries(SAVES)) for (const kurucu of [false, true]) test(`Vitrin: "${name}" kaydı${kurucu ? ', Kurucu' : ''}`, () => {
+  const save = Object.assign(make(), { kurucu }), before = save.altin; const room = createShowroom({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} }); room.open();
+  for (const raf of ['iz', 'parilti', 'amblem', 'unvan']) { const press = k => live().find(b => b.dataset.k === k)?.onclick(); press(`raf-${raf}`); const keys = live().map(b => b.dataset.k).filter(k => k?.startsWith('parca-')); assert.ok(keys.length >= 6, raf); for (const k of keys) { press(k); press('tak'); } assert.equal(app.all('span').some(n => n.className === 'founder'), kurucu && raf === 'unvan'); }
+  assert.ok(save.altin >= 0); assert.equal(save.altin < before, before >= 250); assert.equal(save.vitrin.secili.unvan === 'kurucu', kurucu); assert.match(room.note(save), /^Unvanın: ./);
+});
+test('Ulti sayfası iki parayı ayrı gösterir: Kırık düğmesi yalnızca Kırık harcar', () => {
+  const save = SAVES['her şey takılı'](); save.kirik = 5; open('openBoons', save); live().find(b => b.dataset.k === 'sekme-ulti').onclick();
+  const buy = live().find(b => b.dataset.k === 'guc-kirik'); assert.ok(buy); buy.onclick(); assert.deepEqual([save.kirik, save.altin, save.ulti.kirik.firtina], [3, 99999, 1]);
+});
 test('takılı yuvada ikon çizilir, boş yuvada delik kalır', () => {
   const save = SAVES['tek rün takılı'](); open('openRunes', save);
   const holes = app.all('svg').filter(n => /hole/.test(n.attrs.class ?? n.className ?? '')).length, runes = app.all('button').filter(b => /slot-pick/.test(b.className)); assert.equal(runes.length, 3); assert.equal(holes, 1);
+});
+
+/* ==================== AYNA DÜELLOSU ==================== */
+function duel(save) {
+  let set = null, left = null; const saved = [], room = createDuelRoom({ getSave: () => save, persist: () => saved.push(JSON.stringify(save)), quality: { view: () => ({}), level: 'low' }, visit() {}, fight(x) { set = x; }, onBack() {} });
+  const end = phase => { const x = set.setup(), w = createBattle(x); w.phase = phase; return set.onResult(w, { again() { left = 'yine'; }, leave(to) { left = to; } }); };
+  return { room, saved, end, set: () => set, left: () => left };
+}
+for (const [name, make] of Object.entries(SAVES)) test(`düello: "${name}" kaydıyla açılır, kademeler seçilir`, () => {
+  const save = make(); duel(save).room.open(); const count = live().length; assert.ok(count >= 7, `${count} düğme`); for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); }
+});
+test('düello: zafer Kırık verir ve sıradaki kademeye geçer, yenilgi hiçbir şey götürmez', () => {
+  const save = SAVES['her şey takılı'](), d = duel(save); d.room.open(); const go = () => live().find(b => /primary/.test(b.className)); go().onclick(); assert.match(d.set().title(), /Acemi/);
+  const lost = d.end('lost'); assert.equal(save.kirik, 0); assert.equal(save.ayna.gecti, 0); assert.equal(save.ayna.kac, 1); assert.deepEqual(lost.gains, []);
+  const won = d.end('won'); assert.equal(save.kirik, 2); assert.equal(save.ayna.gecti, 1); assert.deepEqual(won.gains.map(g => [g.ico, g.value]), [['kirik', 2]]); assert.match(won.actions[0][0], /Çırak/); assert.equal(JSON.parse(d.saved.at(-1)).kirik, 2);
+  won.actions[0][1](); assert.equal(d.left(), 'yine'); assert.match(d.set().title(), /Çırak/); d.end('won'); assert.equal(save.ayna.gecti, 2); assert.equal(d.room.mark(save), '!'); assert.match(d.room.note(save), /Kalfa/);
 });

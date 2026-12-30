@@ -2,7 +2,7 @@
  * rune-screen.js — Rünler: üstte tepkimenin canlı gösterimi, altında üç yuva, beş element ve on tepkimenin rehberi.
  * Önce yuva, sonra element seçilir. Senin olmayana dokunmak almaz, yalnızca gösterir.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, off, page, pickable, swap } from './ui.js';
+import { button, coin, el, keyed, line, off, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
 
 /* Elementin ikonu kendi renginde durur. */
@@ -37,7 +37,9 @@ function gem(e) {
   b.replaceChildren(rune(e.id), el('b', { textContent: e.ad }), e.lock === 'yol' ? icon('kilit', 'ico lock') : e.lock ? coin(e.price) : el('small', { textContent: e.text }));
   if (e.lock === 'yol') b.append(el('span', { className: 'sr', textContent: e.text })); return b;
 }
-export const deal = (p, k = 'tak') => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon(p.done ? 'tamam' : 'kilit'), el('span', { textContent: p.text }), p.price ? coin(p.price) : null), p.off), k);
+/* Basamaklar: dolu ve boş */
+export const bar = (steps, ad = '') => el('div', { className: 'ranks', role: 'img', 'aria-label': `${ad} ${steps.length} basamağın ${steps.filter(Boolean).length} tanesi`.trim() }, ...steps.map(on => el('i', { className: on ? 'on' : '' })));
+export const deal = (p, k = 'tak') => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon(p.done ? 'tamam' : 'kilit'), el('span', { textContent: p.text }), p.price ? (p.shard ? shard : coin)(p.price) : null), p.off), k);
 function meld(r) {
   const b = pickable(button('', r.run, `seg meld${r.live ? ' live' : ''}`), r.on, `tepkime-${r.id}`);
   b.replaceChildren(el('span', { className: 'duo', 'aria-hidden': 'true' }, ...r.of.map(id => rune(id))), el('b', { textContent: r.ad }), el('small', { textContent: r.ne })); if (r.live) b.append(el('span', { className: 'sr', textContent: ' Takılı rünlerinle çıkar.' })); return b;

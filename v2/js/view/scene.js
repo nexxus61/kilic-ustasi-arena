@@ -4,9 +4,10 @@
  * ==========================================================================*/
 import { TAU, clamp } from '../core/geometry.js';
 import { RULES } from '../core/mastery.js';
+import { GUISE } from '../core/costumes.js';
 import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
-import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
+import { drawArrow, drawBars, drawEcho, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawTraps } from './snares.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
@@ -14,10 +15,10 @@ import { drawOmen, drawReady, drawSurge } from './surges.js';
 import { createEffects } from './effects.js';
 import { shakeOf } from './reactions.js';
 
-const GHOSTS = 5;
+const GHOSTS = 5, PLAIN = Object.freeze({});
 
-/* calm: hareketi azalt • steady(): sarsıntı kapalı mı • view: kısa kenarda görünen uzaklık • focus: kamera kahramanı değil bu noktayı gösterir */
-export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null } = {}) {
+/* calm: hareketi azalt • steady(): sarsıntı kapalı mı • view: kısa kenarda görünen uzaklık • focus: kamera kahramanı değil bu noktayı gösterir • floor(): zeminin giysisi (arena.js → paintArena) */
+export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null, floor: dressOf = () => PLAIN } = {}) {
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = Array.from({ length: GHOSTS }, () => ({ life: 0, x: 0, y: 0, face: 0 }));
   let floor = null, floorKey = '', area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
@@ -37,8 +38,8 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
-      const scale = camera.scale * ratio, key = `${scale.toFixed(4)}${profile.trim}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
-      if (key !== floorKey) { floor = paintArena(scale, profile.trim, area); floorKey = key; }
+      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      if (key !== floorKey) { floor = paintArena(scale, profile.trim, area, dress); floorKey = key; }
       edge ||= paintEdge();
     },
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
@@ -49,7 +50,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;
       clock += dt; hurt = Math.max(0, hurt - dt * 2.2);
-      at(h, k); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
+      at(h, k); fx.wear(h.kit.style); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
       if (!focus) camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -64,11 +65,12 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
       order.sort((a, b) => a.dy_ - b.dy_);
-      for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim); g.globalAlpha = 1; }
+      for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock, h.kit); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim); g.globalAlpha = 1; }
       if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
-      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile);
+      if (h.guise > 0 && h.kit.costume?.id === 'gece') { g.beginPath(); g.arc(h.dx_, h.dy_, 30, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.guise / GUISE.gece.time)); g.strokeStyle = 'rgba(127,212,255,0.8)'; g.lineWidth = 2.5; g.stroke(); }
+      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile); for (const e of w.enemies) drawEcho(g, e, e.dx_, e.dy_);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);
       for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawBars(g, e, e.dx_, e.dy_); }

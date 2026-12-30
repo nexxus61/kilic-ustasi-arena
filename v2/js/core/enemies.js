@@ -58,7 +58,9 @@ const AIM = {
     const a = e.move, face = Math.atan2(h.y - e.y, h.x - e.x), s = e.shape ||= { kind: 'fan', lanes: [-1, 0, 1].map(() => ({ kind: 'lane', half: a.half })) };
     e.face = face; s.x = e.x; s.y = e.y;
     s.lanes.forEach((l, i) => { l.a = face + (i - 1) * a.gap; layLane(l, e.x, e.y, a.len); });
-  }
+  },
+  cark(e, h, w, dt) { const s = e.shape ||= { kind: 'disc', r: e.move.r }; e.face = turnBy(e.face, Math.atan2(h.y - e.y, h.x - e.x), ROLES[e.role].turn * dt); s.x = e.x; s.y = e.y; },
+  yargi(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock, 0, a.len, a.half); }
 };
 function layLane(l, x, y, len) { l.x = x; l.y = y; l.x2 = x + Math.cos(l.a) * len; l.y2 = y + Math.sin(l.a) * len; }
 /* e.lead: bu saldırı koştuğun yere mi, varacağın yere mi? Hep aynı yöne koşanın ve daire çizenin önü kesilir, yön değiştiren kurtulur. */
@@ -74,7 +76,7 @@ function aimLane(e, h, wait, slow, len, half) {
 /* Kilitli uyarı, itilen rakiple birlikte kayar. Atlamanın ineceği yer ise yerdedir, kaymaz. */
 function dragShape(e) {
   const s = e.shape;
-  if (s.kind === 'disc') return;
+  if (e.move.kind === 'atla') return;
   if (s.kind === 'lane') layLane(s, e.x, e.y, Math.hypot(s.x2 - s.x, s.y2 - s.y));
   else { s.x = e.x; s.y = e.y; if (s.kind === 'fan') for (const l of s.lanes) layLane(l, e.x, e.y, e.move.len); }
 }
@@ -128,7 +130,10 @@ const STRIKE = {
     e.done = true;
     strikeHero(w, e.shape, e, e.move.dmg); hurtFriends(w, e, e.shape, 0.5);
     for (const l of e.shape.lanes) tell(w, 'yarik', l.x, l.y, { a: l.a, len: e.move.len });
-  }
+  },
+  /* Ayna'nın DÖN'ü ve Yargı'sı: senin hamlelerinin gölgesi */
+  cark(w, e) { if (e.done) return; e.done = true; strikeHero(w, e.shape, e, e.move.dmg); tell(w, 'yere_vur', e.x, e.y, { a: e.face, reach: 0 }); },
+  yargi(w, e) { if (e.done) return; e.done = true; strikeHero(w, e.shape, e, e.move.dmg); tell(w, 'yarik', e.x, e.y, { a: e.face, len: e.move.len }); }
 };
 /* ==================== KARAR ==================== */
 /* Ok yoldaşa saplanır: önü kapalıysa bekler ve yana kayar. */
@@ -161,7 +166,7 @@ export function giveTurns(w, dt) {
 }
 const busyCount = w => { let n = 0; for (const e of w.enemies) if (e.state === 'windup' || e.state === 'strike') n++; return n; };
 /* quick: izleme süresinin payı; kilit süresi hiç kısalmaz. */
-function startWindup(w, e, quick = 1) {
+export function startWindup(w, e, quick = 1) {
   setState(e, 'windup'); e.locked = e.done = false; e.shape = null; e.quick = quick; e.lead = w.random() < predictOf(w); e.blow = ++w.blows;
   tell(w, 'uyari', e.x, e.y, { role: e.role, kind: e.move.kind });
 }
@@ -198,34 +203,41 @@ function hopAway(w, e, hop) {
   setState(e, 'hop', hop.time); e.hopRest = hop.rest; e.vx = Math.cos(best) * hop.dist / hop.time; e.vy = Math.sin(best) * hop.dist / hop.time;
   tell(w, 'sicra', e.x, e.y, { a: best });
 }
-function steer(e, tx, ty, dt) { const k = 1 - Math.exp(-9 * dt); e.vx += (tx - e.vx) * k; e.vy += (ty - e.vy) * k; }
+export function steer(e, tx, ty, dt) { const k = 1 - Math.exp(-9 * dt); e.vx += (tx - e.vx) * k; e.vy += (ty - e.vy) * k; }
 
 /* ==================== ADIM ==================== */
+/* Her rakibin ortak saati: denge, doğuş, ölüm, kanama. Dönen: bu adımda davranabilir mi */
+export function pulse(w, e, dt) {
+  e.t += dt; e.flash = Math.max(0, e.flash - dt); e.rest -= e.state === 'roam' ? dt : 0; e.hopRest -= dt;
+  if (e.calm > 0) { e.calm -= dt; if (e.calm <= 0) e.poise = e.poiseMax; }
+  if (e.state === 'spawn') { if (e.t >= e.time) setState(e, 'roam'); return false; }
+  if (e.state === 'dead') { slide(e, dt); return false; }
+  bleed(w, e, dt);
+  return e.state !== 'dead';
+}
+/* Hazırlık: izle, kilitlen, vuruşa geç. Ayna da aynı yoldan geçer; uyarısız darbe böyle imkânsız kalır. */
+export function prepare(w, e, dt) {
+  const track = e.move.track * w.axes.track * e.quick, lock = e.move.lock * w.axes.lock;
+  e.time = track + lock;
+  if (!e.locked) {
+    AIM[e.move.kind](e, w.hero, w, dt);
+    if (e.t >= track) { e.locked = true; tell(w, 'kilit', e.x, e.y, { role: e.role, kind: e.move.kind }); }
+  } else dragShape(e);
+  if (e.t >= e.time) { setState(e, 'strike', e.move.strike || 0); e.fromX = e.x; e.fromY = e.y; tell(w, 'saldiri', e.x, e.y, { role: e.role, kind: e.move.kind }); }
+}
+export const land = (w, e, dt) => STRIKE[e.move.kind](w, e, dt);
 /* dt: rakibin zamanı; kusursuz kaçınmadan sonra yavaşlar. */
 export function stepEnemy(w, e, dt) {
   const cfg = ROLES[e.role], h = w.hero, dist = Math.hypot(h.x - e.x, h.y - e.y);
-  e.t += dt; e.flash = Math.max(0, e.flash - dt); e.rest -= e.state === 'roam' ? dt : 0; e.hopRest -= dt;
-  if (e.calm > 0) { e.calm -= dt; if (e.calm <= 0) e.poise = e.poiseMax; }
-  if (e.state === 'spawn') { if (e.t >= e.time) setState(e, 'roam'); return; }
-  if (e.state === 'dead') { slide(e, dt); return; }
-  bleed(w, e, dt);
-  if (e.state === 'dead') return;
+  if (!pulse(w, e, dt)) return;
   if (cfg.rage && !e.rage && e.hp <= e.hpMax * cfg.rage.at) { e.rage = true; tell(w, 'ofke', e.x, e.y); }
 
   if (cfg.hop && dist < cfg.hop.near && e.hopRest <= 0 && (e.state === 'roam' || e.state === 'windup' && !e.locked)) hopAway(w, e, cfg.hop);
   if (e.state === 'roam') roam(w, e, dist, dt);
   else if (e.state !== 'hop') steer(e, 0, 0, dt);
-  if (e.state === 'windup') {
-    const track = e.move.track * w.axes.track * e.quick, lock = e.move.lock * w.axes.lock;
-    e.time = track + lock;
-    if (!e.locked) {
-      AIM[e.move.kind](e, h, w, dt);
-      if (e.t >= track) { e.locked = true; tell(w, 'kilit', e.x, e.y, { role: e.role, kind: e.move.kind }); }
-    } else dragShape(e);
-    if (e.t >= e.time) { setState(e, 'strike', e.move.strike || 0); e.fromX = e.x; e.fromY = e.y; tell(w, 'saldiri', e.x, e.y, { role: e.role, kind: e.move.kind }); }
-  }
+  if (e.state === 'windup') prepare(w, e, dt);
   if (e.state === 'strike') {
-    STRIKE[e.move.kind](w, e, dt);
+    land(w, e, dt);
     if (e.state === 'strike' && e.t >= e.time) {
       e.chain = e.rage && !e.chain && w.random() < cfg.rage.combo; // öfkeliyken bazen ikinci hamle hemen gelir; ikincisinden sonra hep açık kalır
       setState(e, 'recover', e.move.recover * (e.chain ? 0.35 : 1));
@@ -237,7 +249,7 @@ export function stepEnemy(w, e, dt) {
   if (e.flung > 0) { e.flung -= dt; if (e.flung > 0 && (e.x <= e.r || e.y <= e.r || e.x >= ARENA.w - e.r || e.y >= ARENA.h - e.r)) crash(w, e); }
 }
 function backToRoam(w, e, share) { setState(e, 'roam'); e.rest = e.chain ? 0 : e.move.rest * w.axes.rest * urge(w, 'rest') * share * (e.rage ? ROLES[e.role].rage.rest : 1) * (0.8 + 0.4 * w.random()); }
-function slide(e, dt) {
+export function slide(e, dt) {
   if (e.state === 'strike' && e.move.kind === 'atla') return; // havadayken itilmez
   const fade = Math.exp(-7 * dt);
   e.x = clamp(e.x + (e.vx + e.kx) * dt, e.r, ARENA.w - e.r); e.y = clamp(e.y + (e.vy + e.ky) * dt, e.r, ARENA.h - e.r);

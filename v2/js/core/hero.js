@@ -16,7 +16,7 @@ export function createHero(kit, life = 1) {
     kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
-    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0 // ult: ultinin dolumu (0–1) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
+    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0 // ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
   };
 }
 const begin = (h, act) => { h.act = act; h.t = 0; };
@@ -134,7 +134,7 @@ export function stepHero(w, input, dt) {
   const h = w.hero, { x: mx, y: my } = input.move();
   const { has } = h.kit, pace = h.act === 'swing' ? 1 + h.rhythm * RULES.rhythm.step : 1, { x: ox, y: oy, vx, vy } = h;
   h.t += dt * pace; h.since += dt;
-  for (const k of ['safe', 'dashRest', 'spinRest', 'flash', 'riposte', 'rhythmT']) h[k] = Math.max(0, h[k] - dt);
+  for (const k of ['safe', 'dashRest', 'spinRest', 'flash', 'riposte', 'rhythmT', 'guise']) h[k] = Math.max(0, h[k] - dt);
   if (h.act === 'free') h.chain = Math.max(0, h.chain - dt);
   if (h.dashRest <= 0) h.spare = 1;
   if (h.rhythmT <= 0) h.rhythm = 0;

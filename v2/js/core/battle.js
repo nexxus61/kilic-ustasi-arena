@@ -6,6 +6,7 @@ import { ARENA, HERO, LEVELS, ROLES, ROOM, SPAWN, TICK, TRIALS, axesAt } from '.
 import { TAU, clamp, createRandom } from './geometry.js';
 import { createHero, stepHero } from './hero.js';
 import { createEnemy, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
+import { stepMirror } from './mirror.js';
 import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
 import { breathe, kill, tell } from './combat.js';
@@ -16,6 +17,7 @@ import { stepFields } from './fields.js';
 import { joinRunes } from './runes.js';
 import { joinCharms } from './charms.js';
 import { joinUlti } from './ulti.js';
+import { joinCostume } from './costumes.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
 export const pressureOf = (level, room, rooms) => LEVELS[level].base + ROOM.ramp * (rooms > 1 ? room / (rooms - 1) : 0);
@@ -37,7 +39,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
-  joinRunes(w); joinCharms(w); joinUlti(w);
+  joinRunes(w); joinCharms(w); joinUlti(w); joinCostume(w);
   enterRoom(w, 0);
   return w;
 }
@@ -99,7 +101,7 @@ export function step(w, input = IDLE) {
   stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
   if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
-  for (const e of w.enemies) stepEnemy(w, e, pace * e.haste);
+  for (const e of w.enemies) if (ROLES[e.role].duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);
   hear(w);

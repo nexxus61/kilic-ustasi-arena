@@ -1,0 +1,58 @@
+/* ============================================================================
+ * duel-room.js — Ayna Düellosu sayfası: hangi kademenin açık olduğunu, ne ödediğini gösterir ve kazanılan Kırık'ı kayda işler.
+ * Kademelerin kuralı core/duel.js'te, Ayna'nın aklı core/mirror.js'tedir.
+ * ==========================================================================*/
+import { DUEL, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
+import { dayOf } from './core/day.js';
+import { gearOf } from './core/gear.js';
+import { showDuel } from './shell/duel-screen.js';
+import { runMeeting } from './practice.js';
+
+/* Cihazın takvim günü. Saate yalnızca burası bakar. */
+export const today = () => dayOf(Date.now(), new Date().getTimezoneOffset());
+
+/* fight(ayarlar): savaşı açar (lobby.js) • visit, persist, onBack: öteki sayfalardaki gibi */
+export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack, log = () => {} }) {
+  const next = s => (tierOpen(s, s.ayna.gecti) ? s.ayna.gecti : Math.max(0, s.ayna.gecti - 1)); // sıradaki açık kademe, yoksa son geçilen
+  const why = (s, i) => (s.enBolum < tierOpensAt(i) * 10 ? `Perde ${tierOpensAt(i)} bitince açılır` : `Önce ${tierOf(i - 1).ad} kademesini yen`);
+
+  function open(at = -1) {
+    let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
+    if (rollDuel(getSave(), today())) persist();
+    visit(show, runMeeting(screen.canvas, quality, () => 'ayna')); show();
+
+    function show() {
+      const s = getSave(), free = tierOpen(s, chosen), t = tierOf(chosen);
+      screen.show({
+        shards: s.kirik, about: 'Ayna senin kılıcınla ve senin gücünle gelir: sen güçlendikçe o da güçlenir. Onu yenen el hızı değil, okuyuştur.',
+        go: { text: free ? `Düelloya Gir • ${t.ad}` : why(s, chosen), off: !free, run: () => play(chosen) },
+        tiers: Array.from({ length: tierCount() }, (_, i) => {
+          const x = tierOf(i), openNow = tierOpen(s, i), done = i < s.ayna.gecti, prize = shardsFor(s, i);
+          return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; show(); } };
+        }),
+        notes: [`Kırık yalnızca burada kazanılır; kostümleri ve ultini güçlendirir. Bir kademeyi ilk yenişin ${DUEL.first} kat öder.`, 'Sonra her kademe günde bir kez öder. Aynı gün yeniden dövüşebilirsin, yalnızca ödülü yoktur. Yenilince hiçbir şey kaybetmezsin.']
+      });
+    }
+  }
+  function play(i) {
+    log(`düello: ${tierOf(i).ad}`);
+    fight({
+      title: () => `Ayna Düellosu • ${tierOf(i).ad}`,
+      setup() { const kit = gearOf(getSave()); return { plan: duelPlan(i, kit), kit }; },
+      onResult(w, { again, leave }) {
+        const s = getSave(), won = w.phase === 'won', { won: shards, first } = won ? winDuel(s, i, today()) : { won: 0, first: false }, more = won && tierOpen(s, i + 1);
+        s.ayna.kac++; persist(); log(`düello ${tierOf(i).ad} ${won ? `kazanıldı, ${shards} Kırık` : 'kaybedildi'} • ${Math.round(w.time)} sn`);
+        const up = more ? [`Sonraki Kademe • ${tierOf(i + 1).ad}`, () => { i++; again(); }, 'kilic'] : null, once = [won ? 'Yeniden Dövüş' : 'Yeniden Dene', again, 'yenile'], list = ['Kademeler', () => leave(open), 'ayna'];
+        return {
+          heading: won ? `${tierOf(i).ad} yenildi` : 'Ayna kazandı', record: first ? 'İlk zafer: iki kat Kırık.' : '', gains: shards ? [{ ico: 'kirik', value: shards, label: 'Kırık' }] : [], rows: [],
+          note: won && !shards ? 'Bu kademenin bugünkü ödülünü almıştın. Yarın yeniden öder.' : '', actions: [up, once, list].filter(Boolean)
+        };
+      }
+    });
+  }
+  return {
+    open: () => open(), today,
+    note: s => (!tierOpen(s, 0) ? `Perde ${tierOpensAt(0)} bossu açar` : tierOpen(s, s.ayna.gecti) ? `${tierOf(s.ayna.gecti).ad} seni bekliyor` : `${s.kirik} Kırığın var`),
+    mark: s => (tierOpen(s, s.ayna.gecti) ? '!' : '')
+  };
+}
