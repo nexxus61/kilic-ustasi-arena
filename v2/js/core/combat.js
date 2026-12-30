@@ -41,7 +41,7 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 /* ==================== RAKİBE DARBE ==================== */
 export const guarding = e => !!e.cfg.guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
 export function breakGuard(w, e, a = e.face) { if (!e.cfg.guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' • through: kalkan tutmaz
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' | 'kirilim' • through: kalkan tutmaz
  * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
@@ -65,7 +65,7 @@ export function stagger(w, e, time) {
   e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax;
   setState(e, 'stagger', time * (has.cengel ? STAMPS.hook : 1));
   if (has.kanat) guardUp(w, STAMPS.wing);
-  tell(w, 'sersem', e.x, e.y);
+  tell(w, 'sersem', e.x, e.y, { foe: e });
 }
 export function kill(w, e, kind) {
   const boss = !!e.cfg.boss;

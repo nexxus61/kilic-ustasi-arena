@@ -16,7 +16,7 @@ export function createEnemy(w, role, x, y, gold = 0, cfg = ROLES[role]) {
     state: 'spawn', t: 0, time: cfg.boss ? SPAWN.boss : SPAWN.time, face: Math.atan2(w.hero.y - y, w.hero.x - x), rest: 0.5 + w.random() * 0.8, side: w.random() < 0.5 ? -1 : 1, sideT: 1 + w.random() * 2,
     shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0, hopRest: 0, quick: 1,
     tags: {}, sign: '', soft: 1, force: 1, frail: 1, haste: 1, // hâller (status.js): süreleri, son rün izi ve çarpanları
-    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || cfg.moves.savur, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada
+    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || Object.values(cfg.moves)[0], last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada
   };
 }
 

@@ -1,0 +1,101 @@
+/* ============================================================================
+ * embers.js — Yasak Ocak: 501'den sonra kılıcın beş parçası Çatlak Özü ile kırılır. Kırılım düz güç vermez, bir durumu ödüllendirir;
+ * kalıcı güç 550'de biter, sonrasının ilerlemesi buradaki kurallardır. Savaşa yalnızca hooks.js üzerinden bağlanır; can ve kalkan
+ * combat.js'in tavanlarından geçer, yürüyüş hızına hiçbiri dokunmaz.
+ * ==========================================================================*/
+import { HERO } from './tuning.js';
+import { ACT, CURVES } from './road.js';
+import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
+import { listen } from './hooks.js';
+
+/* Her sayının üç kademesi vardır. dmg: ilk savuruşun katı (yanki: vuruşun kendisinin payı) */
+export const EMBER = Object.freeze({
+  infaz: Object.freeze({ foe: [0.1, 0.15, 0.2], boss: [0.03, 0.045, 0.06] }),
+  yanki: Object.freeze({ share: [0.25, 0.35, 0.45] }),
+  kivilcimli: Object.freeze({ ult: [0.012, 0.018, 0.025] }),
+  sicrama: Object.freeze({ r: 190, dmg: [0.5, 0.7, 0.9], alone: 0.5 }),
+  akis: Object.freeze({ time: [2, 3, 4], pace: 0.16 }),
+  soluk: Object.freeze({ dash: [0.2, 0.3, 0.4] }),
+  deprem: Object.freeze({ r: 130, rest: 0.4, poise: [10, 15, 20], dmg: [0.4, 0.6, 0.8] }),
+  ezici: Object.freeze({ share: [0.14, 0.21, 0.28] }),
+  sonkoz: Object.freeze({ at: 0.5, guard: [0.04, 0.06, 0.08] }),
+  kulkabuk: Object.freeze({ r: 125, poise: 20, push: 280, dmg: [1, 1.5, 2] })
+});
+export const TIERS = 3, GATE = CURVES.climb.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
+/* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
+export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([6000, 14000, 25000]), kirik: Object.freeze([0, 10, 20]) });
+const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `ilk savuruşunun ${pct(n)} kadarı`;
+/* ne(k): k. kademenin cümlesi (0–2) */
+const rule = (id, ad, ne) => Object.freeze({ id, ad, ne });
+export const EMBERS = Object.freeze({
+  namlu: Object.freeze([rule('infaz', 'İnfaz', k => `Canı ${pct(EMBER.infaz.foe[k])} altına inen rakibi kılıcın bir kesişte bitirir. Bossta sınır ${pct(EMBER.infaz.boss[k])}.`), rule('yanki', 'Çelik Yankısı', k => `Üçüncü savuruşun değdiği rakibi ${pct(EMBER.yanki.share[k])} gücünde bir kez daha keser.`)]),
+  agiz: Object.freeze([rule('kivilcimli', 'Kızgın Ağız', k => `Her kritik vuruş ultiyi ${pct(EMBER.kivilcimli.ult[k])} doldurur.`), rule('sicrama', 'Sıçrayan Kesik', k => `Kritik vuruş yandaki rakibe de sıçrar: ${cut(EMBER.sicrama.dmg[k])}. Rakip tekse ona yarısı değer.`)]),
+  kabza: Object.freeze([rule('akis', 'Kor Akışı', k => `Kusursuz kaçınmadan sonra ${sn(EMBER.akis.time[k])} saniye ${pct(EMBER.akis.pace)} daha hızlı savurursun.`), rule('soluk', 'Derin Soluk', k => `Üçüncü savuruşun değince ATIL ${sn(EMBER.soluk.dash[k])} saniye erken dolar.`)]),
+  balcak: Object.freeze([rule('deprem', 'Çatlak Zemin', k => `Rakip sersemleyince yanındakilerin dengesi de sarsılır: ${cut(EMBER.deprem.dmg[k])}.`), rule('ezici', 'Örs Darbesi', k => `Sersemleyen rakibe her kesiğin ${pct(EMBER.ezici.share[k])} daha derin işler.`)]),
+  zirh: Object.freeze([rule('sonkoz', 'Son Köz', k => `Canın yarının altındayken düşen her rakip kalkan verir: canının ${pct(EMBER.sonkoz.guard[k])} kadarı.`), rule('kulkabuk', 'Kül Kabuğu', k => `Darbe yiyince çevrendekileri savurur ve yakarsın: ${cut(EMBER.kulkabuk.dmg[k])}.`)])
+});
+export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
+
+/* ==================== ÇATLAK ÖZÜ ==================== */
+/* Öz kayda yazılmaz, yoldan hesaplanır: 501 sonrasında geçilen her perde bir, her büyük boss iki öz. */
+export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / ACT) - GATE / ACT); return n + Math.floor(n / 5); };
+const paid = tier => COST.oz.slice(0, tier).reduce((a, b) => a + b, 0);
+export const shardsSpent = k => EMBER_PARTS.reduce((sum, p) => sum + paid(k.kademe[p]), 0);
+export const shardsLeft = save => shardsOf(save.enBolum) - shardsSpent(save.kirilim);
+/* İlk özünü 510'un bossu verir. Demirci'nin adı da ocakla değişir. */
+export const emberOpen = save => save.enBolum >= GATE;
+export const forgeName = save => (emberOpen(save) ? 'Yasak Ocak' : 'Demirci');
+
+/* ==================== KAYIT ==================== */
+export const freshEmbers = () => ({ kademe: Object.fromEntries(EMBER_PARTS.map(p => [p, 0])), secim: Object.fromEntries(EMBER_PARTS.map(p => [p, ''])) });
+export const isEmber = (part, id) => !!EMBERS[part]?.some(r => r.id === id);
+/* '' kırılabilir • 'son' • 'oz' | 'altin' | 'kirik' yetmiyor */
+export function emberBlocked(save, part) {
+  const tier = save.kirilim.kademe[part];
+  return tier >= TIERS ? 'son' : shardsLeft(save) < COST.oz[tier] ? 'oz' : save.altin < COST.altin[tier] ? 'altin' : save.kirik < COST.kirik[tier] ? 'kirik' : '';
+}
+export function forgeEmber(save, part) {
+  if (!Object.hasOwn(EMBERS, part) || !emberOpen(save) || emberBlocked(save, part)) return false;
+  const tier = save.kirilim.kademe[part]++; save.altin -= COST.altin[tier]; save.kirik -= COST.kirik[tier]; return true;
+}
+export function setEmber(save, part, id) { if (!isEmber(part, id) || !save.kirilim.kademe[part]) return false; save.kirilim.secim[part] = id; return true; }
+/* Savaşa girenler: { kural: kademe }. Kırılmamış veya seçilmemiş parça hiçbir şey vermez. */
+export const activeEmbers = save => Object.fromEntries(EMBER_PARTS.filter(p => save.kirilim.kademe[p] && save.kirilim.secim[p]).map(p => [save.kirilim.secim[p], save.kirilim.kademe[p]]));
+/* Kayıttan okur: kazanılandan çok öz yazan kayıtta kademeler sıfırlanır, seçim durur. */
+export function cleanEmbers(save, raw) {
+  const next = freshEmbers(), tier = raw?.kademe, pick = raw?.secim;
+  for (const p of EMBER_PARTS) { const n = tier?.[p]; next.kademe[p] = Number.isInteger(n) && n > 0 ? Math.min(TIERS, n) : 0; if (isEmber(p, pick?.[p])) next.secim[p] = pick[p]; }
+  if (shardsSpent(next) > shardsOf(save.enBolum)) next.kademe = freshEmbers().kademe;
+  save.kirilim = next;
+}
+
+/* ==================== SAVAŞ ==================== */
+/* Kırılımın darbesi takımın gücüyle büyür; kritik, rün, kostüm ve ulti dolumu tetiklemez. */
+function burn(w, e, dmg, poise, push, from) {
+  const { swing } = w.hero.kit;
+  return hitEnemy(w, e, { dmg, poise: poise * swing[0].poise / HERO.swing[0].poise, push, x: from.x, y: from.y, kind: 'kirilim', heavy: false, through: true });
+}
+const flare = (w, id, x, y, data) => tell(w, 'kirilim', x, y, { id, ...data });
+const near = (w, x, y, r, skip) => w.enemies.filter(e => e !== skip && alive(e) && Math.hypot(e.x - x, e.y - y) < r + e.r);
+const swung = n => n.kind === 'vur' || n.kind === 'don';
+/* Her savaş kendi sayacını tutar. k: kademenin sırası (0–2) */
+const HOOKS = {
+  infaz: k => ({ isabet(w, n) { const c = EMBER.infaz, e = n.foe; if (!swung(n) || !alive(e) || e.hp > e.hpMax * (e.cfg.boss ? c.boss : c.foe)[k]) return; flare(w, 'infaz', e.x, e.y); kill(w, e, 'kirilim'); } }),
+  yanki: k => ({ isabet(w, n) { if (n.kind !== 'vur' || n.step !== 2 || !alive(n.foe)) return; flare(w, 'yanki', n.foe.x, n.foe.y); burn(w, n.foe, n.dmg * EMBER.yanki.share[k], 0, 0, w.hero); } }),
+  kivilcimli: k => ({ isabet(w, n) { const h = w.hero; if (n.crit && swung(n) && h.kit.ulti && h.ult < 1 && h.act !== 'ulti') h.ult = Math.min(0.999, h.ult + EMBER.kivilcimli.ult[k]); } }), // son damlayı ulti.js doldurur ve haber verir
+  sicrama: k => ({ isabet(w, n) {
+    if (!n.crit || !swung(n)) return;
+    const c = EMBER.sicrama, dmg = c.dmg[k] * w.hero.kit.swing[0].dmg, list = near(w, n.x, n.y, c.r, n.foe).sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y)), e = list[0] || (alive(n.foe) ? n.foe : null);
+    if (e) { flare(w, 'sicrama', n.x, n.y, { to: [e.x, e.y] }); burn(w, e, dmg * (list[0] ? 1 : c.alone), 6, 0, n); }
+  } }),
+  akis: k => ({ kusursuz(w) { w.hero.surge = EMBER.akis.time[k]; flare(w, 'akis', w.hero.x, w.hero.y); } }),
+  soluk(k) { let last = -1; return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || n.step !== 2 || last === h.strike) return; last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k]); } }; },
+  deprem(k) {
+    let at = -9; const c = EMBER.deprem;
+    return { sersem(w, n) { if (w.time - at < c.rest) return; at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.swing[0].dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
+  },
+  ezici: k => ({ isabet(w, n) { if (swung(n) && n.foe.state === 'stagger') burn(w, n.foe, n.dmg * EMBER.ezici.share[k], 0, 0, w.hero); } }),
+  sonkoz: k => ({ olum(w) { const h = w.hero, c = EMBER.sonkoz; if (h.hp > 0 && h.hp < h.hpMax * c.at && guardUp(w, c.guard[k]) > 0) flare(w, 'sonkoz', h.x, h.y); } }),
+  kulkabuk: k => ({ yara(w) { const h = w.hero, c = EMBER.kulkabuk; if (h.hp <= 0) return; flare(w, 'kulkabuk', h.x, h.y, { r: c.r }); for (const e of near(w, h.x, h.y, c.r)) burn(w, e, c.dmg[k] * h.kit.swing[0].dmg, c.poise, c.push, h); } })
+};
+export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1)); }

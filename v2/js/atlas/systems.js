@@ -7,6 +7,7 @@ import { ACT, CURVES, budgetAt, goldAt, growthAt, helpersAt, pressureAt, roomPla
 import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade } from '../core/forge.js';
 import { freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
+import { COST, emberOpen, shardsOf } from '../core/embers.js';
 import { ELEMENTS, REACTIONS, SLOTS, TRAP_RUNE, reactionOf, setRune, slotOpen } from '../core/runes.js';
 import { CHARM, CHARMS, setCharm } from '../core/charms.js';
 import { ULTIS, activeUlti, raiseUlti, setUlti } from '../core/ulti.js';
@@ -49,7 +50,8 @@ export const NODES = Object.freeze([
   { id: 'kirik', ad: 'Kırık', ico: 'kirik', yer: [1, 6], ne: 'İkinci para. Yalnızca Ayna Düellosu\'ndan kazanılır, altına çevrilmez.', islev: ['duel.winDuel', 'duel.shardsFor', 'duel.rollDuel'], hesap: ['kirik'] },
   { id: 'kostum', ad: 'Kostüm', ico: 'kostum', yer: [2, 6], ne: 'Altı oynayış, eşit güç. Her biri tek bir hamleyi ödüllendirir.', islev: ['costumes.joinCostume', 'costumes.dressed', 'costumes.raiseCostume', 'costumes.wearCostume'], hesap: ['kostum'] },
   { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] },
-  { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', yer: [0, 7], ne: 'İz, parıltı, amblem ve unvan. Yalnızca görünür; hiçbir hesap onu okumaz.', islev: ['showcase.pieceLock', 'showcase.buyPiece', 'showcase.wearPiece', 'showcase.styleOf'], hesap: ['vitrin'] }
+  { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', yer: [0, 7], ne: 'İz, parıltı, amblem ve unvan. Yalnızca görünür; hiçbir hesap onu okumaz.', islev: ['showcase.pieceLock', 'showcase.buyPiece', 'showcase.wearPiece', 'showcase.styleOf'], hesap: ['vitrin'] },
+  { id: 'ocak', ad: 'Yasak Ocak', ico: 'oz', yer: [1, 7], ne: 'Kalıcı güç 550\'de biter. Sonrası beş parçanın kırılımlarıdır: düz güç değil, yeni bir davranış.', islev: ['embers.forgeEmber', 'embers.setEmber', 'embers.activeEmbers', 'embers.joinEmbers'], hesap: ['ocak'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -146,6 +148,10 @@ export const LINKS = Object.freeze([
   { a: 'bolum', b: 'vitrin', ne: 'Geçtiğin perdeler bazı parçaları kendiliğinden açar.', kanit: () => ({ yap: '3. perdeyi geç', ad: 'Fırtına izi', once: openOf('iz', 'firtina', {}), sonra: openOf('iz', 'firtina', { bolum: ACT * 3 }) }) },
   { a: 'ayna', b: 'vitrin', ne: 'Yendiğin kademeler ayna işlemeli parçaları açar.', kanit: () => ({ yap: '3. kademeyi yen', ad: 'Ayna izi', once: openOf('iz', 'ayna', {}), sonra: openOf('iz', 'ayna', { ayna: 3 }) }) },
   { a: 'gorev', b: 'vitrin', ne: 'Biten görevlerin toplamı da parça açar.', kanit: () => ({ yap: 'On beşinci görevi bitir', ad: 'Gün Doğumu izi', once: openOf('iz', 'gunes', { gorev: 14 }), sonra: openOf('iz', 'gunes', { gorev: 15 }) }) },
+  { a: 'bolum', b: 'ocak', ne: '500\'ü geçince ocak yanar; sonraki her boss Çatlak Özü bırakır, büyük bosslar iki tane.', kanit: () => ({ yap: 'Bölüm 500 → 550', ad: 'Çatlak Özü', once: shardsOf(500), sonra: shardsOf(550) }) },
+  { a: 'altin', b: 'ocak', ne: 'Demirci dolunca altının işi kırılımlardır.', kanit: () => ({ yap: '500. bölümü geç', ad: 'Ocak', once: emberOpen({ enBolum: 499 }) ? 'Yanıyor' : 'Sönük', sonra: emberOpen({ enBolum: 500 }) ? 'Yanıyor' : 'Sönük' }) },
+  { a: 'ocak', b: 'takim', ne: 'Seçtiğin kırılımlar takımla savaşa girer; hazır sayıların değişmez.', kanit: () => ({ yap: 'Çelik Yankısı\'nı üçüncü kademeye çıkar', ad: '3. savuruşun götürdüğü', once: lab.measureFracture(base, 0), sonra: lab.measureFracture(base, 3) }) },
+  { a: 'kirik', b: 'ocak', ne: 'İkinci ve üçüncü kademe altınla birlikte Kırık da ister.', kanit: () => ({ yap: 'Birinci yerine üçüncü kademeyi kır', ad: 'İstediği Kırık', once: COST.kirik[0], sonra: COST.kirik[2] }) },
   { a: 'vitrin', b: 'goruntu', ne: 'Seçtiğin görünüş takımla savaşa gider; onu yalnızca çizim okur.', kanit: () => ({ yap: 'Zümrüt izini tak', ad: 'Çizilen iz', once: lab.measureTrace('gumus'), sonra: lab.measureTrace('zumrut') }) }
 ]);
 export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
@@ -192,6 +198,7 @@ export const EVENTS = Object.freeze([
   { tip: 'tuzak_uyari', ad: 'Tuzak uyardı', kim: 'traps.stepTraps', ek: { trap: 'diken' } }, { tip: 'tuzak', ad: 'Diken fırladı', kim: 'traps.stepTraps', ek: { trap: 'diken', a: 0, r: 66 } }, { tip: 'tuzak', ad: 'Yıldırım düştü', kim: 'traps.stepTraps', ek: { trap: 'yildirim', a: 0, r: 98 } }, { tip: 'tuzak', ad: 'Alev çıktı', kim: 'traps.stepTraps', ek: { trap: 'ates', a: 0, r: 290 } },
   { tip: 'tepkime', ad: 'Tepkime', kim: 'runes.react', ek: { id: 'buhar', r: 125 } },
   { tip: 'kostum', ad: 'Yarım ay fırladı', kim: 'costumes.show', ek: { id: 'kizil', a: 0, len: 250 }, sen: true }, { tip: 'kostum', ad: 'Yer sarsıldı', kim: 'costumes.show', ek: { id: 'dag', r: 120 } }, { tip: 'kostum', ad: 'Kalkan geri patladı', kim: 'costumes.show', ek: { id: 'sur', r: 135 }, sen: true },
+  { tip: 'kirilim', ad: 'Çatlak Zemin', kim: 'embers.flare', ek: { id: 'deprem', r: 130 } }, { tip: 'kirilim', ad: 'İnfaz', kim: 'embers.flare', ek: { id: 'infaz' } }, { tip: 'kirilim', ad: 'Kor Akışı', kim: 'embers.flare', ek: { id: 'akis' }, sen: true },
   { tip: 'kalkan', ad: 'Kalkan geldi', kim: 'combat.guardUp', ek: { amount: 12 }, sen: true }, { tip: 'ulti_hazir', ad: 'Ulti doldu', kim: 'ulti.add', ek: {}, sen: true }, { tip: 'ulti_basla', ad: 'Ulti hazırlığı', kim: 'hero.startUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Yargı indi', kim: 'ulti.stepUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Fırtına başladı', kim: 'ulti.stepUlti', ek: { id: 'firtina', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Sığınak serildi', kim: 'ulti.stepUlti', ek: { id: 'siginak', a: 0 }, sen: true },
   { tip: 'cakil', ad: 'Yere çakıldı', kim: 'enemies.STRIKE.atla', ek: { r: 94 } }, { tip: 'halka', ad: 'Halka', kim: 'enemies.STRIKE.halka', ek: { reach: 430, time: 0.78 } }, { tip: 'yarik', ad: 'Yarık', kim: 'enemies.STRIKE.yarik', ek: { a: Math.PI, len: 430 } }, { tip: 'ofke', ad: 'Öfkelendi', kim: 'enemies.stepEnemy', ek: {} }, { tip: 'cagri', ad: 'Yardım çağırdı', kim: 'battle.watchBoss', ek: {} },
   { tip: 'oda', ad: 'Oda başladı', kim: 'battle.enterRoom', ek: { room: 0, bolum: 1 }, sen: true }, { tip: 'dogus', ad: 'Rakip doğdu', kim: 'battle.place', ek: {} }, { tip: 'temiz', ad: 'Oda temizlendi', kim: 'battle.direct', ek: { room: 0, bolum: 1, gold: 11 }, sen: true }, { tip: 'zafer', ad: 'Perde bitti', kim: 'battle.direct', ek: {}, sen: true }

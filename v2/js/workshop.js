@@ -1,7 +1,8 @@
 /* ============================================================================
- * workshop.js — Demirci ve Ustalık: güçlenmenin iki sayfası. Kuralların sayılarını ekran metnine çevirir, seçimi kayda işler.
+ * workshop.js — Demirci (501'den sonra Yasak Ocak) ve Ustalık: güçlenmenin iki sayfası. Kuralların sayılarını ekran metnine çevirir, seçimi kayda işler.
  * ==========================================================================*/
 import { CORE, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
+import { COST, EMBERS, EMBER_PARTS, TIERS, emberBlocked, emberOpen, forgeEmber, forgeName, setEmber, shardsLeft } from './core/embers.js';
 import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
 import { gearOf } from './core/gear.js';
 import { ask, toast } from './shell/ui.js';
@@ -15,16 +16,17 @@ const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(
 /* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü */
 export function createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack }) {
   /* ==================== DEMİRCİ ==================== */
-  const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length;
+  const cracks = s => (emberOpen(s) ? EMBER_PARTS.filter(p => !emberBlocked(s, p)).length : 0), idle = s => EMBER_PARTS.some(p => s.kirilim.kademe[p] && !s.kirilim.secim[p]);
+  const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length + cracks(s);
   function openForge() {
-    const screen = showForge({ onBack }), stop = runAnvil(screen.canvas, () => gearOf(getSave()));
+    const screen = showForge({ title: forgeName(getSave()), onBack }), stop = runAnvil(screen.canvas, () => gearOf(getSave()));
     visit(show, stop); show();
 
     function show() {
       const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d);
       const change = (ok, sound) => { if (!ok) return; persist(); audio.play(sound); show(); };
       screen.show({
-        gold: s.altin, fight: onward(s),
+        gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s),
         stats: [['Can', String(kit.hp)], ['Vuruş', kit.swing.map(c => Math.round(c.dmg)).join(' / ')], ['Kritik', `%${Math.round(kit.crit * 100)}`], ['Üç savuruş', `${secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0))} sn`]],
         weights: Object.entries(WEIGHTS).map(([id, w]) => ({ id, ad: w.ad, ne: w.ne, on: d.agirlik === id, run: () => change(setWeight(s, id), 'blok') })),
         refund: back ? { text: `Parçaları Sök (${tr(back)} altın geri gelir)`, run: refund } : null,
@@ -34,13 +36,22 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
             id, ico: id, ad: p.ad, ne: p.ne, level, max: level < CORE || cap <= CORE ? CORE : MAX_LEVEL, from: level < CORE || cap <= CORE ? 0 : CORE, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, blocked: stop,
             why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : '',
             run: () => change(upgrade(s, id), 'dovme'),
-            stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) }
+            stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) },
+            ember: emberOpen(s) ? fracture(s, id, change) : null
           };
         })
       });
     }
+    /* Kademe geri alınmaz: bedeli düğmenin üstünde durur. Kırılmamış parçada iki seçenek ilk kademesiyle okunur. */
+    function fracture(s, id, change) {
+      const tier = s.kirilim.kademe[id], stop = emberBlocked(s, id), short = { oz: 'Yeni özü perdenin bossu verir.', altin: `${tr(COST.altin[tier] - s.altin)} altın daha gerekiyor.`, kirik: `${COST.kirik[tier] - s.kirik} Kırık daha gerekiyor.` };
+      return {
+        tier, max: TIERS, blocked: stop, cost: stop === 'son' ? null : { oz: COST.oz[tier], altin: COST.altin[tier], kirik: COST.kirik[tier] }, why: short[stop] || '', run: () => change(forgeEmber(s, id), 'dovme'),
+        list: EMBERS[id].map(r => ({ id: r.id, ad: r.ad, ne: r.ne(Math.max(0, tier - 1)), on: tier > 0 && s.kirilim.secim[id] === r.id, off: !tier, run: () => change(setEmber(s, id, r.id), 'kritik') }))
+      };
+    }
     async function refund() {
-      if (!await ask('Parçalar sökülsün mü?', 'Bütün seviyeler ve damgalar sıfırlanır, harcadığın altının tamamı geri gelir.', 'Evet, sök') || !screen.canvas.isConnected) return;
+      if (!await ask('Parçalar sökülsün mü?', `Bütün seviyeler ve damgalar sıfırlanır, harcadığın altının tamamı geri gelir.${emberOpen(getSave()) ? ' Kırılımların kalır.' : ''}`, 'Evet, sök') || !screen.canvas.isConnected) return;
       const back = takeApart(getSave()); persist(); toast(`${tr(back)} altın geri geldi.`); show();
     }
   }
@@ -80,7 +91,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
   return {
     openForge, openMastery, ready,
     /* Menüdeki ve sonuç ekranındaki kısa durumlar */
-    forgeNote: s => { const n = ready(s); return n ? `${n} parçayı dövebilirsin` : 'Kılıcını ve zırhını güçlendir'; },
+    forgeNote: s => { const n = ready(s); return cracks(s) ? 'Ocakta kırılacak parçan var' : idle(s) ? 'Seçilmemiş kırılımın var' : n ? `${n} parçayı dövebilirsin` : 'Kılıcını ve zırhını güçlendir'; },
     masteryNote: s => { const n = pointsLeft(s); return n ? `${n} puanın var` : unchosen(s.ustalik) ? 'Seçilmemiş kuralın var' : pointsOf(s.enBolum) ? 'Kurallarını değiştir' : 'İlk puanı Perde 1 bossu verir'; },
     masteryMark: s => pointsLeft(s) || (unchosen(s.ustalik) ? '!' : '')
   };

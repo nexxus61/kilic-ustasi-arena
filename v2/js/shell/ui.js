@@ -22,6 +22,7 @@ export const tool = (ico, label, onclick) => el('button', { type: 'button', clas
 const chip = (n, className, unit) => el('span', { className }, el('i', { 'aria-hidden': 'true' }), el('b', { textContent: n.toLocaleString('tr-TR') }), el('span', { className: 'sr', textContent: ` ${unit}` }));
 export const coin = n => chip(n, 'coin', 'altın');
 export const shard = n => chip(n, 'coin shard', 'Kırık'); // Ayna Düellosu'nun parası
+export const ember = n => chip(n, 'coin ember', 'Çatlak Özü'); // Yasak Ocak'ın yakıtı
 
 /* data-k: öğenin kalıcı adı. Ekran yenilenince klavye odağı aynı düğmede kalır. */
 export const keyed = (node, k) => { node.dataset.k = k; return node; };

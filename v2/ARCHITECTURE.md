@@ -24,7 +24,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | Bölüm yapısı | Hedef 1000 bölüm = 100 perde × 10 oda. Oda yaklaşık 10–15 sn, her 10. oda boss. Her 50. bölüm büyük boss, her 100 bölüm bir çağdır (`road.js`, `bosses.js`, `story.js`) |
 | Yenilgi | Perdenin ilk odasına döndürür. Örnek: 47'de yenilen 41'den başlar. Kazanılan altın kalır |
 | Hikâye | İki kitap: 1–500 "Yemin ve Küller", 501–1000 "Kırık Yemin". 500 ihanettir, asıl final 1000'dir ([STORY.md](STORY.md)) |
-| Güç tavanı | 550'den sonra düz güç asimptotik yavaşlar, sıfırlanmaz. 551–1000'in ilerlemesi yataydır: yeni yapı ve kural, düz çarpan değil |
+| Güç tavanı | Kalıcı güç 550. bölümde biter: Demirci 65. seviyede, Ustalık 15. puanda durur. 551–1000'in ilerlemesi yataydır: Yasak Ocak'ın kırılımları yeni kural verir, düz çarpan değil |
 | Zorluk | Rakip canı şişirilerek veya kaçılamaz tek darbeyle artmaz. Hep aynı yöne koşarak vurmak kazandırmaz |
 | Ekran yönü | Dikey ve yatay desteklenir. Denge, görüş alanı ve uyarı mesafesi dikeye göre kurulur |
 | Test kapsamı | Yalnızca admin. Veritabanına yeni rol veya tablo eklenmez |
@@ -39,7 +39,7 @@ js/atlas/*    Motor Odası'nın bilgisi ve ölçüleri. Yalnızca çekirdeği ve
 js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği ve çizimi tanımaz
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
 js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, sonucunu kayda işler
-js/workshop.js Demirci ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
+js/workshop.js Demirci (501'den sonra Yasak Ocak) ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
 js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/duel-room.js Ayna Düellosu sayfası: kademe seçimi, düelloyu açma, Kırık
 js/wardrobe.js Kostümler sayfası
@@ -64,6 +64,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/road.js` | Bölüm numarasından oda, baskı, rakip gücü ve altın. Bölüm listesi tutulmaz |
 | `core/bosses.js` | Yüz boss: ortak hamle dağarcığı, hamle takımları, cüsse, silah ve öfke |
 | `core/forge.js` | Demirci: parçalar, damgalar, ağırlık, bedeller ve bunlardan çıkan savaş takımı (`kitOf`) |
+| `core/embers.js` | Yasak Ocak: 501'den sonra parçaların kırılımları, Çatlak Özü'nün hesabı ve kuralların savaşa bağlanması |
 | `core/mastery.js` | Ustalık: puan, 18 kural, kuralların sayıları ve takıma işlenmesi (`trained`) |
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
@@ -142,7 +143,7 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Uzun yol.** Yol 1000 bölümdür (`OPEN`). İlk yüz bölümün odaları ve sayıları `PILOT`'a bağlıdır: yol uzasa da bir rakam oynamaz (testte özeti durur). 101'den sonra perdenin kurguları karılmış
   bir destedir (`dealt`): bir perdede iki oda aynı kurguyu oynamaz, komşu perdeler ayrı sıra ve ayrı dalga düzeni alır.
-- **Tırmanış.** `climbAt` üç paraboldür: 500'e kadar gittikçe dikleşir, 500–600 duvardır (yolun en dik yeri), sonrası dikliğini yitirerek 1000'e varır. Baskı, can, denge, darbe ve bütçe aynı eğriyi okur.
+- **Tırmanış.** `climbAt` üç paraboldür: 500'e kadar gittikçe dikleşir, 500–600 duvardır (yolun en dik yeri), sonrası dikliğini yitirerek 1000'e varır. Duvar bilerek kalıcı gücün bittiği yerdedir: 550'ye kadar Demirci, sonrasında kırılımlar ve bilek taşır. Baskı, can, denge, darbe ve bütçe aynı eğriyi okur.
 - **On çağ.** Her yüz bölüm bir çağdır; adı ve bossları `story.js` → `EPOCHS`, renkleri `view/styles.js` → `AGES`'tedir. Zemin soluk kalır (doygunluk en çok %14): kırmızı yalnızca uyarınındır.
 - **Yüz boss** (`bosses.js`). Her 50'de adı hikâyeden gelen bir büyük boss (20), aralarında seksen perde bossu. Hepsi Bekçi'nin gövdesini ve on bir hamlelik ortak dağarcığı (`MOVES`) paylaşır;
   onları ayıran hamle takımı, cüssesi, silahı ve çağının rengidir. İlk çağdan sonra iki bossun takımı aynı olamaz. İlk çağda hamleler perde perde açılır: savurma ve atlama, 2. perdede halka, 3. perdede yarık.
@@ -284,6 +285,16 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Takım.** Savaş seviyeleri değil takımı okur: `gearOf(kayıt)`; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
 - **Antrenman** takımı, ustalığı ve altını saymaz: herkes aynı güçle oynar.
 
+## Yasak Ocak
+
+- 500. bölüm geçilince Demirci'nin adı değişir ve her parçanın altında **Kırılım** açılır (`emberOpen`). Beş parça, ikişer seçenek, üçer kademe. Kırılım düz güç değildir: bir durumu ödüllendirir
+  (İnfaz, Çelik Yankısı, Kızgın Ağız, Sıçrayan Kesik, Kor Akışı, Derin Soluk, Çatlak Zemin, Örs Darbesi, Son Köz, Kül Kabuğu). Sayıların hepsi `EMBER`'dedir, cümleler oradan üretilir.
+- **Çatlak Özü** kayda yazılmaz, `enBolum`'dan hesaplanır (`shardsOf`): 501'den sonra her perde bossu bir, her büyük boss iki öz. 1000'e kadar 60 öz, 15 kademenin bedeline (1, 3, 8) tam yeter; son kademe yolun sonundadır.
+- Kademe altın (6.000, 14.000, 25.000) ve ikinciden sonra Kırık (10, 20) da ister; geri alınmaz. Seçim bedava değişir. Parçaları Sök kırılıma dokunmaz.
+- Darbesi `kind: 'kirilim'`'dir: kritik, rün, kostüm ve ulti dolumu tetiklemez. Can ve kalkan yalnızca `heal` / `guardUp`'tan geçer. Kor Akışı savuruşu hızlandırır, yürüyüşü değil: hız tavanı 240 kalır.
+- **Yeni kırılım:** `EMBERS`, `EMBER`, `HOOKS` ve `reactions.js` → `FORGE` birlikte gelir; `tests/v2.ocak.test.mjs` denetler.
+- Perde kartı ve hava kuralı yoktur: çağlar yalnızca renk ve ortamla ayrılır. Eklenirse davranış değiştirir, sayı büyütmez.
+
 ## Ustalık
 
 - **Puan** yalnızca perde bossundan gelir: ilk on perde birer puan, sonra dokuz perdede bir puan (`pointsOf`); on beşincisi ve sonuncusu 550'dedir. Kazanılan puan kayda yazılmaz, `enBolum`'dan hesaplanır; tekrar geçmek puan vermez.
@@ -337,6 +348,7 @@ kostum     { secili, seviye: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, sahne, dna }   alanları STORY.md'de
+kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
 tanidik    tanıtım kartı gösterilmiş rakipler ve tuzaklar; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```

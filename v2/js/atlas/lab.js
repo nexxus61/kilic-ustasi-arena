@@ -17,6 +17,7 @@ import { TASKS, collectDaily, joinDaily, rollDaily } from '../core/daily.js';
 import { buyPiece } from '../core/showcase.js';
 import { gearOf } from '../core/gear.js';
 import { imbue } from '../core/runes.js';
+import { EMBERS, EMBER_PARTS, emberBlocked, forgeEmber, shardsLeft } from '../core/embers.js';
 import { freshSave } from '../core/save.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
@@ -156,6 +157,18 @@ export function measureUlti(kit, id, power = 1) {
   run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
   return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
 }
+/* Yasak Ocak: o bölüme gelmiş, altını ve Kırık'ı bol bir oyuncu özünü bitirene kadar en ucuz kademeyi kırar. */
+export function measureEmber(bolum) {
+  const s = Object.assign(freshSave(), { enBolum: bolum, altin: 1e9, kirik: 1e6 }), start = shardsLeft(s); let kademe = 0;
+  for (;;) { const p = EMBER_PARTS.filter(x => !emberBlocked(s, x)).sort((a, b) => s.kirilim.kademe[a] - s.kirilim.kademe[b])[0]; if (!p || !forgeEmber(s, p)) return { oz: start, kalan: shardsLeft(s), kademe }; kademe++; }
+}
+/* Kırılımın takıma kattığı: üçüncü savuruşun bir rakipten götürdüğü toplam can. tier 0: kırılımsız */
+export function measureFracture(kit, tier) {
+  const w = bench({ kit: { ...kit, crit: 0, runes: ['', '', ''], charms: ['', ''], embers: tier ? { [EMBERS.namlu[1].id]: tier } : {} } }), e = dummy(w, 'hamleci', 64, 0, { poise: FAR }); let dmg = 0;
+  Object.assign(w.hero, { step: 1, chain: 1 }); run(w, hand({ tap: 'vur' }), () => { for (const n of w.events) if (n.type === 'isabet' && n.foe === e) dmg += n.dmg; return false; }, 40);
+  return dmg;
+}
+
 /* Kostümün tek rakibe tek darbesi: her kostüm kendi beklediği hamleyle tetiklenir. */
 export function measureGuise(kit, id, power = 1) {
   const w = bench({ kit: dressed({ ...kit, crit: 0, runes: ['', '', ''], charms: ['', ''] }, { id, power }) }), h = w.hero, e = dummy(w, 'hamleci', 64, 0, { poise: id === 'dag' ? 1 : FAR }), hurt = id === 'dag' ? dummy(w, 'hamleci', 64, 100) : e; let dmg = 0; // sarsıntı yandakinden ölçülür: sersemleyen zaten fazla yer

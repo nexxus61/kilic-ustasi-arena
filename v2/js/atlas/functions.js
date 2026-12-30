@@ -202,6 +202,30 @@ export const BOOK = Object.freeze({
     'status.afflict': 'Rakibe bir hâl verir. Aynısı üst üste binmez, süresi yenilenir.',
     'status.wear': 'Hâllerin süresini işletir, hepsini dört çarpana indirir ve yakar.'
   } },
+  'core/embers.js': { ad: 'Yasak Ocak', ico: 'oz', ne: '501\'den sonra beş parçanın kırılımları: Çatlak Özü ile açılan yeni davranışlar.', islev: {
+    'embers.pct': 'Payı yüzde olarak yazar.',
+    'embers.sn': 'Sayıyı Türkçe ondalıkla yazar.',
+    'embers.cut': 'Darbenin payını cümleye çevirir.',
+    'embers.rule': 'Bir kırılımın adını ve cümlesini kurar.',
+    'embers.shardsOf': 'Geldiğin yol sana kaç Çatlak Özü verdi?',
+    'embers.paid': 'Bir parçanın kademelerine giden öz.',
+    'embers.shardsSpent': 'Bütün parçalara giden öz.',
+    'embers.shardsLeft': 'Elinde kalan öz. Kayda yazılmaz, her seferinde hesaplanır.',
+    'embers.emberOpen': 'Ocak yanıyor mu? 500. bölüm geçilince yanar.',
+    'embers.forgeName': 'Demirci mi, Yasak Ocak mı?',
+    'embers.freshEmbers': 'Yeni kayıt: hiçbir parça kırılmamıştır.',
+    'embers.isEmber': 'Bu parçanın böyle bir kırılımı var mı?',
+    'embers.emberBlocked': 'Parça neden kırılamıyor? Öz, altın, Kırık veya son kademe.',
+    'embers.forgeEmber': 'Üç parayla parçayı bir kademe daha kırar.',
+    'embers.setEmber': 'Parçanın iki kırılımından birini seçer. Bedava değişir.',
+    'embers.activeEmbers': 'Savaşa giren kırılımlar ve kademeleri.',
+    'embers.cleanEmbers': 'Kayıttaki kırılımları onarır; yolun vermediği özü saymaz.',
+    'embers.burn': 'Kırılımın darbesi. Kritik, rün veya ulti dolumu tetiklemez.',
+    'embers.flare': 'Kırılımın işlediğini ekrana ve sese haber verir.',
+    'embers.near': 'Bir noktanın çevresindeki ayakta rakipler.',
+    'embers.swung': 'Darbe kılıcın kendisinden mi geldi?',
+    'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
+  } },
   'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
     'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
     'fields.inside': 'Bu gövde alanın içinde mi?',
@@ -738,6 +762,9 @@ export const BOOK = Object.freeze({
     'showroom.buy': 'Parçayı alır, takar ve kaydeder.'
   } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
+    'workshop.cracks': 'Yasak Ocak\'ta şu an kırılabilecek parça sayısı.',
+    'workshop.idle': 'Kırılmış ama seçimi yapılmamış parça var mı?',
+    'workshop.fracture': 'Bir parçanın kırılımını ekrana hazırlar: bedel, iki seçenek ve neyin eksik olduğu.',
     'workshop.tr': 'Sayıyı Türkçe yazar.',
     'workshop.secs': 'Süreyi iki basamakla yazar.',
     'workshop.createWorkshop': 'İki sayfayı kurar.',
@@ -841,6 +868,8 @@ export const BOOK = Object.freeze({
     'road-screen.detail': 'Seçilen perdenin bossu, altını ve düğmeleri.'
   } },
   'shell/forge-screen.js': { ad: 'Demirci ekranı', ico: 'ors', ne: 'Örs, parçalar ve ağırlık.', islev: {
+    'forge-screen.pair': 'Yan yana iki seçenek düğmesi: damga veya kırılım.',
+    'forge-screen.fracture': 'Parça kartının altındaki kırılım bölümünü çizer.',
     'forge-screen.showForge': 'Demirci sayfasını çizer.',
     'forge-screen.show': 'Sayıları ve parça kartlarını yeniler.',
     'forge-screen.part': 'Tek bir parçanın kartı.'
@@ -911,6 +940,7 @@ export const BOOK = Object.freeze({
     'screens.showRemoved': 'Kaldırma bitti, geride kalan varsa söyler.'
   } },
   'shell/ui.js': { ad: 'Ekran parçaları', ico: 'dugme', ne: 'Her ekranın kullandığı ortak parçalar.', islev: {
+    'ui.ember': 'Çatlak Özü göstergesi.',
     'ui.el': 'Ekrana konan her öğeyi kurar.',
     'ui.line': 'Bir satır yazı.',
     'ui.card': 'Başlıklı levha.',

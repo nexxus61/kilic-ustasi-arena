@@ -14,9 +14,10 @@ import { COSTUMES, FIRST, STEPS, freshCostumes, isCostume, wearCostume } from '.
 import { cleanDaily, freshDaily } from './daily.js';
 import { cleanShowcase, freshShowcase } from './showcase.js';
 import { cleanStory, freshStory } from './story.js';
+import { cleanEmbers, freshEmbers } from './embers.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 8; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol (şema 7'yi bilen sürüm 100'den ilerisini kırpardı)
+export const SCHEMA = 8; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı)
 const OLDER = [2, 3, 4, 5, 6, 7];  // ilerlemesi taşınan eski şemalar
 const DAYS = 1e6; // gün sayısının üst sınırı
 
@@ -26,7 +27,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -90,6 +91,7 @@ export function openSave(raw, now = 0) {
     cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // en son: yola, Ayna'ya ve görevlere bakar
   }
   if (raw.v >= 7) cleanStory(save, raw.hikaye);
+  if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };

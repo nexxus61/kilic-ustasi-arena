@@ -133,6 +133,9 @@ test('yüz boss: her biri motorda dövüşür; dağarcığın hepsi kullanılır
   }
   assert.deepEqual([...used].sort(), [...EVERY].sort(), 'dağarcıkta hiç kullanılmayan hamle var');
 });
+test('yüz boss: ilk hamlesinden önce sersemleyen de toparlanır', () => {
+  for (const c of CHIEFS) { const w = createBattle({ plan: actPlan(c.no / ACT, 0, c.no), seed: 2 }); for (let i = 0; i < 2.4 / TICK; i++) step(w); const b = w.enemies[0]; assert.ok(b.move, c.ad); b.move = createEnemy(w, 'bekci', 0, 0, 0, c).move; stagger(w, b, 0.1); w.hero.safe = 99; for (let i = 0; i < 1 / TICK; i++) step(w); assert.notEqual(b.state, 'stagger', c.ad); }
+});
 test('boss: canı azalınca bir kez yardım çağırır ve öfkelenir; düşünce yardımcıları da düşer', () => {
   const w = createBattle({ plan: actPlan(1, 0, 10), kit: kitOf(), seed: 4 }), seen = []; const go = (sec, each) => { for (let i = 0; i < sec / TICK; i++) { w.hero.safe = 9; step(w); seen.push(...w.events.map(e => e.type)); w.events.length = 0; each?.(); } };
   go(4); const b = w.enemies[0]; assert.equal(b.role, 'bekci'); assert.equal(w.enemies.length, 1); b.hp = b.hpMax * 0.49; go(3);

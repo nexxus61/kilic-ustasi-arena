@@ -23,6 +23,7 @@ import { styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
+import { forgeName, shardsOf } from './core/embers.js';
 import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
@@ -65,11 +66,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
         gold: s.altin, shards: s.kirik, title: titleOf(s), founder: s.kurucu, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
         rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         quests: quests.strip(show),
-        notice: notice() || (over ? 'Açık olan yolu bitirdin. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
+        notice: notice() || (over ? 'Yolun sonuna vardın. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
         main: wait ? { text: 'Devam Et', note: `Bölüm ${wait.bolum} • canın %${life}`, run: onward(s).run } : { text: 'Savaşa Gir', note: s.enBolum ? `Perde ${act} baştan` : 'İlk savaşın seni bekliyor', run: onward(s).run },
         doors: [
           { k: 'bolumler', ico: 'yol', ad: 'Bölümler', note: `Yolun ${s.enBolum} bölümü geçildi`, run: openRoad },
-          { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
+          { k: 'demirci', ico: 'ors', ad: forgeName(s), note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
           { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
           { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
@@ -140,14 +141,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function away() { shut(); audio.unlock(); onScreen(true); window.scrollTo(0, 0); }
   function playRoad(act, first, life) {
     away();
-    let paid = 0, learned = 0;
+    let paid = 0, learned = 0, dug = 0;
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join,
-      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
+      setup() { const s = getSave(); paid = learned = dug = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
       onRoom(w, n) {
-        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
-        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();
+        const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
+        earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; dug += shardsOf(s.enBolum) - shards; settle();
       },
       /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
       /* entry: oda içinde dönen can kapıda kalır, çıkıp girmek iyileştirmez */
@@ -156,12 +157,12 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = shop.ready(s), left = pointsLeft(s);
         const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
-        const smith = ['Demirci', () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
+        const smith = [forgeName(s), () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
         return {
-          heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı gelecek.' : '',
-          gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : [])],
+          heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Bin bölümü geçtin. Yolun sonundasın.' : '',
+          gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : []), ...(dug ? [{ ico: 'oz', value: dug, label: 'Çatlak Özü' }] : [])],
           rows: [[won ? 'Geçtiğin bölüm' : 'Düştüğün bölüm', String(n)]],
-          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
+          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Kılıcını güçlendirip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
           actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
         };
       },

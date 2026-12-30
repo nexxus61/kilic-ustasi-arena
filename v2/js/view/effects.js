@@ -41,7 +41,7 @@ export function createEffects() {
     sur(e) { ring(e.x, e.y, 26, e.r, 0.32, '158,200,255', 11); burst(20, e.x, e.y, { speed: 460, line: true, size: 3, life: 0.4, colors: COLD }); word(e.x, e.y - 84, 'KARŞI DARBE', '#bfe4ff', 18, 0.9); }
   };
   const ON = {
-    isabet(e) { burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : e.kind === 'koz' ? FIRE : e.kind === 'kostum' ? COLD : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
+    isabet(e) { burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
       word(e.x + (Math.random() - 0.5) * 26, e.y - 30 - Math.random() * 10, e.crit ? `${Math.round(e.dmg)}!` : `${Math.round(e.dmg)}`, e.crit ? '#ffd166' : '#f3ece2', e.crit ? 24 : 15, e.crit ? 0.8 : 0.5); },
     blok(e) { burst(9, e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { a: e.a, spread: 1.9, speed: 340, line: true, size: 2.4, colors: COLD }); ring(e.x + Math.cos(e.a) * 22, e.y + Math.sin(e.a) * 22, 4, 26, 0.16, '191,228,255', 4); },
     kalkan_kir(e) { burst(26, e.x + Math.cos(e.a) * 20, e.y + Math.sin(e.a) * 20, { a: e.a, spread: 3, speed: 380, size: 5, life: 0.6, colors: SKIN.kalkanli }); ring(e.x, e.y, 14, 90, 0.35, '191,228,255', 8); word(e.x, e.y - 46, 'KALKAN KIRILDI', '#bfe4ff', 19); },
@@ -83,6 +83,12 @@ export function createEffects() {
     kusursuz(e) { if (spark) glitter(e, 150); ring(e.x, e.y, 16, 130, 0.45, '124,196,255', 8); burst(16, e.x, e.y, { speed: 300, line: true, size: 2.6, life: 0.45, colors: COLD }); word(e.x, e.y - 44, 'KUSURSUZ', '#bfe4ff', 22); },
     /* Kostümün işi kendi renginde görünür; sayısı ve alanı kurallardan gelir. */
     kostum(e) { GUISED[e.id](e); },
+    /* Yasak Ocak'ın işi hep aynı kor rengindedir: alanı varsa halka, sıçradığı yere çizgi, sende kalıyorsa küçük kıvılcım. */
+    kirilim(e) {
+      burst(e.r ? 20 : 8, e.x, e.y, { speed: e.r ? 380 : 240, line: true, size: 2.6, life: 0.4, colors: FIRE }); ring(e.x, e.y, 10, e.r || 42, e.r ? 0.32 : 0.22, '255,138,60', e.r ? 9 : 5);
+      if (e.to) { const [x, y] = e.to, d = Math.hypot(x - e.x, y - e.y), a = Math.atan2(y - e.y, x - e.x); for (let k = 12; k < d; k += 18) burst(2, e.x + Math.cos(a) * k, e.y + Math.sin(a) * k, { speed: 60, size: 3, life: 0.3, colors: FIRE }); }
+      if (e.id === 'infaz') word(e.x, e.y - 58, 'İNFAZ', '#ffab4a', 20, 0.9);
+    },
     siper(e) { burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },
     doldu(e) { burst(4, e.x, e.y, { speed: 160, size: 2.6, life: 0.4, colors: COLD }); },
     carpti(e) { burst(14, e.x, e.y, { speed: 280, size: 4.5, life: 0.45, colors: DUST }); ring(e.x, e.y, 8, 48, 0.2, '255,220,170', 6); },

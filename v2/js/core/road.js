@@ -21,12 +21,12 @@ export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girileb
 /* Yolun bütün eğri sayıları. Motor Odası aynı sabitlerden anlatır. */
 export const CURVES = Object.freeze({
   pressure: Object.freeze({ base: 0.02, rise: 0.57, bend: 0.78, act: 0.08, late: 0.33 }), // başlangıç • ilk çağdaki artış ve büküm • perde içi tırmanış • sonrasının payı
-  growth: Object.freeze({ hp: 1.55, dmg: 0.75, poise: 0.88, late: Object.freeze({ hp: 4.6, dmg: 0.85, poise: 2.4 }) }), // ilk çağın sonunda eklenen pay • late: yolun sonunda bir daha eklenen
+  growth: Object.freeze({ hp: 1.55, dmg: 0.75, poise: 0.88, late: Object.freeze({ hp: 5.2, dmg: 1.35, poise: 2.8 }) }), // ilk çağın sonunda eklenen pay • late: yolun sonunda bir daha eklenen
   /* İlk çağdan sonraki tırmanış (0–1), üç parabol: 500'e kadar gittikçe dikleşir, 500–600 duvardır, sonrası dikliğini yitirerek sona varır.
    * gate, wall: dönüm bölümleri • at: oradaki yükseklik • ease: ilk yokuşun düz payı */
-  climb: Object.freeze({ gate: 500, wall: 600, at: Object.freeze([0.42, 0.72]), ease: 0.3 }),
+  climb: Object.freeze({ gate: 500, wall: 600, at: Object.freeze([0.43, 0.8]), ease: 0.6 }),
   gold: Object.freeze({ base: 90, act: 75, room: 0.07, boss: 0.37, again: 0.5 }),
-  budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24, late: 2.4 }),
+  budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24, late: 3.2 }),
   trap: Object.freeze({ from: 5, base: 1.2, act: 0.36, spread: 0.7, most: 4, boss: 3 })                 // ilk tuzaklı bölüm • sayısı: taban, perde payı, zar, tavan • tuzaklı ilk boss perdesi
 });
 const { pressure: P, growth: G, gold: A, trap: Z, climb: C } = CURVES;

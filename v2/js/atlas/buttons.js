@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { ACT, OPEN, actOf, lastAct } from '../core/road.js';
 import { PARTS, STAMP_AT, WEIGHTS, blocked, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from '../core/forge.js';
+import { COST, forgeEmber, setEmber } from '../core/embers.js';
 import { GATES, MASTERY, givePoint, pointsLeft, setRule, spentPoints, takeBack } from '../core/mastery.js';
 import { ELEMENTS, setRune } from '../core/runes.js';
 import { CHARMS, setCharm } from '../core/charms.js';
@@ -21,6 +22,8 @@ const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * AC
 const rich = (s, bolum = 20) => { const c = copy(s); c.enBolum = Math.max(c.enBolum, bolum); c.altin = Math.max(c.altin, 500); return c; };
 /* Güç sayfaları: yolu bitmiş, altını olan, hiçbir şeyi takılı olmayan kopya. Kırığı her basamağa yeter. */
 const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object.assign(c, { runler: empty.runler, tilsim: empty.tilsim, ulti: empty.ulti, kostum: empty.kostum, vitrin: empty.vitrin, kirik: Math.max(c.kirik, 60) }); };
+/* Yasak Ocak: bütün yolu bitmiş, hiçbir parçası kırılmamış kopya. */
+const smithy = s => { const c = rich(s, OPEN); c.kirilim = resetSave(c).kirilim; c.altin = Math.max(c.altin, COST.altin[0]); return c; };
 const go = (from, to) => () => ({ ad: 'Ekran', once: from, sonra: to });
 const flip = (ad, once = 'Açık', sonra = 'Kapalı') => () => ({ ad, once, sonra });
 
@@ -87,8 +90,10 @@ export const SCREENS = Object.freeze([
         id: `agirlik-${id}`, ad: x.ad, ico: 'terazi', tur: 'seg', yer: 2, ne: x.ne, zincir: 'workshop.openForge.show forge-screen.show | forge.setWeight | workshop.openForge.show.change main.persist | workshop.openForge.show gear.gearOf forge.kitOf',
         dene(s) { const c = copy(s); c.demirci.agirlik = id === 'denge' ? 'agir' : 'denge'; const once = gearOf(c).swing[0].dmg; setWeight(c, id); return { ad: '1. savuruş', once, sonra: gearOf(c).swing[0].dmg }; }
       })),
-      { id: 'sok', ad: 'Parçaları Sök', ico: 'yenile', tur: 'btn', yer: 3, ne: 'Önce sorar, sonra harcanan altının tamamını geri verir.', zincir: 'workshop.openForge.show forge-screen.show | workshop.refund ui.ask forge.takeApart forge.spentOn forge.freshForge | main.persist | ui.toast', dene(s) { const c = rich(s); if (!spentOn(c.demirci)) for (let i = 0; i < 4; i++) upgrade(c, 'namlu'); const once = c.altin; takeApart(c); return { ad: 'Altının', once, sonra: c.altin }; } },
-      { id: 'ors-savas', ad: 'Savaşa Gir', ico: 'kilic', tur: 'primary', yer: 4, ne: 'Yeni takımla kaldığın yere.', zincir: 'workshop.openForge.show forge-screen.show | lobby.onward lobby.playRoad fight.startFight fight.begin lobby.setup gear.gearOf', dene: go('Demirci', 'Savaş') }
+      { id: 'kir', ad: 'Kır', ico: 'oz', tur: 'primary', yer: 3, ne: '500. bölümden sonra her parçanın altında durur. Çatlak Özü, altın ve ileride Kırık harcar; kademe geri alınmaz.', zincir: 'workshop.openForge.show workshop.fracture embers.emberBlocked | workshop.openForge.show forge-screen.show forge-screen.part forge-screen.fracture | workshop.fracture embers.forgeEmber | workshop.openForge.show.change main.persist audio.play', dene(s) { const c = smithy(s), once = c.altin; forgeEmber(c, 'namlu'); return { ad: 'Altının', once, sonra: c.altin }; } },
+      { id: 'kirilim', ad: 'Kırılım seç', ico: 'namlu', tur: 'seg', yer: 4, ne: 'Kırılmış parçada iki kuraldan biri. Bedava değişir, savaşa seçili olan girer.', zincir: 'workshop.openForge.show forge-screen.show forge-screen.part forge-screen.fracture forge-screen.pair | workshop.fracture embers.setEmber | workshop.openForge.show.change main.persist store.save | workshop.openForge.show gear.gearOf embers.activeEmbers', dene(s) { const c = smithy(s), read = () => Object.keys(gearOf(c).embers).length; forgeEmber(c, 'namlu'); const once = read(); setEmber(c, 'namlu', 'infaz'); return { ad: 'Savaşa giren kırılım', once, sonra: read() }; } },
+      { id: 'sok', ad: 'Parçaları Sök', ico: 'yenile', tur: 'btn', yer: 5, ne: 'Önce sorar, sonra harcanan altının tamamını geri verir.', zincir: 'workshop.openForge.show forge-screen.show | workshop.refund ui.ask forge.takeApart forge.spentOn forge.freshForge | main.persist | ui.toast', dene(s) { const c = rich(s); if (!spentOn(c.demirci)) for (let i = 0; i < 4; i++) upgrade(c, 'namlu'); const once = c.altin; takeApart(c); return { ad: 'Altının', once, sonra: c.altin }; } },
+      { id: 'ors-savas', ad: 'Savaşa Gir', ico: 'kilic', tur: 'primary', yer: 6, ne: 'Yeni takımla kaldığın yere.', zincir: 'workshop.openForge.show forge-screen.show | lobby.onward lobby.playRoad fight.startFight fight.begin lobby.setup gear.gearOf', dene: go('Demirci', 'Savaş') }
     ]
   },
   {

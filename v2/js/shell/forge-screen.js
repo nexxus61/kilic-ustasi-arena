@@ -1,18 +1,19 @@
 /* ============================================================================
- * forge-screen.js — Demirci: örste savrulan kılıç, takımın sayıları, ağırlık ve beş parça.
+ * forge-screen.js — Demirci ve Yasak Ocak: örste savrulan kılıç, takımın sayıları, ağırlık, beş parça ve kırılımları.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, off, page, pickable, swap } from './ui.js';
+import { button, coin, el, ember, keyed, line, off, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
 
-export function showForge({ onBack }) {
+export function showForge({ title, onBack }) {
   const canvas = el('canvas', { className: 'anvil', role: 'img', 'aria-label': 'Kılıcının şu anki hâli' }), stats = el('dl', { className: 'kit' }), weight = el('div', { className: 'weight' }), parts = el('div', { className: 'parts' }), go = el('div', { className: 'go' });
-  const purse = page('forge', 'Demirci', onBack, el('div', { className: 'side' }, el('section', { className: 'card' }, canvas, stats, weight), go), parts);
+  const purse = page('forge', title, onBack, el('div', { className: 'side' }, el('section', { className: 'card' }, canvas, stats, weight), go), parts);
   return {
     canvas,
-    /* v: { gold, stats: [[ad, değer]], fight: { text, run }, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,
-     *      parts: [{ id, ico, ad, ne, level, max, from (şeridin başladığı seviye), cap, now, next, price, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] } }] } */
+    /* v: { gold, embers: Çatlak Özü (null: ocak yanmıyor), shards, stats: [[ad, değer]], fight: { text, run }, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,
+     *      parts: [{ id, ico, ad, ne, level, max, from (şeridin başladığı seviye), cap, now, next, price, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] },
+     *      ember: null | { tier, max, cost: { oz, altin, kirik } | null, blocked, why, run, list: [{ id, ad, ne, on, off, run }] } }] } */
     show(v) {
-      purse.replaceChildren(coin(v.gold));
+      purse.replaceChildren(...[v.embers !== null && ember(v.embers), v.embers !== null && shard(v.shards), coin(v.gold)].filter(Boolean));
       stats.replaceChildren(...v.stats.map(([k, x]) => el('div', {}, el('dt', { textContent: k }), el('dd', { className: 'num', textContent: x }))));
       swap(weight, el('h3', { textContent: 'Kılıcın ağırlığı' }), el('div', { className: 'segs', role: 'group', 'aria-label': 'Kılıcın ağırlığı' }, ...v.weights.map(w => pickable(button(w.ad, w.run, 'seg'), w.on, `agirlik-${w.id}`))), line(`${v.weights.find(w => w.on).ne} Bedava, istediğin an değişir.`));
       swap(go, keyed(button(v.fight.text, v.fight.run, 'btn primary', 'kilic'), 'savas'));
@@ -27,6 +28,18 @@ function part(p) {
   return el('section', { className: 'card part' },
     el('div', { className: 'part-head' }, icon(p.ico, 'ico emblem'), el('div', {}, el('h2', { textContent: p.ad }), line(p.ne)), el('b', { className: 'level num' }, String(p.level), el('small', { textContent: ` / ${p.max}` }), el('span', { className: 'sr', textContent: ' seviye' }))), track,
     el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: p.now }), p.next && el('span', { textContent: ` → ${p.next}` })), buy), p.price && p.why ? line(p.why) : null,
-    p.stamps.open ? el('div', { className: 'pair', role: 'group', 'aria-label': `${p.ad} damgası` }, ...p.stamps.list.map(s => { const b = pickable(button('', s.run, 'seg stamp'), s.on, `damga-${s.id}`); b.replaceChildren(el('b', { textContent: s.ad }), el('small', { textContent: s.ne })); return b; })) : line(p.stamps.text),
-    p.stamps.open && !p.stamps.list.some(s => s.on) ? line('Bir damga seç. Bedavadır, istediğin an değiştirirsin.', 'good') : null);
+    p.stamps.open ? pair(`${p.ad} damgası`, 'damga', p.stamps.list) : line(p.stamps.text),
+    p.stamps.open && !p.stamps.list.some(s => s.on) ? line('Bir damga seç. Bedavadır, istediğin an değiştirirsin.', 'good') : null,
+    p.ember && fracture(p.id, p.ad, p.ember));
+}
+function pair(name, key, list) {
+  return el('div', { className: 'pair', role: 'group', 'aria-label': name }, ...list.map(s => { const b = off(pickable(button('', s.run, 'seg stamp'), s.on, `${key}-${s.id}`), !!s.off); b.replaceChildren(el('b', { textContent: s.ad }), el('small', { textContent: s.ne })); return b; }));
+}
+/* Kırılım: parçanın Yasak Ocak'taki işi. Bedel üç paradan oluşur, yalnızca gerekenler yazılır. */
+function fracture(id, ad, e) {
+  const buy = keyed(off(el('button', { type: 'button', className: `btn buy${e.blocked ? '' : ' primary'}`, onclick: e.run }), !!e.blocked), `kir-${id}`);
+  if (e.cost) buy.append(...[el('span', { textContent: 'Kır' }), ember(e.cost.oz), coin(e.cost.altin), e.cost.kirik && shard(e.cost.kirik)].filter(Boolean)); else buy.append(icon('tamam'), el('span', { textContent: 'Üç kademe de kırıldı' }));
+  return el('div', { className: 'fracture' },
+    el('div', { className: 'headline' }, el('h3', { textContent: 'Kırılım' }), el('span', { className: 'cracks', role: 'img', 'aria-label': `${e.max} kademeden ${e.tier} kırıldı` }, ...Array.from({ length: e.max }, (_, i) => el('i', { className: i < e.tier ? 'done' : '' })))),
+    pair(`${ad} kırılımı`, 'kirilim', e.list), e.tier && !e.list.some(s => s.on) ? line('Bir kırılım seç. Bedavadır, istediğin an değiştirirsin.', 'good') : null, buy, e.why ? line(e.why) : null);
 }
