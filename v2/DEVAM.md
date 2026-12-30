@@ -55,7 +55,7 @@ Son ana menü: 9 kapı 3×3 (Bölümler, Demirci, Ustalık, Rünler, Tılsım ve
 - Eşitleyici: `functions.js`'te eksik ve fazla işlevleri listeler, cümleleri yazar, `calls.js`'i `node tests/v2.source.mjs` çıktısıyla yeniler (önce geçici dosyaya, sonra kopya).
 - Ayna botları: üstüne yürüyüp VUR basılı tutan ve uyarıyı 0,27 sn geç gören, %28 ihtimalle kaçırmayan normal bot. "Kaçınma": menzilindeyken başlayan savuruş/DÖN/ulti'nin boşa gitme payı. "Hareketsiz": hızı saniyede 20 birimin altındaki anlar.
 - Kostüm dengesi: kalabalık odada oynayan bot, `actPlan` odaları ve düello, sonuç "+10" takıma göre.
-- Tarayıcı: Playwright, `/home/user`'dan `python3 -m http.server 8000`, `http://localhost:8000/kilic-ustasi-arena/v2/`; Supabase istekleri taklit edilir; kayıt `kua2_save` içinde `{ damga, veri }` zarfındadır.
+- Tarayıcı: Playwright, `/home/user`'dan `python3 -m http.server 8000`, oyun repo klasörünün altındaki `v2/` adresinden açılır; Supabase istekleri taklit edilir; kayıt `kua2_save` içinde `{ damga, veri }` zarfındadır.
 
 ## Dikkat
 
