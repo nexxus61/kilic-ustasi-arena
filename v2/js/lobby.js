@@ -11,7 +11,7 @@ import { ask, asking } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
-import { portrait, runHall, runMeeting } from './practice.js';
+import { portrait, runHall, runMeeting, sealOf } from './practice.js';
 import { startFight } from './fight.js';
 import { createWorkshop } from './workshop.js';
 import { createArsenal } from './arsenal.js';
@@ -23,6 +23,7 @@ import { styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
+import { TRAITS } from './core/traits.js';
 import { forgeName, shardsOf } from './core/embers.js';
 import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 
@@ -128,10 +129,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     visit(screen.show);
   }
   function openGuide() {
-    const met = getSave().tanidik; let watched = met.at(-1) || '';
+    const met = getSave().tanidik; let watched = met.findLast(id => FOES[id]) || '';
     const { canvas } = showGuide({
       moves: moveTexts(touch, false, !!getSave().ulti.secili), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
-      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
+      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) })),
+      traits: Object.entries(TRAITS).filter(([id]) => met.includes(id)).map(([id, t]) => ({ ad: t.ad, ne: t.ne, face: sealOf(id) }))
     });
     visit(null, canvas && runMeeting(canvas, quality, () => watched));
   }

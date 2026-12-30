@@ -4,11 +4,12 @@
  * ==========================================================================*/
 import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
 import { createBattle, step } from '../core/battle.js';
-import { createEnemy, stepEnemy } from '../core/enemies.js';
+import { createEnemy, drum, stepEnemy } from '../core/enemies.js';
+import { wearTrait } from '../core/traits.js';
 import { pickTarget } from '../core/hero.js';
 import { hitEnemy, hitFriend, kill, setState, strikeHero } from '../core/combat.js';
 import { kitOf } from '../core/forge.js';
-import { ACT, actPlan, growthAt, pressureAt } from '../core/road.js';
+import { ACT, OPEN, actPlan, growthAt, pressureAt } from '../core/road.js';
 import { areaOf } from '../core/ground.js';
 import { createTraps } from '../core/traps.js';
 import { duelPlan, winDuel } from '../core/duel.js';
@@ -202,6 +203,15 @@ export function measureTrap(kind, who, n) {
 /* Gerçek bir düello, Ayna ayağa kalkana kadar yürütülür. */
 function facing(kit, i) { const w = createBattle({ kit, plan: duelPlan(i, kit), seed: 3 }); run(w, hand(), () => w.enemies[0]?.mind && w.enemies[0].state === 'roam'); w.events.length = 0; return w; }
 export const measureMirror = (kit, i) => { const { hpMax, poiseMax } = facing(kit, i).enemies[0]; return { hp: hpMax, poise: poiseMax }; };
+/* Uzaktaki rakibin sana yürüyüşü. awake: Öfkeli yaralı, Kindar'ın yoldaşı düşmüş • drum: yanında davulcu var */
+export function measureStride(role, { trait = '', awake = false, drum: loud = false, n = 1 }) {
+  const w = bench({ pressure: pressureAt(n), at: { x: 90, y: ARENA.h / 2 } }), e = dummy(w, role, 690); w.axes.speed = axesAt(pressureAt(n)).speed; wearTrait(e, trait); e.rest = 99;
+  if (awake) { if (trait === 'ofkeli') e.mad = true; if (trait === 'kindar') e.grudge = 9; }
+  if (loud && role !== 'davulcu') dummy(w, 'davulcu', 640, 190);
+  run(w, hand(), (_, k) => { drum(w, TICK); return k > 50; }, 60); return Math.hypot(e.vx, e.vy);
+}
+/* Siperli rakibe art arda iki savuruş: işleyen hasarları */
+export function measureWard() { const w = bench(), e = dummy(w, 'hamleci', 60), cut = () => { const was = e.hp; hitEnemy(w, e, { dmg: HERO.swing[0].dmg, poise: 0, push: 0, x: w.hero.x, y: w.hero.y, kind: 'vur' }); return was - e.hp; }; wearTrait(e, 'siperli'); return { once: cut(), sonra: cut() }; }
 /* Hamleye başladığın andan Ayna'nın belleğinde belirdiği ana kadar (sn). what: 'don' | 'ulti' */
 export function measureSight(i, what) {
   const w = facing({ ...kitOf(), ulti: { id: 'yargi', power: 1 } }, i), h = w.hero, { mind } = w.enemies[0], act = what === 'don' ? 'spin' : 'ulti'; let from = 0, seenAt = 0; h.ult = 1;
@@ -215,7 +225,7 @@ export function measureEvade() {
 }
 /* İlk gün k kademeyi yenen, sonra her gün yeniden yenen kesedeki Kırık. */
 export function measureShards(k, days) {
-  const s = Object.assign(freshSave(), { enBolum: 100 }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
+  const s = Object.assign(freshSave(), { enBolum: OPEN }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
   return s.kirik;
 }
 

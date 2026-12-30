@@ -55,6 +55,20 @@ export const ROLES = freeze({
     guard: { half: 1.15, dmg: 0.1, poise: 0.4 },     // önden gelen VUR'un geçen payı
     attack: { kind: 'darbe', range: 98, track: 0.5, lock: 0.42, reach: 122, half: 0.95, strike: 0.12, recover: 1, dmg: 20, rest: 1.3 }
   },
+  /* İlk çağdan sonra gelenler. alone: yanında yoldaşı kalmayınca yaklaştığı uzaklık */
+  mizrakci: {
+    ad: 'Mızraklı', cost: 1.3, hp: 62, r: 18, speed: 138, turn: 7, poise: 44, mass: 1.3, near: 122, far: 176,
+    attack: { kind: 'yargi', min: 84, range: 192, track: 0.5, lock: 0.42, len: 206, half: 17, strike: 0.12, recover: 0.85, dmg: 15, rest: 1.5 } // min: dibindekine uzun silahını çeviremez
+  },
+  davulcu: {
+    ad: 'Davulcu', cost: 1.5, hp: 68, r: 19, speed: 118, turn: 6, poise: 38, mass: 1.2, near: 196, far: 246, alone: 78,
+    beat: { r: 240, speed: 1.2, rest: 1.6, every: 1.2 }, // çevresindeki yoldaşlarının yürüyüşü ve dinlenmesi bu kat hızlanır
+    attack: { kind: 'cark', range: 100, r: 112, track: 0.5, lock: 0.44, strike: 0.14, recover: 0.95, dmg: 13, rest: 1.9 }
+  },
+  akinci: {
+    ad: 'Akıncı', cost: 1.5, hp: 56, r: 18, speed: 152, turn: 8, poise: 38, mass: 1, near: 150, far: 232,
+    attack: { kind: 'atla', range: 252, track: 0.5, lock: 0.44, r: 78, strike: 0.34, recover: 1, dmg: 16, rest: 1.9 }
+  },
   /* İlk boss. Her perdede aynı kişidir ama yeni hamle öğrenir. from: bu perdeden itibaren • min, range: hamleyi seçtiği uzaklık */
   bekci: {
     ad: 'Zindan Bekçisi', boss: true, cost: 1, hp: 470, r: 34, speed: 128, turn: 3, poise: 150, mass: 9, near: 0, far: 96, calm: 5, stun: 1.7,

@@ -11,7 +11,7 @@ import { SPARK } from './styles.js';
 
 const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24;
 const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'];
-const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
+const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], mizrakci: ['#3f7f94', '#2c5a6b', '#e6f3f5'], davulcu: ['#b98a3e', '#7a4a86', '#f3e3bb'], akinci: ['#8e8f9a', '#4a4652', '#ded6c4'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
 
 const RUNE = Object.fromEntries(Object.entries(INK).map(([id, c]) => [id, ['#ffffff', `rgb(${c})`, `rgb(${c})`]])), UPPER = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [id, r.ad.toLocaleUpperCase('tr-TR')]));
 
@@ -57,6 +57,9 @@ export function createEffects() {
     halka(e) { burst(24, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: DUST }); },
     yarik(e) { for (let d = 60; d <= e.len; d += 74) burst(4, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { speed: 210, size: 5, life: 0.5, colors: DUST }); },
     ofke(e) { ring(e.x, e.y, 30, 210, 0.55, '255,90,54', 12); burst(40, e.x, e.y, { speed: 420, size: 5, life: 0.7, colors: WOUND }); word(e.x, e.y - 74, 'ÖFKELENDİ', '#ff8a5c', 24, 1.4); },
+    davul(e) { ring(e.x, e.y, 26, e.r, 0.7, '233,196,120', 3); ring(e.x, e.y, 14, 60, 0.3, '255,226,160', 5); },
+    kizdi(e) { ring(e.x, e.y, 16, 74, 0.35, '255,170,92', 6); word(e.x, e.y - 44, 'ÖFKELENDİ', '#ffb07a', 16, 0.9); },
+    siper_dustu(e) { ring(e.x, e.y, 34, 62, 0.3, '191,228,255', 5); word(e.x, e.y - 44, 'SİPER DÜŞTÜ', '#bfe4ff', 16, 0.8); },
     cagri(e) { ring(e.x, e.y, 30, 150, 0.45, '255,214,120', 8); word(e.x, e.y - 98, 'YARDIM ÇAĞIRDI', '#ffd166', 18, 1.2); },
     yara(e) { burst(16, e.x, e.y, { a: e.a, spread: 2.4, speed: 340, size: 3.4, colors: WOUND }); ring(e.x, e.y, 10, 60, 0.25, '255,90,70', 7); },
     atil(e) { burst(10, e.x, e.y, { a: e.a + Math.PI, spread: 1.4, speed: 190, size: 5, life: 0.4, colors: DUST }); },

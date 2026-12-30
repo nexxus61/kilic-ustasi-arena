@@ -21,5 +21,5 @@ export function showDuel({ onBack }) {
 }
 function tier(t) {
   const b = pickable(button('', t.run, `seg foe-tier ${t.state}`), t.on, `kademe-${t.id}`);
-  b.replaceChildren(el('span', { className: 'medal num' }, t.state === 'kilit' ? icon('kilit') : t.state === 'gecti' ? icon('tamam') : t.no), el('b', { textContent: t.ad }), t.prize ? shard(t.prize) : el('i', { className: 'paid', textContent: 'Bugün alındı' }), el('small', { textContent: t.ne }), el('small', { className: 'state', textContent: t.text })); return b;
+  b.replaceChildren(el('span', { className: 'medal num' }, t.state === 'kilit' ? icon('kilit') : t.state === 'gecti' ? icon('tamam') : t.no), el('b', { textContent: t.ad }), t.prize ? shard(t.prize) : el('i', { className: 'paid', textContent: 'Bugünlük bitti' }), el('small', { textContent: t.ne }), el('small', { className: 'state', textContent: t.text })); return b;
 }

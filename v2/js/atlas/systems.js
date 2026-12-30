@@ -3,7 +3,7 @@
  * Her bağın kanıtı çekirdekten o anda hesaplanır: bir yanı değiştir, öteki yan değişsin.
  * ==========================================================================*/
 import { FAIR, HERO, ROLES, STAGGER, axesAt } from '../core/tuning.js';
-import { ACT, CURVES, budgetAt, goldAt, growthAt, helpersAt, pressureAt, roomPlan } from '../core/road.js';
+import { ACT, CURVES, actPlan, budgetAt, goldAt, growthAt, helpersAt, pressureAt, roomPlan } from '../core/road.js';
 import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade } from '../core/forge.js';
 import { freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
@@ -16,6 +16,7 @@ import { buy } from '../core/unlock.js';
 import { gearOf } from '../core/gear.js';
 import { TIERS, mirrorGrowth, tierOpensAt, winDuel } from '../core/duel.js';
 import { FIELDS } from '../core/fields.js';
+import { TRAITS } from '../core/traits.js';
 import { freezeOf, shakeOf, soundOf } from '../view/reactions.js';
 import { pieceLock } from '../core/showcase.js';
 import * as lab from './lab.js';
@@ -51,7 +52,8 @@ export const NODES = Object.freeze([
   { id: 'kostum', ad: 'Kostüm', ico: 'kostum', yer: [2, 6], ne: 'Altı oynayış, eşit güç. Her biri tek bir hamleyi ödüllendirir.', islev: ['costumes.joinCostume', 'costumes.dressed', 'costumes.raiseCostume', 'costumes.wearCostume'], hesap: ['kostum'] },
   { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] },
   { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', yer: [0, 7], ne: 'İz, parıltı, amblem ve unvan. Yalnızca görünür; hiçbir hesap onu okumaz.', islev: ['showcase.pieceLock', 'showcase.buyPiece', 'showcase.wearPiece', 'showcase.styleOf'], hesap: ['vitrin'] },
-  { id: 'ocak', ad: 'Yasak Ocak', ico: 'oz', yer: [1, 7], ne: 'Kalıcı güç 550\'de biter. Sonrası beş parçanın kırılımlarıdır: düz güç değil, yeni bir davranış.', islev: ['embers.forgeEmber', 'embers.setEmber', 'embers.activeEmbers', 'embers.joinEmbers'], hesap: ['ocak'] }
+  { id: 'ocak', ad: 'Yasak Ocak', ico: 'oz', yer: [1, 7], ne: 'Kalıcı güç 550\'de biter. Sonrası beş parçanın kırılımlarıdır: düz güç değil, yeni bir davranış.', islev: ['embers.forgeEmber', 'embers.setEmber', 'embers.activeEmbers', 'embers.joinEmbers'], hesap: ['ocak'] },
+  { id: 'nitelik', ad: 'Nitelik', ico: 'kafa', yer: [2, 7], ne: 'İlk çağdan sonra bazı rakipler bir huyla gelir. Huyu başındaki mühürden okunur; uyarısı kısalmaz.', islev: ['traits.traitsAt', 'traits.markWaves', 'traits.wearTrait', 'traits.paceOf'], hesap: ['huy'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -136,7 +138,7 @@ export const LINKS = Object.freeze([
   { a: 'ulti', b: 'ayna', ne: 'Ultinin hazırlığını da görür: alt kademeler geç, üst kademeler vaktinde.', kanit: () => ({ yap: 'Acemi yerine Gerçek Ayna', ad: 'Ultini görmesi (sn)', once: lab.measureSight(0, 'ulti'), sonra: lab.measureSight(5, 'ulti') }) },
   { a: 'bolum', b: 'ayna', ne: `Kademeleri yol açar: ilki 1. perdenin, sonuncusu ${tierOpensAt(TIERS.length - 1)}. perdenin bossuyla.`, kanit: () => { const n = acts => TIERS.filter((_, i) => tierOpensAt(i) <= acts).length; return { yap: '1. perdeden 10. perdeye geç', ad: 'Yolu açılan kademe', once: n(0), sonra: n(10) }; } },
   { a: 'ayna', b: 'can', ne: 'Darbesi senin canından türer: Zırh büyüse de kaç darbeye dayandığın pek değişmez.', kanit: () => { const t = TIERS[0], dmg = ROLES.ayna.moves.savur.dmg; return { yap: 'Acemi\'nin kesiğini ye', ad: 'Canın', once: base.hp, sonra: base.hp - lab.measureWound(base, { dmg, pressure: t.baski, growth: mirrorGrowth(base, 0) }).life }; } },
-  { a: 'ayna', b: 'kirik', ne: 'Her kademe öder. İlk zafer iki kat, sonra günde bir kez.', kanit: () => { const s = owned(ACT); winDuel(s, 0, 1); return { yap: 'Acemi\'yi ilk kez yen', ad: 'Kırık', once: 0, sonra: s.kirik }; } },
+  { a: 'ayna', b: 'kirik', ne: 'Her kademe öder. İlk zafer iki kat, sonra günde bir kez ve günün payı bitene kadar.', kanit: () => { const s = owned(ACT); winDuel(s, 0, 1); return { yap: 'Acemi\'yi ilk kez yen', ad: 'Kırık', once: 0, sonra: s.kirik }; } },
   { a: 'kirik', b: 'kostum', ne: 'Kırık kostümü açar ve güçlendirir. Altısının bedeli aynıdır.', kanit: () => { const s = Object.assign(owned(ACT), { kirik: 9 }), once = gearOf(s).costume.power; raiseCostume(s, 'kizil'); return { yap: 'Kızıl Pelerin\'i güçlendir', ad: 'Kostümün gücü (kat)', once, sonra: gearOf(s).costume.power }; } },
   { a: 'kirik', b: 'ulti', ne: 'Kırık, ultiye altından ayrı beş basamak daha verir.', kanit: () => { const s = Object.assign(owned(ACT * ULTIS.firtina.perde), { kirik: 9 }); setUlti(s, 'firtina'); const once = activeUlti(s).power; raiseUlti(s, 'firtina', 'kirik'); return { yap: 'Kırık ile bir basamak', ad: 'Fırtınanın gücü (kat)', once, sonra: activeUlti(s).power }; } },
   { a: 'kostum', b: 'takim', ne: 'Hazır sayıların yerinde kalır; kostüm yalnızca kendi kuralını getirir.', kanit: () => ({ yap: 'Gece Kuşağı giy', ad: 'Kusursuz aralığı (sn)', once: lab.measureWindow(base, 'kizil'), sonra: lab.measureWindow(base, 'gece') }) },
@@ -151,6 +153,8 @@ export const LINKS = Object.freeze([
   { a: 'bolum', b: 'ocak', ne: '500\'ü geçince ocak yanar; sonraki her boss Çatlak Özü bırakır, büyük bosslar iki tane.', kanit: () => ({ yap: 'Bölüm 500 → 550', ad: 'Çatlak Özü', once: shardsOf(500), sonra: shardsOf(550) }) },
   { a: 'altin', b: 'ocak', ne: 'Demirci dolunca altının işi kırılımlardır.', kanit: () => ({ yap: '500. bölümü geç', ad: 'Ocak', once: emberOpen({ enBolum: 499 }) ? 'Yanıyor' : 'Sönük', sonra: emberOpen({ enBolum: 500 }) ? 'Yanıyor' : 'Sönük' }) },
   { a: 'ocak', b: 'takim', ne: 'Seçtiğin kırılımlar takımla savaşa girer; hazır sayıların değişmez.', kanit: () => ({ yap: 'Çelik Yankısı\'nı üçüncü kademeye çıkar', ad: '3. savuruşun götürdüğü', once: lab.measureFracture(base, 0), sonra: lab.measureFracture(base, 3) }) },
+  { a: 'bolum', b: 'nitelik', ne: `Altı nitelik ${TRAITS.cevik.from} ile ${TRAITS.kindar.from} arasında açılır, payları yol boyunca artar.`, kanit: () => { const n = act => actPlan(act).rooms.reduce((s, r) => s + (r.marks || []).flat().filter(Boolean).length, 0); return { yap: 'Perde 10 → 100', ad: 'Perdedeki nitelikli', once: n(10), sonra: n(100) }; } },
+  { a: 'nitelik', b: 'rakipler', ne: 'Rakibin sayısını değil davranışını değiştirir: hızlanır, direnir, yineler veya öç alır.', kanit: () => { const { once, sonra } = lab.measureWard(); return { yap: 'Siperli Hamleci\'ye iki savuruş', ad: 'İşleyen hasar', once, sonra }; } },
   { a: 'kirik', b: 'ocak', ne: 'İkinci ve üçüncü kademe altınla birlikte Kırık da ister.', kanit: () => ({ yap: 'Birinci yerine üçüncü kademeyi kır', ad: 'İstediği Kırık', once: COST.kirik[0], sonra: COST.kirik[2] }) },
   { a: 'vitrin', b: 'goruntu', ne: 'Seçtiğin görünüş takımla savaşa gider; onu yalnızca çizim okur.', kanit: () => ({ yap: 'Zümrüt izini tak', ad: 'Çizilen iz', once: lab.measureTrace('gumus'), sonra: lab.measureTrace('zumrut') }) }
 ]);
@@ -198,6 +202,7 @@ export const EVENTS = Object.freeze([
   { tip: 'tuzak_uyari', ad: 'Tuzak uyardı', kim: 'traps.stepTraps', ek: { trap: 'diken' } }, { tip: 'tuzak', ad: 'Diken fırladı', kim: 'traps.stepTraps', ek: { trap: 'diken', a: 0, r: 66 } }, { tip: 'tuzak', ad: 'Yıldırım düştü', kim: 'traps.stepTraps', ek: { trap: 'yildirim', a: 0, r: 98 } }, { tip: 'tuzak', ad: 'Alev çıktı', kim: 'traps.stepTraps', ek: { trap: 'ates', a: 0, r: 290 } },
   { tip: 'tepkime', ad: 'Tepkime', kim: 'runes.react', ek: { id: 'buhar', r: 125 } },
   { tip: 'kostum', ad: 'Yarım ay fırladı', kim: 'costumes.show', ek: { id: 'kizil', a: 0, len: 250 }, sen: true }, { tip: 'kostum', ad: 'Yer sarsıldı', kim: 'costumes.show', ek: { id: 'dag', r: 120 } }, { tip: 'kostum', ad: 'Kalkan geri patladı', kim: 'costumes.show', ek: { id: 'sur', r: 135 }, sen: true },
+  { tip: 'davul', ad: 'Davul vurdu', kim: 'enemies.drum', ek: { r: 240 } }, { tip: 'kizdi', ad: 'Nitelikli öfkelendi', kim: 'enemies.stepEnemy', ek: {} }, { tip: 'siper_dustu', ad: 'Siperi düştü', kim: 'combat.hitEnemy', ek: {} },
   { tip: 'kirilim', ad: 'Çatlak Zemin', kim: 'embers.flare', ek: { id: 'deprem', r: 130 } }, { tip: 'kirilim', ad: 'İnfaz', kim: 'embers.flare', ek: { id: 'infaz' } }, { tip: 'kirilim', ad: 'Kor Akışı', kim: 'embers.flare', ek: { id: 'akis' }, sen: true },
   { tip: 'kalkan', ad: 'Kalkan geldi', kim: 'combat.guardUp', ek: { amount: 12 }, sen: true }, { tip: 'ulti_hazir', ad: 'Ulti doldu', kim: 'ulti.add', ek: {}, sen: true }, { tip: 'ulti_basla', ad: 'Ulti hazırlığı', kim: 'hero.startUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Yargı indi', kim: 'ulti.stepUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Fırtına başladı', kim: 'ulti.stepUlti', ek: { id: 'firtina', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Sığınak serildi', kim: 'ulti.stepUlti', ek: { id: 'siginak', a: 0 }, sen: true },
   { tip: 'cakil', ad: 'Yere çakıldı', kim: 'enemies.STRIKE.atla', ek: { r: 94 } }, { tip: 'halka', ad: 'Halka', kim: 'enemies.STRIKE.halka', ek: { reach: 430, time: 0.78 } }, { tip: 'yarik', ad: 'Yarık', kim: 'enemies.STRIKE.yarik', ek: { a: Math.PI, len: 430 } }, { tip: 'ofke', ad: 'Öfkelendi', kim: 'enemies.stepEnemy', ek: {} }, { tip: 'cagri', ad: 'Yardım çağırdı', kim: 'battle.watchBoss', ek: {} },

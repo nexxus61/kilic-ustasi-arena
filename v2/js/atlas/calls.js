@@ -14,7 +14,7 @@ export const CALLS = Object.freeze({
     'battle.watchBoss': 'combat.kill battle.send combat.tell',
     'battle.direct': 'battle.sendWave battle.watchBoss combat.tell combat.breathe battle.enterRoom',
     'battle.isOver': '',
-    'battle.step': 'traps.stepTraps status.wear fields.stepFields hero.stepHero enemies.stalk enemies.giveTurns mirror.stepMirror enemies.stepEnemy enemies.stepArrows enemies.separate hooks.hear battle.direct'
+    'battle.step': 'traps.stepTraps status.wear fields.stepFields hero.stepHero enemies.stalk enemies.drum enemies.giveTurns mirror.stepMirror enemies.stepEnemy enemies.stepArrows enemies.separate hooks.hear battle.direct'
   },
   'core/bosses.js': {
     'bosses.move': '',
@@ -41,9 +41,9 @@ export const CALLS = Object.freeze({
     'combat.setState': '',
     'combat.guarding': '',
     'combat.breakGuard': 'combat.tell',
-    'combat.hitEnemy': 'combat.guarding combat.breakGuard geometry.turnTo combat.kill combat.tell combat.stagger',
+    'combat.hitEnemy': 'combat.guarding combat.breakGuard geometry.turnTo combat.tell traits.pushOf combat.kill combat.stagger',
     'combat.stagger': 'combat.setState combat.guardUp combat.tell',
-    'combat.kill': 'combat.setState combat.tell',
+    'combat.kill': 'combat.setState traits.avenge combat.tell',
     'combat.bleed': 'combat.kill',
     'combat.hitFriend': 'combat.hitEnemy',
     'combat.crash': 'combat.tell combat.hitEnemy combat.alive',
@@ -98,7 +98,7 @@ export const CALLS = Object.freeze({
     'duel.tierCount': '',
     'duel.tierOpensAt': '',
     'duel.roman': '',
-    'duel.tierOf': 'duel.roman',
+    'duel.tierOf': 'mirror.habitOf duel.roman',
     'duel.tierOpen': 'duel.tierCount unlock.passed duel.tierOpensAt',
     'duel.cutRate': '',
     'duel.mightOf': 'duel.cutRate costumes.crushOf',
@@ -106,7 +106,8 @@ export const CALLS = Object.freeze({
     'duel.duelPlan': 'duel.tierOf duel.mirrorGrowth',
     'duel.freshDuel': '',
     'duel.rollDuel': 'day.turnDay',
-    'duel.shardsFor': 'duel.tierOf',
+    'duel.dailyLeft': 'duel.tierOf',
+    'duel.shardsFor': 'duel.tierOf duel.dailyLeft',
     'duel.winDuel': 'duel.rollDuel duel.shardsFor'
   },
   'core/embers.js': {
@@ -134,7 +135,7 @@ export const CALLS = Object.freeze({
     'embers.joinEmbers': 'hooks.listen'
   },
   'core/enemies.js': {
-    'enemies.createEnemy': '',
+    'enemies.createEnemy': 'traits.wearTrait',
     'enemies.stalk': 'combat.alive geometry.clamp',
     'enemies.urge': '',
     'enemies.predictOf': '',
@@ -166,14 +167,15 @@ export const CALLS = Object.freeze({
     'enemies.giveTurns': 'enemies.wantsAttack enemies.busyCount enemies.urge enemies.movesFor enemies.startWindup',
     'enemies.busyCount': '',
     'enemies.startWindup': 'combat.setState enemies.predictOf combat.tell',
-    'enemies.roam': 'enemies.urge enemies.foresee geometry.turnBy combat.alive traps.shun enemies.steer',
+    'enemies.drum': 'combat.alive combat.tell',
+    'enemies.roam': 'enemies.urge traits.paceOf enemies.foresee geometry.turnBy combat.alive traps.shun enemies.steer',
     'enemies.hopAway': 'geometry.clamp combat.setState combat.tell',
     'enemies.steer': '',
     'enemies.pulse': 'combat.setState enemies.slide combat.bleed',
     'enemies.prepare': 'combat.tell enemies.dragShape combat.setState enemies.AIM.hamle enemies.ok enemies.AIM.darbe enemies.AIM.atla enemies.AIM.halka enemies.AIM.yarik enemies.AIM.cark enemies.AIM.yargi',
     'enemies.land': 'enemies.STRIKE.hamle enemies.yaylim enemies.STRIKE.darbe enemies.STRIKE.atla enemies.STRIKE.halka enemies.STRIKE.yarik enemies.STRIKE.cark enemies.STRIKE.yargi',
     'enemies.stepEnemy': 'enemies.pulse combat.tell enemies.hopAway enemies.roam enemies.steer enemies.prepare enemies.land combat.setState enemies.backToRoam enemies.busyCount enemies.clearShot enemies.startWindup enemies.slide combat.crash',
-    'enemies.backToRoam': 'combat.setState enemies.urge',
+    'enemies.backToRoam': 'combat.setState enemies.urge traits.restOf',
     'enemies.slide': 'geometry.clamp',
     'enemies.stepArrows': 'combat.alive geometry.touches combat.hitEnemy combat.strikeHero combat.sendBack combat.hitFriend combat.tell geometry.clamp',
     'enemies.separate': 'combat.alive enemies.part combat.crash',
@@ -269,7 +271,9 @@ export const CALLS = Object.freeze({
     'mastery.withRules': ''
   },
   'core/mirror.js': {
-    'mirror.mindOf': '',
+    'mirror.habitOf': '',
+    'mirror.mindAt': '',
+    'mirror.mindOf': 'mirror.mindAt',
     'mirror.dangerOf': '',
     'mirror.wake': 'mirror.mindOf mirror.blank',
     'mirror.blank': '',
@@ -310,7 +314,7 @@ export const CALLS = Object.freeze({
     'road.helpersAt': '',
     'road.trapsAt': 'road.actOf road.isBoss geometry.createRandom',
     'road.share': '',
-    'road.roomPlan': 'road.wavesAt road.share road.goldAt road.pressureAt road.growthAt road.isBoss bosses.chiefAt ground.layTraps road.trapsAt road.helpersAt road.actOf',
+    'road.roomPlan': 'road.wavesAt traits.traitsAt road.climbAt road.share road.goldAt road.pressureAt road.growthAt traits.markWaves road.isBoss bosses.chiefAt ground.layTraps road.trapsAt road.helpersAt road.actOf',
     'road.actPlan': 'road.roomPlan story.epochOf'
   },
   'core/runes.js': {
@@ -389,6 +393,16 @@ export const CALLS = Object.freeze({
     'story.previewStory': 'story.cleanStory story.before',
     'story.before': ''
   },
+  'core/traits.js': {
+    'traits.isTrait': '',
+    'traits.traitsAt': 'geometry.createRandom',
+    'traits.markWaves': '',
+    'traits.wearTrait': 'traits.isTrait',
+    'traits.paceOf': '',
+    'traits.restOf': '',
+    'traits.pushOf': '',
+    'traits.avenge': ''
+  },
   'core/traps.js': {
     'traps.createTraps': '',
     'traps.grounded': 'combat.alive',
@@ -453,6 +467,12 @@ export const CALLS = Object.freeze({
     'auras.koz': '',
     'auras.siginak': '',
     'auras.drawFields': 'auras.koz auras.siginak'
+  },
+  'view/badges.js': {
+    'badges.line': '',
+    'badges.fill': '',
+    'badges.drawSeal': '',
+    'badges.drawTrait': 'badges.drawSeal'
   },
   'view/camera.js': {
     'camera.createCamera': '',
@@ -520,12 +540,15 @@ export const CALLS = Object.freeze({
     'figures.ayna': 'figures.person figures.mirrorPose figures.whirlOf',
     'figures.golge': 'figures.person figures.mirrorPose figures.whirlOf',
     'figures.hamleci': 'figures.strain figures.ease figures.feet figures.poly figures.blob figures.ink figures.arm',
+    'figures.mizrakci': 'figures.strain figures.ease figures.feet figures.poly figures.blob figures.ink figures.arm',
+    'figures.davulcu': 'figures.strain geometry.clamp figures.feet figures.blob figures.ink figures.arm figures.poly',
+    'figures.akinci': 'figures.strain figures.ease figures.mix figures.feet figures.poly figures.lines figures.blob figures.arm figures.ink',
     'figures.okcu': 'figures.strain figures.feet figures.poly figures.blob figures.arm figures.ink figures.arrow',
     'figures.kalkanli': 'figures.strain figures.ease figures.feet figures.mix figures.poly figures.blob figures.ink',
     'figures.bekci': 'figures.strain figures.ease styles.ageOf figures.feet figures.poly figures.mix figures.blob figures.ink figures.balta figures.topuz figures.mizrak figures.kilic',
     'figures.arrow': 'figures.poly',
     'figures.drawArrow': 'figures.poly figures.arrow',
-    'figures.drawEnemy': 'figures.ease figures.shadow figures.strain figures.stars figures.ayna figures.golge figures.hamleci figures.okcu figures.kalkanli figures.bekci',
+    'figures.drawEnemy': 'figures.ease figures.shadow figures.strain figures.stars figures.ayna figures.golge figures.hamleci figures.mizrakci figures.davulcu figures.akinci figures.okcu figures.kalkanli figures.bekci',
     'figures.drawEcho': 'geometry.clamp figures.crescent',
     'figures.stars': '',
     'figures.drawBars': 'geometry.clamp'
@@ -544,7 +567,7 @@ export const CALLS = Object.freeze({
     'scene.restyle': 'effects.setQuality',
     'scene.release': '',
     'scene.react': 'reactions.shakeOf',
-    'scene.draw': 'scene.at snares.drawTraps auras.drawFields surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign scene.trail figures.drawEnemy figures.drawHero surges.drawReady figures.drawSlash surges.drawSurge figures.drawEcho figures.drawArrow auras.drawTags figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
+    'scene.draw': 'scene.at snares.drawTraps auras.drawFields surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign scene.trail figures.drawEnemy figures.drawHero surges.drawReady figures.drawSlash surges.drawSurge figures.drawEcho figures.drawArrow auras.drawTags badges.drawTrait figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
     'scene.trail': '',
     'scene.pointers': 'geometry.clamp'
   },
@@ -628,7 +651,7 @@ export const CALLS = Object.freeze({
     'duel-room.next': 'duel.tierOpen',
     'duel-room.why': 'duel.tierOpensAt duel.tierOf',
     'duel-room.open': 'duel-room.next duel-screen.showDuel duel.rollDuel duel-room.today duel-room.show practice.runMeeting',
-    'duel-room.show': 'duel.tierOpen duel.tierOf duel-room.why duel-room.play duel.tierCount duel.shardsFor duel-screen.show',
+    'duel-room.show': 'duel.tierOpen duel.tierOf duel-room.why duel-room.play duel.tierCount duel.shardsFor duel.dailyLeft duel-screen.show',
     'duel-room.play': 'duel.tierOf',
     'duel-room.setup': 'gear.gearOf duel.duelPlan',
     'duel-room.onResult': 'duel.winDuel duel-room.today duel.tierOpen duel.tierOf duel-room.open',
@@ -678,7 +701,7 @@ export const CALLS = Object.freeze({
     'lobby.fresh': 'road.actOf ui.ask lobby.playRoad',
     'lobby.best': 'save.recordKey',
     'lobby.openTraining': 'side-screens.showTraining practice.portrait lobby.best lobby.playTrial lobby.open lobby.visit store.set side-screens.show',
-    'lobby.openGuide': 'side-screens.showGuide lore.moveTexts lobby.open practice.portrait lobby.visit practice.runMeeting',
+    'lobby.openGuide': 'side-screens.showGuide lore.moveTexts lobby.open practice.portrait practice.sealOf lobby.visit practice.runMeeting',
     'lobby.onMeet': '',
     'lobby.away': 'lobby.shut audio.unlock',
     'lobby.playRoad': 'lobby.away fight.startFight lobby.open quests.join',
@@ -757,6 +780,7 @@ export const CALLS = Object.freeze({
     'practice.plaque': '',
     'practice.portrait': 'practice.plaque snares.drawTrap ground.areaOf enemies.createEnemy battle.createBattle combat.setState figures.drawEnemy',
     'practice.likeness': 'practice.plaque forge.kitOf battle.createBattle figures.drawHero',
+    'practice.sealOf': 'practice.plaque badges.drawSeal',
     'practice.swatch': 'practice.plaque styles.drawPiece'
   },
   'quests.js': {

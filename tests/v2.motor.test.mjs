@@ -68,9 +68,9 @@ test('düğmenin önce / sonra örneği her kayıtta gerçekten değişir', () =
   }
 });
 
-test('37 hesabın hepsi, ayarları nasıl çevrilirse çevrilsin motorun ölçtüğü sayıyı verir', () => {
+test('38 hesabın hepsi, ayarları nasıl çevrilirse çevrilsin motorun ölçtüğü sayıyı verir', () => {
   const pick = createRandom(7), any = list => list[Math.floor(pick() * list.length)]; let count = 0;
-  assert.equal(MACHINES.length, 37); assert.equal(new Set(MACHINES.map(m => m.id)).size, 37);
+  assert.equal(MACHINES.length, 38); assert.equal(new Set(MACHINES.map(m => m.id)).size, 38);
   for (const m of MACHINES) {
     assert.ok(GROUPS[m.grup] && m.islev.length, m.id); m.islev.forEach(id => assert.ok(by[id], `${m.id}: ${id}`));
     const all = m.ayar.map(a => [a.k, a.tip === 'cubuk' ? [a.min, Math.round((a.min + a.max) / 2 / a.adim) * a.adim, a.max] : a.tip === 'sec' ? a.liste.map(x => x[0]) : [false, true]]);

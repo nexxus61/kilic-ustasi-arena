@@ -195,6 +195,40 @@ const BODY = {
     blob(g, 2, 0, 9.5, 9.5, '#6b3018');
     g.fillStyle = ink('#ffd9a0'); g.beginPath(); g.arc(8, -3, 1.9, 0, TAU); g.arc(8, 3, 1.9, 0, TAU); g.fill();
   },
+  /* Mızraklı: iki elle tutulan uzun mızrak. Dibine girilince ucu havada kalır. */
+  mizrakci(g, e, detail) {
+    const pull = strain(e) * 18, push = e.state === 'strike' ? 34 : e.state === 'recover' ? 26 * (1 - ease(e.t / e.time * 1.3)) : 0, at = push - pull;
+    feet(g, e.walked, Math.hypot(e.vx, e.vy) > 25, 18, '#17262c');
+    poly(g, [2, -13, -17, -12, -23, -4, -19, 0, -23, 4, -17, 12, 2, 13], '#2c5a6b', 2.2);
+    g.save(); g.translate(at, 0); poly(g, [-44, 9.4, 58, 9.4, 58, 12.6, -44, 12.6], '#c9b48a', 1.8); poly(g, [56, 5, 64, 7, 86, 11, 64, 15, 56, 17], '#e6f3f5', 2); poly(g, [48, 7, 55, 9, 55, 13, 48, 15], '#d08a3c', 1.4); g.restore();
+    blob(g, 0, 0, 11.5, 16, '#3f7f94');
+    if (detail) { g.strokeStyle = ink('#2c5a6b'); g.lineWidth = 2.6; g.beginPath(); g.moveTo(-4, -11); g.lineTo(6, 0); g.lineTo(-4, 11); g.stroke(); }
+    arm(g, 0, 13, -6 + at * 0.7, 11, '#3f7f94'); arm(g, 0, -12, 26 + at * 0.7, 9, '#3f7f94');
+    blob(g, 2, 0, 9.6, 9.6, '#e6f3f5'); poly(g, [-10, -2.4, 11, -2.4, 11, 2.4, -10, 2.4], '#d08a3c', 1.4);
+    g.fillStyle = ink('#12252c'); g.fillRect(7, -6, 2.6, 12);
+  },
+  /* Davulcu: karnında davul, iki tokmak. Çalarken tokmaklar sırayla iner. */
+  davulcu(g, e, detail) {
+    const w = strain(e), play = e.state === 'roam' ? Math.sin(e.t * 15) : 0, spin = e.state === 'strike' ? TAU * clamp(e.t / Math.max(0.01, e.time), 0, 1) : 0;
+    feet(g, e.walked, Math.hypot(e.vx, e.vy) > 20, 19, '#2a1c30');
+    blob(g, -3, 0, 13.5, 18, '#7a4a86'); if (detail) { g.strokeStyle = ink('#e9c478'); g.lineWidth = 2; g.beginPath(); g.moveTo(-8, -15); g.lineTo(6, -9); g.moveTo(-8, 15); g.lineTo(6, 9); g.stroke(); }
+    g.save(); g.rotate(spin);
+    blob(g, 17, 0, 12.5, 15.5, '#b98a3e'); blob(g, 17, 0, 9, 12, '#f3e3bb', 1.6); if (detail) { g.strokeStyle = ink('#c98f6a'); g.lineWidth = 1.4; g.beginPath(); g.ellipse(17, 0, 4.5, 6.5, 0, 0, TAU); g.stroke(); }
+    for (const s of [-1, 1]) { const a = s * (0.95 + w * 0.9) - (spin ? s * 0.4 : 0), r = 22 + play * s * 4 + (spin ? 14 : 0), hx = Math.cos(a) * r, hy = Math.sin(a) * r; arm(g, -2, s * 14, hx, hy, '#7a4a86'); poly(g, [hx, hy - 1.6, hx + 15, hy - 1.6 - s * 4, hx + 15, hy + 1.6 - s * 4, hx, hy + 1.6], '#6b4a30', 1.4); blob(g, hx + 17, hy - s * 4.4, 4.2, 4.2, '#efe2c6', 1.8); }
+    g.restore();
+    blob(g, -2, 0, 9.5, 9.5, '#33203a'); poly(g, [-12, -5, 1, -8.6, 4, 0, 1, 8.6, -12, 5], '#e9c478', 1.8);
+  },
+  /* Akıncı: kanat gibi açılan post, iki kısa kama. */
+  akinci(g, e, detail) {
+    const w = strain(e), up = e.state === 'strike' ? 1 : 0, low = e.state === 'recover' ? 1 - ease(e.t / e.time) : 0, open = mix(0.35, 1, Math.max(up, w * 0.5));
+    feet(g, e.walked, Math.hypot(e.vx, e.vy) > 25, 17, '#231f27');
+    for (const s of [-1, 1]) poly(g, [4, s * 4, -8, s * (12 + 12 * open), -22, s * (16 + 15 * open), -18, s * (9 + 9 * open), -26, s * (7 + 6 * open), -15, s * 3], '#4a4652', 2.2);
+    if (detail) lines(g, '#8e8f9a', 1.6, [-4, -8, -18, -14 - 10 * open], [-4, 8, -18, 14 + 10 * open]);
+    blob(g, 0, 0, 10.5, 14, '#8e8f9a');
+    for (const s of [-1, 1]) { const x = mix(13, 5, w) + up * 14 + low * 12, y = s * (mix(13, 18, w) - low * 5); arm(g, 1, s * 11, x, y, '#8e8f9a'); poly(g, [x, y - 2.6, x + 17, y - 1.4 - s * 2, x + 23, y - s * 3, x + 17, y + 1.8 - s * 2, x, y + 2.6], '#ded6c4', 1.8); }
+    blob(g, 2, 0, 9, 9, '#3a3540'); poly(g, [6, -9, 17, 0, 6, 9, 8, 0], '#ded6c4', 1.8); // gagalı miğfer
+    g.fillStyle = ink('#ffd166'); g.beginPath(); g.arc(5.4, -4, 1.6, 0, TAU); g.arc(5.4, 4, 1.6, 0, TAU); g.fill();
+  },
   okcu(g, e, detail) {
     const pull = strain(e);
     feet(g, e.walked, Math.hypot(e.vx, e.vy) > 25, 15, '#1c2a1e');

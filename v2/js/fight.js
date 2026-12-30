@@ -5,6 +5,7 @@
 import { ROLES, TICK, TRAPS } from './core/tuning.js';
 import { createBattle, isOver, step } from './core/battle.js';
 import { ULTIS } from './core/ulti.js';
+import { TRAITS } from './core/traits.js';
 import { createScene } from './view/scene.js';
 import { freezeOf, slowOf, soundOf } from './view/reactions.js';
 import { showFight } from './shell/fight-screen.js';
@@ -91,7 +92,8 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     const here = [...new Set([...w.rooms[room].flat(), ...w.traps.map(t => t.kind)])], stranger = here.find(id => !known(id)), fresh = here.find(id => !met.has(id));
     here.forEach(id => met.add(id));
     const opening = bolum > 100 && bolum % 100 === 1; // yeni çağın ilk odası
-    const greet = () => { const tip = stranger ? '' : boss ? bossTip(w.act, w.plan.rooms[room].chief) || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName() : opening ? AGE_NAMES[w.plan.cag - 1] : name, tip, tip ? 5200 : 1400); };
+    const trait = w.plan.rooms[room].marks?.flat().find(id => id && !known(id)); // yeni nitelik kart açmaz, odanın başında bir satırla tanıtılır
+    const greet = () => { if (trait) onMeet(trait); const tip = trait ? `${TRAITS[trait].ad}: ${TRAITS[trait].ne}` : stranger ? '' : boss ? bossTip(w.act, w.plan.rooms[room].chief) || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName() : opening ? AGE_NAMES[w.plan.cag - 1] : name, tip, tip ? 5200 : 1400); };
     if (stranger) introduce(stranger, greet); else greet(); // odada en çok bir kart: ötekini sonraki oda tanıtır
   }
   /* Yeni rakip veya tuzak: savaş durur, ne yaptığı ve cevabı canlı gösterilir. "Tanıtıldı" ancak karta basılınca yazılır. */

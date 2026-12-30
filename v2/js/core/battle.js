@@ -5,7 +5,7 @@
 import { ARENA, HERO, LEVELS, ROLES, ROOM, SPAWN, TICK, TRIALS, axesAt } from './tuning.js';
 import { TAU, clamp, createRandom } from './geometry.js';
 import { createHero, stepHero } from './hero.js';
-import { createEnemy, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
+import { createEnemy, drum, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
 import { stepMirror } from './mirror.js';
 import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
@@ -51,15 +51,15 @@ function enterRoom(w, room) {
   tell(w, 'oda', w.hero.x, w.hero.y, { room, bolum: plan.bolum, boss: plan.boss });
 }
 /* Rakip kahramanın dibinde doğmaz ve önce yerde işaretlenir. */
-function place(w, role, a, gold) {
+function place(w, role, a, gold, trait) {
   const h = w.hero, far = SPAWN.away + w.random() * 60, m = SPAWN.margin;
   let x = clamp(h.x + Math.cos(a) * far, m, ARENA.w - m), y = clamp(h.y + Math.sin(a) * far, m, ARENA.h - m);
   if (Math.hypot(x - h.x, y - h.y) < SPAWN.away * 0.75) { x = clamp(h.x - Math.cos(a) * far, m, ARENA.w - m); y = clamp(h.y - Math.sin(a) * far, m, ARENA.h - m); } // duvar dibi: karşı yana
-  const e = createEnemy(w, role, x, y, gold, ROLES[role].boss && w.plan.rooms[w.room].chief || undefined); w.enemies.push(e);
+  const e = createEnemy(w, role, x, y, gold, ROLES[role].boss && w.plan.rooms[w.room].chief || undefined, trait); w.enemies.push(e);
   tell(w, 'dogus', x, y, { boss: !!e.cfg.boss });
 }
-function send(w, list, coins) { const start = w.random() * TAU; list.forEach((role, i) => place(w, role, start + i / list.length * TAU + (w.random() - 0.5) * 0.5, coins?.[i] || 0)); }
-function sendWave(w) { const { coins } = w.plan.rooms[w.room], i = w.wave++; send(w, w.rooms[w.room][i], coins?.[i]); }
+function send(w, list, coins, marks) { const start = w.random() * TAU; list.forEach((role, i) => place(w, role, start + i / list.length * TAU + (w.random() - 0.5) * 0.5, coins?.[i] || 0, marks?.[i])); }
+function sendWave(w) { const { coins, marks } = w.plan.rooms[w.room], i = w.wave++; send(w, w.rooms[w.room][i], coins?.[i], marks?.[i]); }
 
 /* Boss: canı azaldıkça yardım çağırır; düşünce yardımcıları da düşer. */
 function watchBoss(w) {
@@ -101,7 +101,7 @@ export function step(w, input = IDLE) {
 
   stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
-  if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
+  if (w.phase === 'fight') { stalk(w, TICK); drum(w, pace); giveTurns(w, pace); }
   for (const e of w.enemies) if (e.cfg.duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);

@@ -2,6 +2,7 @@
  * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler, Vitrin, hikâye ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
+import { TRAITS } from './traits.js';
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
 import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge } from './forge.js';
 import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoints, takeBack } from './mastery.js';
@@ -51,7 +52,7 @@ export function openSave(raw, now = 0) {
       if (save.demirci.seviye[p] >= STAMP_AT && PARTS[p].damga.some(s => s.id === stamp[p])) save.demirci.damga[p] = stamp[p];
     }
     if (typeof d.agirlik === 'string' && Object.hasOwn(WEIGHTS, d.agirlik)) save.demirci.agirlik = d.agirlik;
-    if (Array.isArray(raw.tanidik)) save.tanidik = [...Object.keys(ROLES), ...Object.keys(TRAPS)].filter(r => raw.tanidik.includes(r));
+    if (Array.isArray(raw.tanidik)) save.tanidik = [...Object.keys(ROLES), ...Object.keys(TRAPS), ...Object.keys(TRAITS)].filter(r => raw.tanidik.includes(r));
     if (isObject(raw.kosu)) {
       const bolum = whole(raw.kosu.bolum, OPEN), can = typeof raw.kosu.can === 'number' && raw.kosu.can > 0 ? Math.min(1, raw.kosu.can) : 0;
       if (bolum && can && actOf(bolum) <= lastAct(save.enBolum) && bolum <= save.enBolum + 1) save.kosu = { bolum, can };

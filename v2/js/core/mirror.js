@@ -20,7 +20,26 @@ export const MINDS = Object.freeze([
   { see: 0.25, think: 0.14, rest: 0.88, noise: 0.18, react: 0.86, dodge: 2, refill: 2.6, care: 0.75, bait: 0.6, punish: 0.85, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] },
   { see: 0.2, think: 0.12, rest: 0.78, noise: 0.12, react: 0.94, dodge: 2, refill: 2.2, care: 0.85, bait: 0.7, punish: 1, combo: 2, moves: ['savur', 'cark', 'hamle', 'yargi'] }
 ].map(m => Object.freeze({ ...m, moves: Object.freeze(m.moves) })));
-export const mindOf = w => MINDS[w.plan.duel?.akil ?? 0];
+/* Yansımalar: altıncı kademeden sonra her çağın sonunda gelen Ayna. Güçten çok huyla ayrılırlar ve üç huy sırayla döner.
+ * from, to: ilk ve son yansımanın aklı, arası düz uzanır • longer: bu yansımadan sonra zincire bir kesik daha eklenir • gözü bir insanın tepkisinden hızlı olmaz */
+export const HABITS = Object.freeze({
+  avci: Object.freeze({ ne: 'Boşa giden her hamlenin üstüne gelir.', punish: 1.4, rest: 0.74 }),
+  sabirli: Object.freeze({ ne: 'Seni yemler, kolay yakalanmaz.', bait: 1.45, punish: 1.3, refill: 0.7, rest: 0.66 }),
+  hircin: Object.freeze({ ne: 'Kesiklerini durmadan bağlar, nefes aldırmaz.', combo: 1, rest: 0.95, care: 0.75 })
+});
+export const DEEP = Object.freeze({
+  count: 9, longer: 4, from: Object.freeze({ see: 0.195, think: 0.115, rest: 0.75, noise: 0.11, react: 0.945, refill: 2.15, care: 0.86, bait: 0.7, punish: 1.02 }),
+  to: Object.freeze({ see: 0.165, think: 0.09, rest: 0.52, noise: 0.04, react: 0.97, refill: 1.7, care: 0.95, bait: 0.85, punish: 1.2 })
+});
+export const habitOf = i => Object.keys(HABITS)[(i - MINDS.length) % 3];
+const REFLECTIONS = Array.from({ length: DEEP.count }, (_, n) => {
+  const base = MINDS.at(-1), h = HABITS[habitOf(n + MINDS.length)], k = n / (DEEP.count - 1), m = { ...base };
+  for (const id of Object.keys(DEEP.from)) m[id] = (DEEP.from[id] + (DEEP.to[id] - DEEP.from[id]) * k) * (h[id] || 1);
+  m.combo += (h.combo || 0) + (n >= DEEP.longer ? 1 : 0); m.react = Math.min(0.97, m.react); return Object.freeze(m);
+});
+/* i: kademenin aklı (duel.js); yol uzarsa son yansımada kalır */
+export const mindAt = i => MINDS[i] || REFLECTIONS[Math.min(REFLECTIONS.length, i - MINDS.length + 1) - 1];
+export const mindOf = w => mindAt(w.plan.duel?.akil ?? 0);
 
 /* step: atılışın boyu (dokunulmazlık vermez: yalnızca yer değiştirir) • gap: senin menzilinin ne kadar dışında beklediği • sway: çevrende dolanma payı
  * prep, back, open: hazırlanırken, kilitlenince ve toparlanırken yürüyüşünün payı • wall: bu kadar yaklaşınca duvardan uzaklaşır • lead: üstüne gelenin kaç saniye sonraki uzaklığına göre başlar • spite: yediği her darbenin iştahına eklediği • busy: hamle yaparken iştahının dolma payı */

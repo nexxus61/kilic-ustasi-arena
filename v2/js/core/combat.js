@@ -2,6 +2,7 @@
  * combat.js — Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma ve ölüm.
  * Kim, ne zaman vurur bilmez; onu hero.js ve enemies.js söyler.
  * ==========================================================================*/
+import { avenge, pushOf } from './traits.js';
 import { FRIENDLY, HERO, STAGGER } from './tuning.js';
 import { touches, turnTo } from './geometry.js';
 import { STAMPS } from './forge.js';
@@ -51,7 +52,9 @@ export function hitEnemy(w, e, hit) {
     if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
+  if (e.ward) { e.ward = false; blocked = true; dmg = poise = push = 0; tell(w, 'siper_dustu', e.x, e.y); } // Siperli: ilk darbe işlemez
   if (e.state === 'stagger') dmg *= STAGGER.dmg;
+  push *= pushOf(e);
   dmg *= e.soft; poise *= e.frail; // status.js
   e.hp -= dmg; e.poise -= poise; e.calm = cfg.calm || STAGGER.calm; e.flash = 0.1; e.shown = 1;
   e.kx -= Math.cos(from) * push / cfg.mass; e.ky -= Math.sin(from) * push / cfg.mass;
@@ -70,7 +73,7 @@ export function stagger(w, e, time) {
 export function kill(w, e, kind) {
   const boss = !!e.cfg.boss;
   setState(e, 'dead', boss ? 1.1 : 0.55); e.hp = 0;
-  w.tally.kills++; w.loot += e.gold;
+  w.tally.kills++; w.loot += e.gold; avenge(w, e);
   tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e });
 }
 /* Testere damgası: rakip kanadıkça can verir. */

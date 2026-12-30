@@ -18,6 +18,7 @@ import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { drawTrap } from './view/snares.js';
 import { createScene } from './view/scene.js';
 import { drawPiece } from './view/styles.js';
+import { drawSeal } from './view/badges.js';
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
@@ -100,7 +101,7 @@ export function runAnvil(canvas, kit) {
 /* ==================== KURAL GÖSTERİMİ ==================== */
 /* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • can: kahramanın başlangıç canı (pay) • dolu: ulti hazırdır • kalkan: başlangıç kalkanı (pay) • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
  * Süreler takıma göre değişebilir: işlev verilirse kit ile çağrılır. */
-const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna';
+const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna', M = 'mizrakci', D = 'davulcu', C = 'akinci';
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
 const HIT = ROLES[K].attack.track * axesAt(0).track + ROLES[K].attack.lock * axesAt(0).lock; // kalkanlının darbesinin indiği an
 const chain = (kit, extra = 0) => 0.2 + kit.swing.reduce((t, s) => t + s.windup + s.active + s.recover, 0) - kit.swing[2].recover + extra; // üçüncü savuruşun bittiği an
@@ -134,6 +135,9 @@ export const MEET = Object.freeze({
   hamleci: { len: () => 2.9, play: [[0.5, 'yuru', 0.1, 1, 0.3]], hold: () => [LOCK(ROLES[H].attack) + 0.25, 2.1], put: [[H, 186, 0, { vur: true, hp: 36 }]] },
   okcu: { len: () => 3.1, play: [[0.72, 'yuru', 0, 1, 0.28], [1.3, 'atil', 1, -0.36]], hold: () => [1.5, 2.4], put: [[O, 212, 0, { vur: true, hp: 36 }]] },
   kalkanli: { len: () => 3.1, play: [[HIT - 0.12, 'atil', 1, 0.1]], hold: () => [HIT + 0.12, 2.5], put: [[K, 92, 0, { vur: true, hp: 36 }]] },
+  mizrakci: { len: () => 3, play: [[0.62, 'yuru', 0.1, 1, 0.3], [LOCK(ROLES[M].attack) + 0.12, 'atil', 1, -0.45]], hold: () => [LOCK(ROLES[M].attack) + 0.32, 2.4], put: [[M, 176, 0, { vur: true, hp: 36 }]] },
+  davulcu: { len: () => 3.2, play: [[0.3, 'yuru', -1, 0, LOCK(ROLES[D].attack) - 0.3], [LOCK(ROLES[D].attack) + 0.2, 'atil', 1, 0]], hold: () => [LOCK(ROLES[D].attack) + 0.4, 2.7], put: [[D, 92, 0, { vur: true, hp: 36 }], [H, 172, -104], [H, 172, 104]] },
+  akinci: { len: () => 3, play: [[0.7, 'yuru', -0.2, 1, LOCK(ROLES[C].attack) + ROLES[C].attack.strike - 0.72], [LOCK(ROLES[C].attack) + 0.5, 'atil', 0.1, -1]], hold: () => [LOCK(ROLES[C].attack) + 0.55, 2.5], put: [[C, 205, 0, { vur: true, hp: 36 }]] },
   bekci: { len: () => 3.2, play: [[0.4, 'yuru', -1, 0.12, slash - 0.4], [slash + 0.2, 'atil', 1, -0.08]], hold: () => [slash + 0.4, 2.7], put: [[B, 128, 0, { vur: true, move: 'savur' }]] },
   ayna: { len: () => 2, play: [[thrust - 0.34, 'yuru', 0.15, 1, 0.34]], hold: () => [thrust + 0.2, 1.6], put: [[A, 196, 0, { vur: true, move: 'hamle' }]] },
   diken: { len: () => 3, play: [[0.6, 'yuru', -1, 0, 0.4], [1.5, 'atil', 1, 0]], hold: () => [1.75, 2.5], put: [[H, 98, 0, { hp: 90 }]], traps: [['diken', 52, 0, 0, 0.35]] },
@@ -252,7 +256,7 @@ export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pi
 
 /* ==================== PORTRE ==================== */
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
-const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], ayna: [86, 10, 8] };
+const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], mizrakci: [94, 16, 8], davulcu: [80, 6, 4], akinci: [78, 6, 2], ayna: [86, 10, 8] };
 const plaque = size => { const c = document.createElement('canvas'), r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true'); return c; };
 /* chief: bossun kimliği (bosses.js → chiefAt) */
 export function portrait(role, size = 56, chief = undefined) {
@@ -267,5 +271,7 @@ export function likeness(costume, size = 46) {
   const c = plaque(size), g = c.getContext('2d'), z = c.width / 92, kit = kitOf(), { hero } = createBattle({ kit: { ...kit, look: { ...kit.look, costume } } });
   hero.face = 0.42; g.setTransform(z, 0, 0, z, c.width / 2 - 9 * z, c.height / 2 - 8 * z); drawHero(g, hero, 0, 0, true); return c;
 }
+/* Niteliğin mührü */
+export function sealOf(id, size = 40) { const c = plaque(size); drawSeal(c.getContext('2d'), id, c.width / 2, c.width / 2, c.width / 24); return c; }
 /* Vitrin parçasının küçük resmi */
 export function swatch(kind, id, size = 46) { const c = plaque(size); drawPiece(c.getContext('2d'), kind, id, c.width); return c; }

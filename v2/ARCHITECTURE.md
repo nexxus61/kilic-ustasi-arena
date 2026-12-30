@@ -69,6 +69,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
+| `core/traits.js` | Nitelikler: açıldıkları bölüm, odadaki payları, etkileri ve yürüyüş tavanı |
 | `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
 | `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı yalnızca burada değişir |
@@ -78,7 +79,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/ulti.js` | Ulti: dolum, ortak hazırlık, üç ultinin işi, güç basamakları |
 | `core/status.js`, `core/fields.js` | Rakibin üstündeki geçici hâller; savaşta yere serilen alanlar |
 | `core/mirror.js` | Ayna'nın aklı: gecikmeli göz, niyet puanları, ayaklar, atılış hakkı |
-| `core/duel.js` | Düello: altı kademe, açılışı, takımdan türeyen güç, Kırık |
+| `core/duel.js` | Düello: altı kademe, dokuz yansıma, açılışları, takımdan türeyen güç, Kırık |
 | `core/costumes.js` | Kostümler: altı oynayış, sayıları, basamakları ve savaştaki kancaları |
 | `core/daily.js` | Günlük Görevler: görev listesi, sayaçlar, ödül |
 | `core/day.js` | Takvim: gün yalnızca ileri gider. Düello ve görevler aynı kuralı kullanır |
@@ -89,6 +90,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/fighter-kits.js` | Alaz ve Sera'nın dövüş kontratı: ortak tavanlar ve stil farkı. Savaş henüz okumaz |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
+| `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
@@ -143,6 +145,10 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Uzun yol.** Yol 1000 bölümdür (`OPEN`). İlk yüz bölümün odaları ve sayıları `PILOT`'a bağlıdır: yol uzasa da bir rakam oynamaz (testte özeti durur). 101'den sonra perdenin kurguları karılmış
   bir destedir (`dealt`): bir perdede iki oda aynı kurguyu oynamaz, komşu perdeler ayrı sıra ve ayrı dalga düzeni alır.
+- **Yeni rakipler.** Her biri bir alışkanlığı bozar. Mızraklı (101) uzun ve dar bir çizgi vurur, dibine girene mızrağını çeviremez. Davulcu (201) uzakta durur, 240 birim içindekileri hızlandırır ve sık saldırtır;
+  sersemleyince susar, yalnız kalınca üstüne yürür. Akıncı (301) olduğun yere atlar, indiği dairenin dışı güvenlidir ve inince açık kalır. Üçü de ilk çağının ilk üç odasında, kartla tanıtılır; `RECENT` desteyi en yeni on beş kurguda tutar.
+- **Nitelikler** (`traits.js`). 101'den sonra perdenin altı odasında bazı rakipler bir huyla gelir: Çevik (101), Demir (151), Öfkeli (251), Siperli (351), İki Vuruşlu (451), Kindar (551). Payları yolun başında üçte bir, sonunda yüzde altmıştır;
+  701'den sonra bir odada iki nitelik karışır. Hiçbiri uyarıyı kısaltmaz, sayı kalabalığı eklemez, bosslarda çıkmaz. Nitelik ve davul birlikte yürüyüşü en çok 1,35 kat hızlandırır (`MARKS.most`): geri çekilen rakip her zaman yakalanır.
 - **Tırmanış.** `climbAt` üç paraboldür: 500'e kadar gittikçe dikleşir, 500–600 duvardır (yolun en dik yeri), sonrası dikliğini yitirerek 1000'e varır. Duvar bilerek kalıcı gücün bittiği yerdedir: 550'ye kadar Demirci, sonrasında kırılımlar ve bilek taşır. Baskı, can, denge, darbe ve bütçe aynı eğriyi okur.
 - **On çağ.** Her yüz bölüm bir çağdır; adı ve bossları `story.js` → `EPOCHS`, renkleri `view/styles.js` → `AGES`'tedir. Zemin soluk kalır (doygunluk en çok %14): kırmızı yalnızca uyarınındır.
 - **Yüz boss** (`bosses.js`). Her 50'de adı hikâyeden gelen bir büyük boss (20), aralarında seksen perde bossu. Hepsi Bekçi'nin gövdesini ve on bir hamlelik ortak dağarcığı (`MOVES`) paylaşır;
@@ -238,8 +244,10 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 - **Ayak ile kılıç ayrıdır.** Hazırlanırken de toparlanırken de yürür; yalnızca sersemleyince durur. Beklemesi ile toparlanması aynı saate bağlı değildir, bu yüzden donup kalmaz.
 - **Kaçınma.** Üçüncü savuruşu, DÖN'ü ve ulti hazırlığını görünce kademesine göre bir olasılıkla atılır. Hakkı sayılıdır, zamanla dolar; atılış dokunulmazlık vermez. Hakkı bitince vurulur.
 - **Güç.** Canı senin kesme gücünden, darbesi canından, dengesi denge kırışından türer (`mirrorGrowth`). `bend` 1'den küçüktür: güçlenen biraz öne geçer.
-- **Kırık** yalnızca buradan gelir. Bir kademenin ilk zaferi iki kat öder (altısı 24 Kırık), sonra her kademe günde bir kez (en çok 12). Altına çevrilmez.
-- **Uzun yol.** İlk altı kademenin perdesi (`DUEL.opens`) yol uzasa da değişmez. Sonra her on perdede bir kademe açılır (`tierCount`, `tierOpensAt`): Gerçek Ayna'nın güçlenen hâli.
+- **Kırık** yalnızca buradan gelir. Bir kademenin ilk zaferi iki kat öder (altısı 24, dokuz yansıma 54 daha), sonra her kademe günde bir kez, hepsi birlikte günde en çok `DUEL.daily` = 12. Altına çevrilmez.
+  Kostümler ve ultiler 158, bütün kırılımlar 150 Kırık ister. Toplam 308'e, on beş kademeyi yenebilen 20 günde, yalnızca ilk dördünü yenebilen 50 günde varır.
+- **Uzun yol.** İlk altı kademenin perdesi (`DUEL.opens`) yol uzasa da değişmez. Sonra her on perdede bir kademe açılır (`tierCount`, `tierOpensAt`): Gerçek Ayna'nın dokuz yansıması. Yansıma güçten çok akılla zorlaşır (`DEEP`, `mindAt`): biraz daha erken görür, az bekler, hakkı çabuk dolar.
+  Üstüne sırayla bir huy taşır (`HABITS`): avcı boşa giden hamlenin üstüne gelir, sabırlı yemler, hırçın kesiklerini durmadan bağlar. Gözü 0,165 sn'den, atılış hakkı 2'den ileri gitmez: insanın yapamayacağını yapmaz.
 - **Ayar.** Ayna'nın sayısı değişince iki botla ölçülür: üstüne yürüyüp VUR basılı tutan ve normal oynayan. Hareketsiz payı %10'un altında, basılı tutanın Gerçek Ayna'yı yenmesi istisna kalmalıdır.
 
 ## Kostümler

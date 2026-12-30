@@ -78,6 +78,7 @@ export const BOOK = Object.freeze({
     'enemies.busyCount': 'Şu anda uyaran veya vuran kaç rakip var?',
     'enemies.startWindup': 'Rakibi saldırıya kaldırır: uyarısı bu anda başlar.',
     'enemies.roam': 'Beklerken yürüyüş: sırası gelen sokulur, öbürleri çevreni sarar.',
+    'enemies.drum': 'Davulcunun menzilindeki yoldaşlarını hızlandırır; sersemleyen davul susar.',
     'enemies.hopAway': 'Okçu dibine girilince geri sıçrar; köşedeyse yer olan yana kaçar.',
     'enemies.steer': 'Hızı yumuşakça istenen yöne çevirir.',
     'enemies.pulse': 'Her rakibin ortak saati: denge, doğuş, ölüm ve kanama.',
@@ -92,6 +93,8 @@ export const BOOK = Object.freeze({
   } },
   'core/mirror.js': { ad: 'Ayna\'nın aklı', ico: 'ayna', ne: 'Gecikmeyle görür, niyetini puanlar, yürürken saldırır, sayılı hakla kaçar.', islev: {
     'mirror.mindOf': 'Bu düellonun kademesine uyan aklı verir.',
+    'mirror.mindAt': 'Bir kademenin aklı: ilk altısı elle yazılı, yansımalar arası düz uzanır.',
+    'mirror.habitOf': 'Yansımanın huyu: avcı, sabırlı ve hırçın sırayla döner.',
     'mirror.dangerOf': 'Kılıcının tehlikeli olduğu uzaklık; Ayna bunun dışında bekler.',
     'mirror.wake': 'Ayna\'nın belleğini, haklarını ve iştahını ilk adımda kurar.',
     'mirror.blank': 'Belleğin boş bir anı.',
@@ -226,6 +229,16 @@ export const BOOK = Object.freeze({
     'embers.swung': 'Darbe kılıcın kendisinden mi geldi?',
     'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
   } },
+  'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
+    'traits.isTrait': 'Böyle bir nitelik var mı?',
+    'traits.traitsAt': 'Bölümün nitelikleri ve odadaki payları; perdede üç odadan ikisi işaretlidir.',
+    'traits.markWaves': 'İşaretleri dalgalardaki rakiplere eşit aralıkla dağıtır.',
+    'traits.wearTrait': 'Doğan rakibe niteliğini giydirir: canı, dengesi ve siperi.',
+    'traits.paceOf': 'Nitelik ve davul yürüyüşünü kaç kat hızlandırır? Tavanı vardır.',
+    'traits.restOf': 'Yaralı Öfkeli saldırılar arasında daha az bekler.',
+    'traits.pushOf': 'Demir rakip aynı darbeyle daha az itilir.',
+    'traits.avenge': 'Yoldaşı düşen Kindar hemen saldırı sırasına girer.'
+  } },
   'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
     'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
     'fields.inside': 'Bu gövde alanın içinde mi?',
@@ -306,11 +319,12 @@ export const BOOK = Object.freeze({
     'costumes.show': 'Kostümün işlediğini ekrana ve sese haber verir.',
     'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
   } },
-  'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, perdeyle açılışı, Ayna\'nın gücü ve Kırık.', islev: {
+  'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, dokuz yansıma, Ayna\'nın gücü ve Kırık.', islev: {
     'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: ilk on perdede altı, sonra her on perdede bir.',
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
     'duel.roman': 'Uzun yoldaki kademelerin Roma rakamı.',
     'duel.tierOf': 'Kademenin adı, ödülü ve gücü. Altıncıdan sonrası Gerçek Ayna\'nın güçlenen hâlidir.',
+    'duel.dailyLeft': 'Bugün düellodan daha kaç Kırık kazanılabilir?',
     'duel.tierOpen': 'Kademe açık mı? Perdesi geçilmiş ve önceki kademe yenilmiş olmalı.',
     'duel.cutRate': 'Takımın saniyede ne kadar can ve denge götürdüğü.',
     'duel.mightOf': 'Takımının çıplak takıma göre kaç kat güçlü olduğu: kesme, can ve denge kırma.',
@@ -488,6 +502,9 @@ export const BOOK = Object.freeze({
     'figures.hamleci': 'Hamlecinin gövdesi.',
     'figures.okcu': 'Okçunun gövdesi ve gerilen yayı.',
     'figures.kalkanli': 'Kalkanlının gövdesi ve kalkanı.',
+    'figures.mizrakci': 'Mızraklının gövdesi ve ileri sürdüğü uzun mızrağı.',
+    'figures.davulcu': 'Davulcunun gövdesi, davulu ve inip kalkan tokmakları.',
+    'figures.akinci': 'Akıncının açılan postu ve iki kısa kaması.',
     'figures.bekci': 'Bossun gövdesi: renkleri çağından, silahı kendinden gelir.',
     'figures.golge': 'Yüzü örtülü rakip: kahraman boyunda, karanlık pelerinli.',
     'figures.balta': 'Bossun baltası.',
@@ -523,6 +540,12 @@ export const BOOK = Object.freeze({
     'auras.koz': 'Yerdeki közü çizer.',
     'auras.siginak': 'Sığınak çemberini ve kalan süresini çizer.',
     'auras.drawFields': 'Yerdeki bütün alanları çizer.'
+  } },
+  'view/badges.js': { ad: 'Nitelik mühürleri', ico: 'kafa', ne: 'Rakibin başının solundaki küçük işaret.', islev: {
+    'badges.line': 'Mührün içindeki kırık çizgi.',
+    'badges.fill': 'Mührün içindeki dolu biçim.',
+    'badges.drawSeal': 'Bir niteliğin mührünü verilen yere ve boya çizer.',
+    'badges.drawTrait': 'Rakibin mührünü ve duruyorsa siper halkasını çizer.'
   } },
   'view/surges.js': { ad: 'Ulti çizimi', ico: 'ulti', ne: 'Hazırlık alanı, doluluk kıvılcımları ve patlama.', islev: {
     'surges.stormTurn': 'Fırtınadaki kılıcın o anki açısı.',
@@ -818,7 +841,8 @@ export const BOOK = Object.freeze({
     'practice.plaque': 'Küçük resim için keskin bir tuval açar.',
     'practice.portrait': 'Rakibin küçük resmi.',
     'practice.likeness': 'Kahramanın o kostümle durağan resmi.',
-    'practice.swatch': 'Parçanın karttaki küçük resmi.'
+    'practice.swatch': 'Parçanın karttaki küçük resmi.',
+    'practice.sealOf': 'Niteliğin mührü, rehberdeki satırın başında.'
   } },
   'settings.js': { ad: 'Ayarlar', ico: 'ayar', ne: 'Grafik, ses ve his seçimleri.', islev: {
     'settings.openSettings': 'Sayfayı canlı önizleme sahnesiyle açar.',
