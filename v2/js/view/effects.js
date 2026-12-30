@@ -6,7 +6,7 @@ import { TAU } from '../core/geometry.js';
 
 const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24;
 const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'];
-const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'];
+const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'];
 
 export function createEffects() {
   const bits = Array.from({ length: MAX }, () => ({ life: 0 })), rings = Array.from({ length: RINGS }, () => ({ life: 0 })), words = Array.from({ length: WORDS }, () => ({ life: 0 })), coins = Array.from({ length: COINS }, () => ({ on: false }));
@@ -43,6 +43,8 @@ export function createEffects() {
     cagri(e) { ring(e.x, e.y, 30, 150, 0.45, '255,214,120', 8); word(e.x, e.y - 98, 'YARDIM ÇAĞIRDI', '#ffd166', 18, 1.2); },
     yara(e) { burst(16, e.x, e.y, { a: e.a, spread: 2.4, speed: 340, size: 3.4, colors: WOUND }); ring(e.x, e.y, 10, 60, 0.25, '255,90,70', 7); },
     atil(e) { burst(10, e.x, e.y, { a: e.a + Math.PI, spread: 1.4, speed: 190, size: 5, life: 0.4, colors: DUST }); },
+    sicra(e) { burst(8, e.x, e.y, { a: e.a + Math.PI, spread: 1.6, speed: 200, size: 4.5, life: 0.4, colors: DUST }); },
+    iyiles(e) { burst(6, e.x, e.y, { speed: 120, size: 3, life: 0.6, colors: HEAL }); word(e.x, e.y - 40, `+${Math.max(1, Math.round(e.amount))} can`, '#a8f0bf', 17, 0.9); },
     kusursuz(e) { ring(e.x, e.y, 16, 130, 0.45, '124,196,255', 8); burst(16, e.x, e.y, { speed: 300, line: true, size: 2.6, life: 0.45, colors: COLD }); word(e.x, e.y - 44, 'KUSURSUZ', '#bfe4ff', 22); },
     siper(e) { burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },
     doldu(e) { burst(4, e.x, e.y, { speed: 160, size: 2.6, life: 0.4, colors: COLD }); },

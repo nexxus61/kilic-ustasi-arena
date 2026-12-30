@@ -45,6 +45,10 @@ export const BOOK = Object.freeze({
   } },
   'core/enemies.js': { ad: 'Rakiplerin aklı', ico: 'kafa', ne: 'Yaklaşma, saldırı sırası, uyarı, vuruş ve açık kalma.', islev: {
     'enemies.createEnemy': 'Rakibi kurar. Canı ve dengesi bölümün gücüyle çarpılır.',
+    'enemies.stalk': 'Kılıcın değmeden koşup durduğun süreyi sayar ve av baskısını çıkarır.',
+    'enemies.urge': 'Av baskısının hızı, bekleyişi ve boşluğu ne kadar değiştirdiği.',
+    'enemies.predictOf': 'Saldırının önünü kesme ihtimali: bölümün payı ile av baskısı birlikte.',
+    'enemies.foresee': 'Birazdan nerede olacağın. Düz koşanı da daire çizeni de bilir, yön değiştireni bilemez.',
     'enemies.AIM.hamle': 'Hamlecinin çizgisini sana doğru uzatır.',
     'enemies.AIM.ok': 'Okçunun nişan çizgisini sana çevirir.',
     'enemies.AIM.darbe': 'Kalkanlının ve bossun önündeki yayı sana döndürür. Dönüşü ağırdır.',
@@ -65,7 +69,10 @@ export const BOOK = Object.freeze({
     'enemies.wantsAttack': 'Dinlendi mi ve sana yeterince yakın mı?',
     'enemies.movesFor': 'Bossun bu perdede bildiği ve bu uzaklığa uyan hamleleri.',
     'enemies.giveTurns': 'Saldırı sırasını dağıtır: aynı anda kaç kişi, arada ne kadar boşluk.',
+    'enemies.busyCount': 'Şu anda uyaran veya vuran kaç rakip var?',
+    'enemies.startWindup': 'Rakibi saldırıya kaldırır: uyarısı bu anda başlar.',
     'enemies.roam': 'Beklerken yürüyüş: sırası gelen sokulur, öbürleri çevreni sarar.',
+    'enemies.hopAway': 'Okçu dibine girilince geri sıçrar; köşedeyse yer olan yana kaçar.',
     'enemies.steer': 'Hızı yumuşakça istenen yöne çevirir.',
     'enemies.stepEnemy': 'Rakibin bir adımı: izle, kilitlen, vur, açık kal.',
     'enemies.backToRoam': 'Yeniden yürüyüşe döner ve ne kadar dinleneceğini kurar.',
@@ -76,6 +83,10 @@ export const BOOK = Object.freeze({
   } },
   'core/combat.js': { ad: 'Darbenin sonucu', ico: 'uyari', ne: 'Hasar, denge, kalkan, sersemleme ve kusursuz kaçınma.', islev: {
     'combat.tell': 'Olan biteni duyurur. Ses ve efekt bunu dinler, kurallar dinlemez.',
+    'combat.healLeft': 'Bu odada daha ne kadar can dönebilir? Bütün iyileşmeler aynı bütçeden düşer.',
+    'combat.heal': 'Oda içinde can verir. Odanın bütçesi ve canının tavanı burada zorlanır.',
+    'combat.guardUp': 'Kalkan verir; canının beşte birinden fazlası birikmez.',
+    'combat.breathe': 'İki oda arasındaki dinlenme. Oda bütçesinden düşmez.',
     'combat.alive': 'Rakip ayakta mı? Doğan ve düşen sayılmaz.',
     'combat.setState': 'Rakibin durumunu değiştirir ve saatini sıfırlar.',
     'combat.guarding': 'Kalkanı şu an havada mı?',
@@ -155,6 +166,7 @@ export const BOOK = Object.freeze({
     'geometry.turnBy': 'Bir yöne en çok bu kadar döner.',
     'geometry.lineDistance': 'Noktanın çizgiye uzaklığı.',
     'geometry.touches': 'Saldırı alanı bu gövdeye değiyor mu? Çizim de aynı alanı okur.',
+    'geometry.ahead': 'Giden gövdenin biraz sonraki yeri: düz gidiyorsa çizgide, kıvrılıyorsa yayda.',
     'geometry.createRandom': 'Tohumlu zar: aynı tohum her zaman aynı savaşı üretir.'
   } },
 

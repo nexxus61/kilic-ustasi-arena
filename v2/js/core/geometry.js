@@ -29,6 +29,13 @@ export function touches(s, x, y, pad) {
   return d <= pad || Math.abs(turnTo(s.face, Math.atan2(dy, dx))) <= s.half + Math.asin(Math.min(1, pad / d));
 }
 
+/* Hızı (vx, vy) olan ve saniyede `spin` kadar dönen gövde t saniye sonra nerededir? Düz koşan çizgide, daire çizen yayda. */
+export function ahead(x, y, vx, vy, spin, t) {
+  if (Math.abs(spin * t) < 0.05) return { x: x + vx * t, y: y + vy * t };
+  const s = Math.sin(spin * t) / spin, c = (1 - Math.cos(spin * t)) / spin;
+  return { x: x + vx * s - vy * c, y: y + vy * s + vx * c };
+}
+
 /* Aynı tohum aynı savaşı üretir (mulberry32). */
 export function createRandom(seed) {
   let a = seed >>> 0;

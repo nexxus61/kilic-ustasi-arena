@@ -18,7 +18,7 @@ const forgeWith = (levels = {}, stamps = {}) => { const f = freshForge(); Object
 /* Boş arena: rakibi test koyar. */
 function stage({ kit = kitOf(), act = 3 } = {}) {
   const w = createBattle({ plan: actPlan(act, 0, act * ACT), kit, seed: 5 }); w.phase = 'test'; Object.assign(w.hero, { x: 400, y: 500, face: 0 }); w.axes = axesAt(0.4); w.axes.predict = 0; w.growth = { hp: 1, dmg: 1, poise: 1 };
-  const put = (role, x, y) => { const e = createEnemy(w, role, x, y); e.state = 'roam'; e.rest = 99; w.enemies.push(e); return e; };
+  const put = (role, x, y) => { const e = createEnemy(w, role, x, y); e.state = 'roam'; e.rest = e.hopRest = 99; w.enemies.push(e); return e; };
   const run = (sec, input = hands(), each) => { const all = []; for (let i = 0; i < Math.round(sec / TICK); i++) { w.events.length = 0; step(w, input); all.push(...w.events.map(e => ({ ...e }))); each?.(w); } return all; };
   const begin = (e, id) => { e.move = ROLES[e.role].moves?.[id] || ROLES[e.role].attack; e.state = 'windup'; e.t = 0; e.time = 1; e.locked = e.done = false; e.shape = null; e.blow = ++w.blows; };
   return { w, h: w.hero, put, run, begin };

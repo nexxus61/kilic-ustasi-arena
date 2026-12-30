@@ -56,7 +56,7 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
-| `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma |
+| `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı yalnızca burada değişir |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
@@ -86,12 +86,13 @@ seni izlemez; kaçış süren budur ve hiçbir baskıda 0,24 sn'nin altına inme
 | Rakip | Saldırısı | Cevabı |
 |---|---|---|
 | Hamleci | Çizgi boyunca atılır. Duvara çarparsa sersemler | Yana çekil; atılınca açık kalır |
-| Okçu | Ok atar. Önü kapalıysa bekler ve yer değiştirir | Yana kay, DÖN ile oku düşür veya araya rakip al |
+| Okçu | Ok atar. Önü kapalıysa bekler ve yer değiştirir. Dibine girilince geri sıçrar, hemen ok kurar; kilitlenmişse atışını bırakmaz | Yana kay, DÖN ile oku düşür veya araya rakip al. ATIL ile yetiş, yeniden sıçrayamadan kes |
 | Kalkanlı | Önüne vurur. Önden gelen VUR'un onda biri geçer | Arkasına ATIL, DÖN ile kalkanını kır veya vurduktan sonra saldır |
 
 - **Adil mesafe.** Rakip `FAIR` mesafesinden uzakta saldırıya başlamaz. Bu mesafe her ekranın kısa kenarına sığar: ekran dışından vurulmazsın.
 - **Saldırı sırası.** Aynı anda yalnızca izin verilen kadarı saldırır, iki uyarı arasında boşluk olur. En çok bekleyen önce gelir.
-- **Önünü kesme.** Bazı saldırılar koştuğun yerin önüne kurulur. Hep aynı yöne koşan vurulur, yön değiştiren kurtulur.
+- **Önünü kesme.** Bazı saldırılar koştuğun yerin önüne kurulur; daire çizenin yayı da bilinir (`foresee`). Hep aynı yöne koşan vurulur, yön değiştiren kurtulur.
+- **Av.** Kılıcı değmeden koşup durana baskı `HUNT` kadar tırmanır: rakipler hızlanır, az bekler, önünü hep keser. İsabet ve durmak düşürür; dövüşen oyuncu görmez, kenardan sonsuz koşu yaşamaz.
 - **Dost ateşi.** Hamle, ok ve kalkanlının darbesi yoldaşına da değer. Yerini iyi seçen oyuncu rakipleri birbirine vurdurur.
 - **Denge.** Her darbe dengeyi düşürür; bitince rakip sersemler ve daha çok hasar alır. Her sersemlemede denge büyür, sonsuz kilit olmaz.
 - **Kusursuz kaçınma.** Darbeden hemen önceki ATIL rakipleri yavaşlatır ve ATIL'ı geri verir.
@@ -106,7 +107,8 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 
 - **Odalar.** İlk perde elle kuruludur: her rakip önce tek başına öğrenilir. Sonrası `MIXES` kurgularından, bölümün bütçesiyle ve tohumla kurulur: aynı bölüm herkese aynı odadır, arka arkaya aynı kurgu gelmez.
 - **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
-- **Can.** Odalar arasında canın onda biri döner. Duraklatıp çıkan aynı odaya **çıktığı canla** döner; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
+- **Tavanlar.** Bir odadaki bütün iyileşme (`heal`) canın en çok %25'idir, anlık kalkan (`guardUp`) en çok %20'si. İkisi de `combat.js`'te zorlanır: yeni sistem canı veya kalkanı kendi yazamaz, birim testi kaynağı tarar.
+- **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
   ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
 

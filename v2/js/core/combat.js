@@ -10,6 +10,26 @@ import { RULES } from './mastery.js';
 /* Olaylar ses ve efekt içindir; hiçbir kural olaya bakmaz. */
 export function tell(w, type, x, y, data) { if (w.events.length < 160) w.events.push({ type, x, y, ...data }); }
 
+/* ==================== CAN VE KALKAN ==================== */
+/* Kahramana can ve kalkan veren tek yer burasıdır; iki sert tavan da burada durur (HERO.heal, HERO.shield).
+ * heal: oda içindeki bütün iyileşmeler aynı bütçeden düşer. Dönen: gerçekten dolan can */
+export const healLeft = w => Math.max(0, w.hero.hpMax * HERO.heal - w.healed);
+export function heal(w, share) {
+  const h = w.hero, amount = Math.min(h.hpMax * share, healLeft(w), h.hpMax - h.hp);
+  if (h.hp <= 0 || !(amount > 0)) return 0;
+  h.hp += amount; w.healed += amount; w.tally.healed += amount;
+  tell(w, 'iyiles', h.x, h.y, { amount });
+  return amount;
+}
+/* renew: birikmez, yalnızca bu paya kadar yenilenir. */
+export function guardUp(w, share, renew = false) {
+  const h = w.hero, was = h.shield, gain = h.hpMax * share;
+  h.shield = Math.max(was, Math.min(h.hpMax * HERO.shield, renew ? gain : was + gain));
+  return h.shield - was;
+}
+/* Odalar arası dinlenme; bütçeden düşmez. */
+export function breathe(w, share) { const h = w.hero; h.hp = Math.min(h.hpMax, h.hp + h.hpMax * share); }
+
 export const alive = e => e.state !== 'dead' && e.state !== 'spawn';
 export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time = time; }
 
@@ -33,10 +53,10 @@ export function hitEnemy(w, e, hit) {
   return blocked ? 'block' : 'hit';
 }
 export function stagger(w, e, time) {
-  const h = w.hero, { has } = h.kit;
+  const { has } = w.hero.kit;
   e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax;
   setState(e, 'stagger', time * (has.cengel ? STAMPS.hook : 1));
-  if (has.kanat) h.shield = Math.min(h.hpMax * HERO.shield, h.shield + h.hpMax * STAMPS.wing);
+  if (has.kanat) guardUp(w, STAMPS.wing);
   tell(w, 'sersem', e.x, e.y);
 }
 export function kill(w, e, kind) {
@@ -95,7 +115,7 @@ function perfect(w) {
   const h = w.hero;
   h.dashRest = 0; h.spare = 1; h.safe = Math.max(h.safe, 0.18);
   if (h.kit.has.karsilik) h.riposte = RULES.riposte;
-  if (h.kit.has.kalkanadim) h.shield = Math.max(h.shield, h.hpMax * RULES.guard); // birikmez: kırılınca yenilenir
+  if (h.kit.has.kalkanadim) guardUp(w, RULES.guard, true);
   w.tally.perfect++;
   if (w.time - w.slowAt >= HERO.perfect.gap) { w.slow = h.kit.dash.slow; w.slowAt = w.time; }
   tell(w, 'kusursuz', h.x, h.y);

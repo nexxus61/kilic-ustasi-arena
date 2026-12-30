@@ -4,14 +4,14 @@
  * ==========================================================================*/
 export const FOES = Object.freeze({
   hamleci: 'Çizgi boyunca üstüne atılır. Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır, o an vur.',
-  okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer. Dibine girince geri sıçrar: ATIL ile yetiş veya duvara sıkıştır.',
   kalkanli: 'Önden vurmak işlemez. ATIL ile arkasına geç, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
   bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.'
 });
 /* Savaşın içinde ve yenilgide: tek nefeste okunacak kadar kısa. */
 export const TIPS = Object.freeze({
   hamleci: 'Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır.',
-  okcu: 'Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  okcu: 'Çizgi kalınlaşınca yana kay. Dibine girince geri sıçrar ve hemen ok kurar: ATIL ile yetiş, yeniden sıçrayamadan kes.',
   kalkanli: 'Önden vurma: arkasına ATIL, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
   bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.'
 });

@@ -5,8 +5,8 @@
 import { ARENA, HERO, LEVELS, ROLES, ROOM, SPAWN, TICK, TRIALS, axesAt } from './tuning.js';
 import { TAU, clamp, createRandom } from './geometry.js';
 import { createHero, stepHero } from './hero.js';
-import { createEnemy, giveTurns, separate, stepArrows, stepEnemy } from './enemies.js';
-import { kill, tell } from './combat.js';
+import { createEnemy, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
+import { breathe, kill, tell } from './combat.js';
 import { kitOf } from './forge.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
@@ -24,8 +24,9 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
   const w = {
     trial, level, plan, act: plan.act, rooms: plan.rooms.map(r => r.waves), room: 0, wave: 0, phase: 'intro', phaseT: 0, time: 0, // time: dövüş süresi
     random: createRandom(seed), ids: 0, blows: 0, dice: 0, gap: 0, slow: 0, slowAt: -99, axes: null, growth: null, helped: 0, loot: 0, gold: 0, // loot: yerde duran altın; oda temizlenince gold'a geçer
+    healed: 0, entry: life, run: 0, hunt: 0, landed: 0, // healed: bu odada dönen can • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
     hero: null, enemies: [], arrows: [], events: [],
-    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0 }
+    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0 }
   };
   w.hero = createHero(kit, life);
   enterRoom(w, 0);
@@ -33,7 +34,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
 }
 function enterRoom(w, room) {
   const plan = w.plan.rooms[room];
-  w.room = room; w.wave = 0; w.phase = 'intro'; w.phaseT = 0; w.helped = 0;
+  w.room = room; w.wave = 0; w.phase = 'intro'; w.phaseT = 0; w.helped = 0; w.healed = 0; w.run = 0; w.hunt = 0; w.entry = w.hero.hp / w.hero.hpMax;
   w.axes = axesAt(plan.pressure); w.growth = plan.growth;
   tell(w, 'oda', w.hero.x, w.hero.y, { room, bolum: plan.bolum, boss: plan.boss });
 }
@@ -69,7 +70,7 @@ function direct(w) {
     else if (!more && !left) { w.phase = 'clear'; w.phaseT = 0; for (const a of w.arrows) a.gone = true; const { loot } = w; w.gold += loot; w.loot = 0; tell(w, 'temiz', w.hero.x, w.hero.y, { room: w.room, bolum: w.plan.rooms[w.room].bolum, boss: w.plan.rooms[w.room].boss, gold: loot }); }
   } else if (w.phase === 'clear' && w.phaseT >= ROOM.clear) {
     if (w.room + 1 >= w.rooms.length) { w.phase = 'won'; w.phaseT = 0; tell(w, 'zafer', w.hero.x, w.hero.y); return; }
-    w.hero.hp = Math.min(w.hero.hpMax, w.hero.hp + w.hero.hpMax * w.plan.heal);
+    breathe(w, w.plan.heal);
     enterRoom(w, w.room + 1);
   }
 }
@@ -87,7 +88,7 @@ export function step(w, input = IDLE) {
   const pace = TICK * (w.slow > 0 ? HERO.perfect.slow : 1);
 
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
-  if (w.phase === 'fight') giveTurns(w, pace);
+  if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
   for (const e of w.enemies) stepEnemy(w, e, pace);
   stepArrows(w, pace);
   separate(w);

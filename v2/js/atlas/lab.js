@@ -24,7 +24,7 @@ export function bench({ kit = kitOf(), pressure = 0, growth = EVEN, at = HERE } 
 export function dummy(w, role, dx, dy = 0, { state = 'roam', hp = FAR, poise = FAR, face = Math.atan2(-dy, -dx) } = {}) {
   const e = createEnemy(w, role, w.hero.x + dx, w.hero.y + dy);
   Object.assign(e, { hp, hpMax: hp, poise, poiseMax: poise, face });
-  setState(e, state, 99); w.enemies.push(e);
+  setState(e, state, 99); e.hopRest = 99; w.enemies.push(e); // hopRest: okçu ölçülürken sıçramaz
   return e;
 }
 /* Tek hamlelik el: hold basılı tutulan, tap bir kez basılan hamle. */

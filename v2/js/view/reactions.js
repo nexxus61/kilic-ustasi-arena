@@ -3,7 +3,7 @@
  * Savaş, çizim ve Motor Odası aynı tablodan okur.
  * ==========================================================================*/
 const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka' };
-const SOUND = { isabet: e => (e.crit ? 'kritik' : e.heavy ? 'agir' : 'vurus'), blok: () => 'blok', kalkan_kir: () => 'kalkan_kir', savurus: e => (e.step === 2 ? 'savurus_agir' : 'savurus'), atil: () => 'atil', kusursuz: () => 'kusursuz', don: () => 'don',
+const SOUND = { isabet: e => (e.crit ? 'kritik' : e.heavy ? 'agir' : 'vurus'), blok: () => 'blok', kalkan_kir: () => 'kalkan_kir', savurus: e => (e.step === 2 ? 'savurus_agir' : 'savurus'), atil: () => 'atil', sicra: () => 'atil', iyiles: () => 'iyiles', kusursuz: () => 'kusursuz', don: () => 'don',
   kilit: e => (e.kind === 'ok' ? 'kilit_ok' : 'kilit'), saldiri: e => START[e.kind] || '', yere_vur: () => 'yere_vur', cakil: () => 'cakil', yarik: () => 'cakil', ok_at: () => 'ok_at', ok_kes: () => 'blok', yara: () => 'yara', sersem: () => 'sersem', duvar: () => 'yere_vur', carpti: () => 'yere_vur', siper: () => 'savustur',
   olum: e => (e.boss ? 'boss_olum' : 'olum'), ofke: () => 'ofke', cagri: () => 'cagri', temiz: e => (e.gold ? 'altin' : 'temiz'), yenilgi: () => 'yenilgi' };
 /* Vuruş ağırlığı: isabette savaş çok kısa donar (ms). */

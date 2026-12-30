@@ -145,7 +145,7 @@ export const MACHINES = Object.freeze([
     }
   },
   {
-    id: 'can', grup: 'sen', ico: 'can', ad: 'Can ve perde', ne: 'Canın on oda boyunca yeter mi?', islev: ['forge.kitOf', 'hero.createHero', 'battle.direct'],
+    id: 'can', grup: 'sen', ico: 'can', ad: 'Can ve perde', ne: 'Canın on oda boyunca yeter mi?', islev: ['forge.kitOf', 'hero.createHero', 'battle.direct', 'combat.breathe'],
     ayar: [level('zirh'), cubuk('yara', 'Odada yediğin', 0, 60, n => `${n} can`)], bas: s => ({ yara: 22, ...fromSave(s, 'zirh') }),
     hesap(v) {
       const kit = gearOf(v), zincir = [ilk('Canın', HERO.hp, 0), carp('Zırh', 1 + v.zirh * PARTS.zirh.per)], rooms = []; let life = kit.hp;
@@ -207,10 +207,10 @@ export const MACHINES = Object.freeze([
     }
   },
   {
-    id: 'onu', grup: 'rakip', ico: 'yon', ad: 'Önünü kesme', ne: 'Koşarken ne kadar önüne nişan alınır?', islev: ['enemies.aimLane', 'enemies.giveTurns', 'tuning.axesAt'],
+    id: 'onu', grup: 'rakip', ico: 'yon', ad: 'Önünü kesme', ne: 'Koşarken ne kadar önüne nişan alınır?', islev: ['enemies.aimLane', 'enemies.foresee', 'enemies.predictOf', 'geometry.ahead', 'tuning.axesAt'],
     ayar: [sec('rol', 'Rakip', [['hamleci', 'Hamleci'], ['okcu', 'Okçu']]), bolum(), cubuk('uzak', 'Uzaklığı', 100, FAIR)], bas: s => ({ rol: 'okcu', uzak: 200, ...fromSave(s, 'bolum') }),
     hesap(v) {
-      const p = pressureAt(v.bolum), ax = axesAt(p), a = ROLES[v.rol].attack, fly = v.rol === 'okcu' ? v.uzak / a.speed : a.strike * v.uzak / a.len, zincir = [ilk('Kilit', a.lock * ax.lock), topla(v.rol === 'okcu' ? 'Okun uçuşu' : 'Hamlenin yolu', fly), carp('Koşu hızın', HERO.speed, 0)], x = total(zincir);
+      const p = pressureAt(v.bolum), ax = axesAt(p), a = ROLES[v.rol].attack, slow = v.rol === 'okcu' ? 1 / a.speed : a.strike / a.len, near = a.lock * ax.lock + slow * v.uzak, fly = slow * Math.hypot(v.uzak, HERO.speed * near), zincir = [ilk('Kilit', a.lock * ax.lock), topla(v.rol === 'okcu' ? 'Okun uçuşu' : 'Hamlenin yolu', fly), carp('Koşu hızın', HERO.speed, 0)], x = total(zincir);
       return { zincir, birim: 'birim', yani: `Bu bölümde saldırıların ${pct(ax.predict)} kadarı varacağın yere kurulur. Yön değiştiren kurtulur.`, motor: { ad: 'Nişanın açısı', beklenen: Math.atan2(x, v.uzak) * 180 / Math.PI, olculen: lab.measureLead(v.rol, v.uzak, p, true) * 180 / Math.PI, pay: 0.6, birim: '°' }, cizim: { tip: 'nisan', uzak: v.uzak, on: x, ihtimal: ax.predict } };
     }
   },

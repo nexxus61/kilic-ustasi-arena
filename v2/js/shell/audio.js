@@ -26,6 +26,7 @@ const RECIPES = {
   savustur: { urgent: true, parts: [['noise', 5600, 3400, 0.05, 0.110, 0, 0.001], ['sine', 1318, 1310, 0.34, 0.055, 0, 0.002], ['sine', 1976, 1968, 0.26, 0.036, 0, 0.002]] },
   atil: { parts: [['noise', 700, 2300, 0.14, 0.055, 0, 0.02]] },
   kusursuz: { urgent: true, parts: [['sine', 880, 1320, 0.16, 0.060, 0, 0.004], ['sine', 1760, 1760, 0.40, 0.045, 0.07, 0.004]] },
+  iyiles: { parts: [['sine', 660, 880, 0.16, 0.040, 0, 0.01], ['sine', 990, 990, 0.22, 0.026, 0.06, 0.01]] },
   don: { urgent: true, parts: [['noise', 420, 2200, 0.26, 0.110, 0, 0.05], ['sine', 120, 70, 0.22, 0.080, 0, 0.004]] },
   kilit: { urgent: true, parts: [['square', 720, 700, 0.055, 0.022, 0, 0.002]] },   // uyarı kilitlendi: kaçma anı kulaktan da gelir
   kilit_ok: { urgent: true, parts: [['triangle', 1180, 1240, 0.07, 0.045, 0, 0.002]] },

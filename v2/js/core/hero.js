@@ -12,7 +12,7 @@ import { RULES } from './mastery.js';
 export function createHero(kit, life = 1) {
   const hp = kit.hp * clamp(life, 0.01, 1);
   return {
-    kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, r: HERO.r, hp, hpMax: kit.hp,
+    kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
     since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1 // Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
@@ -123,7 +123,7 @@ function shadowCut(w, x, y) {
 
 export function stepHero(w, input, dt) {
   const h = w.hero, { x: mx, y: my } = input.move();
-  const { has } = h.kit, pace = h.act === 'swing' ? 1 + h.rhythm * RULES.rhythm.step : 1, ox = h.x, oy = h.y;
+  const { has } = h.kit, pace = h.act === 'swing' ? 1 + h.rhythm * RULES.rhythm.step : 1, { x: ox, y: oy, vx, vy } = h;
   h.t += dt * pace; h.since += dt;
   for (const k of ['safe', 'dashRest', 'spinRest', 'flash', 'riposte', 'rhythmT']) h[k] = Math.max(0, h[k] - dt);
   if (h.act === 'free') h.chain = Math.max(0, h.chain - dt);
@@ -169,6 +169,9 @@ export function stepHero(w, input, dt) {
     if (h.act === 'free' && Math.hypot(mx, my) > 0.15) h.face = turnBy(h.face, Math.atan2(my, mx), HERO.turn * dt);
   }
   h.face = ((h.face % TAU) + TAU) % TAU;
+  /* Rakibin öngörüsü bunu okur: hep aynı yana kıvrılanın yayı bellidir, yön değiştiren sıfırlanır. */
+  const was = Math.hypot(vx, vy), now = Math.hypot(h.vx, h.vy), turn = was > 40 && now > 40 ? turnTo(Math.atan2(vy, vx), Math.atan2(h.vy, h.vx)) / dt : 0;
+  h.veer += (clamp(turn, -5, 5) - h.veer) * (1 - Math.exp(-7 * dt));
   const fade = Math.exp(-9 * dt); h.kx *= fade; h.ky *= fade;
   h.x = clamp(h.x + (h.vx + forceX + h.kx) * dt, h.r, ARENA.w - h.r);
   h.y = clamp(h.y + (h.vy + forceY + h.ky) * dt, h.r, ARENA.h - h.r);
