@@ -99,10 +99,12 @@ export function showFight({ input, onPause, gold }) {
         [button('Devam Et', onResume, 'btn primary', 'oyna'), onRestart && button('Baştan Başla', onRestart, 'btn', 'yenile'), button('Menüye Dön', onLeave)]);
     },
     resume() { if (sheet) resume?.(); },
-    /* gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
-    result({ won, heading, record, gains, rows, notes, actions }) {
-      open(`end ${won ? 'won' : 'lost'}`, heading, [
-        el('div', { className: 'verdict' }, icon(won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
+    /* Son darbeden sonra ekran kararır; kutlama yoktur. */
+    hush() { root.classList.add('hush'); },
+    /* still: kutlamasız kart • gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
+    result({ won, still, heading, record, gains, rows, notes, actions }) {
+      root.classList.remove('hush'); open(`end ${still ? 'still' : won ? 'won' : 'lost'}`, heading, [
+        el('div', { className: 'verdict' }, icon(still ? 'kirik' : won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
         gains.length ? el('ul', { className: 'gains' }, ...gains.map(g => el('li', {}, g.ico === 'altin' ? coin(g.value) : el('b', { className: 'num' }, icon(g.ico), String(g.value)), el('small', { textContent: g.label })))) : null,
         ...notes.map(n => n && line(n)),
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))

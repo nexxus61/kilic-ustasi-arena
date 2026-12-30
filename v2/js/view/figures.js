@@ -40,7 +40,7 @@ function swordPose(h) {
     const k = ease((h.t - cut.windup - cut.active) / cut.recover);
     return { a: mix(-side * end, side > 0 ? -0.75 : REST, k * 0.8), out: mix(21, 15, k) };
   }
-  if (h.act === 'spin') { const s = h.kit.spin; if (h.t < s.windup) return { a: mix(REST, 2.3, ease(h.t / s.windup)), out: 14 }; if (h.t < s.windup + s.active) return { a: 2.3 - TAU * 1.3 * (h.t - s.windup) / s.active, out: 24 }; return { a: mix(2.3 - TAU * 1.3, REST - TAU, ease((h.t - s.windup - s.active) / s.recover)), out: 16 }; }
+  if (h.act === 'spin') { const s = h.kit.spin, n = s.tur || 1, all = TAU * (n + 0.3); if (h.t < s.windup) return { a: mix(REST, 2.3, ease(h.t / s.windup)), out: 14 }; if (h.t < s.windup + s.active) return { a: 2.3 - all * (h.t - s.windup) / s.active, out: 24 }; return { a: mix(2.3 - all, REST - TAU * n, ease((h.t - s.windup - s.active) / s.recover)), out: 16 }; }
   if (h.act === 'ulti') { const t = h.t - WINDUP, { id } = h.kit.ulti; if (t < 0) return { a: mix(REST, 2.9, ease(h.t / WINDUP)), out: mix(15, 5, ease(h.t / WINDUP)) }; return id === 'firtina' ? { a: stormTurn(t), out: 24 } : id === 'yargi' ? { a: 0, out: mix(44, 16, ease(t / 0.5)) } : { a: 0, out: 12 }; }
   if (h.act === 'dash') return { a: 2.5, out: 14 };
   return { a: h.chain > 0 && h.step !== 1 ? mix(REST, -0.75, h.chain / HERO.chainKeep) : REST, out: 15 };
@@ -142,7 +142,9 @@ export function drawSlash(g, h, x, y) {
   } else if (h.act === 'spin') {
     const s = h.kit.spin, k = (h.t - s.windup) / s.active;
     if (k < 0 || k > 1.6) return;
-    from = h.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75); to = h.face + 2.3 - TAU * 1.3 * Math.min(1, k); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = traceOf(h.kit)[2];
+    const n = s.tur || 1, i = Math.min(n - 1, Math.floor(k * n)), part = k * n - i, at = q => h.face + 2.3 - TAU * 1.3 * q; // motor her turu ayrı keser (hero.js): her turun kendi hilali vardır
+    if (i && part < 0.5) crescent(g, x, y, at(0.25), at(1), s.reach * 0.94, traceOf(h.kit)[0], 0.6 * (1 - part * 2)); // önceki kesik sönerken yenisi açılır
+    from = at(Math.max(0, part - 0.75)); to = at(Math.min(1, part)); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = traceOf(h.kit)[i % 2 ? 1 : 2];
   } else return;
   crescent(g, x, y, from, to, reach, color, fade);
 }
@@ -348,7 +350,7 @@ export function drawEnemy(g, e, x, y, detail, clock, twin) {
 }
 /* Ayna'nın savuruşunun izi: seninkiyle aynı hilal, mor. */
 export function drawEcho(g, e, x, y) {
-  const cut = e.role === 'ayna' && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
+  const cut = (e.role === 'ayna' || e.cfg.sevgili) && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
   const live = e.state === 'strike', k = live ? clamp(e.t / Math.max(0.01, e.time), 0, 1) : 1, fade = live ? 1 : 1 - e.t / 0.12; if (fade <= 0) return;
   if (cut.kind === 'darbe') crescent(g, x, y, e.face + cut.half, e.face + cut.half - 2 * cut.half * k, cut.reach, FOE, fade);
   else crescent(g, x, y, e.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75), e.face + 2.3 - TAU * 1.3 * k, cut.r, FOE, fade);

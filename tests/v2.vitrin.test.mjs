@@ -5,10 +5,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { SHELVES, buyPiece, cleanShowcase, freshShowcase, isPiece, pieceLock, styleOf, titleOf, wearPiece } from '../v2/js/core/showcase.js';
+import { SHELVES, buyPiece, cleanShowcase, freshShowcase, isPiece, onShelf, pieceLock, styleOf, titleOf, wearPiece } from '../v2/js/core/showcase.js';
 import { EMBLEM, FOE, SPARK, TRACE, traceOf } from '../v2/js/view/styles.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { gearOf } from '../v2/js/core/gear.js';
+import { ENDINGS } from '../v2/js/core/story.js';
 import { TIERS } from '../v2/js/core/duel.js';
 import { ACT, ACTS, OPEN, actPlan } from '../v2/js/core/road.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
@@ -16,7 +17,7 @@ import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 const KINDS = Object.keys(SHELVES), copy = x => JSON.parse(JSON.stringify(x)), all = KINDS.flatMap(k => Object.entries(SHELVES[k].liste).map(([id, x]) => [k, id, x]));
 const read = p => readFileSync(new URL(`../v2/js/${p}`, import.meta.url), 'utf8');
 /* Her şeyi açık kayıt */
-const full = () => { const s = Object.assign(freshSave(), { enBolum: OPEN, altin: 99999, kurucu: true }); s.ayna.gecti = TIERS.length; s.gunluk.toplam = 99; return s; };
+const full = () => { const s = Object.assign(freshSave(), { enBolum: OPEN, altin: 99999, kurucu: true }); s.ayna.gecti = TIERS.length; s.gunluk.toplam = 99; s.hikaye.finalSecimi = 'affet'; return s; };
 
 /* ==================== SIFIR STAT ==================== */
 /* Aynı tohum, aynı basışlar: savaşın bütün hâli tek metinde. */
@@ -40,8 +41,13 @@ test('çekirdekte görünüşü okuyan hiçbir kural yoktur; takım da görünü
 test('dört raf; her rafın yalnızca ilki baştan senindir, her parçanın tek koşulu vardır ve koşullar 100 bölümde tutar', () => {
   assert.deepEqual(KINDS, ['iz', 'parilti', 'amblem', 'unvan']); const s = freshSave();
   for (const k of KINDS) Object.keys(SHELVES[k].liste).forEach((id, i) => assert.equal(!pieceLock(s, k, id), i === 0, `${k}/${id}`));
-  for (const [k, id, x] of all) { const need = ['altin', 'perde', 'ayna', 'gorev', 'kurucu'].filter(c => x[c]); assert.equal(need.length, id === Object.keys(SHELVES[k].liste)[0] ? 0 : 1, id); assert.ok(!(x.perde > ACTS) && !(x.ayna > TIERS.length), id); assert.ok(!['', undefined].includes(x.ad)); }
-  const f = full(); for (const [k, id, x] of all) { if (x.altin) assert.ok(buyPiece(f, k, id), id); assert.ok(wearPiece(f, k, id), id); }
+  for (const [k, id, x] of all) { const need = ['altin', 'perde', 'ayna', 'gorev', 'kurucu', 'final'].filter(c => x[c]); assert.equal(need.length, id === Object.keys(SHELVES[k].liste)[0] ? 0 : 1, id); assert.ok(!(x.perde > ACTS) && !(x.ayna > TIERS.length), id); assert.ok(!['', undefined].includes(x.ad)); }
+  const f = full(); for (const [k, id, x] of all) { if (x.altin) assert.ok(buyPiece(f, k, id), id); f.hikaye.finalSecimi = x.final || 'affet'; assert.ok(wearPiece(f, k, id), id); }
+});
+test('final unvanı: seçimden önce rafta görünmez, seçince yalnızca seçilen yolunki takılır; seçimsiz kayıtta takılı kalamaz', () => {
+  const ends = Object.entries(ENDINGS), s = Object.assign(freshSave(), { enBolum: OPEN }), shown = () => onShelf(s, 'unvan').map(([id]) => id); for (const [, x] of ends) assert.ok(!shown().includes(x.odul.unvan[0]));
+  for (const [id, { odul: { unvan: [title, ad] } }] of ends) { s.hikaye.finalSecimi = id; assert.equal(shown().length, Object.keys(SHELVES.unvan.liste).length); for (const [o, x] of ends) assert.equal(pieceLock(s, 'unvan', x.odul.unvan[0]), o === id ? '' : 'final'); assert.equal(buyPiece(s, 'unvan', title), false); assert.ok(wearPiece(s, 'unvan', title)); assert.equal(titleOf(s), ad); }
+  const raw = copy(s); assert.equal(titleOf(openSave(raw).save), ends.at(-1)[1].odul.unvan[1]); raw.hikaye.finalSecimi = null; assert.equal(openSave(raw).save.vitrin.secili.unvan, 'cirak');
 });
 test('altınla alınan: yetmezse alınmaz, bir kez ödenir; koşullu parça satın alınamaz', () => {
   const s = Object.assign(freshSave(), { altin: 249 }); assert.equal(pieceLock(s, 'iz', 'kor'), 'altin'); assert.equal(buyPiece(s, 'iz', 'kor'), false); assert.equal(s.altin, 249);

@@ -5,8 +5,8 @@
 import { HERO } from './tuning.js';
 import { alive, breakGuard, hitEnemy, tell } from './combat.js';
 import { activeCostume } from './costumes.js';
-import { runeLock } from './runes.js';
-import { ULTIS, stormReach, ultiLock } from './ulti.js';
+import { activeRunes, runeLock } from './runes.js';
+import { ULTIS, activeUlti, stormReach, ultiLock } from './ulti.js';
 import { FIELDS } from './fields.js';
 import { afflict } from './status.js';
 import { isComboFinisher } from './forge.js';
@@ -29,7 +29,7 @@ export const WAKE = Object.freeze({
 const at = (list, n) => (n > 0 ? list[Math.min(RANKS, n) - 1] : 0);
 const sn = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, power = n => `temel gücünün ${pct(n)} kadarı`;
 const row = (ad, ne) => Object.freeze({ ad, ne });
-/* Sütunlar. alan: kaydın neresinde durur • ne(k): k. kademenin cümlesi (0–2) */
+/* Sütunlar. alan: kaydın neresinde durur • ne(k, kahraman): k. kademenin cümlesi (0–2); kahraman seçilmediyse pasiften söz edilmez */
 export const WAKES = Object.freeze({
   kostum: Object.freeze({
     ad: 'Kostüm Uyanışı', altin: Object.freeze([1400, 2800, 4900]), kirik: Object.freeze([4, 6, 9]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
@@ -38,7 +38,7 @@ export const WAKES = Object.freeze({
       gece: row('Sessiz Adım', k => `ATIL ${pct(WAKE.gece.rest[k])} daha çabuk toparlanır.`),
       dag: row('Taş Post', k => `Tuzaklar ${pct(WAKE.dag.trap[k])} daha az yakar, buz seni o kadar az yavaşlatır.`),
       simya: row('Damıtık İz', k => `Aynı rakipte iki tepkimenin arası ${pct(WAKE.simya.cool[k])} kısalır.`),
-      kaftan: row('Rüzgâr Dersi', k => `DÖN'den ${pct(WAKE.kaftan.recover[k])} daha çabuk toparlanırsın; kahramanının pasifi ${pct(WAKE.kaftan.pasif[k])} güçlenir.`),
+      kaftan: row('Rüzgâr Dersi', (k, hero) => `DÖN'den ${pct(WAKE.kaftan.recover[k])} daha çabuk toparlanırsın${hero ? `; kahramanının pasifi ${pct(WAKE.kaftan.pasif[k])} güçlenir` : ''}.`),
       sur: row('Sağlam Duruş', k => `Darbe yedikten sonra dokunulmaz anın ${sn(WAKE.sur.safe[k])} saniye uzar.`)
     })
   }),
@@ -95,6 +95,12 @@ export function awakened(kit, save) {
   if (suit && id === 'simya') next.tepkimeAra = 1 - at(WAKE.simya.cool, suit);
   if (suit && id === 'kaftan') { next.spin = { ...kit.spin, recover: kit.spin.recover * (1 - at(WAKE.kaftan.recover, suit)) }; next.pasifGuc = 1 + at(WAKE.kaftan.pasif, suit); }
   return next;
+}
+
+/* Savaşa götürülen kaç parça uyanmış: giyili kostüm, takılı rünler, seçili ulti */
+export function wokenOf(save) {
+  const { kostum, asim, yemin } = awakened({ runes: activeRunes(save), ulti: activeUlti(save) }, save).uyanis || { asim: {} };
+  return (kostum ? 1 : 0) + Object.keys(asim).length + (yemin ? 1 : 0);
 }
 
 /* ==================== SAVAŞ ==================== */

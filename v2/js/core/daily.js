@@ -8,26 +8,37 @@ import { turnDay } from './day.js';
 import { earn, passed } from './unlock.js';
 import { tierOpen } from './duel.js';
 import { activeRunes } from './runes.js';
+import { activeEmbers, emberOpen } from './embers.js';
+import { wokenOf } from './awaken.js';
 import { listen } from './hooks.js';
 
 const road = n => n.bolum > 0, hit = kind => () => ({ isabet: (_, n) => n.kind === kind }), any = type => () => ({ [type]: () => true });
 const clean = () => { let hurt = false; return { oda() { hurt = false; }, yara() { hurt = true; }, temiz: (_, n) => road(n) && !hurt }; };
 const duelOver = () => ({ zafer: w => !!w.plan.duel, yenilgi: w => !!w.plan.duel });
-/* hedef: kaç kez • acik(kayıt): bugün yapılabilir mi • say(): haber → sayılır mı; her savaşta yeniden kurulur */
+/* Üstündeki kostüm, takılı rünler veya ulti uyanmış mı */
+const worn = s => wokenOf(s) > 0;
+const burning = s => emberOpen(s) && Object.keys(activeEmbers(s)).length > 0;
+/* 501'den sonra aynı görevler aynı ödülle sürer, sözü değişir: Çember'de Sevgili'nin izini sürersin (STORY.md → On iki ipucu). iz: [ad, söz]
+ * hedef: kaç kez • acik(kayıt): bugün yapılabilir mi • say(): haber → sayılır mı; her savaşta yeniden kurulur */
 export const TASKS = Object.freeze({
-  oda: { grup: 'yol', ad: 'Yol temizliği', ne: '6 oda temizle', ico: 'yol', hedef: 6, say: () => ({ temiz: (_, n) => road(n) }) },
-  olum: { grup: 'yol', ad: 'Kalabalık', ne: '40 rakip düşür', ico: 'kafa', hedef: 40, say: any('olum') },
-  boss: { grup: 'yol', ad: 'Büyük av', ne: 'Bir perdenin bossunu yen', ico: 'usta', hedef: 1, acik: s => passed(s) >= 1, say: () => ({ temiz: (_, n) => road(n) && n.boss }) },
-  kusursuz: { grup: 'huner', ad: 'Kıl payı', ne: '6 kez kusursuz kaçın', ico: 'atil', hedef: 6, say: any('kusursuz') },
-  sersem: { grup: 'huner', ad: 'Denge avı', ne: '12 rakip sersemlet', ico: 'balcak', hedef: 12, say: any('sersem') },
-  yarasiz: { grup: 'huner', ad: 'Yara almadan', ne: '2 odayı darbe yemeden temizle', ico: 'can', hedef: 2, say: clean },
-  don: { grup: 'arac', ad: 'Dönüş talimi', ne: 'DÖN ile 25 isabet yap', ico: 'don', hedef: 25, say: hit('don') },
-  tepkime: { grup: 'arac', ad: 'Simyacı', ne: '10 tepkime çıkar', ico: 'run', hedef: 10, acik: s => new Set(activeRunes(s).filter(Boolean)).size > 1, say: any('tepkime') },
-  tuzak: { grup: 'arac', ad: 'Zemin senin', ne: 'Tuzaklarla rakiplere 8 kez vurdur', ico: 'dag', hedef: 8, acik: s => passed(s) >= 1, say: hit('tuzak') },
-  ulti: { grup: 'arac', ad: 'Büyük hamle', ne: '4 kez ulti kullan', ico: 'ulti', hedef: 4, acik: s => !!s.ulti.secili, say: any('ulti') },
-  ayna: { grup: 'arac', ad: 'Aynaya bak', ne: 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür', ico: 'ayna', hedef: 1, acik: s => tierOpen(s, 0), say: duelOver }
+  oda: { grup: 'yol', ad: 'Yol temizliği', ne: '6 oda temizle', iz: ['Ayak izleri', 'Külde kalan izi 6 oda boyunca sür'], ico: 'yol', hedef: 6, say: () => ({ temiz: (_, n) => road(n) }) },
+  olum: { grup: 'yol', ad: 'Kalabalık', ne: '40 rakip düşür', iz: ['Bekçiler', 'Yolunu kesen 40 bekçiyi düşür'], ico: 'kafa', hedef: 40, say: any('olum') },
+  boss: { grup: 'yol', ad: 'Büyük av', ne: 'Bir perdenin bossunu yen', iz: ['Tanık', 'Onu görmüş bir bossu yen'], ico: 'usta', hedef: 1, acik: s => passed(s) >= 1, say: () => ({ temiz: (_, n) => road(n) && n.boss }) },
+  kusursuz: { grup: 'huner', ad: 'Kıl payı', ne: '6 kez kusursuz kaçın', iz: ['Hatırlanan refleks', '6 kez kusursuz kaçın'], ico: 'atil', hedef: 6, say: any('kusursuz') },
+  sersem: { grup: 'huner', ad: 'Denge avı', ne: '12 rakip sersemlet', iz: ['Diz çöktür', '12 rakip sersemlet'], ico: 'balcak', hedef: 12, say: any('sersem') },
+  yarasiz: { grup: 'huner', ad: 'Yara almadan', ne: '2 odayı darbe yemeden temizle', iz: ['Kan bırakma', '2 odayı darbe yemeden temizle'], ico: 'can', hedef: 2, say: clean },
+  don: { grup: 'arac', ad: 'Dönüş talimi', ne: 'DÖN ile 25 isabet yap', iz: ['Boş halka', 'DÖN ile 25 isabet yap'], ico: 'don', hedef: 25, say: hit('don') },
+  tepkime: { grup: 'arac', ad: 'Simyacı', ne: '10 tepkime çıkar', iz: ['Çözülen yazı', '10 tepkime çıkar'], ico: 'run', hedef: 10, acik: s => new Set(activeRunes(s).filter(Boolean)).size > 1, say: any('tepkime') },
+  tuzak: { grup: 'arac', ad: 'Zemin senin', ne: 'Tuzaklarla rakiplere 8 kez vurdur', iz: ['Onun tuzakları', 'Tuzaklarla rakiplere 8 kez vurdur'], ico: 'dag', hedef: 8, acik: s => passed(s) >= 1, say: hit('tuzak') },
+  ulti: { grup: 'arac', ad: 'Büyük hamle', ne: '4 kez ulti kullan', iz: ['Tek başına', '4 kez ulti kullan'], ico: 'ulti', hedef: 4, acik: s => !!s.ulti.secili, say: any('ulti') },
+  ayna: { grup: 'arac', ad: 'Aynaya bak', ne: 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür', iz: ['Kendi yüzün', 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür'], ico: 'ayna', hedef: 1, acik: s => tierOpen(s, 0), say: duelOver },
+  kirilan: { grup: 'huner', ad: 'Ocağın sesi', ne: 'Kırılımlarını 20 kez işlet', ico: 'oz', hedef: 20, acik: burning, say: any('kirilim') },
+  uyanan: { grup: 'arac', ad: 'Uyanan güç', ne: 'Uyanmış bir kostüm, rün veya ultiyle 8 oda temizle', ico: 'kirik', hedef: 8, acik: worn, say: () => ({ temiz: (_, n) => road(n) }) }
 });
 export const GROUPS = Object.freeze(['yol', 'huner', 'arac']);
+/* Görevin o kitaptaki adı ve sözü */
+export const taskText = (save, id) => { const { ad, ne, iz } = TASKS[id]; return iz && save.hikaye.kitap === 2 ? { ad: iz[0], ne: iz[1] } : { ad, ne }; };
+export const dailyName = save => (save.hikaye.kitap === 2 ? 'Takip İzleri' : 'Günlük Görevler');
 /* Bir perdenin altınından pay: üç görev ve üçünün primi birlikte yarım perde eder. */
 export const PRIZE = Object.freeze({ each: 0.1, all: 0.2 });
 const DAYS = 1e6;
@@ -42,7 +53,7 @@ export const bonusGold = save => five(actGold(lastAct(save.enBolum)) * PRIZE.all
 export const freshDaily = () => ({ gun: 0, an: 0, gorev: ['', '', ''], sayac: [0, 0, 0], alindi: [false, false, false], toplam: 0 });
 /* Ardışık iki gün aynı görev gelmez; üç sıra birbirinden kayarak döner. */
 export function tasksOf(save, day) {
-  return GROUPS.map((g, i) => { const list = Object.keys(TASKS).filter(id => TASKS[id].grup === g && (!TASKS[id].acik || TASKS[id].acik(save))); return list[(day + (i ? Math.floor(day / (i * 3)) : 0)) % list.length]; });
+  return GROUPS.map((g, i) => { const list = Object.keys(TASKS).filter(id => TASKS[id].grup === g && (!TASKS[id].acik || TASKS[id].acik(save))); return list[(day + (i ? Math.floor(day / (i * list.length)) : 0)) % list.length]; });
 }
 /* Yeni gün başladıysa görevler değişir. Bitirilip toplanmamış ödül yanmaz, altına eklenir. Dönen: { fresh, late } • late: eklenen altın */
 export function rollDaily(save, today) {
@@ -65,13 +76,13 @@ export function collectDaily(save) {
 }
 
 /* ==================== SAVAŞ ==================== */
-/* Bugünün görevlerini savaşın haberlerine bağlar. done(görev): hedefe tam şimdi varıldı */
+/* Bugünün görevlerini savaşın haberlerine bağlar. done(görevin adı): hedefe tam şimdi varıldı */
 export function joinDaily(w, save, done = () => {}) {
   save.gunluk.gorev.forEach((id, i) => {
     const t = TASKS[id]; if (!t || taskDone(save, i)) return;
     listen(w, Object.fromEntries(Object.entries(t.say()).map(([type, counts]) => [type, (world, n) => {
       const d = save.gunluk; if (counts(world, n) !== true || d.gorev[i] !== id || taskDone(save, i)) return;
-      if (++d.sayac[i] >= t.hedef) done(t);
+      if (++d.sayac[i] >= t.hedef) done(id);
     }])));
   });
 }

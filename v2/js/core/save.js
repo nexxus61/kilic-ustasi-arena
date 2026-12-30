@@ -94,9 +94,9 @@ export function openSave(raw, now = 0) {
     for (const id of Object.keys(COSTUMES)) save.kostum.seviye[id] = Math.max(id === FIRST ? 1 : 0, whole(steps[id], STEPS.max));
     if (isCostume(k.secili)) wearCostume(save, k.secili); // senin olmayan giyilmez, ilki kalır
     save.gunluk = cleanDaily(isObject(raw.gunluk) ? raw.gunluk : {});
-    cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // en son: yola, Ayna'ya ve görevlere bakar
   }
   if (raw.v >= 7) cleanStory(save, raw.hikaye);
+  if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere ve final seçimine bakar
   if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
   if (raw.v >= 9) cleanAwake(save, raw); // kitaba, kostüme, rüne ve ultiye bakar: en son
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };

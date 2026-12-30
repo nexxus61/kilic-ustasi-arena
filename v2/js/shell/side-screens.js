@@ -43,10 +43,10 @@ export function showGuide({ moves, rules, foes, traits, watched, onWatch, onBack
 }
 
 /* ==================== SON MÜHÜR ==================== */
-/* Final sahnesinin teknik yer tutucusu. v: { note, picks: [{ id, ad, run }], shelf: [{ ad, text, on }] } */
+/* Dört yolun rafı. v: { note, shelf: [{ ad, text, on }] } */
 export function showEndings({ title, onBack }) {
   const main = el('div', { className: 'branch' }); page('guide', title, onBack, main);
-  return { show(v) { main.replaceChildren(card('Son Mühür', line(v.note), ...v.picks.map(p => keyed(button(p.ad, p.run, 'btn'), `son-${p.id}`)), v.shelf.length ? el('ul', { className: 'moves' }, ...v.shelf.map(x => el('li', {}, icon(x.on ? 'tamam' : 'kilit', 'ico move'), el('p', {}, el('b', { textContent: x.ad }), el('span', { textContent: x.text }))))) : null)); } };
+  return { show(v) { main.replaceChildren(card('Son Mühür', line(v.note), el('ul', { className: 'moves' }, ...v.shelf.map(x => el('li', {}, icon(x.on ? 'tamam' : 'kilit', 'ico move'), el('p', {}, el('b', { textContent: x.ad }), el('span', { textContent: x.text }))))))); } };
 }
 
 /* ==================== AYARLAR ==================== */
