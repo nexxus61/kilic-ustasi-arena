@@ -40,7 +40,7 @@ function createActor() {
 }
 
 /* Dövüşen sahne. make(): dünya • key(): değişince baştan kurulur • hand: elle oynanıyorsa girdi • speed(): 1 gerçek hız, 0 durmuş
- * onStep(w, olaylar): her adımdan sonra • onKeyed(w): dünya yeniden kuruldu. Dönen nesnenin once() işlevi tam bir adım yürütür. */
+ * onStep(w, olaylar): her adımdan sonra • onNew(w): dünya yeniden kuruldu. Dönen nesnenin once() işlevi tam bir adım yürütür. */
 export function runBout(canvas, quality, { make, key = () => '', hand = null, speed = () => 1, view = 420, inset, immortal = true, onStep = () => {}, onNew = () => {} }) {
   const actor = createActor(), time = { k: 1, rate: 1 }; let w = null, seen, debt = 0, over = 0, single = 0;
   function begin(scene) { w = make(); debt = over = 0; scene?.snap(); onNew(w); }

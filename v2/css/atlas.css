@@ -136,6 +136,10 @@
   .room-bar { padding-block: calc(4px + var(--pt)) 4px; } .room-name h1 { font-size: 21px; } .room-tabs { width: calc(74px + var(--pl)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; } .room-tab { min-height: 44px; font-size: 13px; } .room-tab .ico { width: 20px; height: 20px; }
   .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .dojo.tall, .stepper .dojo, .events .dojo { height: 200px; } .peak { height: 140px; } .pistons { grid-template-columns: repeat(8, minmax(0, 1fr)); } .piston .well { height: 54px; } .map { grid-template-rows: repeat(5, minmax(62px, 1fr)); } .node { min-height: 50px; } .phone.live { height: 330px; }
 }
+@media (max-width: 699px) and (orientation: landscape) { /* 568×320: yan menüden sonra iki sütun dar kalır */
+  .split.buttons { grid-template-columns: minmax(0, 1fr); } .pistons { grid-template-columns: repeat(4, minmax(0, 1fr)); } .node { font-size: 13px; width: calc(100% - 4px); }
+  .step { grid-template-columns: 16px 20px minmax(0, 1fr); gap: 2px 8px; padding-inline: 8px; } .step small { grid-column: 3; }
+}
 @media (max-width: 699px) and (orientation: portrait) { .events > .board, .stepper > .board { position: sticky; top: 0; z-index: 3; background: var(--bg); padding-bottom: 8px; } } /* olaylar aşağı kaydırılınca da sahne görünsün */
 @media (max-width: 359px) { .stepper .dojo, .events .dojo { height: 150px; } .pick { font-size: 12.5px; } .piston small:last-child { font-size: 12px; } .pistons { gap: 5px; } .piston { padding-inline: 1px; } .room-name h1 { font-size: 20px; } .room-bar .btn { padding-inline: 10px; font-size: 14.5px; } .node { font-size: 13px; width: calc(100% - 6px); } .room-tab { font-size: 13px; } .tools-row { grid-template-columns: 1fr 1fr; } .tools-row .segs { grid-column: 1 / -1; } .phone-row.t-door { grid-template-columns: 1fr 1fr; } .answer strong { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { .wire.out, .wire.in, .strip .head, .step.beat, .fn-card, .proof .side-b .meter i { animation: none; } .strip .head { display: none; } }
