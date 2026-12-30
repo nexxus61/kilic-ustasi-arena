@@ -24,6 +24,8 @@ export function createCamera(short = VIEW_SHORT) {
       const s = c.shake * c.shake * 9; // birim; küçük darbeler neredeyse hissedilmez, büyükler belirgin
       c.sx = (Math.random() * 2 - 1) * s; c.sy = (Math.random() * 2 - 1) * s;
     },
+    /* Ekranda görünen arena parçası, bir birim payla. */
+    sight: () => ({ x: Math.floor(c.x - c.midX / c.scale) - 1, y: Math.floor(c.y - c.midY / c.scale) - 1, w: Math.ceil(c.w / c.scale) + 3, h: Math.ceil(c.h / c.scale) + 3 }),
     left: () => c.midX - (c.x + c.sx) * c.scale, // arena (0,0) noktasının ekrandaki yeri (CSS pikseli)
     top: () => c.midY - (c.y + c.sy) * c.scale
   });

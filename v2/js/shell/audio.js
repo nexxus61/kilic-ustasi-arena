@@ -11,6 +11,7 @@ const UNLOCK_MS = 1500;
 /* [tür, frekans, son frekans, süre, yükseklik, gecikme, yükselme]. 'noise': bant geçiren süzgeçten geçen gürültü.
  * urgent: yer yoksa sıradan bir sesi susturur. */
 const RECIPES = {
+  dokun: { parts: [['triangle', 420, 300, 0.045, 0.026, 0, 0.002]] }, // menü düğmesi
   vurus: { parts: [['triangle', 180, 110, 0.10, 0.060], ['noise', 700, 320, 0.07, 0.050]] },
   kritik: { urgent: true, parts: [['sine', 210, 52, 0.17, 0.115, 0, 0.003], ['noise', 5200, 2600, 0.055, 0.100, 0, 0.002], ['square', 1560, 780, 0.075, 0.026, 0, 0.003]] },
   clash: { urgent: true, parts: [
@@ -48,7 +49,7 @@ const RECIPES = {
 export const SOUNDS = Object.freeze(Object.keys(RECIPES));
 
 export function createAudio({ hidden = () => document.hidden, Context = window.AudioContext || window.webkitAudioContext } = {}) {
-  let ctx = null, master = null, noise = null;
+  let ctx = null, master = null, noise = null, muted = false;
   const voices = [];           // çalan kaynaklar, eskiden yeniye
   const startedAt = new Map(); // tür → son başlangıç
   const running = () => ctx?.state === 'running';
@@ -120,12 +121,13 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
 
   return {
     unlock, suspend,
+    mute(on) { muted = on; if (on) for (const v of [...voices]) { try { v.src.stop(); } catch { /* henüz başlamamış */ } release(v); } },
     /* Arka plandan dönüş: bağlam yoksa kurmaz, onun için dokunuş gerekir. iOS'ta bu deneme sonuçsuz kalabilir; ilk dokunuş açar. */
     resume() { if (ctx) unlock(); },
     /* Bağlam çalışmıyorken kaynak oluşturulmaz: saat durduğu için hepsi birikip dönüşte aynı anda çalardı. */
     play(name) {
       const r = RECIPES[name];
-      if (!r || !running()) return false;
+      if (!r || muted || !running()) return false;
       try {
         if (!admit(name, r.parts.length, r.urgent)) return false;
         for (const p of r.parts) voice(p, r.urgent);

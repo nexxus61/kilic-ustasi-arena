@@ -7,11 +7,14 @@ import { TAU, createRandom } from '../core/geometry.js';
 
 export const WALL = 56; // duvar kalınlığı, arena dışında
 
-export function paintArena(scale, trim) {
-  const c = document.createElement('canvas'), W = ARENA.w + WALL * 2, H = ARENA.h + WALL * 2, R = createRandom(11);
-  c.width = Math.ceil(W * scale); c.height = Math.ceil(H * scale);
+export const WHOLE = Object.freeze({ x: -WALL, y: -WALL, w: ARENA.w + WALL * 2, h: ARENA.h + WALL * 2 });
+
+/* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar. */
+export function paintArena(scale, trim, area = WHOLE) {
+  const c = document.createElement('canvas'), { w: W, h: H } = WHOLE, R = createRandom(11);
+  c.width = Math.ceil(area.w * scale); c.height = Math.ceil(area.h * scale);
   const g = c.getContext('2d', { alpha: false });
-  g.setTransform(scale, 0, 0, scale, WALL * scale, WALL * scale);
+  g.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   g.fillStyle = '#0d0a11'; g.fillRect(-WALL, -WALL, W, H);
   floor(g, R, trim); circle(g); walls(g, R, trim); shade(g);
   return c;

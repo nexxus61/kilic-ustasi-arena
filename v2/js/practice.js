@@ -1,17 +1,67 @@
 /* ============================================================================
- * practice.js — Menüdeki canlı denemeler: Demirci'nin örsünde savrulan kılıç ve Ustalık kurallarının kısa gösterimi.
- * İkisi de savaşın kendi motorunu ve çizimini koşturur; ayrı bir önizleme çizimi yoktur.
+ * practice.js — Menüdeki canlı sahneler: ana menünün salonu, Demirci'nin örsü, Ustalık kurallarının ve rakiplerin gösterimi,
+ * portreler. Hepsi savaşın kendi motorunu ve çizimini koşturur; ayrı bir önizleme çizimi yoktur.
  * ==========================================================================*/
-import { HERO, ROLES, TICK, axesAt } from './core/tuning.js';
+import { ARENA, HERO, ROLES, TICK, axesAt } from './core/tuning.js';
 import { TAU } from './core/geometry.js';
 import { createBattle, step } from './core/battle.js';
 import { createEnemy } from './core/enemies.js';
 import { setState } from './core/combat.js';
+import { kitOf } from './core/forge.js';
 import { withRules } from './core/mastery.js';
-import { drawHero, drawSlash } from './view/figures.js';
+import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { createScene } from './view/scene.js';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
+
+/* ==================== SAHNE ==================== */
+/* Tuvali her karede çizer. advance(dt, scene): dünyayı ilerletir ve döndürür • inset(): ekranda örtülü pay • lazy: kahraman dururken seyrek çizilir
+ * onFrame(ms): kare süresi. Dönen işlev sahneyi kapatır ve belleğini bırakır. */
+function runScene(canvas, quality, { view, focus, inset = () => NONE, lazy = false, onFrame }, advance) {
+  const scene = createScene(canvas, { calm: true, view, focus });
+  let raf = 0, last = 0, size = '', w = null;
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    const p = quality.profile(), ms = last ? t - last : 0;
+    if (lazy && last && ms < 1000 / (w?.hero.act === 'free' ? p.menuFps : p.body ? 60 : 30) - 4) return;
+    last = t; onFrame?.(ms);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
+    const ratio = quality.pixelRatio(cw, ch, window.devicePixelRatio || 1), i = inset(), now = [cw, ch, ratio, p.id, i.top, i.left, i.right, i.bottom].join();
+    if (now !== size) { size = now; scene.resize(cw, ch, i, ratio, p); }
+    const dt = Math.min(0.1, ms / 1000);
+    w = advance(dt, scene); scene.draw(w, 1, dt);
+  }
+  raf = requestAnimationFrame(frame);
+  return () => { cancelAnimationFrame(raf); scene.release(); };
+}
+function stepAll(w, tick, debt, scene) { while (debt >= TICK) { debt -= TICK; tick(); for (const e of w.events) scene.react(e); w.events.length = 0; } return debt; }
+
+/* ==================== SALON ==================== */
+/* Kahraman arenanın ortasında, kuşandığı kılıçla talim yapar. [sn, hamle, süre veya x, y] */
+const FORM = { len: 12, cues: [[1, 'vur', 1.1], [3.4, 'don'], [5.6, 'atil', 1, -0.35], [6.1, 'vur', 0.5], [7.6, 'atil', -1, 0.35], [8.1, 'vur', 1.1], [10.2, 'don']] };
+const HOME = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
+/* kit(): güncel takım • inset(): başlığın ve menünün örttüğü pay */
+export function runHall(canvas, quality, kit, { view = 330, inset, onFrame, lazy = true } = {}) {
+  const still = calm(); let w = null, seen = '', t = 0, debt = 0, next = 0, until = 0; const hand = { x: 0, y: 0, act: '', hold: 0 };
+  const input = { move: () => hand, held: a => a === 'vur' && t < hand.hold, consume(a) { if (a !== hand.act) return false; hand.act = ''; return true; } };
+  function tick() {
+    if (t >= FORM.len) { t = next = until = hand.hold = 0; }
+    const cue = FORM.cues[next], h = w.hero;
+    if (cue && t >= cue[0]) { next++; if (cue[1] === 'vur') hand.hold = t + cue[2]; else { hand.act = cue[1]; hand.x = cue[2] || 0; hand.y = cue[3] || 0; until = t + 0.12; } }
+    if (t >= until) { // hamleler arasında ağır adımla yerine döner
+      const dx = HOME.x - h.x, dy = HOME.y - h.y, d = Math.hypot(dx, dy); hand.act = '';
+      const k = d > 5 && h.act === 'free' && t > hand.hold ? 0.5 : 0; hand.x = k * dx / (d || 1); hand.y = k * dy / (d || 1);
+    }
+    step(w, input); t += TICK;
+  }
+  return runScene(canvas, quality, { view, focus: HOME, inset, lazy, onFrame }, (dt, scene) => {
+    const now = JSON.stringify(kit());
+    if (now !== seen) { seen = now; w = createBattle({ kit: kit() }); w.phase = 'resim'; w.events.length = 0; Object.assign(w.hero, { x: HOME.x, y: HOME.y, px: HOME.x, py: HOME.y, face: -0.5 }); t = next = until = hand.hold = debt = 0; }
+    debt = still ? 0 : stepAll(w, tick, debt + dt, scene);
+    return w;
+  });
+}
 
 /* ==================== ÖRS ==================== */
 /* Kahraman kuşandığı kılıcı savurur. Hız, boy ve renk savaştakinin aynısıdır. */
@@ -67,14 +117,26 @@ export const DEMOS = Object.freeze({
   yel: { len: () => 3, play: [[0.4, 'don'], [1.7, 'don']], put: circle(5, 92) }
 });
 
-/* Gösterimin dünyası: rakipler yerinde durur ve düşmez, yalnızca betikteki saldırıyı yapar. */
-export function rehearse(id, kit, on) {
-  const demo = DEMOS[id], ruled = withRules(kit, on ? [id] : []), w = createBattle({ kit: { ...ruled, crit: 0 }, seed: 5 }), h = w.hero, [x, y] = demo.at || [420, 500];
+/* ==================== RAKİP TANITIMI ==================== */
+/* Rakip saldırır, kahraman doğru cevabı verir. 'yuru': bu yöne kısa yürüyüş. */
+const LOCK = ({ track, lock }) => track * axesAt(0).track + lock * axesAt(0).lock; // uyarının başından vuruşa
+const slash = LOCK(ROLES[B].moves.savur);
+export const MEET = Object.freeze({
+  hamleci: { len: () => 2.9, play: [[0.5, 'yuru', 0.1, 1, 0.3]], hold: () => [LOCK(ROLES[H].attack) + 0.25, 2.1], put: [[H, 186, 0, { vur: true, hp: 36 }]] },
+  okcu: { len: () => 3.1, play: [[0.72, 'yuru', 0, 1, 0.28], [1.3, 'atil', 1, -0.36]], hold: () => [1.5, 2.4], put: [[O, 212, 0, { vur: true, hp: 36 }]] },
+  kalkanli: { len: () => 3.1, play: [[HIT - 0.12, 'atil', 1, 0.1]], hold: () => [HIT + 0.12, 2.5], put: [[K, 92, 0, { vur: true, hp: 36 }]] },
+  bekci: { len: () => 3.2, play: [[0.4, 'yuru', -1, 0.12, slash - 0.4], [slash + 0.2, 'atil', 1, -0.08]], hold: () => [slash + 0.4, 2.7], put: [[B, 128, 0, { vur: true, move: 'savur' }]] }
+});
+
+/* Gösterimin dünyası: rakipler yerinde durur, yalnızca betikteki saldırıyı yapar. */
+function perform(demo, kit, rules = []) {
+  const w = createBattle({ kit: { ...withRules(kit, rules), crit: 0 }, seed: 5 }), h = w.hero, [x, y] = demo.at || [420, 500];
   w.phase = 'resim'; w.axes = { ...axesAt(0), speed: 0 }; w.events.length = 0;
   Object.assign(h, { x, y, px: x, py: y, face: 0 });
   for (const [role, dx, dy, more = {}] of demo.put) {
-    const e = createEnemy(w, role, x + dx, y + dy);
-    Object.assign(e, { hp: more.hp || 4000, hpMax: 4000, poise: more.denge?.(kit) || 4000, poiseMax: more.denge?.(kit) || 4000, face: Math.atan2(-dy, -dx) });
+    const e = createEnemy(w, role, x + dx, y + dy), poise = more.denge?.(kit) || 4000;
+    Object.assign(e, { hp: more.hp || 4000, hpMax: more.hp > 1 ? more.hp : 4000, poise, poiseMax: poise, face: Math.atan2(-dy, -dx) });
+    if (more.move) e.move = ROLES[role].moves[more.move];
     setState(e, more.sersem ? 'stagger' : more.vur ? 'windup' : 'roam', 99); if (more.vur) e.blow = ++w.blows;
     w.enemies.push(e);
   }
@@ -85,31 +147,40 @@ export function rehearse(id, kit, on) {
     w, len, done: () => t >= len,
     tick() {
       const cue = demo.play?.[next];
-      if (cue && t >= cue[0]) { hand.act = cue[1]; hand.x = cue[2] || 0; hand.y = cue[3] || 0; next++; until = t + 0.12; }
+      if (cue && t >= cue[0]) { hand.act = cue[1]; hand.x = cue[2] || 0; hand.y = cue[3] || 0; next++; until = t + (cue[4] || 0.12); }
       step(w, input); t += TICK;
       if (t >= until) hand.act = ''; // geç kalan basış saklanmaz: kural yoksa hamle gelmez
       if (!hand.act) hand.x = hand.y = 0;
     }
   };
 }
-/* Önce kuralsız, sonra kurallı oynatır ve döner. pick(): { id, kit } • onPass(kurallı mı) */
-export function runDemo(canvas, quality, pick, onPass) {
-  const scene = createScene(canvas, { calm: true, view: 400 }), once = calm();
-  let raf = 0, last = 0, debt = 0, run = null, seen = '', on = false, size = '', rest = 0, stopped = false;
-  function start(next) { on = next; const { id, kit } = pick(); run = rehearse(id, kit, on); rest = 0; debt = 0; scene.snap(); onPass(on); }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1), now = `${cw} ${ch} ${ratio} ${quality.profile().id}`;
-    if (now !== size) { size = now; scene.resize(cw, ch, { top: 0, left: 0, right: 0, bottom: 0 }, ratio, quality.profile()); }
-    const { id, kit } = pick(), key = id + JSON.stringify(kit);
-    if (key !== seen) { seen = key; stopped = false; start(false); }
-    if (run.done()) { if (!stopped && (rest += dt) > 0.35) { if (once && on) stopped = true; else start(!on); } } else {
-      debt += dt; while (debt >= TICK && !run.done()) { debt -= TICK; run.tick(); for (const e of run.w.events) scene.react(e); run.w.events.length = 0; }
-    }
-    scene.draw(run.w, 1, dt);
-  }
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+export const rehearse = (id, kit, on) => perform(DEMOS[id], kit, on ? [id] : []);
+export const meeting = (role, kit = kitOf()) => perform(MEET[role], kit);
+
+/* Gösterimleri art arda oynatır. key(): değişince baştan başlar • make(tur): sıradaki gösterim • rounds: hareketi azalt tercihinde kaç tur sonra durur */
+function runShow(canvas, quality, key, make, rounds) {
+  const once = calm(); let run = null, seen = null, round = 0, rest = 0, debt = 0;
+  return runScene(canvas, quality, { view: 400 }, (dt, scene) => {
+    const start = n => { round = n; run = make(n); rest = debt = 0; scene.snap(); }, now = key();
+    if (now !== seen) { seen = now; start(0); }
+    if (!run.done()) debt = stepAll(run.w, run.tick, debt + dt, scene);
+    else if (!(once && round + 1 >= rounds) && (rest += dt) > 0.35) start(round + 1);
+    return run.w;
+  });
+}
+/* Önce kuralsız, sonra kurallı. pick(): { id, kit } • onPass(kurallı mı) */
+export const runDemo = (canvas, quality, pick, onPass) => runShow(canvas, quality, () => { const { id, kit } = pick(); return id + JSON.stringify(kit); },
+  n => { const { id, kit } = pick(), on = n % 2 === 1; onPass(on); return rehearse(id, kit, on); }, 2);
+/* pick(): gösterilecek rakibin rolü */
+export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pick, () => meeting(pick()), 1);
+
+/* ==================== PORTRE ==================== */
+/* Rakibin durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
+const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15] };
+export function portrait(role, size = 56) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), [span, x, y] = FRAME[role], r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), z = size * r / span;
+  c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true');
+  const e = createEnemy(createBattle(), role, 0, 0); setState(e, 'roam'); e.face = 0.42;
+  g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);
+  return c;
 }

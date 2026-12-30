@@ -5,7 +5,7 @@
 import { TAU, clamp } from '../core/geometry.js';
 import { RULES } from '../core/mastery.js';
 import { createCamera } from './camera.js';
-import { WALL, paintArena } from './arena.js';
+import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { createEffects } from './effects.js';
@@ -13,10 +13,11 @@ import { createEffects } from './effects.js';
 const SHAKE = { carpti: 0.4, yara: 0.75, kalkan_kir: 0.6, duvar: 0.5, yere_vur: 0.45, olum: 0.38, yenilgi: 1, cakil: 0.7, halka: 0.5, yarik: 0.5, ofke: 0.8 };
 const GHOSTS = 5;
 
-export function createScene(canvas, { calm = false, view } = {}) {
+/* calm: hareketi azalt • steady(): sarsıntı kapalı mı • view: kısa kenarda görünen uzaklık • focus: kamera kahramanı değil bu noktayı gösterir */
+export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null } = {}) {
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = Array.from({ length: GHOSTS }, () => ({ life: 0, x: 0, y: 0, face: 0 }));
-  let floor = null, floorKey = '', ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
+  let floor = null, floorKey = '', area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
   const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
 
   /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
@@ -32,23 +33,25 @@ export function createScene(canvas, { calm = false, view } = {}) {
       ratio = next; profile = quality; snap = true;
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
-      const scale = camera.scale * ratio, key = `${scale.toFixed(4)}${profile.trim}`;
-      if (key !== floorKey) { floor = paintArena(scale, profile.trim); floorKey = key; }
+      if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
+      const scale = camera.scale * ratio, key = `${scale.toFixed(4)}${profile.trim}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      if (key !== floorKey) { floor = paintArena(scale, profile.trim, area); floorKey = key; }
       edge ||= paintEdge();
     },
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
+    release() { canvas.width = canvas.height = 1; if (floor) floor.width = floor.height = 1; }, // iOS bırakılan tuvalin belleğini geç verir
     snap() { snap = true; }, // kamera sonraki karede yumuşatmadan yerine geçer
-    react(e) { fx.react(e); if (!calm && SHAKE[e.type]) camera.shake = Math.min(1, camera.shake + SHAKE[e.type]); if (e.type === 'yara') hurt = 1; },
+    react(e) { fx.react(e); if (SHAKE[e.type] && !steady()) camera.shake = Math.min(1, camera.shake + SHAKE[e.type]); if (e.type === 'yara') hurt = 1; },
     /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;
       clock += dt; hurt = Math.max(0, hurt - dt * 2.2);
       at(h, k); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
-      camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
+      if (!focus) camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.fillStyle = '#0d0a11'; g.fillRect(0, 0, canvas.width, canvas.height);
-      g.drawImage(floor, ox - Math.round(WALL * scale), oy - Math.round(WALL * scale));
+      g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
       for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }

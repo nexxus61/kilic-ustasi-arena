@@ -1,0 +1,38 @@
+/* ============================================================================
+ * lore.js — Oyunun öğreten metinleri: rakiplerin saldırısı ve cevabı, hamleler, tuşlar ve ipuçları. Aynı metin tanıtım kartında,
+ * Nasıl Oynanır'da ve savaşın içinde okunur; ikinci kez yazılmaz.
+ * ==========================================================================*/
+export const FOES = Object.freeze({
+  hamleci: 'Çizgi boyunca üstüne atılır. Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır, o an vur.',
+  okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  kalkanli: 'Önden vurmak işlemez. ATIL ile arkasına geç, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
+  bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.'
+});
+/* Savaşın içinde ve yenilgide: tek nefeste okunacak kadar kısa. */
+export const TIPS = Object.freeze({
+  hamleci: 'Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır.',
+  okcu: 'Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  kalkanli: 'Önden vurma: arkasına ATIL, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
+  bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.'
+});
+/* Boss her perdede yeni bir hamleyle gelir. */
+export const BOSS_TIPS = Object.freeze({ 1: 'Savurur ve üstüne atlar. Kızıl alandan çık, baltası yere inince vur.', 2: 'Yeni hamlesi: büyüyen halka. Sana değmeden ATIL ile içinden geç.', 3: 'Yeni hamlesi: üç yarık. Çizgilerin arasına gir.' });
+export const BOSS_LATER = 'Bütün hamlelerini bilir. Öfkelenince ardı ardına bağlar, sonunda hep açık kalır.';
+export const LESSONS = Object.freeze({
+  2: 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.',
+  3: 'DÖN: çevreni saran rakiplerin hepsini keser ve iter.'
+});
+const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E' };
+/* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli */
+export const moveTexts = (touch, short = false) => [
+  { k: 'yuru', ico: 'yon', ad: 'Yürü', ne: touch ? 'Ekranın sol tarafına dokunup sürükle.' : short ? 'Ok tuşları da olur.' : 'Ok tuşları da olur. Kılıç en yakın rakibe kendisi döner.' },
+  { k: 'vur', ico: 'kilic', ad: 'VUR', ne: short ? 'Basılı tut. Üçüncü savuruş en sertidir.' : `Basılı tut${touch ? '' : ', sol tık da olur'}. Kılıç en yakın rakibe kendisi döner, üçüncü savuruş en sertidir.` },
+  { k: 'atil', ico: 'atil', ad: 'ATIL', ne: short ? 'Darbeden kaçırır.' : 'Darbeden kaçırır. Tam vaktinde atılırsan rakipler yavaşlar ve ATIL hemen geri gelir.' },
+  { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' }
+].map(m => (touch ? m : { ...m, key: PC[m.k] }));
+export const RULES = Object.freeze([
+  { ico: 'uyari', ad: 'Kızıl alan', ne: 'Darbenin ineceği yerdir. Beyaz kenar alınca artık seni izlemez: o an çık.' },
+  { ico: 'kafa', ad: 'Rakipler birbirine de vurur', ne: 'Hamleyi ve oku başka bir rakibin üstüne çek.' },
+  { ico: 'yol', ad: 'On bölüm bir perdedir', ne: 'Perdenin sonunda boss bekler. Yenilince perdenin başına dönersin, altının sende kalır.' },
+  { ico: 'can', ad: 'Can perde boyunca taşınır', ne: 'Oda bitince canının onda biri döner. Yarıda bırakırsan aynı canla devam edersin.' }
+]);

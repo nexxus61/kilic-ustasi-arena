@@ -1,0 +1,38 @@
+/* ============================================================================
+ * home-screen.js — Ana menü: arenanın kendisi. Ortada talim yapan kahraman, altında yolun neresinde olduğun, büyük savaş
+ * düğmesi ve dört kapı. Yalnızca DOM kurar; metinleri lobby.js verir.
+ * ==========================================================================*/
+import { app, coin, el, keyed, swap, tool } from './ui.js';
+import { icon } from './icons.js';
+import { logo } from './screens.js';
+
+/* Perdenin on odası: geçilen, sıradaki, kalan; sonuncusu boss. */
+export const steps = (rooms, className = 'steps') => el('span', { className, 'aria-hidden': 'true' }, ...rooms.map((state, i) => el('i', { className: `${state}${i === rooms.length - 1 ? ' boss' : ''}` }, i === rooms.length - 1 && icon('kafa'))));
+
+/* tools: { onGuide, onSound, onSettings } */
+export function showHome({ onGuide, onSound, onSettings }) {
+  const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Kahraman arenanın ortasında kılıç talimi yapıyor' });
+  const purse = el('div', { className: 'purse' }), sound = keyed(tool('ses', 'Ses', onSound), 'ses'), title = logo(), camp = el('section', { className: 'camp' });
+  const root = el('div', { className: 'home' }, canvas, el('div', { className: 'dusk' }),
+    el('header', { className: 'tools' }, purse, keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
+  app.replaceChildren(root); window.scrollTo(0, 0);
+  return {
+    canvas,
+    /* Kahraman, başlıkla menünün arasındaki boşluğun ortasında durur. */
+    inset() {
+      const all = root.getBoundingClientRect(), t = title.getBoundingClientRect(), c = camp.getBoundingClientRect(), side = c.left > t.right - 1;
+      return side ? { top: t.bottom - all.top, left: 0, right: all.right - c.left, bottom: 0 } : { top: t.bottom - all.top, left: 0, right: 0, bottom: Math.max(0, all.bottom - c.top) };
+    },
+    sound(on) { sound.replaceChildren(icon(on ? 'ses' : 'sessiz')); sound.setAttribute('aria-pressed', on); sound.classList.toggle('mute', !on); },
+    /* v: { gold, act, range, rooms, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }] } */
+    show(v) {
+      purse.replaceChildren(coin(v.gold));
+      swap(camp,
+        v.notice && el('p', { className: 'notice', textContent: v.notice }),
+        keyed(el('button', { type: 'button', className: 'plate where', onclick: v.onRoad }, el('b', { textContent: v.act }), el('span', { className: 'val', textContent: v.range }), steps(v.rooms)), 'yer'),
+        keyed(el('button', { type: 'button', className: 'btn primary enter', onclick: v.main.run }, icon('kilic'), el('span', {}, el('b', { textContent: v.main.text }), el('small', { textContent: v.main.note }))), 'gir'),
+        el('nav', { className: 'doors', 'aria-label': 'Menü' }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
+      v.doors.forEach(d => { if (d.badge) camp.querySelector(`[data-k=${d.k}]`).append(el('i', { className: 'badge num', 'aria-hidden': 'true', textContent: d.badge })); });
+    }
+  };
+}

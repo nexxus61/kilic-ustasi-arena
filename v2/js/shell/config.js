@@ -2,8 +2,7 @@
  * config.js — v2 kabuğunun sabitleri: sürüm, depolama adları ve salt okunur rol denetiminin adresi.
  * Hiçbir modülü import etmez.
  * ==========================================================================*/
-export const V2_VERSION = '2.3.0-alpha';
-export const V2_PHASE = 'Motor: dövüş, 100 bölümlük yol, ilk boss, altın, Demirci ve Ustalık';
+export const V2_VERSION = '2.4.0';
 
 /* Bu kökende başka oyunların da verisi var: v2'nin yazdığı ve sildiği her ad bu öneklerle başlar. */
 export const LOCAL_PREFIX = 'kua2_';

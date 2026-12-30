@@ -84,7 +84,7 @@ export function createEffects() {
     },
     drawWords(g) {
       g.textAlign = 'center'; g.lineJoin = 'round';
-      for (const t of words) if (t.life > 0) { const k = 1 - t.life / t.full, s = k < 0.12 ? 0.6 + k * 4 : 1; g.globalAlpha = Math.min(1, t.life / t.full * 2.4); g.font = `800 ${t.size * s}px -apple-system, "Segoe UI", Roboto, sans-serif`; g.lineWidth = 5; g.strokeStyle = '#141017'; g.strokeText(t.text, t.x, t.y); g.fillStyle = t.color; g.fillText(t.text, t.x, t.y); }
+      for (const t of words) if (t.life > 0) { const k = 1 - t.life / t.full, s = k < 0.12 ? 0.6 + k * 4 : 1; g.globalAlpha = Math.min(1, t.life / t.full * 2.4); g.font = `700 ${t.size * s}px Grenze, -apple-system, "Segoe UI", Roboto, sans-serif`; g.lineWidth = 5; g.strokeStyle = '#141017'; g.strokeText(t.text, t.x, t.y); g.fillStyle = t.color; g.fillText(t.text, t.x, t.y); }
       g.globalAlpha = 1;
     }
   };

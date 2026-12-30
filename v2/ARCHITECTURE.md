@@ -10,6 +10,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı, oynanmayı bekliyor |
 | 4 | Altın ve Demirci | Yazıldı, oynanmayı bekliyor |
 | 5 | Ustalık | Yazıldı, oynanmayı bekliyor |
+| – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı, oynanmayı bekliyor |
 | 6 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
@@ -32,9 +33,12 @@ js/core/*     kurallar. Tarayıcıya ait hiçbir ada dokunmaz (document, window,
 js/view/*     çizim. Çekirdeği yalnızca okur; hiçbir kuralı değiştirmez, kabuğu tanımaz
 js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği ve çizimi tanımaz
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
-js/lobby.js   savaş dışındaki oyun: yol, Demirci, Ustalık, antrenman. Savaşı açar, sonucunu kayda işler
-js/practice.js menüdeki canlı denemeler: örs ve kural gösterimi. Savaşın kendi motorunu ve çizimini koşturur
-js/main.js    giriş: kapı, kayıt, ayarlar, sayfanın yaşam döngüsü
+js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, sonucunu kayda işler
+js/workshop.js Demirci ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
+js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
+js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
+js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
+js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
@@ -51,6 +55,11 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
+| `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
+| `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
+| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
+| `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 
 ## Motorun sözleri
 
@@ -111,6 +120,16 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Gösterim.** Her kuralın `practice.js` → `DEMOS`'ta bir sahnesi vardır: önce kuralsız, sonra kurallı oynar. Kilitli kural da izlenir. Birim testi iki hâlin gerçekten ayrıştığını denetler; yeni kural sahnesiyle gelir.
 - **Savaşta görünenler.** Ritim kahramanın altında altın yay, hazır Karşılık ince parlak halka, Çift Adım'ın kalan hakkı ATIL düğmesinde sayıdır.
 
+## Arayüz
+
+- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık ve Antrenman kapılardır; yapılacak iş varsa kapıda işaret durur.
+- **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
+- **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
+- **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
+- **Görünüm.** Renkler ve ölçüler `shell.css` başındadır. Köşesi kesik levha tek biçimdir (`--edge`, `--fill`, `--c`, `--w`). Basılan her öğe en az 44 px'dir. Canlı tuvalin üstünde `backdrop-filter` yoktur.
+- **Yazı.** Başlıklar Grenze ve Grenze Gotisch'tir (`fonts/`, SIL OFL 1.1), yalnızca Türkçe ve Latin harfleri taşır. Yeni harf gerekirse dosya yeniden üretilir.
+- **Ayarlar cihazındır** (`kua2_ayar`): `gfx`, `ses`, `sarsinti`, `titresim`, son seçilen antrenman. İlerleme sıfırlanınca kalır. Hareketi azaltan cihazda sarsıntı kapalı başlar, menü sahnesi durur.
+
 ## Kayıt: `kua2_save`
 
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
@@ -124,7 +143,7 @@ enBolum    geçilen en ileri bölüm (0–100)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
 demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
-tanidik    ipucu gösterilmiş rakipler
+tanidik    tanıtım kartı gösterilmiş rakipler; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
@@ -144,5 +163,5 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Oturum.** Kapı v1'in oturumunu yalnızca okur ve iki GET isteğiyle rolü sorar. Oturum kütüphanesi yüklenmez, anahtar yenilenmez. Süresi dolmuşsa v1'e gönderir.
 - **Kapı arayüzdür, güvenlik sınırı değildir.** Kod herkese açıktır. v2'nin sunucuda yazabildiği hiçbir şey yoktur.
 - **Service worker.** Kapsamı yalnızca bu klasördür, önce ağa bakar, admin doğrulandıktan sonra kaydolur.
-- **Baştan başlatma ve kaldırma.** "Testi Baştan Başlat" yalnızca kaydı başa döndürür, ayarlar kalır. "v2'yi Bu Cihazdan Kaldır" v2'nin cihazdaki her şeyini siler:
+- **Baştan başlatma ve kaldırma.** "İlerlemeyi Sıfırla" yalnızca kaydı başa döndürür, ayarlar kalır. "v2'yi Bu Cihazdan Kaldır" v2'nin cihazdaki her şeyini siler:
   yalnızca bu önekleri ve kapsamı tam olarak bu klasör olan service worker'ı.
