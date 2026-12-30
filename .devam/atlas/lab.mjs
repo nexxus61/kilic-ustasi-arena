@@ -1,0 +1,12 @@
+const L = await import('/home/user/kilic-ustasi-arena/v2/js/atlas/lab.js'); const F = await import('/home/user/kilic-ustasi-arena/v2/js/core/forge.js'); const T=await import('/home/user/kilic-ustasi-arena/v2/js/core/tuning.js'); const M=await import('/home/user/kilic-ustasi-arena/v2/js/core/mastery.js');
+const kit=F.kitOf(); const t=performance.now();
+console.log('hit', [0,1,2].map(i=>L.measureHit(kit,{index:i})), L.measureHit(kit,{index:2,state:'stagger',crit:true}), L.measureHit(kit,{state:'kalkan'}), L.measureHit(M.withRules(kit,['acik']),{state:'recover'}));
+const uz=F.freshForge(); uz.seviye.namlu=5; uz.damga.namlu='uzun'; console.log('uç', L.measureHit(F.kitOf(uz),{tip:true}), L.measureHit(F.kitOf(uz)), 'uç2', L.measureHit(F.kitOf(uz),{tip:true,index:2}));
+console.log('zincir', L.measureChain(kit), L.measureChain(kit,5), 1.07);
+for (const r of ['hamleci','okcu','kalkanli','bekci']) console.log('sersem', r, [1,2,3].map(k=>L.measureStagger(kit,r,T.ROLES[r].poise,k)));
+const d=L.measureDash(kit); console.log('atil', d.dist, d.ready, d.path.length); console.log('don', L.measureSpin(kit), L.measureSpin(M.withRules(kit,['yel']),3));
+console.log('yuru', L.measureWalk(), 'hedef', L.measureTarget([{d:40,a:1},{d:80,a:0}],true), L.measureTarget([{d:40,a:1},{d:80,a:0}],false));
+console.log('kaç', [0,100,150,160,205,220].map(ms=>JSON.stringify(L.measureDodge(kit,ms))).join(' ')); console.log('heal', L.measureHeal(kit,.5));
+console.log('yara', L.measureWound(kit,{dmg:14,pressure:.3,growth:{dmg:1.2},shield:5})); console.log('evre', L.measureAttack('hamleci',T.ROLES.hamleci.attack,0), L.measureAttack('bekci',T.ROLES.bekci.moves.atla,.5), L.measureAttack('okcu',T.ROLES.okcu.attack,.5));
+console.log('ön', L.measureLead('hamleci',180,0,true), L.measureLead('okcu',180,.5,true), L.measureLead('okcu',180,.5,false)); console.log('itme', L.measurePush('hamleci',90), L.measurePush('kalkanli',330), 90/7); console.log('dost', L.measureFriend('okcu',14)); console.log('boss', [1,.6,.5,.33,.1].map(s=>JSON.stringify([L.measureBoss(1,s),L.measureBoss(5,s)])).join(' '));
+console.log((performance.now()-t).toFixed(1),'ms');
