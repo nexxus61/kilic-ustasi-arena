@@ -37,7 +37,7 @@ const HOOKS = {
   muska: () => ({ oda: w => guardUp(w, CHARM.ward, true) }),
   tuy: () => ({ kusursuz: w => heal(w, CHARM.feather) }),
   kan: () => ({ olum: w => heal(w, CHARM.blood) }),
-  cark: () => ({ isabet: (w, n) => { if (n.kind === 'don') guardUp(w, CHARM.wheel); } }),
+  cark: () => ({ isabet: (w, n) => { if (n.kind === 'don') guardUp(w, CHARM.wheel * n.pay); } }),
   nefes() {
     let left = true; const { at, shield, safe } = CHARM.last;
     return { oda() { left = true; }, yara(w) { const h = w.hero; if (left && h.hp > 0 && h.hp < h.hpMax * at) { left = false; guardUp(w, shield); h.safe = Math.max(h.safe, safe); } } };

@@ -81,12 +81,12 @@ test('açılma ve güç: altınla üç basamak; Kırık basamakları kayıtta ha
   const one = stage('yargi'), two = stage('yargi', { ulti: { id: 'yargi', power: 1.3 } }); const [a, b] = [one, two].map(w => { const e = foe(w, 80); run(w, fire(w), 0.7); return 5000 - e.hp; }); close(b, a * 1.3);
 });
 test('kayıt şeması 5: ulti ve Kırık taşınır, bozuk alan yalnızca kendisi onarılır, sıfırlanınca gider', () => {
-  const s = rich(75, 30); s.ulti = { acik: ['yargi'], secili: 'yargi', altin: { firtina: 1, yargi: 3, siginak: 0 }, kirik: { firtina: 0, yargi: 2, siginak: 0 } }; s.kirik = 12; assert.deepEqual(openSave(copy(s)), { durum: 'tamam', save: s, sorunlar: [] });
+  const s = rich(75, 30); s.ulti = { acik: ['yargi'], secili: 'yargi', altin: { firtina: 1, yargi: 3, siginak: 0 }, kirik: { firtina: 0, yargi: 2, siginak: 0 }, yemin: freshUlti().yemin }; s.kirik = 12; assert.deepEqual(openSave(copy(s)), { durum: 'tamam', save: s, sorunlar: [] });
   for (const v of [2, 3, 4]) { const old = copy(s); old.v = v; for (const k of ['ulti', 'kirik', 'tilsim', 'runler']) delete old[k]; const o = openSave(old); assert.equal(o.durum, 'yukseldi'); assert.deepEqual(o.save.ulti, freshUlti()); assert.equal(o.save.kirik, 0); assert.equal(openSave(o.save).durum, 'tamam'); }
   const fix = (more, check) => { const o = openSave({ ...copy(s), ...more }); assert.equal(o.durum, 'onarildi'); assert.equal(o.save.altin, 30); check(o.save); assert.equal(openSave(o.save).durum, 'tamam'); };
   fix({ ulti: null }, x => { assert.deepEqual(x.ulti, freshUlti()); assert.equal(x.kirik, 12); }); fix({ kirik: -4 }, x => { assert.equal(x.kirik, 0); assert.deepEqual(x.ulti, s.ulti); });
   fix({ ulti: { ...copy(s.ulti), altin: { firtina: 99, yargi: 'x' } } }, x => { assert.deepEqual(x.ulti.altin, { firtina: 3, yargi: 0, siginak: 0 }); assert.equal(x.ulti.secili, 'yargi'); assert.deepEqual(x.ulti.kirik, s.ulti.kirik); });
-  fix({ ulti: { acik: ['siginak', 'x'], secili: 'constructor', altin: { yargi: 2, siginak: 2 }, kirik: { siginak: 9 } } }, x => assert.deepEqual(x.ulti, { acik: ['siginak'], secili: '', altin: { firtina: 0, yargi: 0, siginak: 2 }, kirik: { firtina: 0, yargi: 0, siginak: 5 } }));
+  fix({ ulti: { acik: ['siginak', 'x'], secili: 'constructor', altin: { yargi: 2, siginak: 2 }, kirik: { siginak: 9 } } }, x => assert.deepEqual(x.ulti, { acik: ['siginak'], secili: '', altin: { firtina: 0, yargi: 0, siginak: 2 }, kirik: { firtina: 0, yargi: 0, siginak: 5 }, yemin: freshUlti().yemin }));
   fix({ enBolum: 35 }, x => { assert.equal(x.ulti.secili, ''); assert.equal(x.ulti.altin.yargi, 0); assert.equal(x.ulti.altin.firtina, 1); }); assert.deepEqual(resetSave(s).ulti, freshUlti()); assert.equal(resetSave(s).kirik, 0);
 });
 

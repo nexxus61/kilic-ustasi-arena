@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { HERO } from './tuning.js';
 import { TAU } from './geometry.js';
+import { STAMPS } from './forge.js';
 import { ACT, PILOT } from './road.js';
 
 export const GATES = Object.freeze([1, 3, 5]);            // dalın kaçıncı puanında yeni kural seçilir
@@ -18,9 +19,9 @@ const pct = n => Math.round(n * 100), sn = n => n.toLocaleString('tr-TR');
 /* per: puan başına küçük kazanç • kat: her kapıda sunulan iki kural */
 export const MASTERY = Object.freeze({
   vur: { ad: 'VUR', per: 0.02, etki: n => `+%${n * 2} hasar`, kat: [
-    [{ id: 'yay', ad: 'Geniş Yay', ne: 'Üçüncü savuruş neredeyse tam daire çizer, arkandakini de keser.' }, { id: 'saplama', ad: 'Saplama', ne: `Üçüncü savuruş uzun bir saplama olur: önündeki sırayı deler, %${pct(RULES.thrust.dmg - 1)} daha sert vurur.` }],
+    [{ id: 'yay', ad: 'Geniş Yay', ne: 'Zincirin son savuruşu neredeyse tam daire çizer, arkandakini de keser.' }, { id: 'saplama', ad: 'Saplama', ne: `Zincirin son savuruşu uzun bir saplama olur: önündeki sırayı deler, %${pct(RULES.thrust.dmg - 1)} daha sert vurur.` }],
     [{ id: 'acik', ad: 'Açık Yakala', ne: `Iskalayıp açık kalan veya sersemleyen rakibe %${pct(RULES.open - 1)} daha sert vurursun.` }, { id: 'ritim', ad: 'Ritim Tut', ne: `Üst üste isabet ettikçe %${pct(RULES.rhythm.step * RULES.rhythm.max)}'e kadar hızlanırsın. Darbe yiyince söner.` }],
-    [{ id: 'bicme', ad: 'Biçme', ne: 'Rakip düşürünce sıradaki savuruşun hemen üçüncüsü olur.' }, { id: 'belkir', ad: 'Bel Kır', ne: `Üçüncü savuruş dengeyi %${pct(RULES.crush - 1)} daha çok bozar, rakip daha çabuk sersemler.` }]
+    [{ id: 'bicme', ad: 'Biçme', ne: 'Rakip düşürünce sıradaki savuruşun hemen zincirin sonuncusu olur.' }, { id: 'belkir', ad: 'Bel Kır', ne: `Zincirin son savuruşu dengeyi %${pct(RULES.crush - 1)} daha çok bozar, rakip daha çabuk sersemler.` }]
   ] },
   atil: { ad: 'ATIL', per: 0.03, etki: n => `%${n * 3} daha çabuk dolar`, kat: [
     [{ id: 'cift', ad: 'Çift Adım', ne: 'Arka arkaya iki kez atılırsın. Dolması biraz uzar.' }, { id: 'uzunadim', ad: 'Uzun Adım', ne: `%${pct(RULES.far - 1)} daha uzağa atılırsın, darbe işlemeyen anın da biraz uzar.` }],
@@ -66,23 +67,24 @@ export const activeRules = m => BRANCHES.flatMap(b => m.secim[b].filter((id, i) 
 export function trained(kit, m = freshMastery()) {
   const at = b => m.puan[b] * MASTERY[b].per;
   return withRules({
-    ...kit, swing: kit.swing.map(s => ({ ...s, dmg: s.dmg * (1 + at('vur')) })),
+    ...kit, base: { ...kit.base, dmg: kit.base.dmg * (1 + at('vur')) }, swing: kit.swing.map(s => ({ ...s, dmg: s.dmg * (1 + at('vur')) })),
     dash: { ...kit.dash, rest: kit.dash.rest * (1 - at('atil')) }, spin: { ...kit.spin, rest: kit.spin.rest * (1 - at('don')) }
   }, activeRules(m));
 }
+/* Kurallar zincirin sonuncusuna işler. Son savuruşun bütçedeki payı kahramana göre değişir: pay, aynı kuralın iki kahramana aynı gücü vermesini sağlar. */
 export function withRules(kit, ids) {
-  const has = { ...kit.has }, swing = kit.swing.map(s => ({ ...s })), dash = { ...kit.dash }, spin = { ...kit.spin }, last = swing[2];
+  const has = { ...kit.has }, swing = kit.swing.map(s => ({ ...s })), dash = { ...kit.dash }, spin = { ...kit.spin }, last = swing.at(-1), wide = has.enli ? STAMPS.arc : 0, { pay } = kit;
   for (const id of ids) has[id] = true;
-  if (has.yay) last.arc = Math.min(TAU - 0.1, RULES.arc + last.arc - HERO.swing[2].arc);
+  if (has.yay) last.arc = Math.min(TAU - 0.1, RULES.arc + wide);
   if (has.yay) last.reach *= RULES.arcReach;
-  if (has.saplama) { const t = RULES.thrust; last.thrust = true; last.arc = t.arc + last.arc - HERO.swing[2].arc; last.reach *= t.reach; last.dmg *= t.dmg; last.push *= t.push; last.step *= t.step; }
-  if (has.belkir) last.poise *= RULES.crush;
+  if (has.saplama) { const t = RULES.thrust; last.thrust = true; last.arc = t.arc + wide; last.reach *= t.reach; last.dmg *= 1 + (t.dmg - 1) * pay.vurus; last.push *= t.push; last.step *= t.step; }
+  if (has.belkir) last.poise *= 1 + (RULES.crush - 1) * pay.sarsma;
   if (has.cift) dash.rest *= RULES.twin;
   if (has.uzunadim) { dash.dist *= RULES.far; dash.safe += RULES.farSafe; }
   if (has.sogukkan) { dash.perfect = RULES.cool.perfect; dash.safe = Math.max(dash.safe, RULES.cool.perfect); dash.slow = RULES.cool.slow; }
   if (has.cember) spin.reach *= RULES.ring;
   if (has.cabuk) { spin.windup *= RULES.quick; spin.recover *= RULES.quick; }
   if (has.girdap) spin.push *= RULES.pull.push;
-  if (has.savurma) spin.push *= RULES.fling.push;
+  if (has.savurma) spin.push = HERO.spin.push * RULES.fling.push; // geri itmeyen DÖN de fırlatır
   return { ...kit, has, swing, dash, spin };
 }

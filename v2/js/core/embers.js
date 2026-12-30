@@ -1,14 +1,15 @@
 /* ============================================================================
  * embers.js — Yasak Ocak: 501'den sonra kılıcın beş parçası Çatlak Özü ile kırılır. Kırılım düz güç vermez, bir durumu ödüllendirir;
- * kalıcı güç 550'de biter, sonrasının ilerlemesi buradaki kurallardır. Savaşa yalnızca hooks.js üzerinden bağlanır; can ve kalkan
+ * düz güç Demirci'nin gittikçe daralan seviyelerindedir (forge.js). Savaşa yalnızca hooks.js üzerinden bağlanır; can ve kalkan
  * combat.js'in tavanlarından geçer, yürüyüş hızına hiçbiri dokunmaz.
  * ==========================================================================*/
 import { HERO } from './tuning.js';
 import { ACT, CURVES } from './road.js';
 import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
 import { listen } from './hooks.js';
+import { isComboFinisher } from './forge.js';
 
-/* Her sayının üç kademesi vardır. dmg: ilk savuruşun katı (yanki: vuruşun kendisinin payı) */
+/* Her sayının üç kademesi vardır. dmg: ortak ölçünün katı (forge.js → base) (yanki: vuruşun kendisinin payı) */
 export const EMBER = Object.freeze({
   infaz: Object.freeze({ foe: [0.1, 0.15, 0.2], boss: [0.03, 0.045, 0.06] }),
   yanki: Object.freeze({ share: [0.25, 0.35, 0.45] }),
@@ -24,13 +25,13 @@ export const EMBER = Object.freeze({
 export const TIERS = 3, GATE = CURVES.climb.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
 export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([6000, 14000, 25000]), kirik: Object.freeze([0, 10, 20]) });
-const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `ilk savuruşunun ${pct(n)} kadarı`;
+const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `temel gücünün ${pct(n)} kadarı`;
 /* ne(k): k. kademenin cümlesi (0–2) */
 const rule = (id, ad, ne) => Object.freeze({ id, ad, ne });
 export const EMBERS = Object.freeze({
-  namlu: Object.freeze([rule('infaz', 'İnfaz', k => `Canı ${pct(EMBER.infaz.foe[k])} altına inen rakibi kılıcın bir kesişte bitirir. Bossta sınır ${pct(EMBER.infaz.boss[k])}.`), rule('yanki', 'Çelik Yankısı', k => `Üçüncü savuruşun değdiği rakibi ${pct(EMBER.yanki.share[k])} gücünde bir kez daha keser.`)]),
+  namlu: Object.freeze([rule('infaz', 'İnfaz', k => `Canı ${pct(EMBER.infaz.foe[k])} altına inen rakibi kılıcın bir kesişte bitirir. Bossta sınır ${pct(EMBER.infaz.boss[k])}.`), rule('yanki', 'Çelik Yankısı', k => `Zincirin son savuruşu değdiği rakibi ${pct(EMBER.yanki.share[k])} gücünde bir kez daha keser.`)]),
   agiz: Object.freeze([rule('kivilcimli', 'Kızgın Ağız', k => `Her kritik vuruş ultiyi ${pct(EMBER.kivilcimli.ult[k])} doldurur.`), rule('sicrama', 'Sıçrayan Kesik', k => `Kritik vuruş yandaki rakibe de sıçrar: ${cut(EMBER.sicrama.dmg[k])}. Rakip tekse ona yarısı değer.`)]),
-  kabza: Object.freeze([rule('akis', 'Kor Akışı', k => `Kusursuz kaçınmadan sonra ${sn(EMBER.akis.time[k])} saniye ${pct(EMBER.akis.pace)} daha hızlı savurursun.`), rule('soluk', 'Derin Soluk', k => `Üçüncü savuruşun değince ATIL ${sn(EMBER.soluk.dash[k])} saniye erken dolar.`)]),
+  kabza: Object.freeze([rule('akis', 'Kor Akışı', k => `Kusursuz kaçınmadan sonra ${sn(EMBER.akis.time[k])} saniye ${pct(EMBER.akis.pace)} daha hızlı savurursun.`), rule('soluk', 'Derin Soluk', k => `Zincirin son savuruşu değince ATIL ${sn(EMBER.soluk.dash[k])} saniye erken dolar.`)]),
   balcak: Object.freeze([rule('deprem', 'Çatlak Zemin', k => `Rakip sersemleyince yanındakilerin dengesi de sarsılır: ${cut(EMBER.deprem.dmg[k])}.`), rule('ezici', 'Örs Darbesi', k => `Sersemleyen rakibe her kesiğin ${pct(EMBER.ezici.share[k])} daha derin işler.`)]),
   zirh: Object.freeze([rule('sonkoz', 'Son Köz', k => `Canın yarının altındayken düşen her rakip kalkan verir: canının ${pct(EMBER.sonkoz.guard[k])} kadarı.`), rule('kulkabuk', 'Kül Kabuğu', k => `Darbe yiyince çevrendekileri savurur ve yakarsın: ${cut(EMBER.kulkabuk.dmg[k])}.`)])
 });
@@ -72,8 +73,8 @@ export function cleanEmbers(save, raw) {
 /* ==================== SAVAŞ ==================== */
 /* Kırılımın darbesi takımın gücüyle büyür; kritik, rün, kostüm ve ulti dolumu tetiklemez. */
 function burn(w, e, dmg, poise, push, from) {
-  const { swing } = w.hero.kit;
-  return hitEnemy(w, e, { dmg, poise: poise * swing[0].poise / HERO.swing[0].poise, push, x: from.x, y: from.y, kind: 'kirilim', heavy: false, through: true });
+  const { base } = w.hero.kit;
+  return hitEnemy(w, e, { dmg, poise: poise * base.poise / HERO.swing[0].poise, push, x: from.x, y: from.y, kind: 'kirilim', heavy: false, through: true });
 }
 const flare = (w, id, x, y, data) => tell(w, 'kirilim', x, y, { id, ...data });
 const near = (w, x, y, r, skip) => w.enemies.filter(e => e !== skip && alive(e) && Math.hypot(e.x - x, e.y - y) < r + e.r);
@@ -81,21 +82,21 @@ const swung = n => n.kind === 'vur' || n.kind === 'don';
 /* Her savaş kendi sayacını tutar. k: kademenin sırası (0–2) */
 const HOOKS = {
   infaz: k => ({ isabet(w, n) { const c = EMBER.infaz, e = n.foe; if (!swung(n) || !alive(e) || e.hp > e.hpMax * (e.cfg.boss ? c.boss : c.foe)[k]) return; flare(w, 'infaz', e.x, e.y); kill(w, e, 'kirilim'); } }),
-  yanki: k => ({ isabet(w, n) { if (n.kind !== 'vur' || n.step !== 2 || !alive(n.foe)) return; flare(w, 'yanki', n.foe.x, n.foe.y); burn(w, n.foe, n.dmg * EMBER.yanki.share[k], 0, 0, w.hero); } }),
-  kivilcimli: k => ({ isabet(w, n) { const h = w.hero; if (n.crit && swung(n) && h.kit.ulti && h.ult < 1 && h.act !== 'ulti') h.ult = Math.min(0.999, h.ult + EMBER.kivilcimli.ult[k]); } }), // son damlayı ulti.js doldurur ve haber verir
+  yanki: k => ({ isabet(w, n) { if (n.kind !== 'vur' || !isComboFinisher(w.hero.kit, n.step) || !alive(n.foe)) return; flare(w, 'yanki', n.foe.x, n.foe.y); burn(w, n.foe, n.dmg * EMBER.yanki.share[k] * w.hero.kit.pay.vurus, 0, 0, w.hero); } }),
+  kivilcimli: k => ({ isabet(w, n) { const h = w.hero; if (n.crit && swung(n) && h.kit.ulti && h.ult < 1 && h.act !== 'ulti') h.ult = Math.min(0.999, h.ult + EMBER.kivilcimli.ult[k] * n.pay); } }), // son damlayı ulti.js doldurur ve haber verir
   sicrama: k => ({ isabet(w, n) {
     if (!n.crit || !swung(n)) return;
-    const c = EMBER.sicrama, dmg = c.dmg[k] * w.hero.kit.swing[0].dmg, list = near(w, n.x, n.y, c.r, n.foe).sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y)), e = list[0] || (alive(n.foe) ? n.foe : null);
+    const c = EMBER.sicrama, dmg = c.dmg[k] * w.hero.kit.base.dmg * n.pay, list = near(w, n.x, n.y, c.r, n.foe).sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y)), e = list[0] || (alive(n.foe) ? n.foe : null);
     if (e) { flare(w, 'sicrama', n.x, n.y, { to: [e.x, e.y] }); burn(w, e, dmg * (list[0] ? 1 : c.alone), 6, 0, n); }
   } }),
   akis: k => ({ kusursuz(w) { w.hero.surge = EMBER.akis.time[k]; flare(w, 'akis', w.hero.x, w.hero.y); } }),
-  soluk(k) { let last = -1; return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || n.step !== 2 || last === h.strike) return; last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k]); } }; },
+  soluk(k) { let last = -1; return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, n.step) || last === h.strike) return; last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k] * h.kit.pay.bitis); } }; },
   deprem(k) {
     let at = -9; const c = EMBER.deprem;
-    return { sersem(w, n) { if (w.time - at < c.rest) return; at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.swing[0].dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
+    return { sersem(w, n) { if (w.time - at < c.rest) return; at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.base.dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
   },
   ezici: k => ({ isabet(w, n) { if (swung(n) && n.foe.state === 'stagger') burn(w, n.foe, n.dmg * EMBER.ezici.share[k], 0, 0, w.hero); } }),
   sonkoz: k => ({ olum(w) { const h = w.hero, c = EMBER.sonkoz; if (h.hp > 0 && h.hp < h.hpMax * c.at && guardUp(w, c.guard[k]) > 0) flare(w, 'sonkoz', h.x, h.y); } }),
-  kulkabuk: k => ({ yara(w) { const h = w.hero, c = EMBER.kulkabuk; if (h.hp <= 0) return; flare(w, 'kulkabuk', h.x, h.y, { r: c.r }); for (const e of near(w, h.x, h.y, c.r)) burn(w, e, c.dmg[k] * h.kit.swing[0].dmg, c.poise, c.push, h); } })
+  kulkabuk: k => ({ yara(w) { const h = w.hero, c = EMBER.kulkabuk; if (h.hp <= 0) return; flare(w, 'kulkabuk', h.x, h.y, { r: c.r }); for (const e of near(w, h.x, h.y, c.r)) burn(w, e, c.dmg[k] * h.kit.base.dmg, c.poise, c.push, h); } })
 };
 export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1)); }

@@ -1,6 +1,6 @@
 /* ============================================================================
  * fighter-kits.js — İki kahramanın dövüş kontratı. Ortak tavanlar tuning.js → HERO'dan okunur, burada ikinci kez yazılmaz;
- * stil yalnızca aynı bütçenin vuruşlara nasıl bölündüğünü söyler. Savaş bu dosyayı henüz okumaz (STORY.md → Dilimler).
+ * stil yalnızca aynı bütçenin vuruşlara nasıl bölündüğünü söyler. Savaşa gear.js → kitOf() üzerinden girer.
  * swing, spin ve dash satırları HERO'nunkilerle aynı biçimdedir: kitOf() taban olarak doğrudan alabilsin.
  * ==========================================================================*/
 import { HERO } from './tuning.js';
@@ -9,7 +9,7 @@ import { BOOKS, HEROES, locked } from './story.js';
 
 const RAD = Math.PI / 180;
 const lengthOf = chain => chain.reduce((t, c) => t + c.windup + c.active + c.recover, 0), sum = (chain, k) => chain.reduce((t, c) => t + c[k], 0);
-const TIME = lengthOf(HERO.swing);
+const TIME = lengthOf(HERO.swing), lastShare = k => HERO.swing.at(-1)[k] / sum(HERO.swing, k);
 
 /* İki stilin de aşamadığı bütçe. dps, denge, isabet: kesintisiz VUR'un saniyesi • birim: "ilk savuruşun katı" yazan her kuralın (ulti, rün, kostüm) ölçüsü;
  * kahramanın kendi ilk savuruşu değildir, yoksa ağır vuranın ultisi de iki kat olurdu */
@@ -27,21 +27,23 @@ function chainOf(rows) {
 /* tur: DÖN'ün kaç kez kestiği. Toplamı değişmez, turlara bölünür. */
 const spinOf = (tur, push) => ({ ...HERO.spin, tur, dmg: HERO.spin.dmg / tur, poise: HERO.spin.poise / tur, push });
 function fighter(id, { swing, spin, ...rest }) {
-  const chain = chainOf(swing);
-  /* isabet: isabet başına dolan her şeyin (ulti, kostüm sayacı) payı; seri vuran saniyede daha çok doldurmasın */
-  return { id, ...HEROES[id], swing: chain, spin: spinOf(...spin), dash: HERO.dash, isabet: SHARED.isabet * lengthOf(chain) / chain.length, ...rest };
+  const chain = chainOf(swing), long = lengthOf(chain), last = swing.at(-1);
+  /* Kuralların payı (forge.js → kitOf). isabet: isabet başına dolanlar (ulti, sayaçlar), seri vuran saniyede daha çok doldurmasın • bitis: bitirici başına işleyenler •
+   * vurus, sarsma: bitiriciyi yüzdeyle büyütenler; bitiricisi bütçenin büyük payı olan aynı kuraldan daha çok kazanmasın */
+  const pay = { isabet: SHARED.isabet * long / chain.length, bitis: long / TIME, vurus: lastShare('dmg') / last.pay, sarsma: lastShare('poise') / last.sars };
+  return { id, ...HEROES[id], swing: chain, spin: spinOf(...spin), dash: HERO.dash, pay, ...rest };
 }
 
-/* yuva: savuruşların rün yuvası; DÖN iki stilde de üçüncü yuvayı taşır • pasif.dolar, siler: savaşın haberleri (combat.js → tell)
+/* yuva: savuruşların rün yuvası; DÖN iki stilde de üçüncü yuvayı taşır • pasif.dolar, siler: savaşın haberleri (combat.js → tell) • olcu: pasifin sayıları (instinct.js okur). dmg ortak ölçünün katıdır, uc menzilin dış payının başladığı yer
  * yemin: ultinin kitaba göre üst kimliği. Oyuncunun seçtiği ultiyi (ulti.js) değiştirmez, üstüne ad, renk ve görüntü giydirir; sayı taşımaz */
 export const FIGHTER_KITS = locked({
   alaz: fighter('alaz', {
-    stil: 'Kor Kesimi', ne: 'Ağır, geniş, kırıcı.', yuva: [0, 1], spin: [1, HERO.spin.push],
+    stil: 'Kor Kesimi', ne: 'Ağır, geniş, kırıcı.', yuva: [0, 1], spin: [1, 160],
     swing: [
-      { windup: 0.13, active: 0.09, recover: 0.24, derece: 140, reach: 100, push: 150, step: 58, pay: 0.4, sars: 0.32 },
-      { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 106, push: 320, step: 70, pay: 0.6, sars: 0.68 }
+      { windup: 0.13, active: 0.09, recover: 0.24, derece: 140, reach: 98, push: 150, step: 58, pay: 0.4, sars: 0.32 },
+      { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 112, push: 320, step: 70, pay: 0.6, sars: 0.68 }
     ],
-    pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir' },
+    pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet', 'blok', 'olum'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir', olcu: { uc: 0.7, rest: 2.4, dmg: 0.9, poise: 14, push: 60 } },
     yemin: {
       1: { ad: 'Tutulma Yarığı', renk: ['kor altını', 'ay gümüşü'], ne: 'Mühür yanar; hamleyi Sera\'nın gümüş kesikleri tamamlar.' },
       2: { ad: 'Yalnız Kor', renk: ['karanlık kor'], ne: 'Yanında kimse belirmez; eksik halkanın yerinde kırık, karanlık kor çatlakları patlar.' }
@@ -55,7 +57,7 @@ export const FIGHTER_KITS = locked({
       { windup: 0.05, active: 0.06, recover: 0.12, derece: 95, reach: 114, push: 60, step: 62, pay: 0.28, sars: 0.24 },
       { windup: 0.1, active: 0.07, recover: 0.22, derece: 95, reach: 132, push: 160, step: 80, pay: 0.44, sars: 0.52 }
     ],
-    pasif: { ad: 'Akış', ne: 'Darbe yemeden isabet ettikçe ve kusursuz kaçındıkça yük birikir; üçüncü yükte sıradaki saplama veya DÖN derin gümüş kanama bırakır.', yuk: 3, dolar: ['isabet', 'kusursuz'], kosul: [], siler: ['yara'], is: 'gumusKanama' },
+    pasif: { ad: 'Akış', ne: 'Darbe yemeden zinciri bitirmek ve kusursuz kaçınmak birer yük verir; üç yükte sıradaki saplama veya DÖN 3 saniyelik gümüş kanama bırakır. Darbe yükleri siler.', yuk: 3, dolar: ['isabet', 'blok', 'olum', 'kusursuz'], kosul: ['bitirici', 'temiz'], siler: ['yara'], is: 'gumusKanama', olcu: { time: 3, dmg: 1.1 } },
     yemin: {
       1: { ad: 'Gümüş Kafes', renk: ['ay gümüşü', 'kor altını'], ne: 'Mühür yanar; hamleyi Alaz\'ın kor darbesi tamamlar.' },
       2: { ad: 'Çatlak Hilal', renk: ['soğuk mavi-gümüş'], ne: 'Yanında kimse belirmez; merkezdeki boşluğu soğuk mavi-gümüş kesikler tek başına doldurur.' }

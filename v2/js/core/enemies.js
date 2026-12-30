@@ -2,7 +2,7 @@
  * enemies.js — Rakiplerin aklı: yaklaşma, saldırı sırası, uyarı, vuruş, açık kalma. Her saldırı aynı yolu izler:
  * izle → kilitlen → vur → açık kal. Uyarısız darbe yoktur; uyarının çizildiği alan vurulan alanın kendisidir.
  * ==========================================================================*/
-import { ARENA, FAIR, HERO, HUNT, ROLES, SPAWN, STAGGER, WALL_STUN } from './tuning.js';
+import { ARENA, FAIR, HERO, HUNT, ROLES, SPAWN, WALL_STUN } from './tuning.js';
 import { ahead, clamp, lineDistance, touches, turnBy } from './geometry.js';
 import { shun } from './traps.js';
 import { alive, bleed, crash, hitEnemy, hitFriend, sendBack, setState, stagger, strikeHero, tell } from './combat.js';
@@ -17,7 +17,7 @@ export function createEnemy(w, role, x, y, gold = 0, cfg = ROLES[role], trait = 
     shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0, hopRest: 0, quick: 1,
     tags: {}, sign: '', soft: 1, force: 1, frail: 1, haste: 1, // hâller (status.js): süreleri, son rün izi ve çarpanları
     trait: '', ward: false, mad: false, grudge: 0, tempo: 1, beatT: 0, // nitelik (traits.js) ve davul
-    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || Object.values(cfg.moves)[0], last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada
+    gold, bleed: 0, bleedBy: 0, gumus: 0, gumusBy: 0, flung: 0, floor: 0, iron: 0, faz: 1, sealT: 0, move: cfg.attack || Object.values(cfg.moves)[0], last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada
   };
   wearTrait(e, trait); return e;
 }
@@ -167,8 +167,14 @@ export function giveTurns(w, dt) {
   for (const e of w.enemies) if (e.state === 'roam' && e.rest < (next ? next.rest : 0.0001) && wantsAttack(w, e, Math.hypot(w.hero.x - e.x, w.hero.y - e.y))) next = e;
   if (!next || busyCount(w) >= Math.floor(w.axes.attackers + w.dice)) return;
   w.gap = w.axes.gap * urge(w, 'gap') * (0.7 + 0.6 * w.random()); w.dice = w.random();
-  if (next.cfg.moves) { const list = movesFor(w, next, Math.hypot(w.hero.x - next.x, w.hero.y - next.y)); next.last = list[w.random() * list.length | 0]; next.move = next.cfg.moves[next.last]; }
+  if (next.cfg.moves) { const list = movesFor(w, next, Math.hypot(w.hero.x - next.x, w.hero.y - next.y)); next.last = pickMove(w, list, next.cfg.tart); next.move = next.cfg.moves[next.last]; }
   startWindup(w, next);
+}
+/* tart: Sevgili'nin alışkanlığına göre ağırlıkları (lover.js); ötekilerde hepsi eşittir. */
+export function pickMove(w, list, tart) {
+  if (!tart) return list[w.random() * list.length | 0];
+  let at = w.random() * list.reduce((t, k) => t + (tart[k] || 1), 0);
+  return list.find(k => (at -= tart[k] || 1) < 0) || list.at(-1);
 }
 const busyCount = w => { let n = 0; for (const e of w.enemies) if (e.state === 'windup' || e.state === 'strike') n++; return n; };
 /* quick: izleme süresinin payı; kilit süresi hiç kısalmaz. */
@@ -281,7 +287,7 @@ export function stepArrows(w, dt) {
     m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
     const path = { kind: 'lane', x: ox, y: oy, x2: m.x, y2: m.y, half: m.half };
     if (m.back) { // Siper Dönüş ile geri giden ok artık senindir
-      for (const f of w.enemies) if (alive(f) && touches(path, f.x, f.y, f.r)) { m.gone = true; hitEnemy(w, f, { dmg: h.kit.swing[0].dmg * RULES.back.dmg, poise: 20, push: 160, x: ox, y: oy, kind: 'ok' }); break; }
+      for (const f of w.enemies) if (alive(f) && touches(path, f.x, f.y, f.r)) { m.gone = true; hitEnemy(w, f, { dmg: h.kit.base.dmg * RULES.back.dmg, poise: 20, push: 160, x: ox, y: oy, kind: 'ok' }); break; }
     } else {
       const hit = strikeHero(w, path, m.owner, m.dmg);
       if (hit === 'siper') { sendBack(w, m); continue; }

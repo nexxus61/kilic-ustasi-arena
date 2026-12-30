@@ -40,26 +40,29 @@ export const alive = e => e.state !== 'dead' && e.state !== 'spawn';
 export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time = time; }
 
 /* ==================== RAKİBE DARBE ==================== */
+/* Rakibin canı yalnızca buradan azalır. floor: altına inemediği can, Sevgili'nin eşiği • iron: eşikteki kısa dokunulmazlığı (lover.js) */
+export function wound(e, dmg) { if (e.iron > 0) return; e.hp = Math.max(e.floor, e.hp - dmg); e.shown = 1; }
 export const guarding = e => !!e.cfg.guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
 export function breakGuard(w, e, a = e.face) { if (!e.cfg.guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
 /* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' | 'kirilim' • through: kalkan tutmaz
- * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
+ * step, trap, tip: kaçıncı savuruş, hangi tuzak, menzilin neresi (0–1); olaya aynen yazılır • pay: isabet başına işleyen kuralların payı (forge.js → kitOf)
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
-  const cfg = e.cfg, from = Math.atan2(hit.y - e.y, hit.x - e.x);
+  const cfg = e.cfg, from = Math.atan2(hit.y - e.y, hit.x - e.x), hazir = e.state === 'windup'; // hazir: darbe onu saldırıya hazırlanırken buldu
   let { dmg, poise, push } = hit, blocked = false;
   if (guarding(e) && !hit.through) {
     if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
   if (e.ward) { e.ward = false; blocked = true; dmg = poise = push = 0; tell(w, 'siper_dustu', e.x, e.y); } // Siperli: ilk darbe işlemez
+  if (e.iron > 0) { blocked = true; dmg = poise = push = 0; }
   if (e.state === 'stagger') dmg *= STAGGER.dmg;
   push *= pushOf(e);
   dmg *= e.soft; poise *= e.frail; // status.js
-  e.hp -= dmg; e.poise -= poise; e.calm = cfg.calm || STAGGER.calm; e.flash = 0.1; e.shown = 1;
+  wound(e, dmg); e.poise -= poise; e.calm = cfg.calm || STAGGER.calm; e.flash = 0.1; e.shown = 1;
   e.kx -= Math.cos(from) * push / cfg.mass; e.ky -= Math.sin(from) * push / cfg.mass;
-  if (e.hp <= 0) { kill(w, e, hit.kind); return 'kill'; }
-  tell(w, blocked ? 'blok' : 'isabet', e.x, e.y, { a: from, kind: hit.kind, step: hit.step, trap: hit.trap, heavy: hit.heavy ?? hit.poise >= 20, crit: !!hit.crit, dmg, foe: e });
+  if (e.hp <= 0) { kill(w, e, hit.kind, hit); return 'kill'; }
+  tell(w, blocked ? 'blok' : 'isabet', e.x, e.y, { a: from, kind: hit.kind, step: hit.step, trap: hit.trap, heavy: hit.heavy ?? hit.poise >= 20, crit: !!hit.crit, dmg, foe: e, pay: hit.pay ?? 1, tip: hit.tip || 0, hazir });
   if (e.poise <= 0) stagger(w, e, cfg.stun || STAGGER.time);
   return blocked ? 'block' : 'hit';
 }
@@ -70,16 +73,18 @@ export function stagger(w, e, time) {
   if (has.kanat) guardUp(w, STAMPS.wing);
   tell(w, 'sersem', e.x, e.y, { foe: e });
 }
-export function kill(w, e, kind) {
-  const boss = !!e.cfg.boss;
+export function kill(w, e, kind, hit = null) {
+  if (e.floor > 0 || e.iron > 0) return; // eşiği olan düşürülemez; önce eşiğini geçer
+  const boss = !!e.cfg.boss, hazir = e.state === 'windup';
   setState(e, 'dead', boss ? 1.1 : 0.55); e.hp = 0;
   w.tally.kills++; w.loot += e.gold; avenge(w, e);
-  tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e });
+  tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e, step: hit?.step, tip: hit?.tip || 0, hazir });
 }
-/* Testere damgası: rakip kanadıkça can verir. */
+/* Testere damgası ve Gümüş Kanama: rakip kanadıkça can verir. İkisi ayrı akar, biri ötekini silmez. */
 export function bleed(w, e, dt) {
-  if (e.bleed <= 0) return;
-  e.bleed -= dt; e.hp -= e.bleedBy * dt; e.shown = 1;
+  if (e.bleed <= 0 && e.gumus <= 0) return;
+  if (e.bleed > 0) { e.bleed -= dt; wound(e, e.bleedBy * dt); }
+  if (e.gumus > 0) { e.gumus -= dt; wound(e, e.gumusBy * dt); }
   if (e.hp <= 0) kill(w, e, 'kan');
 }
 /* Rakibin saldırısı yolundaki yoldaşına da değer. */
@@ -90,7 +95,7 @@ export function hitFriend(w, e, attacker, dmg) {
 
 /* Savurma: fırlayan rakip duvara veya yoldaşına çarpınca ikisi de ezilir. */
 export function crash(w, e, other = null) {
-  const { dmg, poise } = RULES.fling, hit = { dmg: w.hero.kit.spin.dmg * dmg, poise, push: 0, x: w.hero.x, y: w.hero.y, kind: 'savrulma', heavy: true };
+  const { dmg, poise } = RULES.fling, hit = { dmg: w.hero.kit.spin.dmg * (w.hero.kit.spin.tur || 1) * dmg, poise, push: 0, x: w.hero.x, y: w.hero.y, kind: 'savrulma', heavy: true };
   e.flung = 0; tell(w, 'carpti', e.x, e.y);
   hitEnemy(w, e, hit); if (other && alive(other)) hitEnemy(w, other, hit);
 }
@@ -102,7 +107,7 @@ export function sendBack(w, arrow) {
 }
 
 /* ==================== KAHRAMANA DARBE ==================== */
-/* source.trap: tuzak bir saldırı değildir, zamanı bellidir. Kusursuz kaçınma ve Siper Dönüş ona işlemez, dokunulmazlık işler.
+/* source.trap: tuzak bir saldırı değildir, zamanı bellidir. Kusursuz kaçınma ve Siper Dönüş ona işlemez, dokunulmazlık işler. kit.direnc: Dağ Kürkü'nün uyanışı
  * Saldırı alanı kahramana değiyor mu? Dönen: 'hit' | 'perfect' | 'siper' | '' (değmedi veya dokunulmaz). */
 export function strikeHero(w, shape, source, dmg) {
   const h = w.hero, { has, dash, spin } = h.kit;
@@ -110,7 +115,7 @@ export function strikeHero(w, shape, source, dmg) {
   if (!source.trap && h.since <= dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
   if (h.safe > 0 || !touches(shape, h.x, h.y, h.r * HERO.hitbox)) return '';
   if (has.siper && !source.trap && h.act === 'spin' && h.t < spin.windup + spin.active) { tell(w, 'siper', h.x, h.y, { a: Math.atan2(source.y - h.y, source.x - h.x) }); return 'siper'; }
-  const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg * (source.force ?? 1)), held = Math.min(h.shield, amount);
+  const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg * (source.force ?? 1) * (source.trap ? 1 - (h.kit.direnc || 0) : 1)), held = Math.min(h.shield, amount);
   h.shield -= held; h.hp = Math.max(0, h.hp - amount + held); if (h.hp < 0.5) h.hp = 0; // ekranda 0 görünürken yaşamasın
   h.rhythm = 0;
   if (has.deri) h.spinRest *= STAMPS.leather; h.safe = HERO.hurt.safe; h.flash = 0.16;

@@ -10,7 +10,7 @@ import { listen } from './hooks.js';
 import { lockOf } from './unlock.js';
 
 export const WINDUP = 0.42; // sn
-/* live: etkisinin süresi • end: toparlanma • walk: o sıradaki yürüyüş payı • dmg: ilk savuruşun katı • poise: Balçak ile büyür */
+/* live: etkisinin süresi • end: toparlanma • walk: o sıradaki yürüyüş payı • dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür */
 export const ULTIS = Object.freeze({
   firtina: Object.freeze({ ad: 'Kılıç Fırtınası', ne: 'Yürürken çevrende dönen bir kılıç çemberi. Okları keser, kalabalığı biçer.', perde: 3, altin: 0, live: 2.2, end: 0.2, walk: 0.95, every: 0.2, reach: 0.95, dmg: 0.58, poise: 6, push: 50 }),
   yargi: Object.freeze({ ad: 'Yargı', ne: 'Önünde uzun bir yarık açan tek darbe. Kalkanı kırar, dizilenleri birden vurur.', perde: 5, altin: 150, live: 0.16, end: 0.4, walk: 0.1, len: 350, half: 50, dmg: 6, poise: 60, push: 260 }),
@@ -23,7 +23,7 @@ export const RANK = Object.freeze({ altin: Object.freeze({ max: 3, per: 0.1, pri
 
 /* ==================== KAYIT ==================== */
 const zeros = () => Object.fromEntries(Object.keys(ULTIS).map(id => [id, 0]));
-export const freshUlti = () => ({ acik: [], secili: '', altin: zeros(), kirik: zeros() });
+export const freshUlti = () => ({ acik: [], secili: '', altin: zeros(), kirik: zeros(), yemin: zeros() }); // yemin: Kırık Yemin'in kademesi (awaken.js)
 export const isUlti = id => typeof id === 'string' && Object.hasOwn(ULTIS, id);
 export const ultiLock = (save, id) => lockOf(save, ULTIS[id], id, save.ulti.acik);
 export function setUlti(save, id) { if (id && (!isUlti(id) || ultiLock(save, id))) return false; save.ulti.secili = id; return true; }
@@ -37,15 +37,16 @@ export function activeUlti(save) { const { secili: id, altin, kirik } = save.ult
 /* ==================== DOLUM ==================== */
 export function joinUlti(w) {
   if (!w.hero.kit.ulti) return;
-  const add = share => { const h = w.hero; if (!share || h.act === 'ulti' || h.ult >= 1) return; h.ult = Math.min(1, h.ult + share); if (h.ult > 0.9995) { h.ult = 1; tell(w, 'ulti_hazir', h.x, h.y); } };
-  listen(w, { isabet: (_, n) => add(CHARGE.hit[n.kind]), blok: (_, n) => add(CHARGE.blok[n.kind]), kusursuz: () => add(CHARGE.kusursuz), olum: () => add(CHARGE.olum) });
+  const tempo = w.hero.kit.ulti.tempo || 1; // Kırık Yemin'in ilk kademesi (awaken.js)
+  const add = share => { const h = w.hero; if (!share || h.act === 'ulti' || h.ult >= 1) return; h.ult = Math.min(1, h.ult + share * tempo); if (h.ult > 0.9995) { h.ult = 1; tell(w, 'ulti_hazir', h.x, h.y); } };
+  listen(w, { isabet: (_, n) => add(CHARGE.hit[n.kind] * n.pay), blok: (_, n) => add(CHARGE.blok[n.kind] * n.pay), kusursuz: () => add(CHARGE.kusursuz), olum: () => add(CHARGE.olum) });
 }
 
 /* ==================== SAVAŞ ==================== */
 /* Darbe takımın gücüyle büyür. from: itişin geldiği yer */
 function strike(w, e, c, kind, x, y, heavy) {
-  const { swing, ulti } = w.hero.kit;
-  hitEnemy(w, e, { dmg: c.dmg * swing[0].dmg * ulti.power, poise: c.poise * swing[0].poise / HERO.swing[0].poise, push: c.push, x, y, kind, heavy, through: true });
+  const { base, ulti } = w.hero.kit;
+  hitEnemy(w, e, { dmg: c.dmg * base.dmg * ulti.power, poise: c.poise * base.poise / HERO.swing[0].poise, push: c.push, x, y, kind, heavy, through: true });
 }
 export const stormReach = kit => kit.spin.reach * ULTIS.firtina.reach;
 /* t: hazırlıktan sonra geçen süre • dt: adım */

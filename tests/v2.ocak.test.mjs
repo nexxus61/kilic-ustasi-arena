@@ -39,8 +39,8 @@ test('öz yalnızca 501 sonrasının bosslarından gelir ve yolun sonunda her ka
   assert.equal(shardsOf(OPEN), COST.oz.reduce((a, b) => a + b, 0) * EMBER_PARTS.length);
   for (let n = 510; n <= OPEN; n += ACT) assert.ok(shardsOf(n) > shardsOf(n - ACT), 'her perde öz bırakır: ilerleme donmaz');
 });
-test('demirci 550\'den önce biter; 551 sonrasının altını kırılımların bedelini karşılar', () => {
-  assert.ok(opensAt(MAX_LEVEL) <= 550); let gold = 0; for (let n = 551; n <= OPEN; n++) gold += goldAt(n, false);
+test('demirci 1000\'e kadar sürer; 551 sonrasının altını kırılımların bedelini karşılar, ikisine birden yetmez', () => {
+  assert.equal(opensAt(MAX_LEVEL), 991); let gold = 0; for (let n = 551; n <= OPEN; n++) gold += goldAt(n, false);
   const price = COST.altin.reduce((a, b) => a + b, 0) * EMBER_PARTS.length; assert.ok(price < gold && price > gold * 0.6, `${price} / ${gold}`);
 });
 test('kademe üç parayla kırılır, sırayla ilerler ve yetmeyen para söylenir', () => {

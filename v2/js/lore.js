@@ -49,8 +49,9 @@ const SIGNS = Object.freeze({
   yaylim: 'Üç ok birden atar. Aralarına gir veya DÖN ile düşür.'
 });
 export const BOSS_LATER = 'Bütün hamlelerini bilir. Öfkelenince ardı ardına bağlar, sonunda hep açık kalır.';
+const LOVER_TIP = 'Öteki yolun stiliyle dövüşür ve alışkanlığını okur. Zincirinin son savuruşundan kaç, açık kalınca vur.';
 /* chief: bosses.js → chiefAt() */
-export const bossTip = (act, chief) => BOSS_TIPS[act] || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
+export const bossTip = (act, chief) => (chief?.sevgili ? LOVER_TIP : BOSS_TIPS[act]) || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
 /* Çağın adı ancak o çağa girince görünür. */
 export const AGE_NAMES = Object.freeze(EPOCHS.map(e => e.ad));
 export const LESSONS = Object.freeze({
@@ -61,7 +62,7 @@ const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E', ulti: 'Q' };
 /* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli • ulti: takılı bir ulti var mı */
 export const moveTexts = (touch, short = false, ulti = false) => [
   { k: 'yuru', ico: 'yon', ad: 'Yürü', ne: touch ? 'Ekranın sol tarafına dokunup sürükle.' : short ? 'Ok tuşları da olur.' : 'Ok tuşları da olur. Kılıç en yakın rakibe kendisi döner.' },
-  { k: 'vur', ico: 'kilic', ad: 'VUR', ne: short ? 'Basılı tut. Üçüncü savuruş en sertidir.' : `Basılı tut${touch ? '' : ', sol tık da olur'}. Kılıç en yakın rakibe kendisi döner, üçüncü savuruş en sertidir.` },
+  { k: 'vur', ico: 'kilic', ad: 'VUR', ne: short ? 'Basılı tut. Zincirin son savuruşu en sertidir.' : `Basılı tut${touch ? '' : ', sol tık da olur'}. Kılıç en yakın rakibe kendisi döner, zincirin son savuruşu en sertidir.` },
   { k: 'atil', ico: 'atil', ad: 'ATIL', ne: short ? 'Darbeden kaçırır.' : 'Darbeden kaçırır. Tam vaktinde atılırsan rakipler yavaşlar ve ATIL hemen geri gelir.' },
   { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' },
   ...(ulti ? [{ k: 'ulti', ico: 'ulti', ad: 'ULTİ', ne: 'Vurdukça ve en çok tam vaktinde ATIL\'dıkça dolar. Dolunca bas: kısa bir hazırlıktan sonra patlar.' }] : [])
@@ -69,7 +70,7 @@ export const moveTexts = (touch, short = false, ulti = false) => [
 export const RULES = Object.freeze([
   { ico: 'uyari', ad: 'Kızıl alan', ne: 'Darbenin ineceği yerdir. Beyaz kenar alınca artık seni izlemez: o an çık.' },
   { ico: 'kafa', ad: 'Rakipler birbirine de vurur', ne: 'Hamleyi ve oku başka bir rakibin üstüne çek.' },
-  { ico: 'dag', ad: 'Kehribar alan tuzaktır', ne: 'Seni de rakibini de yakar. Üstüne çek, DÖN veya üçüncü savuruşla it.' },
+  { ico: 'dag', ad: 'Kehribar alan tuzaktır', ne: 'Seni de rakibini de yakar. Üstüne çek, DÖN veya son savuruşla it.' },
   { ico: 'yol', ad: 'On bölüm bir perdedir', ne: 'Perdenin sonunda boss bekler. Yenilince perdenin başına dönersin, altının sende kalır.' },
   { ico: 'can', ad: 'Can perde boyunca taşınır', ne: 'Oda bitince canının onda biri döner. Yarıda bırakırsan aynı canla devam edersin.' }
 ]);

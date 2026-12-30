@@ -14,13 +14,13 @@ export function showRunes({ onBack }) {
   return {
     canvas,
     /* v: { gold, fight: { text, run }, watch: { ad, ne, of }, slots: [{ id, el, ad, text, open, on, run }], elements: [{ id, ad, text, price, lock, worn, on, run }],
-     *      pick: { ad, ne, text, price, off, quiet, why, run }, reactions: [{ id, ad, ne, of, live, on, run }], traps: [{ face, ad, el, elAd, live }] } */
+     *      pick: { ad, ne, text, price, off, quiet, why, run }, reactions: [{ id, ad, ne, of, live, on, run }], traps: [{ face, ad, el, elAd, live }], wake: null | basamak (stepRow) } */
     show(v) {
-      purse.replaceChildren(coin(v.gold)); tag.replaceChildren(...v.watch.of.map(id => rune(id)), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
+      purse.replaceChildren(...[v.wake && shard(v.shards), coin(v.gold)].filter(Boolean)); tag.replaceChildren(...v.watch.of.map(id => rune(id)), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       swap(go, keyed(button(v.fight.text, v.fight.run, 'btn primary', 'kilic'), 'savas'));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: 'Yuvalar' }), el('div', { className: 'segs slots', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(s => socket(s))),
         el('div', { className: 'gems', role: 'group', 'aria-label': 'Element' }, ...v.elements.map(gem)),
-        el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: v.pick.ad }), el('small', { textContent: v.pick.ne })), deal(v.pick)), v.pick.why && line(v.pick.why)),
+        el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: v.pick.ad }), el('small', { textContent: v.pick.ne })), deal(v.pick)), v.pick.why && line(v.pick.why), ...(v.wake ? stepRow(v.wake) : [])),
       el('section', { className: 'card' }, el('h2', { textContent: 'Tepkimeler' }), line('Rakipteki ize başka bir element değince olur. Işıklı olanlar takılı rünlerinle çıkar; dokununca yukarıda oynar.'), el('div', { className: 'melds' }, ...v.reactions.map(meld))),
       el('section', { className: 'card' }, el('h2', { textContent: 'Tuzaklar da element taşır' }), line(v.traps[0].live ? 'İzli rakibini tuzağa çek: aynı tepkimeler orada da olur.' : 'Bir rün takınca uyanırlar: izli rakibini tuzağa çek.'),
         el('ul', { className: 'bonds' }, ...v.traps.map(t => el('li', {}, t.face, el('b', { textContent: t.ad }), rune(t.el), el('span', { textContent: t.elAd }))))));
@@ -39,7 +39,9 @@ function gem(e) {
 }
 /* Basamaklar: dolu ve boş */
 export const bar = (steps, ad = '') => el('div', { className: 'ranks', role: 'img', 'aria-label': `${ad} ${steps.length} basamağın ${steps.filter(Boolean).length} tanesi`.trim() }, ...steps.map(on => el('i', { className: on ? 'on' : '' })));
-export const deal = (p, k = 'tak') => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon(p.done ? 'tamam' : 'kilit'), el('span', { textContent: p.text }), p.price ? (p.shard ? shard : coin)(p.price) : null), p.off), k);
+/* Uyanış ve ulti basamağı: şerit, işi, bedeli. r: { k, ad, steps, ne, why, text, price, gold (Kırık'ın yanında altın da istiyorsa), shard, off, done, run } */
+export const stepRow = r => [bar(r.steps, r.ad), el('div', { className: `deal${r.gold ? ' tall' : ''}` }, el('p', { className: 'gain' }, el('b', { textContent: r.ne }), el('small', { textContent: `${r.ad}: ${r.why}` })), deal(r, r.k))];
+export const deal = (p, k = 'tak') => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon(p.done ? 'tamam' : 'kilit'), el('span', { textContent: p.text }), p.gold ? coin(p.gold) : null, p.price ? (p.shard ? shard : coin)(p.price) : null), p.off), k);
 function meld(r) {
   const b = pickable(button('', r.run, `seg meld${r.live ? ' live' : ''}`), r.on, `tepkime-${r.id}`);
   b.replaceChildren(el('span', { className: 'duo', 'aria-hidden': 'true' }, ...r.of.map(id => rune(id))), el('b', { textContent: r.ad }), el('small', { textContent: r.ne })); if (r.live) b.append(el('span', { className: 'sr', textContent: ' Takılı rünlerinle çıkar.' })); return b;

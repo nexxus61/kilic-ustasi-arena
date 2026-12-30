@@ -66,5 +66,15 @@ export function drawTraps(g, w, p, clock) {
     } else if (tr.state === 'live') { trace(g, s); g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,150,0.85)'; g.stroke(); }
   }
 }
+/* Bozuk Tutulma mühürleri (lover.js): kararan zemin, dolan kızıl ve eksik halka. Alan kuralların vurduğu dairenin kendisidir. */
+export function drawSeals(g, w, warn) {
+  for (const s of w.seals) {
+    const k = s.state === 'warn' ? Math.min(1, s.t / warn) : 1, late = k > 0.6;
+    trace(g, s.shape, 1, 3); g.fillStyle = 'rgba(8,2,14,0.5)'; g.fill();
+    trace(g, s.shape, 0.06 + 0.94 * k); g.fillStyle = s.state === 'live' ? 'rgba(255,96,70,0.62)' : 'rgba(196,40,84,0.36)'; g.fill();
+    g.beginPath(); g.arc(s.x, s.y, s.r * 0.62, k * 2, k * 2 + TAU * 0.8); g.lineWidth = 3; g.strokeStyle = 'rgba(214,150,255,0.75)'; g.stroke();
+    trace(g, s.shape); g.lineWidth = late ? 3.6 : 2.4; g.strokeStyle = late ? '#fff1ea' : 'rgba(255,120,130,0.9)'; g.stroke();
+  }
+}
 /* Portre ve Motor Odası için tek tuzağın resmi. */
 export const drawTrap = (g, kind, area, up, p, clock) => PAINT[kind](g, { kind, area, state: up ? 'warn' : 'idle', t: up < 1 ? 9 : 0.4, wait: 1 }, up, p, clock);

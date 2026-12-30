@@ -5,7 +5,7 @@
 import { ARENA, HERO } from './tuning.js';
 import { TAU, clamp, lineDistance, turnBy, turnTo } from './geometry.js';
 import { alive, hitEnemy, sendBack, tell } from './combat.js';
-import { STAMPS } from './forge.js';
+import { STAMPS, isComboFinisher } from './forge.js';
 import { RULES } from './mastery.js';
 import { EMBER } from './embers.js';
 import { stepUlti } from './ulti.js';
@@ -16,7 +16,7 @@ export function createHero(kit, life = 1) {
   return {
     kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
-    aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
+    aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0, turn: 0, yuk: 0, // turn: DÖN'ün kaçıncı turu • yuk: pasifin yükü (instinct.js)
     since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0, surge: 0 // surge: Kor Akışı'nın süresi (embers.js) • ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
   };
 }
@@ -52,7 +52,7 @@ function startSwing(w, mx, my) {
   h.strike++; h.recoil = 0; h.landed = 0;
   begin(h, 'swing');
   w.tally.swings++;
-  tell(w, 'savurus', h.x, h.y, { step: h.step, a: h.aim });
+  tell(w, 'savurus', h.x, h.y, { step: h.step, a: h.aim, son: isComboFinisher(h.kit, h.step) });
 }
 function startDash(w, mx, my) {
   const h = w.hero, still = Math.hypot(mx, my) < 0.2, a = still ? h.face + Math.PI : Math.atan2(my, mx); // yön yoksa geri sıçrar
@@ -95,15 +95,15 @@ function sweep(w, reach, half, hit) {
     let dmg = hit.dmg * (crit ? HERO.crit.mul : 1);
     if (has.uzun && hit.kind === 'vur' && d > reach * STAMPS.tipFrom) dmg *= STAMPS.tip;
     if (has.acik && hit.kind === 'vur' && (e.state === 'stagger' || e.state === 'recover')) dmg *= RULES.open;
-    const result = hitEnemy(w, e, { ...hit, dmg, crit, x: h.x, y: h.y });
+    const result = hitEnemy(w, e, { ...hit, dmg, crit, x: h.x, y: h.y, tip: d / reach });
     h.landed++; w.tally.landed++; if (crit) w.tally.crits++;
     if (crit && has.testere && result === 'hit') { e.bleed = STAMPS.bleedTime; e.bleedBy = dmg * STAMPS.bleed / STAMPS.bleedTime; }
-    if (has.tel && hit.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - STAMPS.wire);
-    if (has.ritim && hit.kind === 'vur' && result !== 'block') { h.rhythm = Math.min(RULES.rhythm.max, h.rhythm + 1); h.rhythmT = RULES.rhythm.keep; }
+    if (has.tel && hit.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - STAMPS.wire * hit.pay);
+    if (has.ritim && hit.kind === 'vur' && result !== 'block') { h.rhythm = Math.min(RULES.rhythm.max, h.rhythm + hit.pay); h.rhythmT = RULES.rhythm.keep; }
     if (has.bicme && result === 'kill') h.reap = true;
     if (hit.kind === 'don') {
-      if (has.yel) { h.spinRest = Math.max(0, h.spinRest - RULES.wind); tell(w, 'doldu', e.x, e.y); }
-      if (has.savurma && result !== 'kill' && e.cfg.mass < 5) e.flung = RULES.fling.time;
+      if (has.yel) { h.spinRest = Math.max(0, h.spinRest - RULES.wind * hit.pay); tell(w, 'doldu', e.x, e.y); }
+      if (has.savurma && hit.push && result !== 'kill' && e.cfg.mass < 5) e.flung = RULES.fling.time;
     }
     if (result === 'block' && !h.recoil) {
       h.recoil = HERO.recoil.time;
@@ -127,7 +127,7 @@ function shadowCut(w, x, y) {
   for (const e of w.enemies) {
     if (!alive(e) || e.mark === h.strike || lineDistance(x, y, h.x, h.y, e.x, e.y) > e.r + half) continue;
     e.mark = h.strike;
-    if (hitEnemy(w, e, { dmg: h.kit.swing[0].dmg * dmg, poise, push, x, y, kind: 'golge', heavy: false }) === 'kill' && h.kit.has.bicme) h.reap = true;
+    if (hitEnemy(w, e, { dmg: h.kit.base.dmg * dmg, poise, push, x, y, kind: 'golge', heavy: false }) === 'kill' && h.kit.has.bicme) h.reap = true;
   }
 }
 
@@ -153,15 +153,18 @@ export function stepHero(w, input, dt) {
     walk = h.t < live ? HERO.swingWalk : HERO.recoverWalk;
     h.face = turnBy(h.face, h.aim, HERO.turn * 2 * dt);
     if (h.t < live) { forceX = Math.cos(h.aim) * h.lunge / live * pace; forceY = Math.sin(h.aim) * h.lunge / live * pace; }
-    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur', step: h.step, heavy: h.step === 2 });
+    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur', step: h.step, heavy: isComboFinisher(h.kit, h.step), pay: h.kit.pay.isabet });
     if (h.t >= live + cut.recover + h.recoil) { begin(h, 'free'); h.chain = HERO.chainKeep; if (!h.landed) w.tally.missed++; }
   } else if (h.act === 'spin') {
     const s = h.kit.spin;
     walk = s.walk;
     if (has.girdap && h.t < s.windup + s.active) pullIn(w, dt);
     if (spinning(h)) {
-      if (h.t - dt < s.windup) tell(w, 'don', h.x, h.y, { reach: s.reach });
-      sweep(w, s.reach, Math.PI, { dmg: s.dmg, poise: s.poise, push: s.push, kind: 'don', heavy: true });
+      /* tur: DÖN'ün kaç kez kestiği. Her tur ayrı bir kesiktir; savuran yalnızca sonuncusudur, yoksa ilki rakibi ikincinin önünden kaçırırdı. */
+      const tur = s.tur || 1, now = Math.min(tur - 1, Math.floor((h.t - s.windup) / s.active * tur)), first = h.t - dt < s.windup;
+      if (!first && now !== h.turn) { const sure = h.sure === h.strike; h.strike++; if (sure) h.sure = h.strike; }
+      if (first || now !== h.turn) { h.turn = now; tell(w, 'don', h.x, h.y, { reach: s.reach }); }
+      sweep(w, s.reach, Math.PI, { dmg: s.dmg, poise: s.poise, push: now === tur - 1 ? s.push : 0, kind: 'don', heavy: true, pay: 1 / tur });
       for (const a of w.arrows) if (!a.gone && !a.back && Math.hypot(a.x - h.x, a.y - h.y) < s.reach) { w.tally.cut++; if (has.siper) sendBack(w, a); else { a.gone = true; tell(w, 'ok_kes', a.x, a.y); } }
     }
     if (h.t >= s.windup + s.active + s.recover) begin(h, 'free');

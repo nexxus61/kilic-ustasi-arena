@@ -45,6 +45,7 @@ export const BOOK = Object.freeze({
     'hero.stepHero': 'Kahramanın bir adımı: basışı alır, hamleyi seçer, yürütür.'
   } },
   'core/enemies.js': { ad: 'Rakiplerin aklı', ico: 'kafa', ne: 'Yaklaşma, saldırı sırası, uyarı, vuruş ve açık kalma.', islev: {
+    'enemies.pickMove': 'Sıradaki hamleyi seçer. Ağırlık yalnızca Sevgili\'de vardır.',
     'enemies.createEnemy': 'Rakibi kurar. Canı ve dengesi bölümün gücüyle çarpılır.',
     'enemies.stalk': 'Kılıcın değmeden koşup durduğun süreyi sayar ve av baskısını çıkarır.',
     'enemies.urge': 'Av baskısının hızı, bekleyişi ve boşluğu ne kadar değiştirdiği.',
@@ -127,6 +128,7 @@ export const BOOK = Object.freeze({
     'combat.setState': 'Rakibin durumunu değiştirir ve saatini sıfırlar.',
     'combat.guarding': 'Kalkanı şu an havada mı?',
     'combat.breakGuard': 'Kalkanlının kalkanını kırar; kırık kalkan geri gelmez.',
+    'combat.wound': 'Rakibin canını düşürür. Can eşiğini ve kısa dokunulmazlığı yalnızca burası korur.',
     'combat.hitEnemy': 'Rakibe darbe: kalkan, can, denge, itilme.',
     'combat.stagger': 'Dengesi biten rakibi sersemletir. Sonraki sefer daha zor olsun diye dengesini büyütür.',
     'combat.kill': 'Rakibi düşürür, altınını yere bırakır.',
@@ -140,6 +142,11 @@ export const BOOK = Object.freeze({
   } },
   'core/forge.js': { ad: 'Demirci', ico: 'ors', ne: 'Parçalar, bedeller, damgalar ve savaş takımı.', islev: {
     'forge.freshForge': 'Dövülmemiş takım: bütün parçalar sıfırda.',
+    'forge.lifeAt': 'Zırhın seviyesinden canı çıkarır.',
+    'forge.faded': 'Yasak Ocak\'ta her seviyenin bir öncekinden az verdiği toplam pay.',
+    'forge.isComboFinisher': 'Bu savuruş zincirin sonuncusu mu? İki ve üç vuruşluk zincirde de doğru söyler.',
+    'forge.shardPrice': 'Eşik seviyenin istediği Kırık; öteki seviyelerde sıfır.',
+    'forge.shardsIn': 'Seviyelere şimdiye kadar giden Kırık.',
     'forge.kitOf': 'Seviyelerden savaşta kullanılan takımı çıkarır.',
     'forge.priceOf': 'Sıradaki seviyenin altın bedeli.',
     'forge.tr': 'Sayıyı ekranda Türkçe yazılışıyla gösterir.',
@@ -375,6 +382,7 @@ export const BOOK = Object.freeze({
     'unlock.cleanOwned': 'Kayıttan okunan listeden geçersiz adları ayıklar.'
   } },
   'core/gear.js': { ad: 'Takım', ico: 'zirh', ne: 'Kayıt ile savaş arasındaki tek köprü.', islev: {
+    'gear.fighterOf': 'Seçilen kahramanın dövüş kontratı; seçim yoksa ortak kit.',
     'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık, rünler, tılsımlar ve ulti birlikte.'
   } },
   'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
@@ -410,13 +418,61 @@ export const BOOK = Object.freeze({
     'story.openMemory': 'Anıyı bir kez açar.',
     'story.chooseEnding': 'Finali bir kez yazar; sonra değişmez.',
     'story.endingShelf': 'Son Mühür rafı: seçtiğin yol mühürlü, öteki üçü kalıcı kilitli.',
-    'story.ratio': 'Bozuk oranı sınırların içine çeker.',
+    'story.advanceStory': 'Oda temizlenince 500 ve 750\'nin bayraklarını yolla aynı yazmada çevirir.',
+    'story.endingDue': 'Taht\'ta seçilmemiş bir final bekliyor mu?',
     'story.cleanStory': 'Kayıttaki hikâyeyi onarır; yolun yetişmediği hiçbir şeyi almaz.',
     'story.storyOf': 'Hikâyenin o andaki özeti; Hikâye Durumu ekranı için.',
     'story.previewStory': 'İstenen bölüme gelinmiş gibi bir kopya kurar; gerçek kayda dokunmaz.',
     'story.before': 'O bölümden önce kalan sahne veya anıların adları.'
   } },
-  'core/fighter-kits.js': { ad: 'Dövüş kontratı', ico: 'terazi', ne: 'İki kahramanın stili ve ortak bütçesi. Savaş henüz okumaz.', islev: {
+  'core/instinct.js': { ad: 'Pasifler', ico: 'yargi', ne: 'Alaz\'ın Kızgın Uç\'u ile Sera\'nın Akış\'ı. Savaşa haberleri dinleyerek girer.', islev: {
+    'instinct.swung': 'Bu haber kendi savuruşundan veya DÖN\'ünden mi geldi?',
+    'instinct.show': 'Pasifin işini ekrana ve sese bildirir.',
+    'instinct.power': 'Pasifin gücü: kostümün desteğiyle birlikte.',
+    'instinct.joinPassive': 'Takımdaki kahramanın pasifini savaşa bağlar; kahraman yoksa hiçbir şey yapmaz.'
+  } },
+  'core/lover.js': { ad: 'Sevgili', ico: 'kafa', ne: '750 ve 1000\'in bossu: seçmediğin kahramanın kiti, alışkanlığına uyarlanma, kaçış ve iki faz.', islev: {
+    'lover.movesOf': 'Karşıt kahramanın zincirini, DÖN\'ünü ve Yemin\'ini uyarılı boss hamlelerine çevirir.',
+    'lover.weightsOf': 'Baskın alışkanlıklarına göre hangi hamlenin biraz daha sık geleceği. Payı tavanlıdır.',
+    'lover.loverOf': 'Bölümün bossunu karşıt kahramanın kitiyle kurar.',
+    'lover.readyLover': 'Doğan Sevgili\'nin can eşiğini kurar.',
+    'lover.flee': 'Eşikte savaşı keser: Sevgili kaçar, zafer ve altın senindir.',
+    'lover.crown': 'İkinci faz: can yenilenmez, kısa bir dokunulmazlık ve seni iten bir dalga gelir.',
+    'lover.laySeals': 'Üç mührü yere serer; biri durduğun yerdedir.',
+    'lover.stepSeals': 'Mühürlerin saatini yürütür: uyarır, patlatır, siler.',
+    'lover.stepLover': 'Sevgili\'nin bir adımı: eşik, zincirin devamı, rakiplerin ortak adımı ve mühürler.'
+  } },
+  'core/dna.js': { ad: 'Savaş DNA\'sı', ico: 'bag', ne: 'Dört alışkanlığın ölçülür: ATIL sıklığı, DÖN oranı, mesafe ve ulti zamanlaması.', islev: {
+    'dna.unit': 'Sayıyı 0 ile 1 arasına çeker.',
+    'dna.round': 'Oranı kayda sığacak kadar yuvarlar.',
+    'dna.freshDna': 'Hiç ölçülmemiş oyuncu: bütün alışkanlıklar ortada.',
+    'dna.freshTrace': 'Odanın boş ölçüm defteri.',
+    'dna.traceStep': 'Savaşın her adımında mesafeni ve hamlelerini deftere yazar.',
+    'dna.readTrace': 'Defterden odanın dört ölçütünü çıkarır.',
+    'dna.learn': 'Odanın ölçütlerini kayan ortalamayla kayıttakine katar.',
+    'dna.cleanDna': 'Kayıttan gelen alışkanlıkları onarır.',
+    'dna.habitsOf': 'Ortadan en çok sapan alışkanlıkların hangileri?'
+  } },
+  'core/awaken.js': { ad: 'Uyanış Katmanı', ico: 'kirik', ne: '501\'den sonra Kostüm Uyanışı, Rün Aşımı ve Kırık Yemin: ham güç değil, derinlik.', islev: {
+    'awaken.at': 'Bir sayının o kademedeki değeri; kademe yoksa sıfır.',
+    'awaken.sn': 'Sayıyı Türkçe ondalıkla yazar.',
+    'awaken.pct': 'Payı yüzde olarak yazar.',
+    'awaken.power': 'Darbenin payını cümleye çevirir.',
+    'awaken.row': 'Listenin bir satırı: adı ve kademe cümlesi.',
+    'awaken.oath': 'Kırık Yemin\'in üç kademesini cümleye çevirir.',
+    'awaken.awakeOpen': 'İkinci Kitap açıldı mı?',
+    'awaken.awakeBlocked': 'Sıradaki kademenin önündeki engel: kitap, sahiplik, yol, altın veya Kırık.',
+    'awaken.awaken': 'Kademeyi yükseltir; altını ve Kırık\'ı birlikte düşer.',
+    'awaken.cleanAwake': 'Kayıttan gelen kademeleri onarır; yolun açmadığı alınmaz.',
+    'awaken.awakened': 'Takılı olanların kademelerini takıma işler. Can ve saldırı artmaz.',
+    'awaken.show': 'Uyanışın işini ekrana ve sese bildirir.',
+    'awaken.strike': 'Uyanışın darbesi: ortak ölçüyle büyür, başka yetenek tetiklemez.',
+    'awaken.near': 'Bir noktanın yakınındaki ayakta rakipler.',
+    'awaken.closing': 'Bu haber zincirin son savuruşundan mı geldi?',
+    'awaken.joinAwake': 'Açılmış kademelerin tetiklerini savaşa bağlar.'
+  } },
+  'core/fighter-kits.js': { ad: 'Dövüş kontratı', ico: 'terazi', ne: 'İki kahramanın stili ve ortak bütçesi. Takım buradan kurulur.', islev: {
+    'fighter-kits.lastShare': 'Zincirin son savuruşunun toplam hasardaki payı.',
     'fighter-kits.lengthOf': 'Savuruş zincirinin toplam süresi.',
     'fighter-kits.sum': 'Zincirdeki bir sayının toplamı.',
     'fighter-kits.chainOf': 'Ortak hasar ve denge bütçesini stilin vuruşlarına böler.',
@@ -565,6 +621,7 @@ export const BOOK = Object.freeze({
     'snares.yildirim': 'Plaka ve dolum halkası; dolunca basılabilir.',
     'snares.ates': 'Duvardaki ağız ve ondan çıkan alev.',
     'snares.at': 'Alev yolunun üstünde bir nokta.',
+    'snares.drawSeals': 'Bozuk Tutulma mühürlerini uyarı çizgisiyle çizer.',
     'snares.drawTraps': 'Bütün tuzakları ve dolan uyarılarını çizer. Uyarı her grafik seviyesinde aynıdır.',
     'snares.drawTrap': 'Kart ve seçim ekranı için tek tuzağın resmi.'
   } },
@@ -664,7 +721,9 @@ export const BOOK = Object.freeze({
     'lobby.openRoad': 'Bölümler sayfasını açar.',
     'lobby.openRoad.show': 'Perdeleri ve seçilenin ayrıntısını yeniler.',
     'lobby.cleared': 'Perdenin kaç odası geçildi?',
-    'lobby.gate': 'Büyük Kapı\'nın ardına geçmeden önce bir kez sorar, sonra kaydı yazar.',
+    'lobby.openSeal': 'Son Mühür sayfası: Taht\'tan sonra dört seçim, seçince raf.',
+    'lobby.openSeal.show': 'Seçim bekliyorsa dört yolu, seçildiyse rafı çizer.',
+    'lobby.seal': 'Final seçimini bir kez daha sorar ve kalıcı yazar.',
     'lobby.fresh': 'Perdeyi baştan başlatır. Yarıda kalan yer varsa sorar.',
     'lobby.best': 'Antrenmanın en iyi sonucunu yazıya çevirir.',
     'lobby.openTraining': 'Antrenman sayfasını açar.',
@@ -721,6 +780,8 @@ export const BOOK = Object.freeze({
     'arsenal.createArsenal': 'Sayfayı kurar.',
     'arsenal.emptySlot': 'Açık ama boş duran ilk yuva hangisi?',
     'arsenal.onSale': 'Altının yeten kaç yeni element var?',
+    'arsenal.slotName': 'Yuvanın adı: iki vuruşluk zincirde üçüncü yuva yalnızca DÖN\'ündür.',
+    'arsenal.wakeRow': 'Uyanış kademesinin satırı: işi, engeli ve bedeli.',
     'arsenal.openRunes': 'Rünler\'i açar: boş yuva ve onun için bir element öne gelir.',
     'arsenal.show': 'Yuvaları, elementleri ve tepkime rehberini yeniler.',
     'arsenal.change': 'Değişiklik olduysa yazar, ses çalar, sayfayı yeniler.',
@@ -909,6 +970,7 @@ export const BOOK = Object.freeze({
     'rune-screen.socket': 'Bir yuvanın düğmesini çizer.',
     'rune-screen.gem': 'Bir elementin düğmesini, kilidini veya bedelini çizer.',
     'rune-screen.bar': 'Dolu ve boş basamakları çizer.',
+    'rune-screen.stepRow': 'Basamak şeridi, işi ve bedel düğmesi: ulti, rün ve kostümde aynı.',
     'rune-screen.deal': 'Tak, çıkar veya al düğmesini çizer.',
     'rune-screen.meld': 'Bir tepkimenin satırını çizer.'
   } },
@@ -950,7 +1012,9 @@ export const BOOK = Object.freeze({
   'shell/side-screens.js': { ad: 'Yan ekranlar', ico: 'kitap', ne: 'Antrenman, Nasıl Oynanır ve Ayarlar.', islev: {
     'side-screens.showTraining': 'Antrenman sayfasını çizer.',
     'side-screens.showTraining.choose': 'Denemeyi veya zorluğu seçer.',
-    'side-screens.show': 'Seçilen denemeyi ve en iyi sonucu işaretler.',
+    'side-screens.showTraining.show': 'Seçilen denemeyi ve en iyi sonucu işaretler.',
+    'side-screens.showEndings': 'Son Mühür sayfasının kalıbı.',
+    'side-screens.showEndings.show': 'Dört seçimi veya mühürlenmiş rafı çizer.',
     'side-screens.moveList': 'Hamle listesini çizer.',
     'side-screens.showGuide': 'Nasıl Oynanır sayfasını çizer.',
     'side-screens.showGuide.choose': 'Sahnede oynatılacak rakibi seçer.',

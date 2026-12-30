@@ -33,7 +33,7 @@ export function stepTraps(w, dt) {
   for (const tr of w.traps) {
     const c = TRAPS[tr.kind], s = tr.area;
     if (c.slow) { // buz hep açıktır: vurmaz, yavaşlatır
-      if (h.act !== 'dash' && touches(s, h.x, h.y, 0)) h.haste = c.slow;
+      if (h.act !== 'dash' && touches(s, h.x, h.y, 0)) h.haste = 1 - (1 - c.slow) * (1 - (h.kit.direnc || 0));
       for (const e of w.enemies) if (grounded(e) && touches(s, e.x, e.y, 0)) e.haste = c.slow;
       continue;
     }

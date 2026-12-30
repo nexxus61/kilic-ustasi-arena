@@ -104,7 +104,7 @@ export function runAnvil(canvas, kit) {
 const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna', M = 'mizrakci', D = 'davulcu', C = 'akinci';
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
 const HIT = ROLES[K].attack.track * axesAt(0).track + ROLES[K].attack.lock * axesAt(0).lock; // kalkanlının darbesinin indiği an
-const chain = (kit, extra = 0) => 0.2 + kit.swing.reduce((t, s) => t + s.windup + s.active + s.recover, 0) - kit.swing[2].recover + extra; // üçüncü savuruşun bittiği an
+const chain = (kit, extra = 0) => 0.2 + kit.swing.reduce((t, s) => t + s.windup + s.active + s.recover, 0) - kit.swing.at(-1).recover + extra; // zincirin son savuruşunun bittiği an
 const three = kit => [0.2, chain(kit)], guard = [[K, 92, 0, { vur: true }]];
 export const DEMOS = Object.freeze({
   yay: { len: k => chain(k, 0.9), hold: three, put: [[H, 78, 0], [H, -34, -76], [H, -34, 76], [H, -82, 0]] },
@@ -112,7 +112,7 @@ export const DEMOS = Object.freeze({
   acik: { len: k => chain(k, 0.9), hold: three, put: [[H, 80, 0, { sersem: true }]] },
   ritim: { len: () => 3.6, hold: () => [0.2, 3.4], put: [[B, 96, 0]] },
   bicme: { len: () => 1.7, hold: () => [0.2, 0.9], put: [[H, 74, -8, { hp: 1 }], [H, 104, 62]] },
-  belkir: { len: k => chain(k, 1.3), hold: three, put: [[B, 96, 0, { denge: k => k.swing[0].poise + k.swing[1].poise + k.swing[2].poise * 1.25 }]] },
+  belkir: { len: k => chain(k, 1.3), hold: three, put: [[B, 96, 0, { denge: k => k.swing.slice(0, -1).reduce((t, s) => t + s.poise, 0) + k.swing.at(-1).poise * 1.25 }]] },
   cift: { len: () => 1.7, play: [[0.4, 'atil', 1, 0], [0.7, 'atil', 0, -1]], put: [[H, 60, 74], [H, 250, 60]] },
   uzunadim: { len: () => 1.5, play: [[0.4, 'atil', 1, 0]], put: [[H, 90, 62], [H, 180, 62], [H, 270, 62]] },
   karsilik: { len: () => HIT + 1.6, play: [[HIT - 0.06, 'atil', 1, 0.12]], hold: () => [HIT + 0.05, HIT + 0.6], put: guard },

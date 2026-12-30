@@ -5,6 +5,7 @@
 import { HERO } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
 import { WINDUP } from '../core/ulti.js';
+import { isComboFinisher } from '../core/forge.js';
 import { stormTurn } from './surges.js';
 import { FOE, ageOf, traceOf } from './styles.js';
 
@@ -27,7 +28,7 @@ function swordPose(h) {
   if (h.act === 'swing') {
     const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, half = cut.arc / 2;
     if (cut.thrust) { const live = cut.windup + cut.active; return { a: 0, out: h.t < cut.windup ? mix(14, -4, ease(h.t / cut.windup)) : h.t < live ? mix(-4, 46, ease((h.t - cut.windup) / cut.active)) : mix(46, 15, ease((h.t - live) / cut.recover)) }; }
-    const back = half + (h.step === 2 ? 0.7 : 0.35), end = half + 0.15;
+    const back = half + (isComboFinisher(h.kit, h.step) ? 0.7 : 0.35), end = half + 0.15;
     if (h.t < cut.windup) return { a: side * mix(half * 0.6, back, ease(h.t / cut.windup)), out: 13 };
     if (h.t < cut.windup + cut.active) return { a: side * mix(back, -end, (h.t - cut.windup) / cut.active), out: 21 };
     const k = ease((h.t - cut.windup - cut.active) / cut.recover);
@@ -131,7 +132,7 @@ export function drawSlash(g, h, x, y) {
     const cut = h.kit.swing[h.step], side = h.step === 1 ? -1 : 1, live = cut.windup + cut.active, half = cut.arc / 2;
     if (h.t < cut.windup || h.t > live + 0.12) return;
     if (cut.thrust) { drawThrust(g, h, x, y, cut, Math.min(1, (h.t - cut.windup) / cut.active), h.t < live ? 1 : 1 - (h.t - live) / 0.12); return; }
-    from = h.aim + side * half; to = from - side * cut.arc * Math.min(1, (h.t - cut.windup) / cut.active); reach = cut.reach; fade = h.t < live ? 1 : 1 - (h.t - live) / 0.12; color = traceOf(h.kit)[h.step === 2 ? 1 : 0];
+    from = h.aim + side * half; to = from - side * cut.arc * Math.min(1, (h.t - cut.windup) / cut.active); reach = cut.reach; fade = h.t < live ? 1 : 1 - (h.t - live) / 0.12; color = traceOf(h.kit)[isComboFinisher(h.kit, h.step) ? 1 : 0];
   } else if (h.act === 'spin') {
     const s = h.kit.spin, k = (h.t - s.windup) / s.active;
     if (k < 0 || k > 1.6) return;

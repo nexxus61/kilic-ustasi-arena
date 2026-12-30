@@ -1,5 +1,5 @@
 /* ============================================================================
- * costumes.js — Kostümler: altı oynayış, eşit güç. Kostüm hazır sayıları büyütmez, bir hamleyi ödüllendirir: üçüncü savuruş,
+ * costumes.js — Kostümler: altı oynayış, eşit güç. Kostüm hazır sayıları büyütmez, bir hamleyi ödüllendirir: zincirin son savuruşu,
  * kusursuz kaçınma, denge, tepkime, DÖN veya kalkan. Kırık ile açılır ve güçlenir. Savaşa yalnızca hooks.js üzerinden bağlanır;
  * can ve kalkan combat.js'in tavanlarından geçer, yürüyüş hızına hiçbiri dokunmaz.
  * ==========================================================================*/
@@ -8,8 +8,9 @@ import { lineDistance } from './geometry.js';
 import { alive, guardUp, hitEnemy, tell } from './combat.js';
 import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
 import { listen } from './hooks.js';
+import { isComboFinisher } from './forge.js';
 
-/* dmg: ilk savuruşun katı • poise: Balçak ile büyür • from: arkandakine değmesin diye önünde başlar • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
+/* dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür • from: arkandakine değmesin diye önünde başlar • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
 export const GUISE = Object.freeze({
   kizil: Object.freeze({ from: 36, len: 250, half: 46, dmg: 0.95, poise: 8, push: 120 }),
   gece: Object.freeze({ wide: 0.06, time: 2.6, dmg: 0.55, poise: 4, push: 0 }),
@@ -18,14 +19,14 @@ export const GUISE = Object.freeze({
   kaftan: Object.freeze({ time: 0.35, dmg: 0.8, poise: 6, push: 0 }),
   sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
 });
-const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, share = (ad, n) => `${ad}: ilk savuruşunun %${Math.round(n * 100)} kadarı`;
+const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, share = (ad, n) => `${ad}: temel gücünün %${Math.round(n * 100)} kadarı`;
 /* tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
 export const COSTUMES = Object.freeze({
-  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Üçüncü savuruş', ne: 'Üçüncü savuruşun değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
+  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Son savuruş', ne: 'Zincirin son savuruşu değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
   gece: Object.freeze({ ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => share('İkinci bıçak', GUISE.gece.dmg * k) }),
   dag: Object.freeze({ ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => share('Sarsıntı', GUISE.dag.dmg * k) }),
   simya: Object.freeze({ ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => share('Her tepkime', GUISE.simya.dmg * k) }),
-  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen üçüncüsüdür.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
+  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen zincirin sonuncusudur.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
   sur: Object.freeze({ ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'i kadar. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => share('Karşı darbe', GUISE.sur.dmg * k) })
 });
 /* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
@@ -33,7 +34,7 @@ export const STEPS = Object.freeze({ max: 3, per: 0.3, price: Object.freeze([4, 
 export const FIRST = 'kizil';
 
 /* ==================== KAYIT ==================== */
-export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])) }); // seviye 0: senin değil
+export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
 export const isCostume = id => typeof id === 'string' && Object.hasOwn(COSTUMES, id);
 export const costumePower = level => 1 + (Math.max(1, level) - 1) * STEPS.per;
 /* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'kirik' yetmiyor */
@@ -48,16 +49,16 @@ export const activeCostume = save => { const { secili: id, seviye } = save.kostu
 export const crushOf = kit => (kit.costume?.id === 'dag' ? GUISE.dag.crush : 1);
 export function dressed(kit, costume) {
   const next = { ...kit, costume, look: { ...kit.look, costume: costume.id } }, crush = crushOf(next);
-  if (crush > 1) { next.swing = kit.swing.map(s => ({ ...s, poise: s.poise * crush })); next.spin = { ...kit.spin, poise: kit.spin.poise * crush }; }
+  if (crush > 1) { next.base = { ...kit.base, poise: kit.base.poise * crush }; next.swing = kit.swing.map(s => ({ ...s, poise: s.poise * crush })); next.spin = { ...kit.spin, poise: kit.spin.poise * crush }; }
   if (costume.id === 'gece') { const perfect = kit.dash.perfect + GUISE.gece.wide; next.dash = { ...kit.dash, perfect, safe: Math.max(kit.dash.safe, perfect) }; }
   return next;
 }
 
 /* ==================== SAVAŞ ==================== */
-/* Kostümün darbesi takımın gücüyle büyür; kritik, rün ve ulti dolumu tetiklemez. from: itişin geldiği yer */
-function strike(w, e, c, from, through) {
-  const { swing, costume } = w.hero.kit;
-  return hitEnemy(w, e, { dmg: c.dmg * costume.power * swing[0].dmg, poise: c.poise * costume.power * swing[0].poise / HERO.swing[0].poise, push: c.push, x: from.x, y: from.y, kind: 'kostum', heavy: false, through });
+/* Kostümün darbesi takımın gücüyle büyür; kritik, rün ve ulti dolumu tetiklemez. from: itişin geldiği yer • pay: haberin payı (forge.js → kitOf) */
+function strike(w, e, c, from, through, pay = 1) {
+  const { base, costume } = w.hero.kit;
+  return hitEnemy(w, e, { dmg: c.dmg * costume.power * pay * base.dmg, poise: c.poise * costume.power * pay * base.poise / HERO.swing[0].poise, push: c.push, x: from.x, y: from.y, kind: 'kostum', heavy: false, through });
 }
 /* Yerden yayılan darbe: kalkan tutmaz. */
 function shock(w, x, y, c) {
@@ -69,9 +70,9 @@ const HOOKS = {
   kizil() {
     let last = -1; const c = GUISE.kizil;
     const wave = (w, n) => {
-      const h = w.hero; if (n.kind !== 'vur' || h.step !== 2 || last === h.strike) return; last = h.strike;
+      const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, h.step) || last === h.strike) return; last = h.strike;
       const dx = Math.cos(h.aim), dy = Math.sin(h.aim), x = h.x + dx * c.len, y = h.y + dy * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
-      for (const e of w.enemies) if (alive(e) && lineDistance(h.x + dx * c.from, h.y + dy * c.from, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false);
+      for (const e of w.enemies) if (alive(e) && lineDistance(h.x + dx * c.from, h.y + dy * c.from, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false, h.kit.pay.bitis);
     };
     return { isabet: wave, blok: wave, olum: wave };
   },
@@ -79,7 +80,7 @@ const HOOKS = {
     const c = GUISE.gece;
     return {
       kusursuz(w) { w.hero.guise = c.time * w.hero.kit.costume.power; show(w, w.hero.x, w.hero.y, {}); },
-      isabet(w, n) { if (w.hero.guise > 0 && (n.kind === 'vur' || n.kind === 'don') && alive(n.foe)) strike(w, n.foe, c, w.hero, false); }
+      isabet(w, n) { if (w.hero.guise > 0 && (n.kind === 'vur' || n.kind === 'don') && alive(n.foe)) strike(w, n.foe, c, w.hero, false, n.pay); }
     };
   },
   dag() {
@@ -89,7 +90,8 @@ const HOOKS = {
   simya() {
     let hits = 0, next = 0; const c = GUISE.simya, bottles = Object.keys(ELEMENTS);
     const pour = (w, n) => {
-      if (n.kind !== 'vur' || ++hits % c.every || !alive(n.foe)) return;
+      if (n.kind !== 'vur' || (hits += n.pay) < c.every - 1e-9) return;
+      hits -= c.every; if (!alive(n.foe)) return;
       if (n.foe.sign === bottles[next]) next = (next + 1) % bottles.length; // aynı element tepkime vermez
       const el = bottles[next]; next = (next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
     };
@@ -101,14 +103,14 @@ const HOOKS = {
   kaftan() {
     const c = GUISE.kaftan;
     return {
-      isabet(w, n) { const h = w.hero; if (n.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - c.time); else if (n.kind === 'don' && alive(n.foe)) strike(w, n.foe, c, h, false); },
+      isabet(w, n) { const h = w.hero; if (n.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - c.time * n.pay); else if (n.kind === 'don' && alive(n.foe)) strike(w, n.foe, c, h, false, n.pay); },
       don(w) { w.hero.reap = true; show(w, w.hero.x, w.hero.y, {}); }
     };
   },
   sur() {
     const c = GUISE.sur;
     return {
-      isabet(w, n) { const h = w.hero; if (n.kind === 'vur' || n.kind === 'don') guardUp(w, Math.min(c.ward, Math.max(0, c.most - h.shield / h.hpMax))); },
+      isabet(w, n) { const h = w.hero; if (n.kind === 'vur' || n.kind === 'don') guardUp(w, Math.min(c.ward * n.pay, Math.max(0, c.most - h.shield / h.hpMax))); },
       yara(w, n) { if (!(n.held > 0) || w.hero.hp <= 0) return; show(w, w.hero.x, w.hero.y, { r: c.r }); shock(w, w.hero.x, w.hero.y, c); }
     };
   }
