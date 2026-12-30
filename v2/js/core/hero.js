@@ -2,7 +2,7 @@
  * hero.js — Kahraman: yürüme, VUR zinciri, ATIL, DÖN ve ultinin basışı. Girdiyi yalnızca kullanabileceği anda tüketir; erken basış
  * kabukta saklı kalır ve sırası gelince işler.
  * ==========================================================================*/
-import { ARENA, HERO, ROLES } from './tuning.js';
+import { ARENA, HERO } from './tuning.js';
 import { TAU, clamp, lineDistance, turnBy, turnTo } from './geometry.js';
 import { alive, hitEnemy, sendBack, tell } from './combat.js';
 import { STAMPS } from './forge.js';
@@ -102,7 +102,7 @@ function sweep(w, reach, half, hit) {
     if (has.bicme && result === 'kill') h.reap = true;
     if (hit.kind === 'don') {
       if (has.yel) { h.spinRest = Math.max(0, h.spinRest - RULES.wind); tell(w, 'doldu', e.x, e.y); }
-      if (has.savurma && result !== 'kill' && ROLES[e.role].mass < 5) e.flung = RULES.fling.time;
+      if (has.savurma && result !== 'kill' && e.cfg.mass < 5) e.flung = RULES.fling.time;
     }
     if (result === 'block' && !h.recoil) {
       h.recoil = HERO.recoil.time;
@@ -117,7 +117,7 @@ function pullIn(w, dt) {
   for (const e of w.enemies) {
     const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy);
     if (!alive(e) || e.state === 'strike' || d > range || d < h.r + e.r + 14) continue;
-    const k = force * dt / ROLES[e.role].mass / d; e.kx += dx * k; e.ky += dy * k;
+    const k = force * dt / e.cfg.mass / d; e.kx += dx * k; e.ky += dy * k;
   }
 }
 /* Gölge İzi: atılışın geçtiği yolda duran kesilir. */

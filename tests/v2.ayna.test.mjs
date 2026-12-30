@@ -87,8 +87,8 @@ test('hız tavanı onun için de geçerlidir ve aynı tohum aynı düelloyu üre
 
 /* ==================== KADEMELER ==================== */
 test('kademeler perdeyle ve sırayla açılır: 1, 2, 4, 6, 8, 10', () => {
-  assert.deepEqual(TIERS.map((_, i) => tierOpensAt(i)), [1, 2, 4, 6, 8, 10]); assert.equal(tierCount(), 6); assert.equal(new Set(TIERS.map(t => t.ad)).size, 6);
-  const s = freshSave(); assert.ok(!tierOpen(s, 0)); s.enBolum = 10; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.enBolum = OPEN; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.ayna.gecti = 1; assert.ok(tierOpen(s, 1) && !tierOpen(s, 2)); assert.ok(!tierOpen(s, -1) && !tierOpen(s, 6));
+  assert.deepEqual(TIERS.map((_, i) => tierOpensAt(i)), [1, 2, 4, 6, 8, 10]); assert.equal(tierCount(10), 6); assert.equal(tierCount(), 15); assert.equal(new Set(TIERS.map(t => t.ad)).size, 6);
+  const s = freshSave(); assert.ok(!tierOpen(s, 0)); s.enBolum = 10; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.enBolum = OPEN; assert.ok(tierOpen(s, 0) && !tierOpen(s, 1)); s.ayna.gecti = 1; assert.ok(tierOpen(s, 1) && !tierOpen(s, 2)); assert.ok(!tierOpen(s, -1) && !tierOpen(s, 15));
 });
 test('1000 bölüme parametrik uzar: ilk altısı yerinde kalır, sonra her çağda bir kademe, hepsi yolun içinde ve giderek güçlü', () => {
   for (const acts of [10, 30, 50, 100]) { const n = tierCount(acts); assert.equal(n, 6 + (acts - 10) / DUEL.step); assert.equal(tierOpensAt(n - 1), acts); assert.deepEqual([0, 1, 2, 3, 4, 5].map(tierOpensAt), [1, 2, 4, 6, 8, 10]); for (let i = 6; i < n; i++) assert.equal(tierOpensAt(i) - tierOpensAt(i - 1), 10); }

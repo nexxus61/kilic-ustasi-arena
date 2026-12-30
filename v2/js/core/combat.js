@@ -2,7 +2,7 @@
  * combat.js — Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma ve ölüm.
  * Kim, ne zaman vurur bilmez; onu hero.js ve enemies.js söyler.
  * ==========================================================================*/
-import { FRIENDLY, HERO, ROLES, STAGGER } from './tuning.js';
+import { FRIENDLY, HERO, STAGGER } from './tuning.js';
 import { touches, turnTo } from './geometry.js';
 import { STAMPS } from './forge.js';
 import { RULES } from './mastery.js';
@@ -39,13 +39,13 @@ export const alive = e => e.state !== 'dead' && e.state !== 'spawn';
 export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time = time; }
 
 /* ==================== RAKİBE DARBE ==================== */
-export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
-export function breakGuard(w, e, a = e.face) { if (!ROLES[e.role].guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
+export const guarding = e => !!e.cfg.guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
+export function breakGuard(w, e, a = e.face) { if (!e.cfg.guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
 /* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' • through: kalkan tutmaz
  * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
-  const cfg = ROLES[e.role], from = Math.atan2(hit.y - e.y, hit.x - e.x);
+  const cfg = e.cfg, from = Math.atan2(hit.y - e.y, hit.x - e.x);
   let { dmg, poise, push } = hit, blocked = false;
   if (guarding(e) && !hit.through) {
     if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
@@ -68,7 +68,7 @@ export function stagger(w, e, time) {
   tell(w, 'sersem', e.x, e.y);
 }
 export function kill(w, e, kind) {
-  const boss = !!ROLES[e.role].boss;
+  const boss = !!e.cfg.boss;
   setState(e, 'dead', boss ? 1.1 : 0.55); e.hp = 0;
   w.tally.kills++; w.loot += e.gold;
   tell(w, 'olum', e.x, e.y, { role: e.role, kind, gold: e.gold, boss, foe: e });

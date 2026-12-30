@@ -10,7 +10,7 @@ export function showForge({ onBack }) {
   return {
     canvas,
     /* v: { gold, stats: [[ad, değer]], fight: { text, run }, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,
-     *      parts: [{ id, ico, ad, ne, level, max, cap, now, next, price, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] } }] } */
+     *      parts: [{ id, ico, ad, ne, level, max, from (şeridin başladığı seviye), cap, now, next, price, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] } }] } */
     show(v) {
       purse.replaceChildren(coin(v.gold));
       stats.replaceChildren(...v.stats.map(([k, x]) => el('div', {}, el('dt', { textContent: k }), el('dd', { className: 'num', textContent: x }))));
@@ -23,7 +23,7 @@ export function showForge({ onBack }) {
 function part(p) {
   const buy = keyed(off(el('button', { type: 'button', className: `btn buy${p.blocked ? '' : ' primary'}`, onclick: p.run }), !!p.blocked), p.id);
   if (p.price) buy.append(el('span', { textContent: 'Döv' }), coin(p.price)); else buy.append(icon(p.blocked === 'son' ? 'tamam' : 'kilit'), el('span', { textContent: p.why }));
-  const track = el('div', { className: 'track', 'aria-hidden': 'true' }, ...Array.from({ length: p.max }, (_, i) => el('i', { className: i < p.level ? 'done' : i < p.cap ? '' : 'shut' })));
+  const track = el('div', { className: `track${p.from ? ' fine' : ''}`, 'aria-hidden': 'true' }, ...Array.from({ length: p.max - p.from }, (_, i) => el('i', { className: p.from + i < p.level ? 'done' : p.from + i < p.cap ? '' : 'shut' })));
   return el('section', { className: 'card part' },
     el('div', { className: 'part-head' }, icon(p.ico, 'ico emblem'), el('div', {}, el('h2', { textContent: p.ad }), line(p.ne)), el('b', { className: 'level num' }, String(p.level), el('small', { textContent: ` / ${p.max}` }), el('span', { className: 'sr', textContent: ' seviye' }))), track,
     el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: p.now }), p.next && el('span', { textContent: ` → ${p.next}` })), buy), p.price && p.why ? line(p.why) : null,

@@ -2,11 +2,11 @@
  * figures.js — Kahraman ve rakiplerin üstten görünüşü. Poz, kuralların durumundan ve süresinden hesaplanır; ayrı bir
  * animasyon saati yoktur, böylece gördüğün hareket ile vuruş anı hiç ayrılmaz. Yalnızca okur.
  * ==========================================================================*/
-import { HERO, ROLES } from '../core/tuning.js';
+import { HERO } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
 import { WINDUP } from '../core/ulti.js';
 import { stormTurn } from './surges.js';
-import { FOE, traceOf } from './styles.js';
+import { FOE, ageOf, traceOf } from './styles.js';
 
 const EDGE = '#141017';
 const BIG = 1.22;  // gövde, çarpıştığı daireden biraz büyük çizilir: kıl payı kaçışlar oyuncudan yana görünür
@@ -47,7 +47,20 @@ const COATS = {
   simya: { cape: '#2f7a5a', seam: '#a6f0c4', body: '#d8c79a', band: '#a6f0c4', boot: '#3a3226', ...FLESH, hair: '#5a3a22' },
   kaftan: { cape: '#efe6d2', seam: '#c9a45a', body: '#d8ccb0', band: '#c9a45a', boot: '#5a4630', ...FLESH, hair: '#8f5f36' },
   sur: { cape: '#2f5fa8', seam: '#d7e3f5', body: '#7d8ca6', band: '#d7e3f5', boot: '#2a3040', ...FLESH, hair: '#9fb0cb' },
+  golge: { cape: '#1d1a22', seam: '#5a4a3a', body: '#33303a', band: '#f5c451', hair: '#15131a', skin: '#c9a184', hand: '#b08a70', boot: '#141217', metal: '#6f6a78', steel: ['#fff1c4', '#c9962e'] }, // yüzü örtülü rakip
   ayna: { cape: '#3b2a68', seam: '#1c1338', body: '#5c4f8c', band: '#cdb0ff', hair: '#1d1631', skin: '#b9a6e6', hand: '#a896d8', boot: '#1f1830', metal: '#a99be0', steel: ['#e9dcff', '#9a78e6'] }
+};
+/* Bossun silahı; elin önünde, uca doğru +x. rage: ağzı kızarır */
+const ARMS = {
+  balta(g, edge) {
+    poly(g, [6, -1.8, 41, -1.8, 41, 1.8, 6, 1.8], '#6b4a30', 1.6);
+    g.beginPath(); g.moveTo(30, -3); g.quadraticCurveTo(29, -13, 24, -16); g.quadraticCurveTo(39, -19, 46, -9); g.quadraticCurveTo(48, 0, 46, 9); g.quadraticCurveTo(39, 19, 24, 16); g.quadraticCurveTo(29, 13, 30, 3); g.closePath();
+    g.fillStyle = ink('#b9c3d4'); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.moveTo(36, -15); g.quadraticCurveTo(49, 0, 36, 15); g.strokeStyle = ink(edge); g.lineWidth = 1.8; g.stroke();
+  },
+  topuz(g, edge) { poly(g, [6, -2, 36, -2, 36, 2, 6, 2], '#6b4a30', 1.6); for (const [x, y] of [[41, -12], [41, 12], [54, 0], [50, -9], [50, 9]]) blob(g, x, y, 3, 3, edge, 1.4); blob(g, 41, 0, 10.5, 10.5, '#8f9bb0', 2); blob(g, 41, 0, 4, 4, edge, 1); },
+  mizrak(g, edge) { poly(g, [-14, -1.6, 48, -1.6, 48, 1.6, -14, 1.6], '#6b4a30', 1.6); poly(g, [46, -7, 52, -3, 70, 0, 52, 3, 46, 7], '#b9c3d4', 2); lines(g, edge, 1.6, [50, 0, 66, 0]); poly(g, [40, -6, 45, -2, 45, 2, 40, 6], '#8a5a33', 1.4); },
+  kilic(g, edge) { poly(g, [14, -5.4, 56, -4.4, 66, 0, 56, 4.4, 14, 5.4], '#c3cddd', 2); lines(g, edge, 1.8, [18, 0, 60, 0]); poly(g, [10, -11, 15, -11, 15, 11, 10, 11], '#8a6f3c', 1.8); }
 };
 /* Kostümün sırttaki biçimi. Uzaktan bakınca kostümü rengi kadar bu ayırır. x: { long, sway, whirl: dönüşte açılma (0–1) } */
 const lines = (g, color, wide, ...pts) => { g.strokeStyle = ink(color); g.lineWidth = wide; g.beginPath(); for (const [x1, y1, x2, y2] of pts) { g.moveTo(x1, y1); g.lineTo(x2, y2); } g.stroke(); };
@@ -103,7 +116,7 @@ export function drawHero(g, h, x, y, detail) {
 }
 function arm(g, x1, y1, x2, y2, color) { g.lineCap = 'round'; g.strokeStyle = EDGE; g.lineWidth = 10; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = ink(color); g.lineWidth = 6; g.stroke(); g.lineCap = 'butt'; }
 /* Demirci'de değişen her şey kılıçta görünür: çelik rengi, boy ve en. */
-const STEEL = [['#eef3fa', '#9fb0c8'], ['#cfeaff', '#6fb0e0'], ['#ffe9a8', '#d59a2c'], ['#ffc2a3', '#e0603a'], ['#e6c8ff', '#9a5fe0']], ARMOR = ['#c3cddd', '#e3c17a', '#8fd0f2'];
+const STEEL = [['#eef3fa', '#9fb0c8'], ['#cfeaff', '#6fb0e0'], ['#ffe9a8', '#d59a2c'], ['#ffc2a3', '#e0603a'], ['#e6c8ff', '#9a5fe0'], ['#bdf5e4', '#2f9c86'], ['#ffd3e2', '#c24a78'], ['#fff6d8', '#c08a1e']], ARMOR = ['#c3cddd', '#e3c17a', '#8fd0f2'];
 function sword(g, look, detail, steel = STEEL[Math.min(STEEL.length - 1, look.tier)]) {
   const [blade, line] = steel, n = look.long ? 1.17 : 1, m = look.wide ? 1.5 : 1;
   poly(g, [8, -4.6 * m, 56 * n, -3.4 * m, 67 * n, 0, 56 * n, 3.4 * m, 8, 4.6 * m], blade);
@@ -155,13 +168,19 @@ function mirrorPose(e) {
   if (e.state === 'strike') return { a: mix(from, to, hit), out: from ? reach : mix(draw, reach, ease(hit)) };
   return { a: mix(to, kind === 'cark' ? REST - TAU : REST, after), out: mix(reach, 15, after) };
 }
-const PLAIN = Object.freeze({ tier: 0, long: false, wide: false, armor: 0 }); // savaşın dışındaki portre
+const PLAIN = Object.freeze({ tier: 0, long: false, wide: false, armor: 0 }), VEIL = Object.freeze({ tier: 2, long: true, wide: false, armor: 1, costume: 'gece' }); // savaşın dışındaki portre • örtülü rakip
 const BODY = {
   /* Ayna: senin gövden, senin kılıcın, gölge renkleri. Altındaki halka onu ilk bakışta senden ayırır. */
   ayna(g, e, detail, twin) {
     const speed = Math.hypot(e.vx, e.vy), hop = e.state === 'hop', fast = Math.min(1, speed / HERO.speed);
     g.beginPath(); g.ellipse(0, 0, 25, 25, 0, 0, TAU); g.fillStyle = 'rgba(150,112,255,0.2)'; g.fill(); g.strokeStyle = 'rgba(205,176,255,0.85)'; g.lineWidth = 2; g.stroke();
     person(g, { pose: mirrorPose(e), lean: hop ? 5 : e.state === 'strike' ? 4 : 0, fast, long: hop ? 40 : 20 + fast * 13, whirl: whirlOf(e.state === 'strike' && e.move?.kind === 'cark', e.t / Math.max(0.01, e.time)), walked: e.walked, moving: speed > 25, still: e.state === 'roam' || e.state === 'spawn' }, twin?.look || PLAIN, COATS.ayna, detail);
+  },
+  /* Yüzü örtülü rakip: bir kahramanın boyu ve duruşu. */
+  golge(g, e, detail) {
+    const speed = Math.hypot(e.vx, e.vy), fast = Math.min(1, speed / HERO.speed);
+    g.beginPath(); g.arc(0, 0, 25, 0, TAU); g.fillStyle = 'rgba(245,196,81,0.12)'; g.fill(); g.strokeStyle = e.rage ? 'rgba(255,90,54,0.9)' : 'rgba(245,196,81,0.7)'; g.lineWidth = 2; g.stroke();
+    person(g, { pose: mirrorPose(e), lean: e.state === 'strike' ? 4 : 0, fast, long: 20 + fast * 13, whirl: whirlOf(e.state === 'strike' && e.move?.kind === 'cark', e.t / Math.max(0.01, e.time)), walked: e.walked, moving: speed > 25, still: e.state === 'roam' || e.state === 'spawn' }, VEIL, COATS.golge, detail);
   },
   hamleci(g, e, detail) {
     const pull = strain(e) * 20, push = e.state === 'strike' ? 26 : e.state === 'recover' ? 18 * (1 - ease(e.t / e.time * 1.4)) : 0, at = push - pull;
@@ -206,25 +225,23 @@ const BODY = {
   },
   /* Zindan Bekçisi: geniş omuzlar, boynuzlu miğfer, iki elli balta. Öfkelenince gözleri ve zırhının dikişleri yanar. */
   bekci(g, e, detail) {
-    const w = strain(e), kind = e.move?.kind, hit = e.state === 'strike' ? 1 : e.state === 'recover' ? 1 - ease(e.t / e.time) : 0, hot = e.rage ? '#ff5a36' : '#f5c451';
+    const w = strain(e), kind = e.move?.kind, hit = e.state === 'strike' ? 1 : e.state === 'recover' ? 1 - ease(e.t / e.time) : 0, { cag = 1, silah = 'balta', tac = false } = e.cfg.look || {}, [fur, body, metal, seam, horn] = ageOf(cag).boss, hot = e.rage ? '#ff5a36' : seam;
     feet(g, e.walked * 0.7, Math.hypot(e.vx, e.vy) > 18, 21, '#1c1519');
-    poly(g, [4, -17, -14, -19, -21, -8, -17, 0, -21, 8, -14, 19, 4, 17], '#4a3550'); // kürk
-    if (detail) { g.strokeStyle = ink('#6d5274'); g.lineWidth = 1.6; g.beginPath(); for (const y of [-11, -4, 4, 11]) { g.moveTo(-6, y); g.lineTo(-15, y * 1.15); } g.stroke(); }
-    /* Balta: savururken yana, ötekilerde başın üstünden öne iner. */
-    const side = kind === 'darbe', a = side ? mix(0.95, 2.3, w) * (1 - hit) - 1.05 * hit : mix(0.95, 0, Math.max(w, hit)), out = side ? 0 : hit * 9 - w * 13;
+    poly(g, [4, -17, -14, -19, -21, -8, -17, 0, -21, 8, -14, 19, 4, 17], fur); // kürk
+    if (detail) { g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.6; g.beginPath(); for (const y of [-11, -4, 4, 11]) { g.moveTo(-6, y); g.lineTo(-15, y * 1.15); } g.stroke(); }
+    /* Silah: savururken yana, ötekilerde başın üstünden öne iner. */
+    const side = kind === 'darbe' || kind === 'cark', a = side ? mix(0.95, 2.3, w) * (1 - hit) - 1.05 * hit : mix(0.95, 0, Math.max(w, hit)), out = side ? 0 : hit * 9 - w * 13;
     g.save(); g.rotate(a); g.translate(out, 0);
-    poly(g, [6, -1.8, 41, -1.8, 41, 1.8, 6, 1.8], '#6b4a30', 1.6);
-    g.beginPath(); g.moveTo(30, -3); g.quadraticCurveTo(29, -13, 24, -16); g.quadraticCurveTo(39, -19, 46, -9); g.quadraticCurveTo(48, 0, 46, 9); g.quadraticCurveTo(39, 19, 24, 16); g.quadraticCurveTo(29, 13, 30, 3); g.closePath();
-    g.fillStyle = ink('#b9c3d4'); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 2; g.stroke();
-    g.beginPath(); g.moveTo(36, -15); g.quadraticCurveTo(49, 0, 36, 15); g.strokeStyle = ink(e.rage ? '#ff8a5c' : '#f3f7fc'); g.lineWidth = 1.8; g.stroke();
+    ARMS[silah](g, e.rage ? '#ff8a5c' : '#f3f7fc');
     blob(g, 14, 0, 3.4, 3.4, '#c98f6a', 1.4); blob(g, 24, 0, 3.4, 3.4, '#c98f6a', 1.4);
     g.restore();
-    blob(g, 0, 0, 12.5, 18, '#5d3f4d', 2);
-    blob(g, -1, -15.5, 7.5, 7.5, '#8d93a6', 2); blob(g, -1, 15.5, 7.5, 7.5, '#8d93a6', 2);
+    blob(g, 0, 0, 12.5, 18, body, 2);
+    blob(g, -1, -15.5, 7.5, 7.5, metal, 2); blob(g, -1, 15.5, 7.5, 7.5, metal, 2);
     g.strokeStyle = ink(hot); g.lineWidth = 1.6; g.beginPath(); g.arc(-1, -15.5, 4.4, 0, TAU); g.moveTo(3.4, 15.5); g.arc(-1, 15.5, 4.4, 0, TAU); g.stroke();
-    if (detail) { g.beginPath(); g.arc(-9, 12, 3, 0, TAU); g.strokeStyle = ink('#f5c451'); g.lineWidth = 1.3; g.stroke(); } // anahtar halkası
-    poly(g, [2, -7, 6, -16, 13, -18, 8, -11, 7, -5], '#efe2c6', 1.8); poly(g, [2, 7, 6, 16, 13, 18, 8, 11, 7, 5], '#efe2c6', 1.8);
-    blob(g, 2, 0, 9, 9, '#6f7486', 2);
+    if (detail && cag === 1) { g.beginPath(); g.arc(-9, 12, 3, 0, TAU); g.strokeStyle = ink('#f5c451'); g.lineWidth = 1.3; g.stroke(); } // anahtar halkası
+    poly(g, [2, -7, 6, -16, 13, -18, 8, -11, 7, -5], horn, 1.8); poly(g, [2, 7, 6, 16, 13, 18, 8, 11, 7, 5], horn, 1.8);
+    blob(g, 2, 0, 9, 9, tac ? metal : '#6f7486', 2);
+    if (tac) for (const a of [-2.1, -1.35, 1.35, 2.1]) poly(g, [2 + Math.cos(a - 0.3) * 8, Math.sin(a - 0.3) * 8, 2 + Math.cos(a) * 14, Math.sin(a) * 14, 2 + Math.cos(a + 0.3) * 8, Math.sin(a + 0.3) * 8], hot, 1.4); // büyük bossun tacı
     poly(g, [-6, -1.6, 9, -1.6, 9, 1.6, -6, 1.6], hot, 1);
     g.fillStyle = ink(e.rage ? '#ff4a2e' : '#ffd9a0'); g.beginPath(); g.arc(8.4, -3.6, 1.5, 0, TAU); g.arc(8.4, 3.6, 1.5, 0, TAU); g.fill();
   }
@@ -247,7 +264,7 @@ export function drawEnemy(g, e, x, y, detail, clock, twin) {
   white = e.flash > 0.03;
   g.save(); g.translate(x, y); g.rotate(e.face + (e.state === 'stagger' ? Math.sin(clock * 9) * 0.22 : e.state === 'dead' ? e.t * 3 * e.side : 0));
   const k = size * e.r / 18 * (e.role === 'kalkanli' ? 0.9 : 1) * BIG; g.scale(k, k);
-  BODY[e.role](g, e, detail, twin);
+  (e.cfg.look?.golge ? BODY.golge : BODY[e.role])(g, e, detail, twin);
   g.restore(); white = false; g.globalAlpha = 1;
   if (e.state === 'stagger') stars(g, x, y - e.r * BIG - 8, e.r / 18, clock);
 }
@@ -266,7 +283,7 @@ function stars(g, x, y, k, clock) {
 }
 /* Can ve denge: yalnızca darbe almış rakipte görünür. */
 export function drawBars(g, e, x, y) {
-  if (!e.shown || e.state === 'dead' || ROLES[e.role].boss) return; // bossun çubuğu ekranın üstündedir
+  if (!e.shown || e.state === 'dead' || e.cfg.boss) return; // bossun çubuğu ekranın üstündedir
   const w = 40, top = y - e.r * BIG - 24;
   g.fillStyle = 'rgba(8,5,10,0.85)'; g.fillRect(x - w / 2 - 1.5, top - 1.5, w + 3, 9.5);
   g.fillStyle = '#ff5747'; g.fillRect(x - w / 2, top, w * clamp(e.hp / e.hpMax, 0, 1), 4.5);

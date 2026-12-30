@@ -54,15 +54,15 @@ function place(w, role, a, gold) {
   const h = w.hero, far = SPAWN.away + w.random() * 60, m = SPAWN.margin;
   let x = clamp(h.x + Math.cos(a) * far, m, ARENA.w - m), y = clamp(h.y + Math.sin(a) * far, m, ARENA.h - m);
   if (Math.hypot(x - h.x, y - h.y) < SPAWN.away * 0.75) { x = clamp(h.x - Math.cos(a) * far, m, ARENA.w - m); y = clamp(h.y - Math.sin(a) * far, m, ARENA.h - m); } // duvar dibi: karşı yana
-  w.enemies.push(createEnemy(w, role, x, y, gold));
-  tell(w, 'dogus', x, y, { boss: !!ROLES[role].boss });
+  const e = createEnemy(w, role, x, y, gold, ROLES[role].boss && w.plan.rooms[w.room].chief || undefined); w.enemies.push(e);
+  tell(w, 'dogus', x, y, { boss: !!e.cfg.boss });
 }
 function send(w, list, coins) { const start = w.random() * TAU; list.forEach((role, i) => place(w, role, start + i / list.length * TAU + (w.random() - 0.5) * 0.5, coins?.[i] || 0)); }
 function sendWave(w) { const { coins } = w.plan.rooms[w.room], i = w.wave++; send(w, w.rooms[w.room][i], coins?.[i]); }
 
 /* Boss: canı azaldıkça yardım çağırır; düşünce yardımcıları da düşer. */
 function watchBoss(w) {
-  const boss = w.enemies.find(e => ROLES[e.role].boss), { helpers } = w.plan.rooms[w.room];
+  const boss = w.enemies.find(e => e.cfg.boss), { helpers } = w.plan.rooms[w.room];
   if (!boss) return;
   if (boss.state === 'dead') { for (const e of w.enemies) if (e.state !== 'dead') kill(w, e, 'boss'); return; }
   const next = helpers[w.helped];
@@ -101,7 +101,7 @@ export function step(w, input = IDLE) {
   stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
   if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
-  for (const e of w.enemies) if (ROLES[e.role].duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
+  for (const e of w.enemies) if (e.cfg.duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);
   hear(w);

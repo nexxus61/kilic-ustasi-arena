@@ -263,7 +263,7 @@ export function measureBoss(act, share) {
   const w = createBattle({ plan: actPlan(act, 0, act * 10), seed: 3 }), h = w.hero; let calls = 0, boss = null;
   for (let n = 0; n < 420; n++) {
     h.hp = h.hpMax; step(w);
-    boss ||= w.enemies.find(e => ROLES[e.role].boss);
+    boss ||= w.enemies.find(e => e.cfg.boss);
     if (boss && boss.state !== 'spawn' && n > 150) boss.hp = Math.max(boss.hpMax * share, boss.hp - boss.hpMax / 120);
     calls += w.events.filter(e => e.type === 'cagri').length; w.events.length = 0;
   }

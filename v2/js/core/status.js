@@ -2,7 +2,6 @@
  * status.js — Rakibin üstündeki geçici hâller: rünün bıraktığı iz ve tepkimelerin sonucu. Kurallar hâlleri tek tek bilmez;
  * hepsi dört çarpana iner ve her adımda yeniden hesaplanır.
  * ==========================================================================*/
-import { ROLES } from './tuning.js';
 import { alive, kill } from './combat.js';
 
 /* soft: aldığı hasar • force: verdiği hasar • frail: bozulan dengesi • haste: zamanının hızı • burn: saniyede verdiği can (ilk savuruşun payı)
@@ -20,7 +19,7 @@ export function wear(w, dt) {
   for (const e of w.enemies) {
     e.soft = e.force = e.frail = 1;
     if (!alive(e)) continue;
-    let burn = 0; const share = ROLES[e.role].boss ? STATUS.boss : 1;
+    let burn = 0; const share = e.cfg.boss ? STATUS.boss : 1;
     for (const id of Object.keys(e.tags)) {
       if ((e.tags[id] -= dt) <= 0) { delete e.tags[id]; continue; }
       const s = STATUS[id];

@@ -1,9 +1,8 @@
 /* ============================================================================
  * workshop.js — Demirci ve Ustalık: güçlenmenin iki sayfası. Kuralların sayılarını ekran metnine çevirir, seçimi kayda işler.
  * ==========================================================================*/
-import { ACTS } from './core/road.js';
-import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
-import { BRANCHES, BRANCH_MAX, GATES, MASTERY, gateOpen, givePoint, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
+import { CORE, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
+import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
 import { gearOf } from './core/gear.js';
 import { ask, toast } from './shell/ui.js';
 import { showForge } from './shell/forge-screen.js';
@@ -32,8 +31,8 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
         parts: Object.entries(PARTS).map(([id, p]) => {
           const level = d.seviye[id], stop = blocked(s, id), price = stop === 'son' || stop === 'kilit' ? 0 : priceOf(level);
           return {
-            id, ico: id, ad: p.ad, ne: p.ne, level, max: MAX_LEVEL, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, blocked: stop,
-            why: stop === 'son' ? 'En üst seviye' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : '',
+            id, ico: id, ad: p.ad, ne: p.ne, level, max: level < CORE || cap <= CORE ? CORE : MAX_LEVEL, from: level < CORE || cap <= CORE ? 0 : CORE, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, blocked: stop,
+            why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : '',
             run: () => change(upgrade(s, id), 'dovme'),
             stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) }
           };
@@ -60,7 +59,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
       const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); } show(); };
       screen.show({
         points: left, fight: onward(s), watch: { ad: RULE[watched].ad, ne: RULE[watched].ne },
-        note: left ? 'Puanını bir hamleye ver. 1, 3 ve 5. puanda iki kuraldan birini seçersin.' : all < ACTS ? `Sıradaki puanı Perde ${all + 1} bossu verir.` : 'Açık olan yoldaki bütün puanları aldın.',
+        note: left ? 'Puanını bir hamleye ver. 1, 3 ve 5. puanda iki kuraldan birini seçersin.' : all < POINTS ? `Sıradaki puanı Perde ${pointAct(all + 1)} bossu verir.` : 'Bütün puanları aldın.',
         refund: spentPoints(m) ? { text: 'Puanları Geri Al', run() { takeBack(s); persist(); toast('Puanların geri geldi. Seçtiğin kurallar unutulmadı.'); show(); } } : null,
         tabs: BRANCHES.map(b => ({ id: b, ico: { vur: 'kilic', atil: 'atil', don: 'don' }[b], ad: MASTERY[b].ad, points: m.puan[b], max: BRANCH_MAX, on: b === tab, wait: waits(s, b), run() { if (b !== tab) { tab = b; watched = getSave().ustalik.secim[b].find(Boolean) || MASTERY[b].kat[0][0].id; } show(); } })),
         branch: {

@@ -1,8 +1,25 @@
 /* ============================================================================
  * styles.js — Vitrin'in renkleri ve amblemleri. Kuralları bilmez; savaş da burayı bilmez. Uyarının kırmızısı ve Ayna'nın moru
- * kılıcına verilmez, amblemler zeminden yalnızca bir ton koyudur: hiçbir görünüş savaşı okumayı zorlaştırmaz.
+ * kılıcına verilmez, amblemler zeminden yalnızca bir ton koyudur: hiçbir görünüş savaşı okumayı zorlaştırmaz. Çağların renkleri de buradadır.
  * ==========================================================================*/
 import { TAU } from '../core/geometry.js';
+
+/* On çağın kimliği. ton, doy: zeminin rengi (soluk kalır, uyarının kırmızısına yaklaşmaz) • duvar: duvar taşının tonu • kenar: çerçeve • lamba: [alev, öz, ışıma]
+ * boss: [post, gövde, metal, dikiş, boynuz] */
+const age = (ton, doy, duvar, kenar, lamba, boss) => Object.freeze({ ton, doy, duvar, kenar, lamba, boss });
+export const AGES = Object.freeze([
+  age(284, 8, 270, '#8a6f3c', ['#ffb347', '#fff0c0', '255,178,84'], ['#4a3550', '#5d3f4d', '#8d93a6', '#f5c451', '#efe2c6']),
+  age(196, 13, 200, '#7fa9b8', ['#8fe3ff', '#f0fdff', '143,227,255'], ['#2f5a66', '#3f7482', '#c4e6ee', '#aef0ff', '#dff8ff']),
+  age(24, 13, 18, '#a8652f', ['#ff8a3c', '#ffe6b0', '255,138,60'], ['#4a2a1c', '#6b3a22', '#8a7466', '#ffab4a', '#d9b48c']),
+  age(212, 12, 216, '#93a8c4', ['#cfe4ff', '#ffffff', '190,214,255'], ['#5c6b84', '#7588a6', '#d9e6f5', '#cfe4ff', '#f4f9ff']),
+  age(338, 7, 330, '#a88a4e', ['#ffc15c', '#fff2cc', '255,193,92'], ['#4d2436', '#7a2f45', '#b9a27a', '#ffd166', '#f0dcb0']),
+  age(260, 5, 255, '#6e6a78', ['#b8a8d8', '#f2ecff', '184,168,216'], ['#38343f', '#524d5c', '#8b8696', '#c9b8ee', '#bdb6c8']),
+  age(42, 13, 38, '#b0975a', ['#ffe08a', '#fffbe0', '255,224,138'], ['#5a4a28', '#7d6838', '#c2ab74', '#ffe9a0', '#efe0b4']),
+  age(312, 10, 320, '#8f5a72', ['#ff9ab8', '#ffe8f0', '255,154,184'], ['#45203a', '#642c50', '#a48a9c', '#ffb0cc', '#e8c8d8']),
+  age(236, 9, 240, '#4f5688', ['#7f8cff', '#e4e8ff', '127,140,255'], ['#1f2238', '#30345a', '#6d739c', '#9fb0ff', '#aab2d8']),
+  age(152, 9, 160, '#c0a95e', ['#ffe6a0', '#ffffff', '255,230,160'], ['#26403a', '#38605a', '#d5cfae', '#ffe9a8', '#fff6d6'])
+]);
+export const ageOf = cag => AGES[(cag || 1) - 1];
 
 export const FOE = '205,176,255'; // Ayna'nın kılıcı
 /* [ilk iki savuruş, üçüncüsü, DÖN]. Üçüncüsü hep daha parlaktır. */

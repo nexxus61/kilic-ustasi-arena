@@ -38,7 +38,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
-      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${dress.cag || 1}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
       if (key !== floorKey) { floor = paintArena(scale, profile.trim, area, dress); floorKey = key; }
       edge ||= paintEdge();
     },

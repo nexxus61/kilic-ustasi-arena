@@ -7,7 +7,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 |---|---|---|
 | 1 | Hareket, VUR, ATIL, Hamleci | Yazıldı |
 | 2 | DÖN, Okçu, Kalkanlı | Yazıldı |
-| 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı |
+| 3 | Bölüm akışı ve ilk boss | Yazıldı |
 | 4 | Altın ve Demirci | Yazıldı |
 | 5 | Ustalık | Yazıldı |
 | – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı |
@@ -15,12 +15,13 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 6 | Paket 1: Tuzaklar, Rünler, Tılsımlar, Ulti | Yazıldı |
 | 7 | Paket 2: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin | Yazıldı |
 | 8 | Hikâye, Dilim 0: kayıt alanları, dövüş kontratı, metin ve müzik klasörleri. Oyunda görünen değişiklik yok ([STORY.md](STORY.md)) | Yazıldı |
+| 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak | Yazılıyor |
 
 ## Kilitli kararlar
 
 | Karar | Kural |
 |---|---|
-| Bölüm yapısı | Hedef 1000 bölüm = 100 perde × 10 oda. Oda yaklaşık 10–15 sn, her 10. oda boss. Şimdi ilk 100 bölüm açık (`road.js` → `OPEN`); büyük bosslar sonraki parçalarda gelir |
+| Bölüm yapısı | Hedef 1000 bölüm = 100 perde × 10 oda. Oda yaklaşık 10–15 sn, her 10. oda boss. Her 50. bölüm büyük boss, her 100 bölüm bir çağdır (`road.js`, `bosses.js`, `story.js`) |
 | Yenilgi | Perdenin ilk odasına döndürür. Örnek: 47'de yenilen 41'den başlar. Kazanılan altın kalır |
 | Hikâye | İki kitap: 1–500 "Yemin ve Küller", 501–1000 "Kırık Yemin". 500 ihanettir, asıl final 1000'dir ([STORY.md](STORY.md)) |
 | Güç tavanı | 550'den sonra düz güç asimptotik yavaşlar, sıfırlanmaz. 551–1000'in ilerlemesi yataydır: yeni yapı ve kural, düz çarpan değil |
@@ -61,6 +62,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 |---|---|
 | `core/tuning.js` | Savaşın **bütün sayıları**. Başka yere ikinci kez sayı yazılmaz; çizim de uyarı boyunu buradan okur |
 | `core/road.js` | Bölüm numarasından oda, baskı, rakip gücü ve altın. Bölüm listesi tutulmaz |
+| `core/bosses.js` | Yüz boss: ortak hamle dağarcığı, hamle takımları, cüsse, silah ve öfke |
 | `core/forge.js` | Demirci: parçalar, damgalar, ağırlık, bedeller ve bunlardan çıkan savaş takımı (`kitOf`) |
 | `core/mastery.js` | Ustalık: puan, 18 kural, kuralların sayıları ve takıma işlenmesi (`trained`) |
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
@@ -138,8 +140,15 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Rakip gücü.** `growthAt` can, denge ve darbeyi yolun o yerinde Demirci, Ustalık, rün, tılsım ve ultiden beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
 - **Tavanlar.** Bir odadaki bütün iyileşme (`heal`) canın en çok %25'idir, anlık kalkan (`guardUp`) en çok %20'si. İkisi de `combat.js`'te zorlanır: yeni sistem canı veya kalkanı kendi yazamaz, birim testi kaynağı tarar.
 - **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
-- **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
-  ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
+- **Uzun yol.** Yol 1000 bölümdür (`OPEN`). İlk yüz bölümün odaları ve sayıları `PILOT`'a bağlıdır: yol uzasa da bir rakam oynamaz (testte özeti durur). 101'den sonra perdenin kurguları karılmış
+  bir destedir (`dealt`): bir perdede iki oda aynı kurguyu oynamaz, komşu perdeler ayrı sıra ve ayrı dalga düzeni alır.
+- **Tırmanış.** `climbAt` üç paraboldür: 500'e kadar gittikçe dikleşir, 500–600 duvardır (yolun en dik yeri), sonrası dikliğini yitirerek 1000'e varır. Baskı, can, denge, darbe ve bütçe aynı eğriyi okur.
+- **On çağ.** Her yüz bölüm bir çağdır; adı ve bossları `story.js` → `EPOCHS`, renkleri `view/styles.js` → `AGES`'tedir. Zemin soluk kalır (doygunluk en çok %14): kırmızı yalnızca uyarınındır.
+- **Yüz boss** (`bosses.js`). Her 50'de adı hikâyeden gelen bir büyük boss (20), aralarında seksen perde bossu. Hepsi Bekçi'nin gövdesini ve on bir hamlelik ortak dağarcığı (`MOVES`) paylaşır;
+  onları ayıran hamle takımı, cüssesi, silahı ve çağının rengidir. İlk çağdan sonra iki bossun takımı aynı olamaz. İlk çağda hamleler perde perde açılır: savurma ve atlama, 2. perdede halka, 3. perdede yarık.
+  750 ve 1000'in bossu Sevgili'dir; ihanet sahnesi yazılana kadar ekrandaki adı onu ele vermez (`VEILED`).
+- **Boss düzeni.** Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce
+  yardımcıları da düşer. Hiçbir hamlesi, o bölüme uygun zırhı olanın canının %42'sini aşmaz.
 
 ## Tuzaklar
 
@@ -268,7 +277,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 ## Altın ve Demirci
 
 - **Altın** temizlenen odadan ve günlük görevden gelir. Odada düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 75 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
-- **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 20 seviyedir, bedel `12 + 5 × seviye`. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
+- **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 65 seviyedir. İlk yirmisi ilk çağındır (perde başına iki, bedel `12 + 5 × seviye`); sonra perde başına bir seviye gelir, payı yaklaşık üçte bire iner (`gainOf`), bedeli `160 + 21 × (seviye − 20)` olur. Son seviye 55. perdede, yani 541–550'de açılır: **ocağın son közü, kalıcı gücün tavanıdır.** 550'ye kadarki altın bedelin yaklaşık %83'üdür. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
 - **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
 - **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici.
 - **Sökme** harcanan altının tamamını verir. Denemek cezalandırılmaz.
@@ -277,8 +286,8 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Ustalık
 
-- **Puan** yalnızca perde bossundan gelir: geçilen her perde bir puan (`pointsOf`). Kazanılan puan kayda yazılmaz, `enBolum`'dan hesaplanır; tekrar geçmek puan vermez.
-- **Dallar.** VUR, ATIL ve DÖN'ün beşer puanı vardır. 1, 3 ve 5. puanda iki kuraldan biri seçilir (`GATES`). Yolun 10 puanı iki dalı bitirir, üçünü bitirmez.
+- **Puan** yalnızca perde bossundan gelir: ilk on perde birer puan, sonra dokuz perdede bir puan (`pointsOf`); on beşincisi ve sonuncusu 550'dedir. Kazanılan puan kayda yazılmaz, `enBolum`'dan hesaplanır; tekrar geçmek puan vermez.
+- **Dallar.** VUR, ATIL ve DÖN'ün beşer puanı vardır. 1, 3 ve 5. puanda iki kuraldan biri seçilir (`GATES`). İlk çağın 10 puanı iki dalı bitirir; üçü birden ancak 550'de tamamlanır.
 - **Kurallar** `RULES` sayılarını ve `kit.has` bayraklarını kullanır. Bir kattaki iki kural güçte denktir; biri değişince ötekiyle birlikte ölçülür. Metin aynı sabitten üretilir.
 - **Bedava.** Kuralı değiştirmek ve puanları geri almak bedavadır; geri alınca seçimler unutulmaz.
 - **Gösterim.** Her kuralın `practice.js` → `DEMOS`'ta bir sahnesi vardır: önce kuralsız, sonra kurallı oynar. Kilitli kural da izlenir. Birim testi iki hâlin gerçekten ayrıştığını denetler; yeni kural sahnesiyle gelir.

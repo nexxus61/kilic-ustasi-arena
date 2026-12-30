@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
+import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
 import { ask, asking } from './shell/ui.js';
@@ -22,7 +23,7 @@ import { styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
-import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
+import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
 
@@ -32,7 +33,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
   let fight = null, view = null; // view: açık menü sayfası { refresh, stop, deep, up }
-  const faces = {}, face = role => (faces[role] ||= portrait(role)), firstOf = act => (act - 1) * ACT + 1;
+  const faces = {}, face = n => (faces[n] ||= portrait('bekci', 56, chiefAt(n))), firstOf = act => (act - 1) * ACT + 1;
 
   /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
   function shut() { view?.stop?.(); view = null; }
@@ -87,18 +88,19 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
 
     function show() {
       const s = getSave(), last = lastAct(s.enBolum), { wait } = place(s); if (chosen > last) chosen = last;
-      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
+      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.ceil(last / 10), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
       road.show({
         gold: s.altin, picked: chosen,
-        acts: Array.from({ length: ACTS }, (_, i) => {
-          const n = i + 1, c = cleared(n), state = c === ACT ? 'gecti' : n <= last ? 'acik' : 'kilit';
-          return { n, state, range: `Bölüm ${firstOf(n)}–${n * ACT}`, text: state === 'gecti' ? 'Geçildi' : state === 'kilit' ? 'Kilitli' : c ? `${c} / ${ACT}` : 'Sırada', rooms: Array.from({ length: ACT }, (_, k) => (k < c ? 'done' : k === c && state === 'acik' ? 'now' : '')), run() { chosen = n; show(); } };
+        age: { no: age, ad: AGE_NAMES[age - 1], range: `Bölüm ${from * ACT + 1}–${(from + 10) * ACT}`, back: age > 1 ? () => { chosen = from; show(); } : null, next: age < top ? () => { chosen = from + 11; show(); } : null },
+        acts: Array.from({ length: 10 }, (_, i) => {
+          const n = from + i + 1, c = cleared(n), state = c === ACT ? 'gecti' : n <= last ? 'acik' : 'kilit';
+          return { n, state, range: `${firstOf(n)}–${n * ACT}`, text: state === 'gecti' ? 'Geçildi' : state === 'kilit' ? 'Kilitli' : c ? `${c} / ${ACT}` : 'Sırada', rooms: Array.from({ length: ACT }, (_, k) => (k < c ? 'done' : k === c && state === 'acik' ? 'now' : '')), run() { chosen = n; show(); } };
         }),
         detail: {
           title: `Perde ${chosen}`, gold: done === ACT ? Math.round(full / 2) : full, goldNote: done === ACT ? 'tekrar geçince' : 'perdenin altını',
           lines: [
-            { face: face('bekci'), title: `Bölüm ${chosen * ACT} • ${ROLES.bekci.ad}`, text: BOSS_TIPS[chosen] || BOSS_LATER },
-            ...(done === ACT ? [] : [{ face: null, title: 'İlk zaferin ödülü', text: 'Boss bir ustalık puanı verir.' }])
+            { face: face(chosen * ACT), title: `Bölüm ${chosen * ACT} • ${chief.ad}`, text: bossTip(chosen, chief) },
+            ...(done < ACT && pointsOf(chosen * ACT) > pointsOf((chosen - 1) * ACT) ? [{ face: null, title: 'İlk zaferin ödülü', text: 'Boss bir ustalık puanı verir.' }] : [])
           ],
           main: resume ? { text: `Devam Et • Bölüm ${wait.bolum}`, run: () => playRoad(chosen, wait.bolum, wait.can) } : { text: 'Savaşa Gir', run: () => fresh(chosen) },
           extra: resume && wait.bolum > firstOf(chosen) ? { text: 'Perdeye Baştan Başla', run: () => fresh(chosen) } : null

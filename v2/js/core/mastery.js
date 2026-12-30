@@ -1,10 +1,10 @@
 /* ============================================================================
- * mastery.js — Ustalık: her perdenin bossu bir puan verir, puan VUR, ATIL veya DÖN'e gider ve o hamleye yeni kural kazandırır.
+ * mastery.js — Ustalık: perde bosslarından puan gelir, puan VUR, ATIL veya DÖN'e gider ve o hamleye yeni kural kazandırır.
  * Savaş puanları bilmez; yalnızca takımı (kit) okur: sayılar orada değişir, davranış değiştiren kurallar kit.has'ta durur.
  * ==========================================================================*/
 import { HERO } from './tuning.js';
 import { TAU } from './geometry.js';
-import { ACT } from './road.js';
+import { ACT, PILOT } from './road.js';
 
 export const GATES = Object.freeze([1, 3, 5]);            // dalın kaçıncı puanında yeni kural seçilir
 export const BRANCH_MAX = GATES[GATES.length - 1];
@@ -36,7 +36,12 @@ export const MASTERY = Object.freeze({
 export const BRANCHES = Object.freeze(Object.keys(MASTERY));
 
 /* ==================== PUAN ==================== */
-export const pointsOf = enBolum => Math.floor(enBolum / ACT); // geçilen her perde bir puan
+/* İlk çağın her perdesi bir puandır; kalan beşi seyrelerek gelir. Son puan 550. bölümün bossundadır, üç dal orada tamamlanır. */
+const EARLY = PILOT / ACT, LATE = 9;
+export const POINTS = BRANCH_MAX * Object.keys(MASTERY).length;
+export const pointsOf = enBolum => { const acts = Math.floor(enBolum / ACT); return acts <= EARLY ? acts : Math.min(POINTS, EARLY + Math.floor((acts - EARLY) / LATE)); };
+/* k. puanı hangi perdenin bossu verir? */
+export const pointAct = k => (k <= EARLY ? k : EARLY + (k - EARLY) * LATE);
 export const spentPoints = m => BRANCHES.reduce((n, b) => n + m.puan[b], 0);
 export const pointsLeft = save => pointsOf(save.enBolum) - spentPoints(save.ustalik);
 export const freshMastery = () => ({ puan: Object.fromEntries(BRANCHES.map(b => [b, 0])), secim: Object.fromEntries(BRANCHES.map(b => [b, GATES.map(() => '')])) });

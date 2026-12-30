@@ -55,7 +55,7 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     bag: (root, first) => showLinks(root, { sys, fn, go: open, calm: still, live, quiet: () => !feel.on('ses'), first, machine: mac.machineOf }),
     dugme: (root, first) => showButtons(root, { btn, fn, save, calm: still, live, first }),
     zorluk: root => showHard(root, {
-      zor, live, face, go: open, calm: still, start: Math.min(OPEN, save.enBolum + 1), road: { open: OPEN, act: ACT, pressure: pressureAt, growth: growthAt, boss: isBoss, room: n => roomPlan(n).waves.flat() },
+      zor, live, face, go: open, calm: still, start: Math.min(OPEN, save.enBolum + 1), road: { open: OPEN, act: ACT, great: 50, pressure: pressureAt, growth: growthAt, boss: isBoss, room: n => roomPlan(n).waves.flat() },
       kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf() }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'tam', ad: 'En iyi takım', kit: zor.bestKit }]
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),

@@ -66,17 +66,19 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .go { display: grid; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stamp { text-align: left; min-height: 64px; padding: 9px 13px 11px; display: grid; gap: 4px; align-content: start; justify-items: start; } .stamp small { font: 400 13.5px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-.track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; } .track i { height: 8px; background: #4a3c50; transform: skewX(-24deg); } .track .done { background: var(--gold); } .track .shut { background: none; box-shadow: inset 0 0 0 1px #4a3c50; }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; } .track i { height: 8px; background: #4a3c50; transform: skewX(-24deg); } .track.fine { gap: 1.5px; } .track .done { background: var(--gold); } .track .shut { background: none; box-shadow: inset 0 0 0 1px #4a3c50; }
 .deal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; } .deal .btn { width: auto; min-height: 46px; min-width: 124px; padding: 6px 16px 7px; font-size: 17px; }
 .gain { font-size: 16px; line-height: 1.3; } .deal .gain b { font-weight: 600; } .deal .gain span { color: var(--ok); font-weight: 700; }
 .buy.primary .coin { color: #2b1a03; font-size: 18px; } .buy:disabled .coin { color: inherit; font-size: 18px; } .buy:disabled .coin i { filter: grayscale(.7) brightness(.7); }
 @media (max-width: 359px) { .pair { grid-template-columns: 1fr; } }
 
 /* ==================== BÖLÜMLER ==================== */
+.age-bar { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; gap: 10px; text-align: center; } .age-bar p { display: grid; gap: 2px; } .age-bar b { font: 700 21px/1.1 var(--title); } .age-bar small { color: var(--dim); font-size: 14px; }
+.turn.sonra .ico { transform: scaleX(-1); } .turn:disabled { opacity: .35; cursor: default; }
 .road-list { position: relative; display: grid; gap: 8px; }
 .act-row { width: 100%; min-height: 66px; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 9px 16px 10px 12px; font: inherit; color: var(--text); text-align: left; cursor: pointer; touch-action: manipulation; }
 .medal { grid-row: 1 / span 2; width: 46px; height: 46px; display: grid; place-items: center; font-size: 22px; line-height: 1; color: var(--text); background: #46394b; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.act-name { display: flex; align-items: baseline; gap: 9px; min-width: 0; } .act-name b { font: 700 19px/1.1 var(--title); white-space: nowrap; } .act-name small { color: var(--dim); font-size: 13.5px; white-space: nowrap; }
+.act-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; min-width: 0; } .act-name b { font: 700 19px/1.1 var(--title); white-space: nowrap; } .act-name small { color: var(--dim); font-size: 13.5px; white-space: nowrap; }
 .act-state { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--dim); font-weight: 600; } .act-state small { font-size: inherit; }
 .act-row .steps { grid-column: 2 / -1; }
 .act-row.gecti { --fill: #1f2623; --edge: #3f5a49; } .act-row.gecti .medal { background: #3d6b50; color: #e2ffe9; } .act-row.gecti .act-state { color: var(--ok); }

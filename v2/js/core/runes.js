@@ -2,7 +2,7 @@
  * runes.js — Rünler: üç savuruşun üç yuvası, beş element, on tepkime. Savuruş rakipte iz bırakır; ize başka element değince
  * iz tükenir ve tepkime olur. Tuzaklar da element taşır. Savaşa yalnızca hooks.js üzerinden bağlanır.
  * ==========================================================================*/
-import { HERO, ROLES, TRAPS } from './tuning.js';
+import { HERO, TRAPS } from './tuning.js';
 import { touches } from './geometry.js';
 import { alive, breakGuard, hitEnemy, setState, tell } from './combat.js';
 import { afflict } from './status.js';
@@ -91,8 +91,8 @@ const DO = {
   kirilma(w, e, c) { strike(w, e, c, w.hero); },
   kiragi(w, e, c) { afflict(e, 'donuk', c.time); },
   /* Kilitlenmiş saldırı bozulmaz: uyarının beyazı hep doğru söyler. */
-  sis(w, e, c) { for (const f of near(w, e, c.r)) { if (f.state === 'windup' && !f.locked) setState(f, 'roam'); f.rest = Math.max(f.rest, c.time * (ROLES[f.role].boss ? 0.5 : 1)); } },
-  miknatis(w, e, c) { const list = near(w, e, c.r).filter(f => f !== e && f.state !== 'strike'); for (const f of list) { const k = c.pull / ROLES[f.role].mass; f.kx += (e.x - f.x) * k; f.ky += (e.y - f.y) * k; } return list.map(f => [f.x, f.y]); },
+  sis(w, e, c) { for (const f of near(w, e, c.r)) { if (f.state === 'windup' && !f.locked) setState(f, 'roam'); f.rest = Math.max(f.rest, c.time * (f.cfg.boss ? 0.5 : 1)); } },
+  miknatis(w, e, c) { const list = near(w, e, c.r).filter(f => f !== e && f.state !== 'strike'); for (const f of list) { const k = c.pull / f.cfg.mass; f.kx += (e.x - f.x) * k; f.ky += (e.y - f.y) * k; } return list.map(f => [f.x, f.y]); },
   cakim(w, e, c) { const h = w.hero; h.dashRest = 0; h.spare = 1; h.spinRest = Math.max(0, h.spinRest - c.time); },
   curume(w, e, c) { for (const f of near(w, e, c.r)) afflict(f, 'curuk', c.time); }
 };

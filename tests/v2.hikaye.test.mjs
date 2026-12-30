@@ -58,9 +58,9 @@ test('kayıt: bozuk hikâye alanı yalnızca kendisi onarılır, ilerlemeye doku
   const bad = openSave({ ...copy(s), hikaye: { ...copy(s.hikaye), kitap: 7, lobiDurumu: 'soguk', dna: { ornek: 1e99, kacis: -9, ritim: 'a', tereddut: 4 } } }).save.hikaye;
   assert.deepEqual([bad.seciliKarakter, bad.kitap, bad.lobiDurumu, bad.dna], ['alaz', 1, 'sicak', { ornek: 1e6, kacis: -1, ritim: 0, tereddut: 1 }]);
 });
-test('kayıt: yolun yetişmediği kitap, sahne, anı ve final alınmaz', () => {
+test('kayıt: oyuncunun yetişmediği kitap, sahne, anı ve final alınmaz', () => {
   const all = { seciliKarakter: 'sera', kitap: 2, lobiDurumu: 'bos', acilanAnilar: Object.keys(MEMORIES), finalSecimi: 'affet', sahne: Object.fromEntries(Object.keys(SCENES).map(id => [id, true])) };
-  const o = openSave({ ...copy(at(OPEN)), hikaye: all }).save.hikaye; assert.deepEqual([o.kitap, o.lobiDurumu, o.acilanAnilar, o.finalSecimi, o.sahne.ihanet500, o.sahne.cag2], [1, 'sicak', [], null, false, true]);
+  const o = openSave({ ...copy(at(100)), hikaye: all }).save.hikaye; assert.deepEqual([o.kitap, o.lobiDurumu, o.acilanAnilar, o.finalSecimi, o.sahne.ihanet500, o.sahne.cag2], [1, 'sicak', [], null, false, true]);
   const mid = repair(700, all); assert.deepEqual([mid.kitap, mid.lobiDurumu, mid.acilanAnilar, mid.finalSecimi, mid.sahne.yuzlesme750, mid.sahne.cag8], [2, 'bos', ['elYazisi', 'dongu1', 'dongu14'], null, false, true]);
   const end = repair(THRONE, all); assert.equal(end.finalSecimi, 'affet'); assert.ok(Object.values(end.sahne).every(Boolean)); assert.equal(repair(THRONE, { ...all, finalSecimi: null }).sahne.final1000, false);
 });
@@ -169,9 +169,9 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
     for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
   }
 });
-test('dilim 0: savaş, çizim ve ekran hikâyeyi ve kontratı henüz okumaz', () => {
+test('hikâyeyi yalnızca yol, boss adları, kayıt ve çağ adları okur; savaş, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/core/fighter-kits.js', 'js/core/save.js']);
+  const users = walk('js/').filter(f => /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/road.js', 'js/core/save.js', 'js/lore.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */

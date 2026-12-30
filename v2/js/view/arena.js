@@ -4,25 +4,25 @@
  * ==========================================================================*/
 import { ARENA } from '../core/tuning.js';
 import { TAU, createRandom } from '../core/geometry.js';
-import { EMBLEM } from './styles.js';
+import { EMBLEM, ageOf } from './styles.js';
 
 export const WALL = 56; // duvar kalınlığı, arena dışında
 
 export const WHOLE = Object.freeze({ x: -WALL, y: -WALL, w: ARENA.w + WALL * 2, h: ARENA.h + WALL * 2 });
 
 /* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar.
- * dress: zeminin giysisi { ayna: düello arenası, amblem: ortadaki işaret (Vitrin) } */
-export function paintArena(scale, trim, area = WHOLE, { ayna = false, amblem = 'kilic' } = {}) {
+ * dress: zeminin giysisi { ayna: düello arenası, amblem: ortadaki işaret (Vitrin), cag: yolun çağı } */
+export function paintArena(scale, trim, area = WHOLE, { ayna = false, amblem = 'kilic', cag = 1 } = {}) {
   const c = document.createElement('canvas'), { w: W, h: H } = WHOLE, R = createRandom(11);
   c.width = Math.ceil(area.w * scale); c.height = Math.ceil(area.h * scale);
   const g = c.getContext('2d', { alpha: false });
   g.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   g.fillStyle = '#0d0a11'; g.fillRect(-WALL, -WALL, W, H);
-  const lamp = ayna ? COLD : WARM; floor(g, R, trim); circle(g, amblem); if (ayna) shards(g); walls(g, R, trim, lamp); shade(g, lamp);
+  const age = ageOf(cag), [fire, core, rgb] = age.lamba, lamp = ayna ? COLD : { fire, core, glow: [`rgba(${rgb},0.17)`, `rgba(${rgb},0)`] }; floor(g, R, trim, age); circle(g, amblem); if (ayna) shards(g); walls(g, R, trim, lamp, age); shade(g, lamp);
   return c;
 }
-function floor(g, R, trim) {
-  g.fillStyle = '#2c272f'; g.fillRect(0, 0, ARENA.w, ARENA.h);
+function floor(g, R, trim, { ton, doy }) {
+  g.fillStyle = `hsl(${ton}, ${doy}%, 17%)`; g.fillRect(0, 0, ARENA.w, ARENA.h);
   /* Büyük, eşit olmayan döşeme: 4 × 5 hücrelik bölmelere serpilen levhalar. */
   const cell = 80, cols = Math.ceil(ARENA.w / cell), rows = Math.ceil(ARENA.h / cell), used = new Set();
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -30,7 +30,7 @@ function floor(g, R, trim) {
     const free = (x, y) => x < cols && !used.has(`${x},${y}`), wide = free(c + 1, r) && R() < 0.55 ? 2 : 1, tall = R() < 0.4 && (wide === 1 || free(c + 1, r + 1)) ? 2 : 1;
     for (let i = 0; i < wide; i++) for (let j = 0; j < tall; j++) used.add(`${c + i},${r + j}`);
     const x = c * cell, y = r * cell, w = wide * cell, h = tall * cell;
-    g.fillStyle = `hsl(${284 + R() * 22}, 8%, ${23.5 + R() * 3}%)`; slab(g, x + 1, y + 1, w - 2, h - 2, 6); g.fill();
+    g.fillStyle = `hsl(${ton + R() * 22}, ${doy}%, ${23.5 + R() * 3}%)`; slab(g, x + 1, y + 1, w - 2, h - 2, 6); g.fill();
     if (!trim) continue;
     g.fillStyle = 'rgba(255,255,255,0.022)'; g.fillRect(x + 6, y + 3, w - 12, 2);
     g.fillStyle = 'rgba(0,0,0,0.10)'; for (let i = 0; i < 4; i++) g.fillRect(x + 8 + R() * (w - 18), y + 8 + R() * (h - 18), 2 + R() * 3, 2);
@@ -66,22 +66,22 @@ function shards(g) {
   g.restore();
 }
 function ring(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
-function walls(g, R, trim, lamp) {
+function walls(g, R, trim, lamp, { duvar, doy, kenar }) {
   const { w, h } = ARENA;
   g.fillStyle = '#1b1620';
   g.fillRect(-WALL, -WALL, w + WALL * 2, WALL); g.fillRect(-WALL, h, w + WALL * 2, WALL); g.fillRect(-WALL, 0, WALL, h); g.fillRect(w, 0, WALL, h);
-  const brick = (x, y, bw, bh) => { g.fillStyle = `hsl(${270 + R() * 30}, 10%, ${17 + R() * 5}%)`; slab(g, x + 1, y + 1, bw - 2, bh - 2, 4); g.fill(); };
+  const brick = (x, y, bw, bh) => { g.fillStyle = `hsl(${duvar + R() * 30}, ${doy + 2}%, ${17 + R() * 5}%)`; slab(g, x + 1, y + 1, bw - 2, bh - 2, 4); g.fill(); };
   for (let k = 0; k < 2; k++) {
     const d = -26 - k * 27;
     for (let x = -WALL + (k ? 0 : -24); x < w + WALL; x += 62) { brick(x, d, 62, 27); brick(x, h - d - 27, 62, 27); }
     for (let y = k ? 0 : -24; y < h; y += 62) { brick(d, y, 27, 62); brick(w - d - 27, y, 27, 62); }
   }
-  g.strokeStyle = '#8a6f3c'; g.lineWidth = 3; g.strokeRect(-1.5, -1.5, w + 3, h + 3);
+  g.strokeStyle = kenar; g.lineWidth = 3; g.strokeRect(-1.5, -1.5, w + 3, h + 3);
   g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
   if (trim) for (const [x, y] of LAMPS) { g.fillStyle = '#3a2a16'; g.beginPath(); g.arc(x, y, 13, 0, TAU); g.fill(); g.strokeStyle = '#a7834a'; g.lineWidth = 3; g.stroke(); g.fillStyle = lamp.fire; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = lamp.core; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
 }
 export const LAMPS = [0.2, 0.5, 0.8].flatMap(k => [[ARENA.w * k, -26], [ARENA.w * k, ARENA.h + 26], [-26, ARENA.h * k], [ARENA.w + 26, ARENA.h * k]]);
-const WARM = { fire: '#ffb347', core: '#fff0c0', glow: ['rgba(255,178,84,0.17)', 'rgba(255,150,60,0)'] }, COLD = { fire: '#a37bff', core: '#f0e6ff', glow: ['rgba(163,123,255,0.2)', 'rgba(140,100,255,0)'] };
+const COLD = { fire: '#a37bff', core: '#f0e6ff', glow: ['rgba(163,123,255,0.2)', 'rgba(140,100,255,0)'] };
 function shade(g, lamp) {
   for (const [x, y] of LAMPS) { const glow = g.createRadialGradient(x, y, 0, x, y, 170); lamp.glow.forEach((c, i) => glow.addColorStop(i, c)); g.fillStyle = glow; g.fillRect(x - 170, y - 170, 340, 340); }
   const v = g.createRadialGradient(ARENA.w / 2, ARENA.h / 2, 260, ARENA.w / 2, ARENA.h / 2, 760);
