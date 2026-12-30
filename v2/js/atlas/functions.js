@@ -251,6 +251,24 @@ export const BOOK = Object.freeze({
     'ulti.siginak': 'Sığınak: kalkan verir ve yere çemberi serer.',
     'ulti.stepUlti': 'Hazırlığı sayar, ultiyi işletir ve bitirir.'
   } },
+  'core/costumes.js': { ad: 'Kostümler', ico: 'kostum', ne: 'Altı oynayış, eşit güç; Kırık ile açılır ve güçlenir.', islev: {
+    'costumes.sn': 'Sayıyı Türkçe ondalıkla yazar.',
+    'costumes.pct': 'Payı yüzde olarak yazar.',
+    'costumes.share': 'Kostüm darbesinin payını cümleye çevirir.',
+    'costumes.freshCostumes': 'Yeni kayıt: yalnızca Kızıl Pelerin senindir ve üstündedir.',
+    'costumes.isCostume': 'Böyle bir kostüm var mı?',
+    'costumes.costumePower': 'Basamağın kostüm darbesine verdiği kat.',
+    'costumes.costumeBlocked': 'Kostüm neden açılamıyor veya güçlenemiyor?',
+    'costumes.raiseCostume': 'Kırık ile kostümü açar veya bir basamak güçlendirir.',
+    'costumes.wearCostume': 'Senin olan bir kostümü giydirir.',
+    'costumes.activeCostume': 'Savaşa giren kostüm ve gücü.',
+    'costumes.crushOf': 'Kostümün denge kırışa verdiği kat.',
+    'costumes.dressed': 'Kostümü takıma işler: görünüş, kusursuz aralığı ve denge.',
+    'costumes.strike': 'Kostümün darbesi. Kritik, rün veya ulti dolumu tetiklemez.',
+    'costumes.shock': 'Yerden yayılan darbe: çevredeki herkese değer.',
+    'costumes.show': 'Kostümün işlediğini ekrana ve sese haber verir.',
+    'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
+  } },
   'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, perdeyle açılışı, Ayna\'nın gücü ve Kırık.', islev: {
     'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: on perdede altı, uzun yolda her beş perdeye bir.',
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
@@ -341,7 +359,22 @@ export const BOOK = Object.freeze({
     'figures.shadow': 'Karakterin yerdeki gölgesi.',
     'figures.feet': 'Yürürken adım atan ayaklar.',
     'figures.swordPose': 'Hamlenin anına göre kılıcın açısı.',
+    'figures.lines': 'Aynı kalınlıkta birkaç kısa çizgi çeker.',
+    'figures.BACK.kizil': 'Kızıl pelerini koşunca savrulan sırtı çizer.',
+    'figures.BACK.gece': 'Gece Kuşağı\'nın iki ucunu çizer.',
+    'figures.BACK.dag': 'Dağ Kürkü\'nün tüylü sırtını çizer.',
+    'figures.BACK.simya': 'Simya Önlüğü\'nün eteğini ve şişelerini çizer.',
+    'figures.BACK.kaftan': 'Yel Kaftanı\'nın dönünce açılan eteğini çizer.',
+    'figures.BACK.sur': 'Sur Zırhı\'nın sancağını çizer.',
+    'figures.face': 'Başlığın önünde görünen yüzü çizer.',
+    'figures.HEAD.kizil': 'Saçı ve altın alın bandını çizer.',
+    'figures.HEAD.gece': 'Kukuletayı ve parlayan göz bandını çizer.',
+    'figures.HEAD.dag': 'Kürk başlığı çizer.',
+    'figures.HEAD.simya': 'Saçı ve gözlüğü çizer.',
+    'figures.HEAD.kaftan': 'Sarığı çizer.',
+    'figures.HEAD.sur': 'Miğferi çizer.',
     'figures.person': 'Kahramanın ve Ayna\'nın ortak gövdesi; renkleri dışarıdan gelir.',
+    'figures.whirlOf': 'Dönüş sırasında kaftanın ne kadar açıldığı.',
     'figures.drawHero': 'Kahramanı çizer: pelerin, zırh, kol ve kılıç.',
     'figures.arm': 'Omuzdan ele uzanan kol.',
     'figures.sword': 'Kılıç. Boyu, eni ve rengi Demirci\'den gelir.',
@@ -409,6 +442,12 @@ export const BOOK = Object.freeze({
     'effects.ring': 'Genişleyip sönen halka.',
     'effects.word': 'Hasar sayısı ve kısa yazılar.',
     'effects.drop': 'Düşen rakibin altınını yere serper.',
+    'effects.kizil': 'Kızıl Pelerin\'in yarım ayını kıvılcımla çizer.',
+    'effects.gece': 'Gece Kuşağı\'nın ava çıkışını gösterir.',
+    'effects.dag': 'Dağ Kürkü\'nün sarsıntısını toz ve halkayla çizer.',
+    'effects.simya': 'Kırılan şişenin element renginde saçılışı.',
+    'effects.kaftan': 'Yel Kaftanı\'nın rüzgâr halkası.',
+    'effects.sur': 'Sur Zırhı\'nın geri patlayan kalkanı.',
     'effects.setQuality': 'Kaliteye göre parçacık sayısını ayarlar.',
     'effects.step': 'Efektleri yürütür; oda bitince altını sana akıtır.',
     'effects.drawCoins': 'Yerdeki altınları çizer.',
@@ -490,6 +529,7 @@ export const BOOK = Object.freeze({
     'lobby.onPause': 'Yarıda çıkarsan yerini ve canını yazar.',
     'lobby.onLost': 'Yenilgide kaldığın yeri siler, perde başına döner.',
     'lobby.playRoad.onResult': 'Sonuç ekranının kazancını ve düğmelerini seçer.',
+    'lobby.plainKit': 'Antrenmanın takımı: güçsüz, yalnızca kostümün görünüşüyle.',
     'lobby.playTrial': 'Antrenman savaşını başlatır.',
     'lobby.playTrial.onResult': 'Antrenmanın sonucunu ve rekorunu gösterir.',
     'lobby.onKey': 'Menüde Esc bir geri çıkarır.',
@@ -552,6 +592,15 @@ export const BOOK = Object.freeze({
     'arsenal.boonMark': 'Tılsım ve Ulti düğmesinin köşesindeki işaret.',
     'arsenal.opened': 'Bu perdenin bossu geçilince neler açılır?'
   } },
+  'wardrobe.js': { ad: 'Gardırop', ico: 'kostum', ne: 'Kostümler sayfasının aklı: giymek, açmak, güçlendirmek.', islev: {
+    'wardrobe.createWardrobe': 'Kostümler sayfasını kurar.',
+    'wardrobe.ready': 'Kırığın kaç kostüme yetiyor?',
+    'wardrobe.open': 'Kostümler sayfasını açar, canlı sahneyi başlatır.',
+    'wardrobe.show': 'Kostümlerin durumunu ve seçilenin basamağını yazar.',
+    'wardrobe.look': 'Kostümü sahneye çıkarır; seninse giydirir.',
+    'wardrobe.raise': 'Kostümü açıp giydirir veya güçlendirir, kaydeder.',
+    'wardrobe.note': 'Ana menü düğmesinin alt yazısı.'
+  } },
   'duel-room.js': { ad: 'Düello odası', ico: 'ayna', ne: 'Ayna Düellosu sayfasının aklı ve düellonun sonucu.', islev: {
     'duel-room.today': 'Cihazın takvim günü. Saate yalnızca burası bakar.',
     'duel-room.createDuelRoom': 'Düello sayfasını kurar ve lobiye bağlar.',
@@ -598,6 +647,7 @@ export const BOOK = Object.freeze({
     'practice.twice': 'İlk iki savuruşun bittiği an.',
     'practice.both': 'VUR\'un iki savuruş boyunca basılı kaldığı aralık.',
     'practice.swarm': 'İki yana birer hamleci koyar.',
+    'practice.weak': 'İlk savuruşlarda sersemleyecek kadar denge.',
     'practice.perform': 'Bir gösterinin dünyasını ve betiğini kurar.',
     'practice.perform.tick': 'Gösterinin bir adımı.',
     'practice.rehearse': 'Ustalık kuralını kuralsız ve kurallı oynatır.',
@@ -609,8 +659,12 @@ export const BOOK = Object.freeze({
     'practice.runRune': 'Seçilen tepkimeyi döndürüp durur.',
     'practice.boasting': 'Bir tılsımı veya ultiyi tek başına takıp sahnesini kurar.',
     'practice.runBoon': 'Tılsım ve ulti gösterimini oynatır.',
+    'practice.posing': 'Kostümün hamlesini gösteren küçük sahne.',
+    'practice.runGuise': 'Kostümler sayfasının canlı sahnesini yürütür.',
     'practice.runMeeting': 'Tanıtım kartının gösterimi.',
-    'practice.portrait': 'Rakibin küçük resmi.'
+    'practice.plaque': 'Küçük resim için keskin bir tuval açar.',
+    'practice.portrait': 'Rakibin küçük resmi.',
+    'practice.likeness': 'Kahramanın o kostümle durağan resmi.'
   } },
   'settings.js': { ad: 'Ayarlar', ico: 'ayar', ne: 'Grafik, ses ve his seçimleri.', islev: {
     'settings.openSettings': 'Sayfayı canlı önizleme sahnesiyle açar.',
@@ -668,6 +722,7 @@ export const BOOK = Object.freeze({
     'rune-screen.show': 'Yuvaları, elementleri, rehberi ve tuzakları yeniler.',
     'rune-screen.socket': 'Bir yuvanın düğmesini çizer.',
     'rune-screen.gem': 'Bir elementin düğmesini, kilidini veya bedelini çizer.',
+    'rune-screen.bar': 'Dolu ve boş basamakları çizer.',
     'rune-screen.deal': 'Tak, çıkar veya al düğmesini çizer.',
     'rune-screen.meld': 'Bir tepkimenin satırını çizer.'
   } },
@@ -676,6 +731,11 @@ export const BOOK = Object.freeze({
     'boon-screen.showBoons': 'Sahneyi ve gövdeyi kurar.',
     'boon-screen.show': 'Açık sekmenin yuvalarını, listesini ve düğmelerini yeniler.',
     'boon-screen.boon': 'Bir tılsımın veya ultinin satırını çizer.'
+  } },
+  'shell/wardrobe-screen.js': { ad: 'Kostümler ekranı', ico: 'kostum', ne: 'Canlı sahne, altı kostüm ve seçilenin basamakları.', islev: {
+    'wardrobe-screen.showWardrobe': 'Kostümler sayfasını kurar.',
+    'wardrobe-screen.show': 'Sahneyi, altı kostümü ve seçileni ekrana koyar.',
+    'wardrobe-screen.robe': 'Tek kostümün kartı: resmi, tarzı ve durumu.'
   } },
   'shell/duel-screen.js': { ad: 'Ayna Düellosu ekranı', ico: 'ayna', ne: 'Canlı gösterim, kademeler ve ödülleri.', islev: {
     'duel-screen.showDuel': 'Düello sayfasını kurar: canlı gösterim, düğme ve kademeler.',

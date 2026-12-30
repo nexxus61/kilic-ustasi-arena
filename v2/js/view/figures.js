@@ -66,7 +66,7 @@ const BACK = {
   /* Yürürken toplanan, dönünce açılan etek */
   kaftan(g, c, { long, sway, whirl }, detail) { const r = 17 + whirl * 11; blob(g, -long * 0.16, sway * 0.4, r, r + 1, c.cape); if (!detail) return; g.strokeStyle = ink(c.seam); g.lineWidth = 1.8; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + whirl * 2; g.moveTo(Math.cos(a) * 9 - long * 0.16, Math.sin(a) * 9); g.lineTo(Math.cos(a + 0.25) * (r - 2) - long * 0.16, Math.sin(a + 0.25) * (r - 2) + sway * 0.4); } g.stroke(); },
   /* Köşeli kısa örtü */
-  sur(g, c, { long, sway }, detail) { poly(g, [3, -12, -long * 0.75, -13 + sway, -long * 0.75, 13 + sway, 3, 12], c.cape); if (detail) lines(g, c.seam, 2.4, [-long * 0.2, 0, -long * 0.68, sway], [-long * 0.44, -7 + sway, -long * 0.44, 7 + sway]); }
+  sur(g, c, { long, sway }, detail) { poly(g, [3, -12, -long * 0.75, -13 + sway, -long * 0.75, 13 + sway, 3, 12], c.cape); if (detail) lines(g, c.seam, 2.4, [-long * 0.62, -10 + sway, -long * 0.62, 10 + sway], [-long * 0.44, -9 + sway * 0.7, -long * 0.44, 9 + sway * 0.7]); }
 };
 const face = (g, x, c) => { g.beginPath(); g.arc(x, 0, 9, -0.95, 0.95); g.strokeStyle = ink(c.skin); g.lineWidth = 4; g.stroke(); };
 const HEAD = {

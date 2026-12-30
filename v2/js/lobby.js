@@ -1,6 +1,6 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, kostümler wardrobe.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
@@ -15,6 +15,8 @@ import { startFight } from './fight.js';
 import { createWorkshop } from './workshop.js';
 import { createArsenal } from './arsenal.js';
 import { createDuelRoom } from './duel-room.js';
+import { createWardrobe } from './wardrobe.js';
+import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
 import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
 
@@ -33,6 +35,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* up(): geri tuşu ve Esc nereye çıkar */
   function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
   const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
+  const closet = createWardrobe({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: mirror.open }); }, onBack: open, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
@@ -52,7 +55,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     function show() {
       const s = getSave(), { wait, act, at, life } = place(s), over = s.enBolum >= OPEN && !wait;
       home.show({
-        gold: s.altin, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
+        gold: s.altin, shards: s.kirik, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
         rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         notice: notice() || (over ? 'Açık olan yolu bitirdin. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
         main: wait ? { text: 'Devam Et', note: `Bölüm ${wait.bolum} • canın %${life}`, run: onward(s).run } : { text: 'Savaşa Gir', note: s.enBolum ? `Perde ${act} baştan` : 'İlk savaşın seni bekliyor', run: onward(s).run },
@@ -62,6 +65,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
           { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
           { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
+          { k: 'kostumler', ico: 'kostum', ad: 'Kostümler', note: closet.note(s), badge: closet.mark(s), run: closet.open },
           { k: 'ayna', ico: 'ayna', ad: 'Ayna Düellosu', note: mirror.note(s), badge: mirror.mark(s), run: mirror.open },
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
         ]
@@ -154,11 +158,13 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       onLeave: open
     });
   }
+  /* Antrenmanda herkes aynı güçtedir: kostümün yalnızca görünüşü gelir. */
+  function plainKit() { const kit = kitOf(); return { ...kit, look: { ...kit.look, costume: getSave().kostum.secili } }; }
   function playTrial({ trial: id, level }) {
     away();
     log(`antrenman: ${id} ${level}`);
     fight = startFight({
-      ...spare, title: () => `${TRIALS[id].ad} • ${LEVELS[level].ad}`, setup: () => ({ trial: id, level }),
+      ...spare, title: () => `${TRIALS[id].ad} • ${LEVELS[level].ad}`, setup: () => ({ trial: id, level, kit: plainKit() }),
       onResult(w, { again, leave }) {
         const better = recordResult(getSave(), w); persist();
         log(`antrenman ${id} ${level} ${w.phase === 'won' ? 'bitti' : `oda ${w.room + 1}`} • ${Math.round(w.time)} sn • darbe ${JSON.stringify(w.tally.by)} • kusursuz ${w.tally.perfect}`);

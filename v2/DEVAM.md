@@ -1,5 +1,7 @@
 # Paket 2 devam notu (geçici)
 
+> GÜNCEL: Adım 2 bitti (Kostümler sayfası, Kırık ile ulti, testler, Motor Odası). Sırada Adım 3: Günlük Görevler. Aşağıdaki "Adım 2: kalanlar" bölümü artık geçersizdir.
+
 Bu dosya yalnızca `feat/v2-paket-2-lobi` dalında durur, **PR açılmadan önce silinir**. Son güncelleme: 30.12.2026.
 
 ## Durum

@@ -1,5 +1,5 @@
 /* ============================================================================
- * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
+ * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
  * Çalıştırma: node --test   (Küçük bir sahte sayfa kullanır; ağa çıkmaz.)
  * ==========================================================================*/
 import test from 'node:test';
@@ -24,6 +24,7 @@ Object.assign(globalThis, {
 });
 
 const { createArsenal } = await import('../v2/js/arsenal.js');
+const { createWardrobe } = await import('../v2/js/wardrobe.js');
 const { createDuelRoom } = await import('../v2/js/duel-room.js');
 const { createBattle } = await import('../v2/js/core/battle.js');
 const { freshSave } = await import('../v2/js/core/save.js');
@@ -45,6 +46,7 @@ function open(page, save) {
   let draw = null; const arsenal = createArsenal({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit: f => { draw = f; }, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} });
   arsenal[page](); return { draw };
 }
+const closet = save => createWardrobe({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} });
 const live = () => app.all('button').filter(b => b.onclick && !b.disabled);
 
 /* ==================== TESTLER ==================== */
@@ -54,6 +56,14 @@ for (const page of ['openRunes', 'openBoons']) for (const [name, make] of Object
     for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 5, `${i}. düğmeden sonra sayfa boş`); }
   });
 }
+for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
+  const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); assert.equal(room.mark(save), kirik ? '!' : '');
+  for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); } assert.equal(save.kirik < kirik, kirik > 0); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
+});
+test('Ulti sayfası iki parayı ayrı gösterir: Kırık düğmesi yalnızca Kırık harcar', () => {
+  const save = SAVES['her şey takılı'](); save.kirik = 5; open('openBoons', save); live().find(b => b.dataset.k === 'sekme-ulti').onclick();
+  const buy = live().find(b => b.dataset.k === 'guc-kirik'); assert.ok(buy); buy.onclick(); assert.deepEqual([save.kirik, save.altin, save.ulti.kirik.firtina], [3, 99999, 1]);
+});
 test('takılı yuvada ikon çizilir, boş yuvada delik kalır', () => {
   const save = SAVES['tek rün takılı'](); open('openRunes', save);
   const holes = app.all('svg').filter(n => /hole/.test(n.attrs.class ?? n.className ?? '')).length, runes = app.all('button').filter(b => /slot-pick/.test(b.className)); assert.equal(runes.length, 3); assert.equal(holes, 1);

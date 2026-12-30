@@ -12,12 +12,13 @@ import { buy } from '../core/unlock.js';
 import { gearOf } from '../core/gear.js';
 import { resetSave } from '../core/save.js';
 import { TIERS, shardsFor, winDuel } from '../core/duel.js';
+import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 
 const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * ACT + 1;
 /* Denemenin yapılabildiği bir kopya: gereken altın, bölüm veya puan yoksa eklenir. */
 const rich = (s, bolum = 20) => { const c = copy(s); c.enBolum = Math.max(c.enBolum, bolum); c.altin = Math.max(c.altin, 500); return c; };
-/* Güç sayfaları: yolu bitmiş, altını olan, hiçbir şeyi takılı olmayan kopya. */
-const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object.assign(c, { runler: empty.runler, tilsim: empty.tilsim, ulti: empty.ulti }); };
+/* Güç sayfaları: yolu bitmiş, altını olan, hiçbir şeyi takılı olmayan kopya. Kırığı her basamağa yeter. */
+const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object.assign(c, { runler: empty.runler, tilsim: empty.tilsim, ulti: empty.ulti, kostum: empty.kostum, kirik: Math.max(c.kirik, 60) }); };
 const go = (from, to) => () => ({ ad: 'Ekran', once: from, sonra: to });
 const flip = (ad, once = 'Açık', sonra = 'Kapalı') => () => ({ ad, once, sonra });
 
@@ -57,6 +58,7 @@ export const SCREENS = Object.freeze([
       { id: 'ustalik', ad: 'Ustalık', ico: 'usta', tur: 'door', yer: 3, ne: 'Seçim bekleyen hamle öne gelir.', zincir: 'lobby.open.show home-screen.show | workshop.openMastery workshop.waits mastery-screen.showMastery practice.runDemo workshop.openMastery.show', dene: go('Ana menü', 'Ustalık') },
       { id: 'runler', ad: 'Rünler', ico: 'run', tur: 'door', yer: 3, ne: 'Boş yuvan veya alabileceğin element varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | arsenal.openRunes rune-screen.showRunes practice.runRune arsenal.show', dene: go('Ana menü', 'Rünler') },
       { id: 'tilsimlar', ad: 'Tılsım ve Ulti', ico: 'tilsim', tur: 'door', yer: 3, ne: 'Dayanma ve ulti tek sayfadadır, iki sekmeyle ayrılır.', zincir: 'lobby.open.show home-screen.show | arsenal.openBoons boon-screen.showBoons practice.runBoon arsenal.draw', dene: go('Ana menü', 'Tılsım ve Ulti') },
+      { id: 'kostumler', ad: 'Kostümler', ico: 'kostum', tur: 'door', yer: 3, ne: 'Kırığın bir kostüme yetiyorsa işaret durur.', zincir: 'lobby.open.show home-screen.show | wardrobe.open wardrobe-screen.showWardrobe practice.runGuise wardrobe.show', dene: go('Ana menü', 'Kostümler') },
       { id: 'duello', ad: 'Ayna Düellosu', ico: 'ayna', tur: 'door', yer: 3, ne: 'Dövüşebileceğin yeni kademe varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | duel-room.open duel.rollDuel duel-screen.showDuel practice.runMeeting duel-room.show', dene: go('Ana menü', 'Ayna Düellosu') },
       { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
     ]
@@ -106,7 +108,8 @@ export const SCREENS = Object.freeze([
       { id: 't-sekme', ad: 'Ulti', ico: 'ulti', tur: 'seg', yer: 0, ne: 'Tılsımlar ile Ulti arasında geçer; sahne de değişir.', zincir: 'arsenal.openBoons arsenal.draw boon-screen.show | arsenal.draw arsenal.ultiPage | practice.runBoon practice.runShow practice.boasting', dene: () => ({ ad: 'Açık sekme', once: 'Tılsımlar', sonra: 'Ulti' }) },
       { id: 't-muska', ad: 'Kale Muskası', ico: 'muska', tur: 'seg', yer: 1, ne: 'Dokununca seçili yuvaya takılır; öteki yuvadaysa buraya taşınır.', zincir: 'arsenal.draw arsenal.charmPage boon-screen.show boon-screen.boon | arsenal.touch arsenal.charmPage.put charms.setCharm charms.charmLock charms.charmSlotOpen | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s), read = () => CHARMS[gearOf(c).charms[0]]?.ad || 'Boş', once = read(); setCharm(c, 0, 'muska'); return { ad: '1. yuva', once, sonra: read() }; } },
       { id: 't-ulti', ad: 'Kılıç Fırtınası', ico: 'firtina', tur: 'seg', yer: 1, ne: 'Aynı anda tek ulti takılır. Takılı değilse savaşta düğmesi de olmaz.', zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show boon-screen.boon | arsenal.ultiPage.put ulti.setUlti ulti.ultiLock | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s), read = () => ULTIS[gearOf(c).ulti?.id]?.ad || 'Yok', once = read(); setUlti(c, 'firtina'); return { ad: 'Takılı ulti', once, sonra: read() }; } },
-      { id: 't-guc', ad: 'Güçlendir', ico: 'ulti', tur: 'primary', yer: 2, ne: `Altınla ${RANK.altin.max} basamak. Kırık basamaklarının yeri kayıtta hazırdır, Ayna Düellosu ile gelir.`, zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show rune-screen.deal | ulti.raiseUlti ulti.rankBlocked | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s); setUlti(c, 'firtina'); const once = gearOf(c).ulti.power; raiseUlti(c, 'firtina'); return { ad: 'Gücü (kat)', once, sonra: gearOf(c).ulti.power }; } }
+      { id: 't-guc', ad: 'Güçlendir', ico: 'ulti', tur: 'primary', yer: 2, ne: `Altınla ${RANK.altin.max} basamak. Kırık basamaklarından ayrı yürür.`, zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show rune-screen.deal | ulti.raiseUlti ulti.rankBlocked | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s); setUlti(c, 'firtina'); const once = gearOf(c).ulti.power; raiseUlti(c, 'firtina'); return { ad: 'Gücü (kat)', once, sonra: gearOf(c).ulti.power }; } },
+      { id: 't-guc-kirik', ad: 'Kırık ile Güçlendir', ico: 'kirik', tur: 'primary', yer: 2, ne: `Kırık ile ${RANK.kirik.max} basamak; ikisi birbirini beklemez.`, zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show rune-screen.deal | ulti.raiseUlti ulti.rankBlocked | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s); setUlti(c, 'firtina'); const once = gearOf(c).ulti.power; raiseUlti(c, 'firtina', 'kirik'); return { ad: 'Gücü (kat)', once, sonra: gearOf(c).ulti.power }; } }
     ]
   },
   {
@@ -115,6 +118,13 @@ export const SCREENS = Object.freeze([
       { id: 'd-gir', ad: 'Düelloya Gir', ico: 'kilic', tur: 'primary', yer: 1, ne: 'Ayna o anki takımından kurulur; tek oda, tuzaksız.', zincir: 'duel-room.show duel-screen.show | duel-room.play lobby.fight lobby.away fight.startFight fight.begin duel-room.setup gear.gearOf duel.duelPlan duel.mirrorGrowth | battle.createBattle | fight.run fight.frame', dene: go('Ayna Düellosu', 'Düello') },
       { id: 'd-zafer', ad: 'Sonraki Kademe', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Zafer Kırık verir ve sıradaki kademeyi açar. Yenilgi hiçbir şey götürmez.', zincir: 'fight.finish duel-room.onResult fight-screen.result | duel-room.onResult duel.winDuel duel.shardsFor main.persist | fight.again fight.begin duel-room.setup', dene(s) { const c = bare(s); c.ayna.gecti = 0; c.ayna.bugun = []; const once = c.kirik; winDuel(c, 0, 1); return { ad: 'Kırık', once, sonra: c.kirik }; } },
       { id: 'd-yine', ad: 'Yeniden Dövüş', ico: 'yenile', tur: 'btn', yer: 2, ne: 'Geçtiğin kademe günde bir kez öder; aynı gün ikincisi yalnızca alıştırmadır.', zincir: 'fight.finish duel-room.onResult fight-screen.result | fight.again fight.begin duel-room.setup duel.duelPlan', dene(s) { const c = bare(s); c.ayna.gecti = 1; c.ayna.gun = 1; c.ayna.bugun = []; const once = shardsFor(c, 0); winDuel(c, 0, 1); return { ad: 'Bu kademenin bugünkü ödülü', once, sonra: shardsFor(c, 0) }; } }
+    ]
+  },
+  {
+    id: 'kostumler', ad: 'Kostümler', ico: 'kostum', dugme: [
+      { id: 'k-giy', ad: COSTUMES.gece.ad, ico: 'kostum', tur: 'seg', yer: 0, ne: 'Senin olan kostüme dokunmak giydirir, olmayana dokunmak yalnızca sahnede gösterir.', zincir: 'wardrobe.open wardrobe.show wardrobe-screen.show wardrobe-screen.robe | wardrobe.look costumes.wearCostume main.persist audio.play | practice.runGuise practice.posing practice.perform', dene(s) { const c = bare(s), read = () => COSTUMES[gearOf(c).costume.id].ad, once = read(); raiseCostume(c, 'gece'); wearCostume(c, 'gece'); return { ad: 'Giydiğin', once, sonra: read() }; } },
+      { id: 'k-ac', ad: 'Aç ve Giy', ico: 'kirik', tur: 'primary', yer: 1, ne: 'Bedeli altısında da aynıdır, çünkü güçleri eşittir.', zincir: 'wardrobe.show wardrobe-screen.show rune-screen.deal | wardrobe.raise costumes.raiseCostume costumes.costumeBlocked | wardrobe.raise costumes.wearCostume main.persist store.save', dene(s) { const c = bare(s), once = c.kirik; raiseCostume(c, 'sur'); return { ad: 'Kırığın', once, sonra: c.kirik }; } },
+      { id: 'k-guc', ad: 'Güçlendir', ico: 'kostum', tur: 'primary', yer: 2, ne: 'Basamak yalnızca kostümün kendi darbesini büyütür; hızına, canına ve tavanlara dokunmaz.', zincir: 'wardrobe.show wardrobe-screen.show rune-screen.bar rune-screen.deal | wardrobe.raise costumes.raiseCostume main.persist | wardrobe.show costumes.costumePower', dene(s) { const c = bare(s), once = gearOf(c).costume.power; raiseCostume(c, 'kizil'); return { ad: 'Kostümün gücü (kat)', once, sonra: gearOf(c).costume.power }; } }
     ]
   },
   {

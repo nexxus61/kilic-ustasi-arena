@@ -14,6 +14,7 @@ import { FIELDS } from '../core/fields.js';
 import { clearRoom, freshSave } from '../core/save.js';
 import { DUEL, TIERS, mightOf } from '../core/duel.js';
 import { MINDS } from '../core/mirror.js';
+import { COSTUMES, GUISE, STEPS, costumePower } from '../core/costumes.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
 import * as lab from './lab.js';
@@ -216,11 +217,20 @@ export const MACHINES = Object.freeze([
   },
   {
     id: 'ulti', grup: 'sen', ico: 'ulti', ad: 'Ulti darbesi', ne: 'Dolu ulti bir rakipten ne götürür?', islev: ['ulti.stepUlti', 'ulti.strike', 'ulti.powerOf', 'ulti.activeUlti'],
-    ayar: [sec('hangi', 'Ulti', ['firtina', 'yargi'].map(id => [id, ULTIS[id].ad])), cubuk('altin', 'Altınla basamak', 0, RANK.altin.max), cubuk('kirik', 'Kırık basamağı (Paket 2)', 0, RANK.kirik.max), level('namlu'), points('vur'), agirlik],
+    ayar: [sec('hangi', 'Ulti', ['firtina', 'yargi'].map(id => [id, ULTIS[id].ad])), cubuk('altin', 'Altınla basamak', 0, RANK.altin.max), cubuk('kirik', 'Kırık ile basamak', 0, RANK.kirik.max), level('namlu'), points('vur'), agirlik],
     bas: s => { const hangi = s.ulti.secili === 'firtina' ? 'firtina' : 'yargi'; return { hangi, altin: s.ulti.altin[hangi], kirik: s.ulti.kirik[hangi], ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }; },
     hesap(v) {
       const kit = gearOf(v), c = ULTIS[v.hangi], turns = c.every ? Math.round(c.live / c.every) : 1, zincir = [ilk('Savuruşun', kit.swing[0].dmg), carp('Darbenin payı', c.dmg), carp('Basamaklar', powerOf(v.altin, v.kirik)), carp('Çarpma sayısı', turns, 0)], m = lab.measureUlti(kit, v.hangi, powerOf(v.altin, v.kirik)), x = total(zincir);
       return { zincir, birim: 'can', yani: `${turns > 1 ? 'Çemberin içinde kalan rakip bunun hepsini yer.' : 'Önündeki sıranın her birine ayrı ayrı iner, kalkanı da kırar.'} Hazırlığı ${sn(WINDUP)}: üç ultide de aynıdır.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: m.dmg, pay: 0.01 }, cizim: { tip: 'zaman', parca: [['hazir', WINDUP], ['vur', c.live], ['bos', c.end]], ad: { hazir: 'Hazırlık', vur: 'İşi', bos: 'Toparlanma' } } };
+    }
+  },
+  {
+    id: 'kostum', grup: 'sen', ico: 'kostum', ad: 'Kostüm darbesi', ne: 'Kostümünün ödülü bir rakipten ne götürür?', islev: ['costumes.joinCostume', 'costumes.strike', 'costumes.costumePower', 'costumes.dressed'],
+    ayar: [sec('hangi', 'Kostüm', Object.entries(COSTUMES).map(([id, c]) => [id, c.ad])), cubuk('basamak', 'Basamağı', 1, STEPS.max), level('namlu'), points('vur'), agirlik],
+    bas: s => ({ hangi: s.kostum.secili, basamak: s.kostum.seviye[s.kostum.secili], ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }),
+    hesap(v) {
+      const kit = gearOf(v), power = costumePower(v.basamak), zincir = [ilk('İlk savuruşun', kit.swing[0].dmg), carp('Kostümün payı', GUISE[v.hangi].dmg), carp('Basamağı', power)], x = total(zincir);
+      return { zincir, birim: 'can', yani: `${COSTUMES[v.hangi].tarz} ödüllenir. Az tetiklenen kostüm sert, sık tetiklenen hafif vurur: bir perdenin sonunda altısı eşitlenir.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: lab.measureGuise(kit, v.hangi, power), pay: 0.01 }, cizim: { tip: 'sira', ad: 'Tek darbenin payı, kostüm kostüm', kutu: Object.keys(COSTUMES).map(id => ({ ad: COSTUMES[id].ad, x: kit.swing[0].dmg * GUISE[id].dmg * power, on: id === v.hangi })) } };
     }
   },
   {

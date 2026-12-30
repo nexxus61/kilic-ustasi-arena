@@ -123,6 +123,8 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .boon .state i { font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .boon .coin i { font-size: 0; } .boon .state .coin { font-size: 15px; gap: 4px; } .boon .state .coin i { width: 11px; height: 11px; border-width: 1.5px; } .boon.worn .state { color: var(--ok); } .boon .lock { width: 13px; height: 13px; } .boon.shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .boon.shut > .charm { opacity: .45; } .boon.on { --edge: var(--gold); }
 @media (max-width: 359px) { .boon { grid-template-columns: 30px minmax(0, 1fr); } .boon > .charm { width: 26px; height: 26px; grid-row: 1 / span 3; } .boon .state { grid-area: 3 / 2; margin-top: 3px; } }
 .ranks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .ranks i { height: 10px; background: #15101a; border: 1.5px solid var(--rim); } .ranks i.on { background: var(--gold); border-color: var(--gold); }
+.coin + .coin { margin-left: 12px; }
+.robe { grid-template-columns: 46px minmax(0, 1fr) auto; } .robe > .face { grid-row: 1 / span 2; width: 46px; height: 46px; }
 
 /* ==================== AYNA DÜELLOSU ==================== */
 .tiers { display: grid; gap: 7px; }

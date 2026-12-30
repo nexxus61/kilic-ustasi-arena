@@ -9,24 +9,24 @@ import { alive, guardUp, hitEnemy, tell } from './combat.js';
 import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
 import { listen } from './hooks.js';
 
-/* dmg: ilk savuruşun katı • poise: Balçak ile büyür • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
+/* dmg: ilk savuruşun katı • poise: Balçak ile büyür • from: arkandakine değmesin diye önünde başlar • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
 export const GUISE = Object.freeze({
-  kizil: Object.freeze({ len: 250, half: 46, dmg: 0.95, poise: 8, push: 120 }),
+  kizil: Object.freeze({ from: 36, len: 250, half: 46, dmg: 0.95, poise: 8, push: 120 }),
   gece: Object.freeze({ wide: 0.06, time: 2.6, dmg: 0.55, poise: 4, push: 0 }),
   dag: Object.freeze({ crush: 1.1, r: 120, rest: 0.4, dmg: 0.7, poise: 12, push: 200 }),
   simya: Object.freeze({ every: 5, dmg: 0.4, poise: 6, push: 40 }),
   kaftan: Object.freeze({ time: 0.35, dmg: 0.8, poise: 6, push: 0 }),
   sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
 });
-const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`;
+const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, share = (ad, n) => `${ad}: ilk savuruşunun %${Math.round(n * 100)} kadarı`;
 /* tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
 export const COSTUMES = Object.freeze({
-  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Üçüncü savuruş', ne: 'Üçüncü savuruşun değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => `Yarım ay ${pct(GUISE.kizil.dmg * k)} hasar` }),
-  gece: Object.freeze({ ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => `İkinci bıçak ${pct(GUISE.gece.dmg * k)} hasar` }),
-  dag: Object.freeze({ ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => `Sarsıntı ${pct(GUISE.dag.dmg * k)} hasar` }),
-  simya: Object.freeze({ ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => `Her tepkime ${pct(GUISE.simya.dmg * k)} ek hasar` }),
-  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: 'Her isabetin DÖN\'ü erken getirir. DÖN\'den sonraki ilk savuruşun hemen üçüncüsüdür.', guc: k => `Her isabet ${sn(Math.round(GUISE.kaftan.time * k * 100) / 100)} sn` }),
-  sur: Object.freeze({ ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'si. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => `Karşı darbe ${pct(GUISE.sur.dmg * k)} hasar` })
+  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Üçüncü savuruş', ne: 'Üçüncü savuruşun değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
+  gece: Object.freeze({ ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => share('İkinci bıçak', GUISE.gece.dmg * k) }),
+  dag: Object.freeze({ ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => share('Sarsıntı', GUISE.dag.dmg * k) }),
+  simya: Object.freeze({ ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => share('Her tepkime', GUISE.simya.dmg * k) }),
+  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen üçüncüsüdür.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
+  sur: Object.freeze({ ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'i kadar. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => share('Karşı darbe', GUISE.sur.dmg * k) })
 });
 /* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
 export const STEPS = Object.freeze({ max: 3, per: 0.3, price: Object.freeze([4, 5, 8]) }); // açılış, ikinci ve üçüncü basamak
@@ -70,8 +70,8 @@ const HOOKS = {
     let last = -1; const c = GUISE.kizil;
     const wave = (w, n) => {
       const h = w.hero; if (n.kind !== 'vur' || h.step !== 2 || last === h.strike) return; last = h.strike;
-      const x = h.x + Math.cos(h.aim) * c.len, y = h.y + Math.sin(h.aim) * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
-      for (const e of w.enemies) if (alive(e) && lineDistance(h.x, h.y, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false);
+      const dx = Math.cos(h.aim), dy = Math.sin(h.aim), x = h.x + dx * c.len, y = h.y + dy * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
+      for (const e of w.enemies) if (alive(e) && lineDistance(h.x + dx * c.from, h.y + dy * c.from, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false);
     };
     return { isabet: wave, blok: wave, olum: wave };
   },

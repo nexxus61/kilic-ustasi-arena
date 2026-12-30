@@ -12,6 +12,8 @@ import { actPlan, growthAt, pressureAt } from '../core/road.js';
 import { areaOf } from '../core/ground.js';
 import { createTraps } from '../core/traps.js';
 import { duelPlan, winDuel } from '../core/duel.js';
+import { dressed } from '../core/costumes.js';
+import { imbue } from '../core/runes.js';
 import { freshSave } from '../core/save.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
@@ -151,6 +153,18 @@ export function measureUlti(kit, id, power = 1) {
   run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
   return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
 }
+/* Kostümün tek rakibe tek darbesi: her kostüm kendi beklediği hamleyle tetiklenir. */
+export function measureGuise(kit, id, power = 1) {
+  const w = bench({ kit: dressed({ ...kit, crit: 0, runes: ['', '', ''], charms: ['', ''] }, { id, power }) }), h = w.hero, e = dummy(w, 'hamleci', 64, 0, { poise: id === 'dag' ? 1 : FAR }), hurt = id === 'dag' ? dummy(w, 'hamleci', 64, 100) : e; let dmg = 0; // sarsıntı yandakinden ölçülür: sersemleyen zaten fazla yer
+  if (id === 'kizil') Object.assign(h, { step: 1, chain: 1 });
+  if (id === 'gece') { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); }
+  if (id === 'simya') { imbue(w, e, 'kor'); imbue(w, e, 'ayaz'); }
+  if (id === 'sur') { h.shield = 9; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); }
+  run(w, hand({ tap: { kizil: 'vur', gece: 'vur', dag: 'vur', kaftan: 'don' }[id] || '' }), () => { dmg = w.events.find(n => n.type === 'isabet' && n.kind === 'kostum' && n.foe === hurt)?.dmg || 0; return dmg; }, 120);
+  return dmg;
+}
+/* Kusursuz sayılan aralık (sn) */
+export const measureWindow = (kit, id) => dressed(kit, { id, power: 1 }).dash.perfect;
 /* Bu kadar iş ultinin ne kadarını doldurur. */
 export function measureCharge({ vur = 0, don = 0, kusursuz = 0, olum = 0 }) {
   const w = bench({ kit: { ...kitOf(), ulti: { id: 'yargi', power: 1 } } }), h = w.hero, e = dummy(w, 'hamleci', 300); step(w);

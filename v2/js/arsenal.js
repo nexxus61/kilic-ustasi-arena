@@ -16,7 +16,7 @@ const tr = n => n.toLocaleString('tr-TR');
 const RISE = { firtina: 'Her dönüşün darbesi büyür.', yargi: 'Darbesi büyür.', siginak: 'Çember daha uzun durur.' }; // yükseltmenin işi
 const SLOT_NAME = ['1. savuruş', '2. savuruş', '3. ve DÖN'];
 const CAPS = `Bir odada en çok canının %${HERO.heal * 100}'i kadar iyileşirsin, kalkanın da %${HERO.shield * 100}'yi geçmez.`;
-const priced = lock => lock === 'al' || lock === 'altin', short = (s, price) => `${tr(price - s.altin)} altın daha gerekiyor.`;
+const priced = lock => lock === 'al' || lock === 'altin', short = (s, price, para = 'altin') => `${tr(price - s[para])} ${para === 'altin' ? 'altın' : 'Kırık'} daha gerekiyor.`;
 
 /* Listenin bir satırı: tılsım veya ulti */
 const row = (table, id, lock, worn, on, run) => ({ id, ad: table[id].ad, ne: table[id].ne, lock, price: table[id].altin, worn, on, run, text: lock === 'yol' ? `Perde ${table[id].perde}` : worn ? 'Takılı' : 'Senin' });
@@ -76,7 +76,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
     function draw() {
       const s = getSave(), isUlti = tab === 'ulti', id = isUlti ? ulti : charm, x = (isUlti ? ULTIS : CHARMS)[id];
       screen.show({
-        gold: s.altin, fight: onward(s), watch: { ico: id, ad: x.ad, ne: x.ne },
+        gold: s.altin, shards: isUlti ? s.kirik : null, fight: onward(s), watch: { ico: id, ad: x.ad, ne: x.ne },
         tabs: [['tilsim', 'Tılsımlar'], ['ulti', 'Ulti']].map(([t, ad]) => ({ id: t, ad, on: t === tab, run() { tab = t; draw(); } })),
         ...(isUlti ? ultiPage(s, x) : charmPage(s, x))
       });
@@ -88,20 +88,23 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       function put(id, sound) { const ok = setCharm(s, hole, id), next = id && ok ? freeHole(s) : -1; if (next >= 0) hole = next; settle(ok, sound || (id ? 'kritik' : 'dokun')); }
       function touch(id, locked) { charm = id; if (locked || !open) draw(); else put(yuva[hole] === id ? '' : id); }
       return {
-        title: 'Tılsımlar', note: CAPS, rank: null,
+        title: 'Tılsımlar', note: CAPS, ranks: [],
         slots: yuva.map((id, i) => { const free = charmSlotOpen(s, i); return { id: i, el: id, ad: `${i + 1}. yuva`, text: !free ? `Perde ${CHARM_SLOTS[i]} bitince` : id ? CHARMS[id].ad : 'Boş', open: free, on: i === hole, run() { hole = i; if (id) charm = id; draw(); } }; }),
         items: Object.keys(CHARMS).map(id => { const l = charmLock(s, id); return row(CHARMS, id, l, yuva.includes(id), id === charm, () => touch(id, l)); }),
         pick: { ...offer(s, x, lock, open, here, () => { if (lock === 'al' && !buy(s, x, charm, s.tilsim.acik)) return; put(here ? '' : charm, lock === 'al' ? 'dovme' : ''); }), ...(open ? {} : { why: `Bu yuva Perde ${CHARM_SLOTS[hole]} bitince açılır.` }) }
       };
     }
     function ultiPage(s, x) {
-      const lock = ultiLock(s, ulti), worn = s.ulti.secili === ulti, n = s.ulti.altin[ulti], stop = rankBlocked(s, ulti), price = RANK.altin.price[n];
+      const lock = ultiLock(s, ulti), worn = s.ulti.secili === ulti, { altin, kirik } = s.ulti, now = powerOf(altin[ulti], kirik[ulti]);
       const put = (id, sound) => settle(setUlti(s, id), sound || (id ? 'kritik' : 'dokun'));
       return {
         title: 'Ultiler', slots: null, note: 'Vurdukça ve en çok kusursuz kaçındıkça dolar. Perdeye boş başlar, oda değişince kaybolmaz.',
         items: Object.keys(ULTIS).map(id => { const l = ultiLock(s, id); return row(ULTIS, id, l, s.ulti.secili === id, id === ulti, () => { ulti = id; if (l) draw(); else put(id); }); }),
         pick: offer(s, x, lock, true, worn, () => { if (lock === 'al' && !buy(s, x, ulti, s.ulti.acik)) return; put(worn ? '' : ulti, lock === 'al' ? 'dovme' : ''); }),
-        rank: lock ? null : { steps: Array.from({ length: RANK.altin.max }, (_, i) => i < n), ne: `Güç %${Math.round(powerOf(n) * 100)}${n < RANK.altin.max ? ` → %${Math.round(powerOf(n + 1) * 100)}` : ''}`, why: stop === 'son' ? 'Altınla son basamakta.' : stop === 'altin' ? short(s, price) : RISE[ulti], done: stop === 'son', text: stop === 'son' ? 'Tamam' : 'Güçlendir', price: stop === 'son' ? 0 : price, off: !!stop, run: () => settle(raiseUlti(s, ulti), 'dovme') }
+        ranks: lock ? [] : ['altin', 'kirik'].map(para => {
+          const n = s.ulti[para][ulti], { max, per, price } = RANK[para], stop = rankBlocked(s, ulti, para), end = stop === 'son';
+          return { k: para === 'altin' ? 'guc' : 'guc-kirik', ad: para === 'altin' ? 'Altınla' : 'Kırık ile', steps: Array.from({ length: max }, (_, i) => i < n), ne: `Güç %${Math.round(now * 100)}${end ? '' : ` → %${Math.round((now + per) * 100)}`}`, why: end ? 'Son basamakta.' : stop ? short(s, price[n], para) : RISE[ulti], done: end, text: end ? 'Tamam' : 'Güçlendir', price: end ? 0 : price[n], shard: para === 'kirik', off: !!stop, run: () => settle(raiseUlti(s, ulti, para), 'dovme') };
+        })
       };
     }
   }

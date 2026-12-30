@@ -2,7 +2,7 @@
  * home-screen.js — Ana menü: arenanın kendisi. Ortada talim yapan kahraman, altında yolun neresinde olduğun, büyük savaş
  * düğmesi ve kapılar. Yalnızca DOM kurar; metinleri lobby.js verir.
  * ==========================================================================*/
-import { app, coin, el, keyed, swap, tool } from './ui.js';
+import { app, coin, el, keyed, shard, swap, tool } from './ui.js';
 import { icon } from './icons.js';
 import { logo } from './screens.js';
 
@@ -24,9 +24,9 @@ export function showHome({ onGuide, onSound, onSettings }) {
       return side ? { top: t.bottom - all.top, left: 0, right: all.right - c.left, bottom: 0 } : { top: t.bottom - all.top, left: 0, right: 0, bottom: Math.max(0, all.bottom - c.top) };
     },
     sound(on) { sound.replaceChildren(icon(on ? 'ses' : 'sessiz')); sound.setAttribute('aria-pressed', on); sound.classList.toggle('mute', !on); },
-    /* v: { gold, act, range, rooms, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }] } */
+    /* v: { gold, shards, act, range, rooms, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }] } */
     show(v) {
-      purse.replaceChildren(coin(v.gold));
+      purse.replaceChildren(...[coin(v.gold), v.shards > 0 && shard(v.shards)].filter(Boolean)); // Kırık, ilk kazanılınca görünür
       swap(camp,
         v.notice && el('p', { className: 'notice', textContent: v.notice }),
         keyed(el('button', { type: 'button', className: 'plate where', onclick: v.onRoad }, el('b', { textContent: v.act }), el('span', { className: 'val', textContent: v.range }), steps(v.rooms)), 'yer'),

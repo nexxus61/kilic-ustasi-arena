@@ -18,8 +18,8 @@ export const ULTIS = Object.freeze({
 });
 /* Dolumun payları. Kusursuz kaçınma on vuruşa bedeldir. */
 export const CHARGE = Object.freeze({ hit: Object.freeze({ vur: 0.014, don: 0.01 }), blok: Object.freeze({ vur: 0.006 }), kusursuz: 0.14, olum: 0.03 });
-/* Yükseltme: altınla üç basamak. kirik: Ayna Düellosu ile gelecek basamaklar; yeri kayıtta hazırdır. */
-export const RANK = Object.freeze({ altin: Object.freeze({ max: 3, per: 0.1, price: Object.freeze([70, 120, 170]) }), kirik: Object.freeze({ max: 5, per: 0.05 }) });
+/* Yükseltme: altınla üç, Kırık'la beş basamak. İkisi birbirini beklemez; para adı kaydın alanıdır. */
+export const RANK = Object.freeze({ altin: Object.freeze({ max: 3, per: 0.1, price: Object.freeze([70, 120, 170]) }), kirik: Object.freeze({ max: 5, per: 0.05, price: Object.freeze([2, 3, 4, 5, 6]) }) });
 
 /* ==================== KAYIT ==================== */
 const zeros = () => Object.fromEntries(Object.keys(ULTIS).map(id => [id, 0]));
@@ -27,9 +27,9 @@ export const freshUlti = () => ({ acik: [], secili: '', altin: zeros(), kirik: z
 export const isUlti = id => typeof id === 'string' && Object.hasOwn(ULTIS, id);
 export const ultiLock = (save, id) => lockOf(save, ULTIS[id], id, save.ulti.acik);
 export function setUlti(save, id) { if (id && (!isUlti(id) || ultiLock(save, id))) return false; save.ulti.secili = id; return true; }
-/* Dönen: '' yükseltilebilir • 'son' • 'kilit' senin değil • 'altin' yetmiyor */
-export function rankBlocked(save, id) { const n = save.ulti.altin[id]; return ultiLock(save, id) ? 'kilit' : n >= RANK.altin.max ? 'son' : save.altin < RANK.altin.price[n] ? 'altin' : ''; }
-export function raiseUlti(save, id) { if (rankBlocked(save, id)) return false; save.altin -= RANK.altin.price[save.ulti.altin[id]++]; return true; }
+/* para: 'altin' | 'kirik' • Dönen: '' yükseltilebilir • 'son' • 'kilit' senin değil • paranın adı: yetmiyor */
+export function rankBlocked(save, id, para = 'altin') { const n = save.ulti[para][id], { max, price } = RANK[para]; return ultiLock(save, id) ? 'kilit' : n >= max ? 'son' : save[para] < price[n] ? para : ''; }
+export function raiseUlti(save, id, para = 'altin') { if (rankBlocked(save, id, para)) return false; save[para] -= RANK[para].price[save.ulti[para][id]++]; return true; }
 export const powerOf = (gold, shard = 0) => 1 + gold * RANK.altin.per + shard * RANK.kirik.per;
 /* Savaşa giren ulti: { id, power } veya null */
 export function activeUlti(save) { const { secili: id, altin, kirik } = save.ulti; return id && !ultiLock(save, id) ? { id, power: powerOf(altin[id], kirik[id]) } : null; }
