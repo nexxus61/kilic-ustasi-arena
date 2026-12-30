@@ -6,6 +6,7 @@ import { TAU, clamp } from '../core/geometry.js';
 import { RULES } from '../core/mastery.js';
 import { GUISE } from '../core/costumes.js';
 import { createCamera } from './camera.js';
+import { sharpen } from './kit.js';
 import { WHOLE, floorScale, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEcho, drawShell, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
@@ -50,7 +51,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;
-      clock += dt; hurt = Math.max(0, hurt - dt * 2.2);
+      clock += dt; sharpen(scale); hurt = Math.max(0, hurt - dt * 2.2);
       at(h, k); fx.wear(h.kit.style); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
       if (!focus) camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
@@ -66,7 +67,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
       order.sort((a, b) => a.dy_ - b.dy_);
-      for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock, h.kit); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim); g.globalAlpha = 1; }
+      for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock, h.kit); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim, w.phase === 'resim' && !calm ? clock : 0); g.globalAlpha = 1; }
       if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
@@ -89,7 +90,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
   function trail(h, dt) {
     ghostT -= dt;
     if (h.act === 'dash' && ghostT <= 0) { ghostT = 0.035; Object.assign(ghosts[ng = (ng + 1) % GHOSTS], { life: 0.2, x: h.dx_, y: h.dy_, face: h.face }); }
-    for (const s of ghosts) if (s.life > 0) { s.life -= dt; g.globalAlpha = Math.max(0, s.life / 0.2 * 0.4); g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(s.x, s.y, 15, 18, s.face, 0, TAU); g.fill(); }
+    for (const s of ghosts) if (s.life > 0) { s.life -= dt; g.globalAlpha = Math.max(0, s.life / 0.2 * 0.4); g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(s.x, s.y + 1, 12, 18, 0, 0, TAU); g.moveTo(s.x + 12, s.y - 24); g.arc(s.x, s.y - 24, 12, 0, TAU); g.fill(); }
     g.globalAlpha = 1;
   }
   /* Ekran dışındaki rakibin yönü. Saldırıya hazırlanan kırmızı yanar. */

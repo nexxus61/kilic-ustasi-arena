@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Kayıp 46 Döngü — Anı Kırıkları",
+    "note": "Varsayılan açılma bölümleri aşağıdadır; v2/STORY.md veya core/story.js içinde önceden tanımlı eşikler varsa mevcut şemayla uyumlu biçimde eşleştirilir."
+  },
+  "shards": [
+    {
+      "id": "ani_01_ilk_dongu",
+      "loopNumber": 1,
+      "defaultUnlockStage": 550,
+      "title": "Döngü 1 — Yağmur ve İsimsiz Kılıç",
+      "excerpt": "Çember'e ilk düştüğümüz gece sığınakta ne örs vardı ne de sargı. Sırt sırta verip çukurdan çıkmaya yemin ettik. 500. Kapı'nın önünde ikimiz de gülüyorduk; kapının yalnızca tek bir can istediğini henüz bilmiyorduk."
+    },
+    {
+      "id": "ani_02_ilk_silinis",
+      "loopNumber": 5,
+      "defaultUnlockStage": 600,
+      "title": "Döngü 5 — Unutuşun Kokusu",
+      "excerpt": "Beşinci kez gözlerimi açtığımda bana yine yabancı gibi baktın. 'Adın ne?' diye sordun. {ORTAK} o gece ocağın başında ilk kez sabaha kadar ağladı; çünkü Çember beni her seferinde silerken, ona her saniyeyi hatırlama cezası vermişti."
+    },
+    {
+      "id": "ani_03_sol_omuz",
+      "loopNumber": 12,
+      "defaultUnlockStage": 650,
+      "title": "Döngü 12 — Açık Kalan Sol Omuz",
+      "excerpt": "Kızıl Ocaklar'da sol omzumu bir anlık dalgınlıkla açık bıraktım. Darbeyi ben yedim; {ORTAK} beni sığınağa taşıdığında nabzım çoktan durmuştu. Bir sonraki uyanışımda ilk uyarısı 'Sol omzunu kapat' oldu — nereden bildiğini hiç sormadım."
+    },
+    {
+      "id": "ani_04_atesin_bedeli",
+      "loopNumber": 14,
+      "defaultUnlockStage": 700,
+      "title": "Döngü 14 — Kendi Yerime Atılan Gövde",
+      "excerpt": "Kor Padişahı'nın alevini durdurmak için önüme atıldı. Yanarak düşen oydu, ama Çember'in kuralı bozulmadı: ertesi sabah ben hiçbir şey hatırlamadan yeniden uyandım; onun sağ kolunda ise bir daha silinmeyen kül izi kaldı."
+    },
+    {
+      "id": "ani_05_sargili_yalan",
+      "loopNumber": 21,
+      "defaultUnlockStage": 750,
+      "title": "Döngü 21 — Sargının Başlangıcı",
+      "excerpt": "Birlikte savaşmayı bıraktığı ilk döngü. 'Kolum kırık, arkanda kalacağım' dedi. Aslında kılıcı bırakmasının tek nedeni, her seferinde gözlerinin önünde ölmemi izlerken kendi elinin titremeye başlamasıydı."
+    },
+    {
+      "id": "ani_06_ayna_deneyi",
+      "loopNumber": 27,
+      "defaultUnlockStage": 800,
+      "title": "Döngü 27 — Sırça'daki Gölge",
+      "excerpt": "Çember'i içeriden bozmak için kendi dövüş izini Sırça Galerisi'ne kazıdı. Aynadaki gölgenin bana bazen onun gibi bakmasının sebebi buydu — beni 500. Kapı'nın ötesine taşıyacak tek kusursuz bileği yetiştirmeye çalışıyordu."
+    },
+    {
+      "id": "ani_07_birlikte_yaslanmak",
+      "loopNumber": 32,
+      "defaultUnlockStage": 850,
+      "title": "Döngü 32 — Bırakılan Kılıçlar",
+      "excerpt": "Otuz ikinci döngüde ne kapıyı zorladık ne de boss aradık. Sığınakta kaldık; sadece ateşin başında konuştuk, gülümsedik. Üçüncü mevsimde Çember'in sisi ocağa kadar indi. Beni yine yuttu; ona yine yalnızca soğuk taş kaldı."
+    },
+    {
+      "id": "ani_08_aktarim_damgasi",
+      "loopNumber": 38,
+      "defaultUnlockStage": 880,
+      "title": "Döngü 38 — Yasak Mühür",
+      "excerpt": "Çıkış olmadığını anladığı gece kabzamın altına gizli aktarım damgasını kazıdı. 'İkimiz birlikte çıkamıyorsak,' diye fısıldadı boş ocağa, 'Taht'a tek başıma yürüyüp bu Çember'i yukarıdan yıkacağım. Benden nefret etse bile...'"
+    },
+    {
+      "id": "ani_09_son_prova",
+      "loopNumber": 41,
+      "defaultUnlockStage": 920,
+      "title": "Döngü 41 — Yarım Kalan İhanet",
+      "excerpt": "Kırk birinci döngüde 500. Kapı'da kılıcını bana ilk kez kaldırdı... ama indiremedi. Gözlerime bakıp hançeri yere düşürdü. O tereddüt ikimizi de yeniden çukura gömdü. Bir daha asla tereddüt etmemeye o gece yemin etti."
+    },
+    {
+      "id": "ani_10_kirk_yedinci",
+      "loopNumber": 46,
+      "defaultUnlockStage": 960,
+      "title": "Döngü 46 — Son Mektup",
+      "excerpt": "Kırk yedinci uyanışımdan bir saat önce taşın kenarına kazınmış, sonra yarı silinmiş satırlar: 'Bu son olacak. Seni aşağıda bırakıp yukarı çıkacağım. Eğer Taht beni de değiştirirse... ne olur hatırlama. Hatırlarsan beni durdur.'"
+    }
+  ]
+}

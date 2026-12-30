@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "20 Büyük Boss Giriş ve Yenilgi Replikleri",
+    "displayRules": {
+      "bannerBosses": {
+        "stages": [
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400,
+          450,
+          550,
+          600,
+          650,
+          700,
+          800,
+          850,
+          900,
+          950
+        ],
+        "pauseCombat": false,
+        "position": "top_or_bottom_minimal_banner",
+        "durationMs": 2800
+      },
+      "sceneBosses": {
+        "stages": [
+          500,
+          750,
+          1000
+        ],
+        "controlledBy": "SahneYonetmeni",
+        "replayBehavior": "Saf düello; sahne ve final seçimi tekrar tetiklenmez (750 %30 can zaferi korunur)"
+      }
+    }
+  },
+  "bosses": [
+    {
+      "stage": 50,
+      "book": 1,
+      "era": "I. Pas ve Kül Çukuru",
+      "name": "Zincirli Cellat",
+      "mode": "banner",
+      "entry": "Taze et, tanıdık koku... Çukur seni yine mi kustu?",
+      "defeat": "Zincirlerimi kırdın... ama boynundaki görünmez tasmayı hâlâ görmüyorsun."
+    },
+    {
+      "stage": 100,
+      "book": 1,
+      "era": "I. Pas ve Kül Çukuru",
+      "name": "Pas Lordu Demirkıran",
+      "mode": "banner",
+      "entry": "Bu çeliği tanıyorum. Ocağın ateşi yine aynı ellerle harlanmış.",
+      "defeat": "Çukurdan çıktığını sanıyorsun. Oysa sadece daha büyük bir kafese tırmandın."
+    },
+    {
+      "stage": 150,
+      "book": 1,
+      "era": "II. Sırça Galerisi",
+      "name": "Aynasız Suikastçı",
+      "mode": "banner",
+      "entry": "Gölgen senden önce buraya geldi. Her adımını ezberledim.",
+      "defeat": "Yine mi geldi? Sığınaktaki o ses seni kaçıncı kez ölümden geri çekti?"
+    },
+    {
+      "stage": 200,
+      "book": 1,
+      "era": "II. Sırça Galerisi",
+      "name": "Kırık Sırça Hanımı",
+      "mode": "banner",
+      "entry": "Aynaya bakarken yalnız olduğunu mu sandın? Camın ardında seni izleyen bir çift göz var.",
+      "defeat": "Kılıcın keskinleşti... ama her vuruşun başkasının elini besliyor."
+    },
+    {
+      "stage": 250,
+      "book": 1,
+      "era": "III. Kızıl Ocaklar",
+      "name": "Körük Bekçisi",
+      "mode": "banner",
+      "entry": "Kabzandaki o damga koruma değil, mülkiyet mührüdür. Kimin silahısın sen?",
+      "defeat": "Tek kolu kırık biri bu kadar kusursuz çelik dövemez... Hâlâ uyanmadın mı?"
+    },
+    {
+      "stage": 300,
+      "book": 1,
+      "era": "III. Kızıl Ocaklar",
+      "name": "Kor Padişahı",
+      "mode": "banner",
+      "entry": "Kırk kez küle döndün, kırk kez yeniden doğdun. Bu kez ateşin daha gür yanıyor.",
+      "defeat": "Seni kurtarmıyor, bileyliyor. 500. Kapı açıldığında kimin kanıyla yıkanacağını göreceksin."
+    },
+    {
+      "stage": 350,
+      "book": 1,
+      "era": "IV. Sessiz Zirve",
+      "name": "Fırtına Okçusu",
+      "mode": "banner",
+      "entry": "Yukarıda özgürlük yok. Rüzgâr bile bu surların dışına çıkamıyor.",
+      "defeat": "Sargının altında ne sakladığını hiç sordun mu? Sorma... cevabı seni öldürür."
+    },
+    {
+      "stage": 400,
+      "book": 1,
+      "era": "IV. Sessiz Zirve",
+      "name": "Buzul Hakemi",
+      "mode": "banner",
+      "entry": "Rünlerin üzerindeki yazıyı okumadın. Özgürlük değil, kurban bedeli taşıyorsun.",
+      "defeat": "Mühür neredeyse doldu. Sığınaktaki ateş bu gece son kez yanacak."
+    },
+    {
+      "stage": 450,
+      "book": 1,
+      "era": "V. Büyük Kapı Eşiği",
+      "name": "Kızıl General",
+      "mode": "banner",
+      "entry": "Beni daha önce de yendin. Gözlerindeki o kör güven hiç değişmemiş.",
+      "defeat": "Kapıya vardığında arkana bakma. En ölümcül darbe düşmandan gelmez."
+    },
+    {
+      "stage": 500,
+      "book": 1,
+      "era": "V. Büyük Kapı Eşiği",
+      "name": "Mühür Bekçisi",
+      "mode": "scene",
+      "entry": "Kırk yedinci kez aynı kapı, aynı yalan. Bu kilidi açmana izin vermeyeceğim!",
+      "defeat": "Kapıyı açtın... ama çıkışı değil, onun zincirini kırdın. Arkana bak..."
+    },
+    {
+      "stage": 550,
+      "book": 2,
+      "era": "VI. Kırık Eşik",
+      "name": "Küllerin Muhafızı",
+      "mode": "banner",
+      "entry": "Hafızası silinmeden buraya düşen ilk ölümlü... Çember'in kuralını bozdun.",
+      "defeat": "Elindeki kırık çelik artık yalnızca sana ait. Yasak Ocak uyandı."
+    },
+    {
+      "stage": 600,
+      "book": 2,
+      "era": "VI. Kırık Eşik",
+      "name": "Eşik Yargıcı",
+      "mode": "banner",
+      "entry": "İntikam seni buraya kadar getirdi. Bakalım gerçekle yüzleşince ayakta kalabilecek misin?",
+      "defeat": "Önceki döngülerdeki o zırhlar başkalarının değil... senin eski mezarlarındı."
+    },
+    {
+      "stage": 650,
+      "book": 2,
+      "era": "VII. Unutulmuş Döngüler",
+      "name": "Kum Saati Bekçisi",
+      "mode": "banner",
+      "entry": "Zaman kırk altı kez tersine aktı. Her seferinde kollarında ölen sendin.",
+      "defeat": "On dördüncü döngüde senin yerine kendini ateşe attı. Çember seni sildi, onu ise izlemeye mahkûm etti."
+    },
+    {
+      "stage": 700,
+      "book": 2,
+      "era": "VII. Unutulmuş Döngüler",
+      "name": "İkiz Anılar",
+      "mode": "banner",
+      "entry": "İlk döngüdeki gülüşünüzü hâlâ saklıyorum. Nefretin bu anıyı da yakacak mı?",
+      "defeat": "Senden çaldığı kılıçta hâlâ senin adın kazılı. Yukarıda seni bekliyor."
+    },
+    {
+      "stage": 750,
+      "book": 2,
+      "era": "VIII. Kanlı Ay Çemberi",
+      "name": "{ORTAK}",
+      "mode": "scene",
+      "entry": "Nasıl...? Çukura dönmeliydin! Hafızan... hayır, bunu hatırlamaman gerekiyordu!",
+      "defeat": "Ölmeliydin! En azından çukurda güvende olacaktın... Şimdi ikimiz de yanacağız!"
+    },
+    {
+      "stage": 800,
+      "book": 2,
+      "era": "VIII. Kanlı Ay Çemberi",
+      "name": "Tutulma Şövalyesi",
+      "mode": "banner",
+      "entry": "Hükümdarın gölgesi benden önce geçti. Onun yüreği artık buzdan, gözleri Taht'ın ateşinden.",
+      "defeat": "Onu durdurabilecek tek çelik senin elinde. Geç kalırsan geriye sevdiğin kimseden iz kalmayacak."
+    },
+    {
+      "stage": 850,
+      "book": 2,
+      "era": "IX. Dilsiz Boşluk",
+      "name": "Suskun Gözcü",
+      "mode": "banner",
+      "entry": "Otuz ikinci döngüde kılıçları bırakıp birlikte yaşlanmayı denediniz. Unutuş ikinizi de çürüttü.",
+      "defeat": "Başka çıkış yoktu. Ya seni feda edip Taht'a yürüyecekti, ya sonsuza dek ölümünü izleyecekti."
+    },
+    {
+      "stage": 900,
+      "book": 2,
+      "era": "IX. Dilsiz Boşluk",
+      "name": "Boşluğun Mimarı",
+      "mode": "banner",
+      "entry": "Seni kurtarmak için canavara dönüştü; şimdi ise Taht onun sevgisini saplantıya çevirdi.",
+      "defeat": "Kırk yedi döngünün bütün acısı o merdivenlerin ucunda. Artık yargıç sensin."
+    },
+    {
+      "stage": 950,
+      "book": 2,
+      "era": "X. Bininci Kılıç",
+      "name": "Kusursuz Yankı",
+      "mode": "banner",
+      "entry": "Beni 500 oda boyunca birlikte dövdünüz. Şimdi kendi eski çeliğini aşabilecek misin?",
+      "defeat": "Beni geçtin. Artık geçmişin gölgesi değil, kendi yolunun ustasısın."
+    },
+    {
+      "stage": 1000,
+      "book": 2,
+      "era": "X. Bininci Kılıç",
+      "name": "Taçlı {ORTAK}",
+      "mode": "scene",
+      "entry": "Kırk yedi döngü sonunda nihayet eşitiz. Gel... bana öğrettiğin her şeyi kır ve Taht'ı al!",
+      "defeat": "Seni kurtarmak için nefretini göze aldım... sonra Taht beni de yuttu. Bütün anıların geri döndü, değil mi? Öyleyse kararı sen ver, sevgilim."
+    }
+  ]
+}

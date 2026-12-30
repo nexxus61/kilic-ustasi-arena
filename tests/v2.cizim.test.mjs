@@ -17,6 +17,9 @@ import { kitOf } from '../v2/js/core/forge.js';
 import { withRules } from '../v2/js/core/mastery.js';
 import { drawWarning } from '../v2/js/view/warnings.js';
 import { drawEcho, drawEnemy, drawHero, drawSlash } from '../v2/js/view/figures.js';
+import { sharpen } from '../v2/js/view/kit.js';
+import { lookOf } from '../v2/js/view/heroes.js';
+import * as costumes from '../v2/js/core/costumes.js';
 
 /* Tarayıcının kuralı: eksi yarıçap IndexSizeError atar. NaN'ı tarayıcı sessizce çizmez; burada o da hatadır. */
 const RADIUS = { arc: [2], ellipse: [2, 3], arcTo: [4], createRadialGradient: [2, 5] };
@@ -29,6 +32,13 @@ function strictContext() {
     set(o, k, v) { assert.ok(typeof v !== 'number' || Number.isFinite(v), `${String(k)} = ${v}`); assert.doesNotMatch(String(v), /NaN|undefined/, String(k)); o[k] = v; return true; }
   });
 }
+/* Yol metni bozuksa tarayıcı onu sessizce yarıda keser; burada hatadır. Her komut beklediği sayı kadar sonlu sayı alır. */
+const PATH = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, A: 7, Z: 0 };
+globalThis.Path2D = class { constructor(d) {
+  assert.match(d, /^M/, d); const parts = d.match(/[a-zA-Z][^a-zA-Z]*/g);
+  for (const s of parts) { const need = PATH[s[0].toUpperCase()], n = (s.slice(1).match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).length; assert.ok(need !== undefined && (need ? n > 0 && n % need === 0 : n === 0), `${s} (${d})`); assert.doesNotMatch(s, /NaN|undefined|e[-+]/); }
+} };
+globalThis.document ??= { createElement: () => { const own = strictContext(); own.canvas = { getContext: () => own, width: 1, height: 1 }; return own.canvas; } };
 const g = strictContext(), HEROES = Object.keys(FIGHTER_KITS), QUICK = [0.05, 0.55, 1];
 test('sahte tuval gerçekten eksi yarıçapı ve NaN\'ı reddeder', () => {
   assert.throws(() => g.arc(0, 0, -0.1, 0, 1), /IndexSizeError/); assert.throws(() => g.lineTo(NaN, 0)); assert.throws(() => { g.strokeStyle = `rgba(0,0,0,${NaN})`; }); g.arc(0, 0, 0, 0, 1);
@@ -57,7 +67,6 @@ function brawler(w, seed) {
     const d = Math.hypot(e.x - h.x, e.y - h.y) || 1, k = d > 80 ? 1 : R() - 0.6; x = (e.x - h.x) / d * k; y = (e.y - h.y) / d * k; const r = R(); act = r < 0.1 ? 'atil' : r < 0.18 ? 'don' : r < 0.22 ? 'ulti' : '';
   } };
 }
-globalThis.document ??= { createElement: () => { const own = strictContext(); own.canvas = { getContext: () => own, width: 1, height: 1 }; return own.canvas; } };
 const { createScene } = await import('../v2/js/view/scene.js');
 const PROFILE = { id: 'high', trim: true, light: true, halo: true, body: true, maxParticles: 260, pMult: 1 };
 function watch(w, sec, seed) {
@@ -75,4 +84,19 @@ test('yol: her çağın bir perdesi ve iki büyük yüzleşme baştan sona çizi
 });
 test('kahramanın her hamlesi her anında çizilir', () => {
   for (const hero of [null, ...HEROES]) for (const id of ['firtina', 'yargi', 'siginak']) { const w = createBattle({ kit: { ...kitOf(undefined, FIGHTER_KITS[hero]), ulti: { id, power: 1 } }, seed: 2 }), h = w.hero; w.phase = 'deney'; for (const act of ['vur', 'don', 'atil', 'ulti']) { h.ult = 1; let once = true; for (let i = 0; i < 200; i++) { step(w, { move: () => ({ x: 0, y: 0 }), held: a => a === act && act === 'vur', consume(a) { if (a !== act || !once) return false; once = false; return true; } }); w.events.length = 0; drawHero(g, h, h.x, h.y, true); drawSlash(g, h, h.x, h.y); } } }
+});
+
+/* ==================== GÖRÜNÜŞ ==================== */
+const VIEWS = [0.3, 2.8, -1.4, 1.5]; // sağ, sol, sırttan, önden
+test('görünüş: iki kahraman, altı kostüm, iki kitabın kılıcı ve Ayna her yönden boyanır', () => {
+  sharpen(2); const { COSTUMES } = costumes;
+  for (const hero of HEROES) for (const costume of Object.keys(COSTUMES)) for (const armor of [0, 1, 2]) for (const kitap of [1, 2]) for (const face of VIEWS) {
+    const kit = kitOf(undefined, FIGHTER_KITS[hero]), w = createBattle({ kit: { ...kit, kitap, look: { tier: armor * 3, long: !!armor, wide: armor > 1, armor, costume } } }), h = w.hero; h.face = h.aim = face; h.flash = armor === 1 ? 1 : 0; drawHero(g, h, 0, 0, true, 1.2);
+    const e = createEnemy(w, 'ayna', 0, 0); e.state = 'roam'; e.face = face; drawEnemy(g, e, 0, 0, true, 0, h.kit);
+  }
+  assert.equal(lookOf('sera', 'gece', 1), lookOf('sera', 'gece', 1), 'aynı görünüş aynı nesnedir: hazır parça yeniden boyanmaz'); assert.notEqual(lookOf('sera', 'kizil').hair, lookOf('alaz', 'kizil').hair);
+});
+test('görünüş: yüz boss ve bütün rakipler, Yeminsiz dahil, her yönden ve öfkeyle boyanır', () => {
+  const w = createBattle({ seed: 5 }), show = (role, cfg) => { for (const face of VIEWS) for (const state of ['roam', 'stagger', 'dead']) { const e = createEnemy(w, role, 0, 0, 0, cfg); Object.assign(e, { state, face, t: 0.1, time: 0.5, rage: face > 1 }); drawEnemy(g, e, 0, 0, true, 0.4); } };
+  for (const role of Object.keys(ROLES)) if (role !== 'ayna') show(role); for (let n = ACT; n <= OPEN; n += ACT) show('bekci', chiefAt(n)); for (const n of FACES) for (const hero of HEROES) show('bekci', loverOf(chiefAt(n), hero));
 });

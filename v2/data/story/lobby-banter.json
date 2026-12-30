@@ -1,0 +1,667 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Kırık Yemin: Kırk Yedinci Döngü — Lobi Diyalog Havuzu",
+    "rules": {
+      "triggerEvents": [
+        "demirci",
+        "kostum",
+        "yenilgi",
+        "ayna"
+      ],
+      "idleStageCooldown": [
+        3,
+        5
+      ],
+      "noRepeatUntilPoolExhausted": true,
+      "variables": {
+        "{OYUNCU}": "Oyuncunun seçtiği ad veya varsayılan karakter adı (Alaz/Sera)",
+        "{ORTAK}": "Seçilmeyen karakterin adı (Sera/Alaz)"
+      }
+    }
+  },
+  "phases": {
+    "evre_1_sicak": {
+      "stageRange": [
+        1,
+        150
+      ],
+      "book": 1,
+      "tone": "Sıcak flört, güven, samimi atışma",
+      "triggers": {
+        "demirci": [
+          {
+            "id": "e1_dem_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Çelik hazır. Ama bu keskinlikle yine dikkatsizce dalarsan, yaralarını sararken hiç nazik olmam."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Bana bakman için küçük bir çizik almaya değer."
+              }
+            ]
+          },
+          {
+            "id": "e1_dem_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Elim közden yandı ama değdi. Kabzası eline tam oturdu."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Senin dövdüğün çeliğe yüzümü kara çıkarmam."
+              }
+            ]
+          },
+          {
+            "id": "e1_dem_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Tek elle ancak bu kadar hızlı dövebiliyorum... Çıktığımızda bana iyi bir yemek borçlusun."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Anlaştık. Hesabı 500. Kapı'dan sonra kesersin."
+              }
+            ]
+          }
+        ],
+        "kostum": [
+          {
+            "id": "e1_kos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Zırh yakışmış... ama itiraf edeyim, sığınakta zırhsız hâlini daha çok seviyorum."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Kılıcı bırakıp burada kalayım o zaman."
+              },
+              {
+                "speaker": "ortak",
+                "text": "Sakın ha. Önce şu kapıyı aç, sonrasını konuşuruz."
+              }
+            ]
+          },
+          {
+            "id": "e1_kos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Bu rengi taşıyan çok kişi gördüm ama hiçbirine senin kadar oturmamıştı."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Beni şımartmaya mı çalışıyorsun?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Sadece gerçeği söylüyorum. Şımarmak istersen o senin bileceğin iş."
+              }
+            ]
+          }
+        ],
+        "yenilgi": [
+          {
+            "id": "e1_yen_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Seni ölümden çekip almak alışkanlık oldu. Her kurtarışımda bir öpücük borçlanıyorsun, haberin olsun."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Şimdiden iflas ettim desene."
+              }
+            ]
+          },
+          {
+            "id": "e1_yen_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Nefes al. Buradasın, yanımdasın. Bir dahaki sefere acele etme."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Mührün olmasa çoktan kül olmuştum."
+              }
+            ]
+          },
+          {
+            "id": "e1_yen_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Sana 'dikkatli ol' dedim, 'kafanı duvara vur' demedim."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Bir dahakine duvarı kırarım, söz."
+              }
+            ]
+          }
+        ],
+        "bosta": [
+          {
+            "id": "e1_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Bazen sadece ateşe bakarken uyuyakalıyorsun. O hâlin, kılıç salladığın hâlinden daha tehlikeli."
+              }
+            ]
+          },
+          {
+            "id": "e1_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Dışarı çıktığımızda ilk ne yapmak istiyorsun?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Gökyüzünü görmek. Bir de senin şu sargıdan kurtulduğunu."
+              }
+            ]
+          },
+          {
+            "id": "e1_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Gözlerini benden ayırıp biraz da haritaya mı baksan?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Manzara burada daha güzel."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_2_surcme": {
+      "stageRange": [
+        151,
+        350
+      ],
+      "book": 1,
+      "tone": "Flört sürer, ancak önceki 46 döngüden ince dil sürçmeleri sızar",
+      "triggers": {
+        "bosta": [
+          {
+            "id": "e2_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Sol omzunu yine açık bırakıyorsun. On ikinci— (duraksar, gülümseyerek toparlar) —yani, aynada izledim. Dikkat et, sevgilim."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "O son hamleyi eskiden hep sağa atılarak yapardın. Bu sefer sola kırdın... şaşırttın beni."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Eskiden mi? Hafızam yok sanıyordum."
+              },
+              {
+                "speaker": "ortak",
+                "text": "İlk yüz odadaki hâlini diyorum. Çok çabuk büyüdün."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Çıktığımızda önce denize gidelim. Yağmurda yürümeyi sevdiğini—"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Bunu sana ne zaman söyledim?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Gözlerinden okuyorum. Senden gizlim yok."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_04",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Bazen bana ilk kez bakıyormuşsun gibi gülümsüyorsun... En çok da o canımı yakıyor."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Ne?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Hiç. Ocak çok sıcak oldu, başım döndü."
+              }
+            ]
+          }
+        ],
+        "ayna": [
+          {
+            "id": "e2_ayn_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Aynadaki gölgen seni zorladı mı?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Garip bir şey vardı. Bir an... senin gibi durdu."
+              },
+              {
+                "speaker": "ortak",
+                "text": "Sırça zihnindeki en güçlü şeyi taklit eder. Demek aklında hep ben varım."
+              }
+            ]
+          },
+          {
+            "id": "e2_ayn_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Kılıcı tutuşun her seferinde biraz daha kusursuzlaşıyor. Bu sefer... evet, bu sefer gerçekten yetecek."
+              }
+            ]
+          }
+        ],
+        "demirci": [
+          {
+            "id": "e2_dem_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Kabzadaki desen biraz değişti, fark ettin mi?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Senin simgene benziyor."
+              },
+              {
+                "speaker": "ortak",
+                "text": "Yemin mührü o. Nerede olursan ol, kılıcın benim elimdeymiş gibi."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_3_veda": {
+      "stageRange": [
+        351,
+        499
+      ],
+      "book": 1,
+      "tone": "Ağırlaşan şefkat, ince hüzün ve gizli vedalar",
+      "triggers": {
+        "bosta": [
+          {
+            "id": "e3_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Gitmeden biraz daha dur şurada. Sesini unutmak istemiyorum."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Altı üstü on oda. Birazdan buradayım."
+              }
+            ]
+          },
+          {
+            "id": "e3_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Söz ver... benden nefret etsen bile nefes almaya devam edeceksin."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Senden niye nefret edeyim ki?"
+              },
+              {
+                "speaker": "anlatici",
+                "text": "{ORTAK} cevap vermez; yalnızca gözlerini ocağın közüne çevirir."
+              }
+            ]
+          },
+          {
+            "id": "e3_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Bana o kadar güvenme."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Sana güvenmezsem kime güveneceğim?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Kendine. Sadece kendi bileğine."
+              }
+            ]
+          }
+        ],
+        "son_esik_450_499": [
+          {
+            "id": "e3_son_01",
+            "minStage": 450,
+            "maxStage": 489,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Az kaldı. Bütün mühürler neredeyse doldu. Sakın düşme."
+              }
+            ]
+          },
+          {
+            "id": "e3_son_02",
+            "minStage": 450,
+            "maxStage": 489,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Eğer bir gün her şeyi hatırlarsan... seni kurtarmaya çalıştığımı da hatırla. Olur mu?"
+              }
+            ]
+          },
+          {
+            "id": "e3_son_03",
+            "minStage": 490,
+            "maxStage": 499,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Bu son eşik. Kapı açıldığında arkana bakma. Ne olursa olsun beni affetme."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_4_bos_siginak": {
+      "stageRange": [
+        501,
+        1000
+      ],
+      "book": 2,
+      "tone": "Ortak yoktur; oyuncunun soğuk iç sesi ve taş duvarlarda yankılanan eski anılar",
+      "subPhases": {
+        "ofke_501_600": {
+          "stageRange": [
+            501,
+            600
+          ],
+          "entries": [
+            {
+              "id": "e4_501_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Sargının altında kırık yoktu. Hiç olmamıştı."
+                }
+              ]
+            },
+            {
+              "id": "e4_501_02",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Bu sefer çeliği kendim döveceğim. Aktarım damgası olmadan."
+                }
+              ]
+            },
+            {
+              "id": "e4_501_03",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...Her kurtarışımda bir öpücük borçlanıyorsun..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "Borcumu 1000. odada ödeyeceğim."
+                }
+              ]
+            }
+          ]
+        },
+        "hafiza_601_800": {
+          "stageRange": [
+            601,
+            800
+          ],
+          "entries": [
+            {
+              "id": "e4_601_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "On ikinci döngüde sol omzumu... gerçekten açık bırakmıştım."
+                }
+              ]
+            },
+            {
+              "id": "e4_601_02",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...Çıktığımızda önce denize gidelim..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "O yağmuru hatırlıyorum. Çıkış hiç olmadı."
+                }
+              ]
+            },
+            {
+              "id": "e4_750_01",
+              "minStage": 751,
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Gözlerindeki o korku... beni görünce gerçekten sarsıldı."
+                }
+              ]
+            }
+          ]
+        },
+        "karar_801_1000": {
+          "stageRange": [
+            801,
+            1000
+          ],
+          "entries": [
+            {
+              "id": "e4_801_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Kırk altı kez beni kollarında kaybettin. Ama bu, hançeri göğsümden çıkarmıyor."
+                }
+              ]
+            },
+            {
+              "id": "e4_801_02",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Taht seni de yuttu. Yukarı çıkıp ikimizi de bu döngüden koparacağım."
+                }
+              ]
+            },
+            {
+              "id": "e4_801_03",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...Söz ver, benden nefret etsen bile nefes almaya devam edeceksin..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "Sözümü tuttum. Şimdi sıra sende."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "characterSpecific_1_499": {
+    "player_alaz_partner_sera": [
+      {
+        "id": "cs_as_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "O kılıcı biraz daha sert savurursan sığınağın tavanını başımıza yıkacaksın."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "Tavan yıkılırsa ikimiz de çıkarız, fena mı?"
+          }
+        ]
+      },
+      {
+        "id": "cs_as_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Ağır vuruşların harika ama bazen biraz da zarafet kat, sevgilim."
+          }
+        ]
+      }
+    ],
+    "player_sera_partner_alaz": [
+      {
+        "id": "cs_sa_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "O kadar hızlı hareket ediyorsun ki bazen aynada bile seni yakalayamıyorum."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "Beni yakalamak istiyorsan daha hızlı olman gerekecek."
+          }
+        ]
+      },
+      {
+        "id": "cs_sa_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "İnce çelik güzel ama kendine dikkat et; o zırh seni benden daha iyi koruyamaz."
+          }
+        ]
+      }
+    ]
+  },
+  "postEndingLobbyLines": {
+    "final_affet": [
+      {
+        "id": "pe_affet_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Çatlak hâlâ duruyor ama ocak yine sıcak. Bu sefer kaçacak bir kapı yok, saklayacak bir sargı da."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "Kırk sekizinci döngü hiç başlamayacak. Yeter."
+          }
+        ]
+      },
+      {
+        "id": "pe_affet_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Eski odalara yeniden girsen bile arkandayım. Bu kez gölgem yalan değil."
+          }
+        ]
+      }
+    ],
+    "final_infaz": [
+      {
+        "id": "pe_infaz_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Ocak soğuk, gökyüzü karanlık. Ama ilk kez kendi nefesim yalnızca bana ait."
+          }
+        ]
+      },
+      {
+        "id": "pe_infaz_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Yerdeki yarım mühre artık bakmıyorum. Borç kapandı."
+          }
+        ]
+      }
+    ],
+    "final_muhurle": [
+      {
+        "id": "pe_muh_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Eski kılıcım yeniden örsün üstünde. Yukarıdaki zincirlerin sesini hâlâ duyabiliyorum."
+          }
+        ]
+      },
+      {
+        "id": "pe_muh_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Taht bir taç değil, kafesmiş. Şimdi sırayla izleme vakti."
+          }
+        ]
+      }
+    ],
+    "final_reddet": [
+      {
+        "id": "pe_red_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Ne mühür kaldı ne yemin. Rüzgâr ilk kez duvarlara çarpmadan geçiyor."
+          }
+        ]
+      },
+      {
+        "id": "pe_red_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "Kendi yolunda yürüyordur. Ben de kendi yolumdayım."
+          }
+        ]
+      }
+    ]
+  }
+}

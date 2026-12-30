@@ -66,8 +66,10 @@ export const FIGHTER_KITS = locked({
   })
 });
 
+/* Affedilen yemin: gölge geri döner. Kitap değişmez, savaşın hiçbir kuralı buna bakmaz. */
+const MENDED = Object.freeze({ yemin: 'Onarılmış Yemin', muhur: 'onarilmis', golge: true });
 /* Ulti basılınca görünen kimlik. ulti: oyuncunun seçtiği • alt: onun kendi adı • golge: hamleyi tamamlayan kahraman, yoksa ''. Gölge görüntüdür: vurmaz, süreyi uzatmaz. */
-export function oathOf(hero, kitap, ulti) {
-  const { yemin, muhur, golge } = BOOKS[kitap];
+export function oathOf(hero, kitap, ulti, durum = '') {
+  const { yemin, muhur, golge } = durum === 'onarilmis' ? MENDED : BOOKS[kitap];
   return { ulti, alt: ULTIS[ulti].ad, yemin, muhur, golge: golge ? HEROES[hero].es : '', ...FIGHTER_KITS[hero].yemin[kitap] };
 }

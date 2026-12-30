@@ -63,7 +63,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     shut();
     const home = showHome({ onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings });
     visit(show, null, false); show(); home.sound(feel.on('ses'));
-    view.stop = runHall(home.canvas, quality, () => ({ ...gearOf(getSave()), charms: [] }), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
+    view.stop = runHall(home.canvas, quality, () => ({ ...geared(), charms: [] }), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
 
     tales.menu(show);
 
@@ -162,7 +162,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join, interlude: tales.interlude, hushed: tales.hushed, bossOf: chief => bossName(getSave(), chief),
-      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = false; return { plan: { ...actPlan(act, s.enBolum, first), dna: s.hikaye.dna }, kit: gearOf(s), life }; },
+      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = false; return { plan: { ...actPlan(act, s.enBolum, first), dna: s.hikaye.dna }, kit: geared(), life }; },
       /* Bölüm, hikâye bayrakları ve Savaş DNA'sı tek yazmada kayda girer. */
       onRoom(w, n, iz) {
         const s = getSave(), was = { ...s.hikaye }, won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
@@ -190,7 +190,9 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     });
   }
   /* Antrenmanda herkes aynı güçtedir: kostümün ve Vitrin'in yalnızca görünüşü gelir. */
-  function plainKit() { const kit = stance(); return { ...kit, style: styleOf(getSave()), look: { ...kit.look, costume: getSave().kostum.secili } }; }
+  /* İkinci Kitap'ta kılıç obsidyen kırığıdır: takıma hiçbir güç eklemez, yalnızca çizim okur. */
+  function geared() { const s = getSave(); return { ...gearOf(s), kitap: s.hikaye.kitap }; }
+  function plainKit() { const kit = stance(); return { kitap: getSave().hikaye.kitap, ...kit, style: styleOf(getSave()), look: { ...kit.look, costume: getSave().kostum.secili } }; }
   function playTrial({ trial: id, level }) {
     away();
     log(`antrenman: ${id} ${level}`);

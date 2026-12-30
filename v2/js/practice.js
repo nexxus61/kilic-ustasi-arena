@@ -10,6 +10,7 @@ import { setState } from './core/combat.js';
 import { areaOf } from './core/ground.js';
 import { createTraps } from './core/traps.js';
 import { kitOf } from './core/forge.js';
+import { FIGHTER_KITS } from './core/fighter-kits.js';
 import { withRules } from './core/mastery.js';
 import { REACTIONS } from './core/runes.js';
 import { isCharm } from './core/charms.js';
@@ -18,6 +19,7 @@ import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { drawTrap } from './view/snares.js';
 import { createScene } from './view/scene.js';
 import { drawPiece } from './view/styles.js';
+import { sharpen } from './view/kit.js';
 import { drawSeal } from './view/badges.js';
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -98,7 +100,7 @@ export function runAnvil(canvas, kit) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#231d29'; g.fillRect(0, 0, W, H);
     g.setTransform(z, 0, 0, z, W / 2 - 34 * z, H / 2);
     g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 2; for (const r of [HERO.swing[0].reach, HERO.swing[0].reach * 1.35]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
-    drawHero(g, h, 0, 0, true); drawSlash(g, h, 0, 0);
+    sharpen(z); drawHero(g, h, 0, 0, true); drawSlash(g, h, 0, 0);
   }
   raf = requestAnimationFrame(frame);
   return () => cancelAnimationFrame(raf);
@@ -273,20 +275,20 @@ export const runMeeting = (canvas, quality, role, kit = () => kitOf()) => runSho
 
 /* ==================== PORTRE ==================== */
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
-const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], mizrakci: [94, 16, 8], davulcu: [80, 6, 4], akinci: [78, 6, 2], kancaci: [84, 14, 8], havanci: [84, 10, 4], ayna: [86, 10, 8] };
+const FRAME = { hamleci: [74, 4, -10], okcu: [80, 3, -14], kalkanli: [86, 2, -10], bekci: [160, 4, -36], mizrakci: [76, 2, -12], davulcu: [80, 1, -13], akinci: [74, 5, -11], kancaci: [70, 5, -10], havanci: [80, 6, -14], ayna: [72, 3, -12] };
 const plaque = size => { const c = document.createElement('canvas'), r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true'); return c; };
 /* chief: bossun kimliği (bosses.js → chiefAt) */
 export function portrait(role, size = 56, chief = undefined) {
-  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [122, 14, 10] : chief && chief.no > 100 ? [170, 12, 12] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span;
+  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [96, 2, -18] : chief && chief.no > 100 ? [176, 4, -40] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span;
   if (TRAPS[role]) { g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawTrap(g, role, areaOf(role, { x: 0, y: 0, a: 0 }), role === 'ates' ? 1 : 0.99, { trim: true }, 0); return c; }
   const e = createEnemy(createBattle(), role, 0, 0, 0, chief); setState(e, 'roam'); e.face = 0.42;
-  g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);
+  sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);
   return c;
 }
 /* Kahramanın o kostümle durağan resmi */
-export function likeness(costume, size = 46) {
-  const c = plaque(size), g = c.getContext('2d'), z = c.width / 92, kit = kitOf(), { hero } = createBattle({ kit: { ...kit, look: { ...kit.look, costume } } });
-  hero.face = 0.42; g.setTransform(z, 0, 0, z, c.width / 2 - 9 * z, c.height / 2 - 8 * z); drawHero(g, hero, 0, 0, true); return c;
+export function likeness(costume, size = 46, who = 'alaz') {
+  const c = plaque(size), g = c.getContext('2d'), z = c.width / 72, kit = kitOf(undefined, FIGHTER_KITS[who] || FIGHTER_KITS.alaz), { hero } = createBattle({ kit: { ...kit, look: { ...kit.look, costume } } });
+  hero.face = 0.42; sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - 3 * z, c.height / 2 + 13 * z); drawHero(g, hero, 0, 0, true); return c;
 }
 /* Niteliğin mührü */
 export function sealOf(id, size = 40) { const c = plaque(size); drawSeal(c.getContext('2d'), id, c.width / 2, c.width / 2, c.width / 24); return c; }

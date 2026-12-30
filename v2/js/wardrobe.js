@@ -14,7 +14,7 @@ const NOTE = 'Altısı da eşit güçtedir, yalnızca oynayışı değiştirir. 
 export function createWardrobe({ getSave, persist, audio, quality, visit, onward, onBack }) {
   const ready = s => Object.keys(COSTUMES).filter(id => !costumeBlocked(s, id) || !awakeBlocked(s, 'kostum', id)).length;
   function open() {
-    let looked = getSave().kostum.secili; const screen = showWardrobe({ onBack }), faces = Object.fromEntries(Object.keys(COSTUMES).map(id => [id, likeness(id, 46)]));
+    let looked = getSave().kostum.secili; const screen = showWardrobe({ onBack }), faces = Object.fromEntries(Object.keys(COSTUMES).map(id => [id, likeness(id, 46, getSave().hikaye.seciliKarakter || 'alaz')]));
     visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: () => plainOf(s), power: costumePower(s.kostum.seviye[looked]) }; })); show();
 
     function show() {
