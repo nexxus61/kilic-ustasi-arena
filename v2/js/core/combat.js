@@ -42,7 +42,11 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 /* ==================== RAKİBE DARBE ==================== */
 /* Rakibin canı yalnızca buradan azalır. floor: altına inemediği can, Sevgili'nin eşiği • iron: eşikteki kısa dokunulmazlığı (lover.js) */
 export function wound(e, dmg) { if (e.iron > 0) return; e.hp = Math.max(e.floor, e.hp - dmg); e.shown = 1; }
-export const guarding = e => !!e.cfg.guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
+const shut = e => e.state === 'roam' || e.state === 'windup'; // hamlesi henüz çıkmadı: kalkanı veya kılıcı önündedir
+export const guarding = e => !!e.cfg.guard && !e.broken && shut(e);
+/* Taçlı Sevgili (lover.js) hamlesi çıkana kadar darbeyi kılıcıyla karşılar. DÖN ve ulti karşılanmaz. */
+const UNMET = new Set(['don', 'firtina', 'yargi']);
+export const parrying = e => !!e.cfg.karsi && shut(e);
 export function breakGuard(w, e, a = e.face) { if (!e.cfg.guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
 /* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' | 'kostum' | 'kirilim' • through: kalkan tutmaz
  * step, trap, tip: kaçıncı savuruş, hangi tuzak, menzilin neresi (0–1); olaya aynen yazılır • pay: isabet başına işleyen kuralların payı (forge.js → kitOf)
@@ -54,6 +58,7 @@ export function hitEnemy(w, e, hit) {
     if (hit.kind === 'don') { breakGuard(w, e, from); e.poise = 0; }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
+  if (parrying(e) && !UNMET.has(hit.kind)) { blocked = true; dmg *= cfg.karsi; poise *= cfg.karsi; push *= 0.25; }
   if (e.ward) { e.ward = false; blocked = true; dmg = poise = push = 0; tell(w, 'siper_dustu', e.x, e.y); } // Siperli: ilk darbe işlemez
   if (e.iron > 0) { blocked = true; dmg = poise = push = 0; }
   if (e.state === 'stagger') dmg *= STAGGER.dmg;

@@ -2,7 +2,7 @@
  * lore.js — Oyunun öğreten metinleri: rakiplerin saldırısı ve cevabı, hamleler, tuşlar ve ipuçları. Aynı metin tanıtım kartında,
  * Nasıl Oynanır'da ve savaşın içinde okunur; ikinci kez yazılmaz.
  * ==========================================================================*/
-import { EPOCHS } from './core/story.js';
+import { EPOCHS, THRONE } from './core/story.js';
 
 export const FOES = Object.freeze({
   hamleci: 'Çizgi boyunca üstüne atılır. Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır, o an vur.',
@@ -69,7 +69,7 @@ const SIGNS = Object.freeze({
   yaylim: 'Üç ok birden atar. Aralarına gir veya DÖN ile düşür.'
 });
 export const BOSS_LATER = 'Bütün hamlelerini bilir. Öfkelenince ardı ardına bağlar, sonunda hep açık kalır.';
-const LOVER_TIP = 'Öteki yolun stiliyle dövüşür ve alışkanlığını okur. Zincirinin son savuruşundan kaç, açık kalınca vur.';
+const LOVER_TIP = 'Öteki yolun stiliyle dövüşür ve alışkanlığını okur. Zincirinin son savuruşundan kaç, açık kalınca vur.', THRONE_TIP = 'Çevresinde çelik halka varken kılıcını karşılar; DÖN ve ulti geçer. Hamlesinden kaç, halka sönünce vur.';
 /* Sevgili'nin senden öğrendiği: oda başında tek cümle. [az, çok] */
 const READ = Object.freeze({
   atilSikligi: ['Az kaçtığını biliyor: ağır darbesine hazır ol.', 'Sık kaçtığını biliyor: zincirine daha çok girecek.'],
@@ -79,7 +79,7 @@ const READ = Object.freeze({
 });
 export const habitLine = habits => (habits?.length ? READ[habits[0].id][habits[0].yon > 0 ? 1 : 0] : '');
 /* chief: bosses.js → chiefAt() */
-export const bossTip = (act, chief) => (chief?.sevgili ? LOVER_TIP : BOSS_TIPS[act]) || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
+export const bossTip = (act, chief) => (chief?.sevgili ? (chief.no === THRONE ? THRONE_TIP : LOVER_TIP) : BOSS_TIPS[act]) || (chief && (act > 10 || chief.buyuk) ? SIGNS[chief.imza] : BOSS_LATER);
 /* Çağın adı ancak o çağa girince görünür. */
 export const AGE_NAMES = Object.freeze(EPOCHS.map(e => e.ad));
 export const LESSONS = Object.freeze({

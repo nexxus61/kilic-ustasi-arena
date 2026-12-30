@@ -25,7 +25,7 @@ const BUILD = { '+': { r: 38, speed: 114, hp: 1.1 }, '-': { r: 28, speed: 148, h
 /* big, combo: büyük boss biraz daha dayanıklıdır, öfkesinde daha çok bağlar • yol: yolun sonunda bütün bosslara eklenen can payı; düello sıradan rakipten uzun sürer
  * darbe: yolun sonunda tek hamlesinden düşen pay; uzun düelloyu tek darbe değil biriken hata bitirir
  * sevgili: iki yüzleşmenin can katı; teke tek ve yardımcısızdır, yolun en uzun dövüşleri olmalıdır */
-export const TOUGH = Object.freeze({ big: 1.12, combo: 0.6, yol: 0.55, darbe: 0.2, sevgili: Object.freeze({ [LOVER_AT[0]]: 1.9, [LOVER_AT[1]]: 1.8 }) });
+export const TOUGH = Object.freeze({ big: 1.12, combo: 0.6, yol: 0.55, darbe: 0.2, sevgili: Object.freeze({ [LOVER_AT[0]]: 1.9, [LOVER_AT[1]]: 2.42 }) });
 export const toughAt = n => 1 + TOUGH.yol * Math.sqrt(n / 1000);
 /* Hamlenin bu bossa yakışan darbesi; Sevgili'nin hamleleri de buradan geçer (lover.js). */
 export const eased = (m, n) => Object.freeze({ ...m, dmg: Math.round(m.dmg * (1 - TOUGH.darbe * n / 1000) * 10) / 10 });

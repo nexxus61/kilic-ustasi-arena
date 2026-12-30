@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { HERO } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
+import { parrying } from '../core/combat.js';
 import { WINDUP } from '../core/ulti.js';
 import { isComboFinisher } from '../core/forge.js';
 import { stormTurn } from './surges.js';
@@ -319,6 +320,10 @@ export function drawArrow(g, m, x, y) {
   g.save(); g.translate(x, y); g.rotate(m.a); g.strokeStyle = 'rgba(255,240,210,0.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-52, 0); g.lineTo(-18, 0); g.stroke();
   poly(g, [-24, -5, -16, 0, -24, 5, -20, 0], '#e8553d', 1.2); arrow(g, -20); g.restore();
 }
+/* Karşılama duruşu: gövdeyi saran açık çelik halka. Hamle çıkınca söner; halka yokken kılıcın işler. Uyarının kırmızısını kullanmaz. */
+function steelRing(g) {
+  for (const [c, w] of [[EDGE, 6], [ink('#dbe8ff'), 3]]) { g.strokeStyle = c; g.lineWidth = w; for (const a of [-1.2, 1.94]) { g.beginPath(); g.arc(0, 0, 27, a, a + 2.4); g.stroke(); } }
+}
 /* Yeminsiz'in nişanı: çevresinde kopuk bir halka, omuzlarında kırık yemin parçaları. Uyarının kırmızısını kullanmaz. */
 function brokenOath(g, r) {
   g.strokeStyle = 'rgba(126,226,208,0.85)'; g.lineWidth = 2; for (const a of [0.5, 2.5, 4.6]) { g.beginPath(); g.arc(0, 0, r, a, a + 1.25); g.stroke(); }
@@ -344,7 +349,7 @@ export function drawEnemy(g, e, x, y, detail, clock, twin) {
   g.save(); g.translate(x, y); g.rotate(e.face + (e.state === 'stagger' ? Math.sin(clock * 9) * 0.22 : e.state === 'dead' ? e.t * 3 * e.side : 0));
   const kin = e.cfg.soy || e.role, k = size * e.r / 18 * (kin === 'kalkanli' ? 0.9 : 1) * BIG; g.scale(k, k);
   dusk = !!e.cfg.soy; if (e.move?.kind === 'cark' && e.state === 'strike' && dusk && kin !== 'kancaci') g.rotate(TAU * clamp(e.t / Math.max(0.01, e.time), 0, 1)); // çevresini biçerken bütün gövde döner
-  (e.cfg.look?.golge ? BODY.golge : BODY[kin])(g, e, detail, twin);
+  (e.cfg.look?.golge ? BODY.golge : BODY[kin])(g, e, detail, twin); if (parrying(e)) steelRing(g);
   dusk = false; if (e.cfg.soy) brokenOath(g, 27); g.restore(); white = false; g.globalAlpha = 1;
   if (e.state === 'stagger') stars(g, x, y - e.r * BIG - 8, e.r / 18, clock);
 }
