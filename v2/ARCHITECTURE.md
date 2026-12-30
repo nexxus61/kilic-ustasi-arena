@@ -48,6 +48,7 @@ js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
+Rünler ile Tılsım ve Ulti sayfalarını `tests/v2.cephanelik.test.mjs` farklı kayıtlarla kurar ve her düğmesine basar.
 
 | Dosya | Görevi |
 |---|---|
@@ -226,9 +227,9 @@ Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz k
 
 Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
 
-- **Beş bölüm.** *Bağlar*: parçaların haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+- **Beş bölüm.** *Bağlar*: 24 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
   senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
-- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Her hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
+- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
 - **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
 - **Ayrı yüklenir.** `atlas-room.js` `import()` ile gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
 - **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,

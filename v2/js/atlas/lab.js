@@ -6,9 +6,11 @@ import { ARENA, HERO, ROLES, TICK, axesAt } from '../core/tuning.js';
 import { createBattle, step } from '../core/battle.js';
 import { createEnemy, stepEnemy } from '../core/enemies.js';
 import { pickTarget } from '../core/hero.js';
-import { hitEnemy, hitFriend, setState, strikeHero } from '../core/combat.js';
+import { hitEnemy, hitFriend, kill, setState, strikeHero } from '../core/combat.js';
 import { kitOf } from '../core/forge.js';
-import { actPlan } from '../core/road.js';
+import { actPlan, growthAt, pressureAt } from '../core/road.js';
+import { areaOf } from '../core/ground.js';
+import { createTraps } from '../core/traps.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
 const HERE = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
@@ -112,6 +114,56 @@ export function measureHeal(kit, life) {
   const w = createBattle({ kit, life, plan: actPlan(1) }), h = w.hero, before = h.hp;
   for (let n = 0; n < 900 && w.room === 0; n++) { for (const e of w.enemies) e.hp = Math.min(e.hp, 0.001), e.bleed = 1, e.bleedBy = 1; step(w); h.hp = Math.max(h.hp, w.room ? 0 : before); w.events.length = 0; }
   return h.hp - before;
+}
+
+/* ==================== RÜN, TILSIM, ULTİ, TUZAK ==================== */
+/* İlk savuruş a izini bırakır, ikincisi b'yi değdirir. Dönen: tepkimenin adı, rakibe ettiği ve sonraki adımda zamanının hızı */
+export function measureReaction(kit, a, b) {
+  const w = bench({ kit: { ...kit, crit: 0, runes: [a, b, b] } }), e = dummy(w, 'hamleci', 64), input = hand({ hold: 'vur' }); let id = '', mark = '', dmg = 0, poise = 0, swings = 0;
+  for (let n = 0; n < 200 && !id && swings < 3; n++) {
+    e.x = w.hero.x + 64; e.y = w.hero.y; e.kx = e.ky = 0; const was = e.poise; step(w, input); mark ||= e.sign;
+    for (const x of w.events) { if (x.type === 'savurus') swings++; if (x.type === 'tepkime') id = x.id; if (x.type === 'isabet' && x.kind === 'tepkime') { dmg += x.dmg; poise = was - e.poise; } }
+    w.events.length = 0;
+  }
+  step(w); return { id, mark, dmg, poise, haste: e.haste };
+}
+/* Oda içinde dönen can: düşen rakipler (Kan Taşı), kusursuz kaçınmalar (Ak Tüy), Sığınak. Yolu savaştakinin aynısıdır. */
+export function measureMend(kit, { kills = 0, perfects = 0, shelter = false }) {
+  const w = bench({ kit: { ...kit, charms: ['kan', 'tuy'], ulti: { id: 'siginak', power: 1 } } }), h = w.hero; h.hp = 1; step(w);
+  for (let i = 0; i < kills; i++) { kill(w, dummy(w, 'hamleci', 400), 'vur'); step(w); }
+  for (let i = 0; i < perfects; i++) { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, { x: h.x + 50, y: h.y, role: 'hamleci' }, 1); step(w); }
+  if (shelter) { dummy(w, 'hamleci', 400); h.ult = 1; step(w, hand({ tap: 'ulti' })); run(w, hand(), () => h.act === 'free'); run(w, hand(), () => !w.fields.length); }
+  return w.healed;
+}
+/* Biriken kalkan: oda başı (Kale Muskası), DÖN'ün kestikleri (Demir Çark), Sığınak. */
+export function measureGuard(kit, { ward = false, cut = 0, shelter = false }) {
+  const w = bench({ kit: { ...kit, charms: [ward ? 'muska' : '', 'cark'], ulti: { id: 'siginak', power: 1 } } }), h = w.hero; step(w);
+  if (cut) { for (let i = 0; i < cut; i++) dummy(w, 'hamleci', Math.cos(i * 1.05) * 72, Math.sin(i * 1.05) * 72); run(w, hand({ tap: 'don' }), () => h.act === 'free'); run(w, hand(), (_, n) => n > 4); }
+  if (shelter) { dummy(w, 'hamleci', 300); h.ult = 1; step(w, hand({ tap: 'ulti' })); run(w, hand(), () => h.act === 'free'); }
+  return h.shield;
+}
+/* Yerinde tutulan rakibe bir ultinin ettiği, okunan hazırlığı ve basıştan sonra kalan dolum. */
+export function measureUlti(kit, id, power = 1) {
+  const w = bench({ kit: { ...kit, crit: 0, ulti: { id, power } } }), h = w.hero, e = dummy(w, 'hamleci', 70); let windup = 0;
+  h.ult = 1; step(w, hand({ tap: 'ulti' })); const left = h.ult;
+  run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
+  return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
+}
+/* Bu kadar iş ultinin ne kadarını doldurur. */
+export function measureCharge({ vur = 0, don = 0, kusursuz = 0, olum = 0 }) {
+  const w = bench({ kit: { ...kitOf(), ulti: { id: 'yargi', power: 1 } } }), h = w.hero, e = dummy(w, 'hamleci', 300); step(w);
+  for (const [kind, n] of [['vur', vur], ['don', don]]) for (let i = 0; i < n; i++) { hitEnemy(w, e, { dmg: 0, poise: 0, push: 0, x: h.x, y: h.y, kind }); step(w); }
+  for (let i = 0; i < kusursuz; i++) { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); step(w); }
+  for (let i = 0; i < olum; i++) { kill(w, dummy(w, 'hamleci', 400), 'vur'); step(w); }
+  return h.ult;
+}
+/* Tuzağın ortasında durana ilk değişi. who: 'sen' veya rakip • n: bölüm. Dönen: giden can ve uyarının süresi */
+export function measureTrap(kind, who, n) {
+  const w = bench({ pressure: pressureAt(n), growth: growthAt(n) }), h = w.hero, spot = { x: h.x, y: h.y - 300, a: 0 }, area = areaOf(kind, spot), mid = { x: area.kind === 'lane' ? (area.x + area.x2) / 2 : spot.x, y: spot.y };
+  const e = who === 'sen' ? null : dummy(w, who, mid.x - h.x, mid.y - h.y, { state: 'recover' }), life = h.hp; if (!e) Object.assign(h, mid);
+  w.traps = createTraps([{ kind, ...spot, area }]); let from = 0, warn = 0;
+  run(w, hand(), (_, t) => { if (seen(w, 'tuzak_uyari')) from = t; if (seen(w, 'tuzak')) warn = (t - from) * TICK; return e ? e.hp < FAR : h.hp < life; });
+  return { dmg: e ? FAR - e.hp : life - h.hp, warn };
 }
 
 /* ==================== RAKİP ==================== */

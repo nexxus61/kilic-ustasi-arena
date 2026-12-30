@@ -18,7 +18,7 @@ export function showRunes({ onBack }) {
     show(v) {
       purse.replaceChildren(coin(v.gold)); tag.replaceChildren(...v.watch.of.map(id => rune(id)), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       swap(go, keyed(button(v.fight.text, v.fight.run, 'btn primary', 'kilic'), 'savas'));
-      swap(main, el('section', { className: 'card' }, el('h2', { textContent: 'Yuvalar' }), el('div', { className: 'segs slots', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(socket)),
+      swap(main, el('section', { className: 'card' }, el('h2', { textContent: 'Yuvalar' }), el('div', { className: 'segs slots', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(s => socket(s))),
         el('div', { className: 'gems', role: 'group', 'aria-label': 'Element' }, ...v.elements.map(gem)),
         el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: v.pick.ad }), el('small', { textContent: v.pick.ne })), deal(v.pick)), v.pick.why && line(v.pick.why)),
       el('section', { className: 'card' }, el('h2', { textContent: 'Tepkimeler' }), line('Rakipteki ize başka bir element değince olur. Işıklı olanlar takılı rünlerinle çıkar; dokununca yukarıda oynar.'), el('div', { className: 'melds' }, ...v.reactions.map(meld))),

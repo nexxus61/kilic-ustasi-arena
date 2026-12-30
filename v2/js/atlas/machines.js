@@ -2,11 +2,15 @@
  * machines.js — Hesap makineleri: oyunun her formülü, çevrilebilen ayarları, adım adım zinciri ve motorun ölçümüyle birlikte.
  * Sayılar çekirdekten okunur. Zincirdeki adımlar sırayla işlenince sonucu verir; ölçüm (motor) lab.js'ten gelir.
  * ==========================================================================*/
-import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, WALL_STUN, axesAt } from '../core/tuning.js';
+import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, TRAPS, WALL_STUN, axesAt } from '../core/tuning.js';
 import { clamp, touches, turnTo } from '../core/geometry.js';
 import { ACT, CURVES, HEAL, OPEN, actGold, actOf, budgetAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
 import { MAX_LEVEL, PARTS, PRICE, STAMPS, STAMP_AT, WEIGHTS, capOf, freshForge, kitOf, opensAt, priceOf, upgrade } from '../core/forge.js';
 import { BRANCH_MAX, GATES, MASTERY, RULES, freshMastery, pointsOf, trained, withRules } from '../core/mastery.js';
+import { ELEMENTS, REACTIONS, TRAP_RUNE, reactionOf } from '../core/runes.js';
+import { CHARM } from '../core/charms.js';
+import { CHARGE, RANK, ULTIS, WINDUP, powerOf } from '../core/ulti.js';
+import { FIELDS } from '../core/fields.js';
 import { clearRoom, freshSave } from '../core/save.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
@@ -27,6 +31,7 @@ const bolum = (max = OPEN) => cubuk('bolum', 'Bölüm', 1, max);
 const agirlik = sec('agirlik', 'Kılıcın ağırlığı', Object.entries(WEIGHTS).map(([id, w]) => [id, w.ad]));
 const ROLE_LIST = Object.entries(ROLES).map(([id, r]) => [id, r.boss ? 'Bekçi' : r.ad]);
 const roles = sec('rol', 'Rakip', ROLE_LIST);
+const ELEMENT_LIST = Object.entries(ELEMENTS).map(([id, e]) => [id, e.ad]);
 const ruleName = id => Object.values(MASTERY).flatMap(b => b.kat.flat()).find(r => r.id === id).ad;
 const stampName = id => Object.values(PARTS).flatMap(p => p.damga).find(d => d.id === id).ad;
 const rule = (id, b, tier) => anahtar(id, ruleName(id), [`p_${b}`, GATES[tier]]);
@@ -179,6 +184,50 @@ export const MACHINES = Object.freeze([
       return { zincir, birim: 'can', yani: `Kanayan rakip bu canı ${STAMPS.bleedTime} saniyede yitirir.`, motor: { ad: 'Saniyede kanama', beklenen: total(zincir) / STAMPS.bleedTime, olculen: lab.measureBleed(kit), pay: 1e-6 }, cizim: { tip: 'liste', satir: [[stampName('cengel'), `Sersemleme ${sn(STAGGER.time)} → ${sn(STAGGER.time * STAMPS.hook)}`], [stampName('kanat'), `Her sersemletmede ${tr(hp * STAMPS.wing, 1)} kalkan`], [stampName('deri'), `Darbe yiyince DÖN'ün beklemesi ${kat(STAMPS.leather)}`], [stampName('tel'), `Her isabet DÖN'ü ${sn(STAMPS.wire)} doldurur`], [stampName('jilet'), 'Sırtından vuruş hep kritik'], [stampName('enli'), `Savuruş yayı +${tr(STAMPS.arc * 180 / Math.PI, 0)}°`]] } };
     }
   },
+  {
+    id: 'tepkime', grup: 'sen', ico: 'run', ad: 'Rün tepkimesi', ne: 'İki element bir rakipte buluşunca ne olur?', islev: ['runes.reactionOf', 'runes.imbue', 'runes.react', 'runes.strike', 'status.afflict'],
+    ayar: [sec('iz', 'Rakipteki iz', ELEMENT_LIST), sec('gelen', 'Değen element', ELEMENT_LIST), level('namlu'), points('vur'), agirlik], bas: s => ({ iz: 'kor', gelen: 'ayaz', ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }),
+    hesap(v) {
+      const kit = gearOf(v), id = reactionOf(v.iz, v.gelen), c = REACTIONS[id], m = lab.measureReaction(kit, v.iz, v.gelen), zincir = [ilk('Savuruşun', kit.swing[0].dmg), carp('Tepkimenin payı', c?.dmg || 0)], traps = Object.entries(TRAP_RUNE).filter(([, el]) => el === v.gelen).map(([k]) => TRAPS[k].ad);
+      return {
+        zincir, birim: 'can', cevap: [c ? c.ad : 'Yok'], yani: c ? `${c.ne}${c.dmg ? '' : ' Kendisi can götürmez.'}` : 'Aynı element yalnızca izin süresini yeniler: tepkime için iki ayrı element gerekir.', motor: { ad: m.id ? `${REACTIONS[m.id].ad}: götürdüğü can` : 'Tepkime olmadı', beklenen: total(zincir), olculen: m.dmg, pay: 0.01 },
+        cizim: { tip: 'liste', satir: c ? [['Bozduğu denge', c.poise ? tr(c.poise * kit.swing[0].poise / HERO.swing[0].poise, 0) : 'yok'], ['Yayıldığı alan', c.r ? `${c.r} birim` : 'yalnızca o rakip'], ['Süresi', c.time ? sn(c.time) : 'anlık'], ['Tuzakla', traps.length ? `${ELEMENTS[v.iz].ad} izli rakibi ${traps[0]} üstüne çek` : `${ELEMENTS[v.gelen].ad} taşıyan tuzak yok`]] : [['Tepkime', 'yok'], ['İz', `${ELEMENTS[v.iz].ad} yenilenir`]] }
+      };
+    }
+  },
+  {
+    id: 'iyiles', grup: 'sen', ico: 'kan', ad: 'Odadaki iyileşme', ne: 'Bir odada en çok ne kadar can döner?', islev: ['combat.heal', 'combat.healLeft', 'charms.joinCharms', 'fields.stepFields'],
+    ayar: [cubuk('dusen', 'Kan Taşı: düşen rakip', 0, 16), cubuk('kusursuz', 'Ak Tüy: kusursuz kaçınma', 0, 12), anahtar('siginak', 'Sığınak'), level('zirh')], bas: s => ({ dusen: 5, kusursuz: 2, siginak: false, ...fromSave(s, 'zirh') }),
+    hesap(v) {
+      const kit = gearOf(v), { hp } = kit, f = FIELDS.siginak, zincir = [ilk('Kan Taşı', hp * CHARM.blood * v.dusen), topla('Ak Tüy', hp * CHARM.feather * v.kusursuz), topla('Sığınak', v.siginak ? hp * f.heal * f.time / f.every : 0)], tavan = hp * HERO.heal, x = Math.min(tavan, total(zincir));
+      return { zincir, tavan, birim: 'can', yani: total(zincir) >= tavan ? `Tavana dayandı: bir odada ne yaparsan yap canının ${pct(HERO.heal)} kadarı döner.` : `Odanın tavanı ${tr(tavan, 0)} can. Oda değişince bütçe yenilenir.`, motor: { ad: 'Odada dönen can', beklenen: x, olculen: lab.measureMend(kit, { kills: v.dusen, perfects: v.kusursuz, shelter: v.siginak }), pay: 0.01 }, cizim: { tip: 'sira', ad: 'Kaynaklar ve tavan', kutu: [...zincir.map(k => ({ ad: k.ad, x: k.x, on: false })), { ad: 'Tavan', x: tavan, on: true }] } };
+    }
+  },
+  {
+    id: 'kalkan', grup: 'sen', ico: 'muska', ad: 'Kalkan', ne: 'Kalkanın en çok ne kadar büyür?', islev: ['combat.guardUp', 'charms.joinCharms', 'ulti.stepUlti'],
+    ayar: [anahtar('muska', 'Kale Muskası'), cubuk('kestigi', 'Demir Çark: DÖN\'ün kestiği', 0, 6), anahtar('siginak', 'Sığınak'), level('zirh')], bas: s => ({ muska: true, kestigi: 3, siginak: false, ...fromSave(s, 'zirh') }),
+    hesap(v) {
+      const kit = gearOf(v), { hp } = kit, zincir = [ilk('Kale Muskası', v.muska ? hp * CHARM.ward : 0), topla('Demir Çark', hp * CHARM.wheel * v.kestigi), topla('Sığınak', v.siginak ? hp * ULTIS.siginak.shield : 0)], tavan = hp * HERO.shield, x = Math.min(tavan, total(zincir));
+      return { zincir, tavan, birim: 'kalkan', yani: total(zincir) >= tavan ? `Tavana dayandı: kalkan hiçbir zaman canının ${pct(HERO.shield)} kadarını geçmez.` : `Darbe önce kalkandan gider. Tavanı ${tr(tavan, 0)}.`, motor: { ad: 'Eldeki kalkan', beklenen: x, olculen: lab.measureGuard(kit, { ward: v.muska, cut: v.kestigi, shelter: v.siginak }), pay: 0.01 }, cizim: { tip: 'sira', ad: 'Kaynaklar ve tavan', kutu: [...zincir.map(k => ({ ad: k.ad, x: k.x, on: false })), { ad: 'Tavan', x: tavan, on: true }] } };
+    }
+  },
+  {
+    id: 'ulti', grup: 'sen', ico: 'ulti', ad: 'Ulti darbesi', ne: 'Dolu ulti bir rakipten ne götürür?', islev: ['ulti.stepUlti', 'ulti.strike', 'ulti.powerOf', 'ulti.activeUlti'],
+    ayar: [sec('hangi', 'Ulti', ['firtina', 'yargi'].map(id => [id, ULTIS[id].ad])), cubuk('altin', 'Altınla basamak', 0, RANK.altin.max), cubuk('kirik', 'Kırık basamağı (Paket 2)', 0, RANK.kirik.max), level('namlu'), points('vur'), agirlik],
+    bas: s => { const hangi = s.ulti.secili === 'firtina' ? 'firtina' : 'yargi'; return { hangi, altin: s.ulti.altin[hangi], kirik: s.ulti.kirik[hangi], ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }; },
+    hesap(v) {
+      const kit = gearOf(v), c = ULTIS[v.hangi], turns = c.every ? Math.round(c.live / c.every) : 1, zincir = [ilk('Savuruşun', kit.swing[0].dmg), carp('Darbenin payı', c.dmg), carp('Basamaklar', powerOf(v.altin, v.kirik)), carp('Çarpma sayısı', turns, 0)], m = lab.measureUlti(kit, v.hangi, powerOf(v.altin, v.kirik)), x = total(zincir);
+      return { zincir, birim: 'can', yani: `${turns > 1 ? 'Çemberin içinde kalan rakip bunun hepsini yer.' : 'Önündeki sıranın her birine ayrı ayrı iner, kalkanı da kırar.'} Hazırlığı ${sn(WINDUP)}: üç ultide de aynıdır.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: m.dmg, pay: 0.01 }, cizim: { tip: 'zaman', parca: [['hazir', WINDUP], ['vur', c.live], ['bos', c.end]], ad: { hazir: 'Hazırlık', vur: 'İşi', bos: 'Toparlanma' } } };
+    }
+  },
+  {
+    id: 'dolum', grup: 'sen', ico: 'yargi', ad: 'Ulti dolumu', ne: 'Bu kadar iş ultiyi yüzde kaç doldurur?', islev: ['ulti.joinUlti', 'hooks.listen', 'hooks.hear', 'ulti.add'],
+    ayar: [cubuk('vur', 'VUR isabeti', 0, 80), cubuk('don', 'DÖN isabeti', 0, 20), cubuk('kusursuz', 'Kusursuz kaçınma', 0, 8), cubuk('olum', 'Düşen rakip', 0, 20)], bas: () => ({ vur: 20, don: 4, kusursuz: 2, olum: 5 }),
+    hesap(v) {
+      const zincir = [ilk('VUR', v.vur * CHARGE.hit.vur, 3), topla('DÖN', v.don * CHARGE.hit.don, 3), topla('Kusursuz', v.kusursuz * CHARGE.kusursuz, 3), topla('Düşen', v.olum * CHARGE.olum, 3)];
+      return { zincir, tavan: 1, birim: '', yuzde: true, yani: `Yalnızca vurarak ${Math.ceil(1 / CHARGE.hit.vur)} isabet, yalnızca kusursuz kaçınarak ${Math.ceil(1 / CHARGE.kusursuz)} kaçınma gerekir.`, motor: { ad: 'Düğmenin doluluğu', beklenen: Math.min(1, total(zincir)), olculen: lab.measureCharge(v), pay: 0.001, yuzde: true }, cizim: { tip: 'sira', ad: 'Payların yüzdesi', kutu: zincir.map(k => ({ ad: k.ad, x: k.x * 100, on: k.x === Math.max(...zincir.map(q => q.x)) })) } };
+    }
+  },
 
   /* ==================== RAKİP ==================== */
   {
@@ -229,6 +278,14 @@ export const MACHINES = Object.freeze([
     hesap(v) {
       const { move } = attackOf(v.saldiri), cfg = ROLES[v.rol], zincir = [ilk('Saldırı', move.dmg), carp('Yoldaşa değen payı', move.kind === 'halka' ? 0 : FRIENDLY.dmg)], x = total(zincir), m = lab.measureFriend(v.rol, move.dmg);
       return { zincir, birim: 'can', yani: move.kind === 'halka' ? 'Halka yalnızca seni arar, yoldaşlara değmez.' : `Canının ${pct(x / cfg.hp)} kadarı. Dengesini de ${FRIENDLY.poise} bozar; duvara çarpan hamle ${sn(WALL_STUN)} sersemletir.`, motor: { ad: 'Yoldaşın yitirdiği', beklenen: x, olculen: move.kind === 'halka' ? 0 : m.dmg, pay: 0.01 }, cizim: { tip: 'can', tam: cfg.hp, kalkan: 0, giden: x } };
+    }
+  },
+  {
+    id: 'tuzak', grup: 'rakip', ico: 'dag', ad: 'Tuzak', ne: 'Tuzağın üstünde duran ne yitirir?', islev: ['traps.stepTraps', 'traps.burn', 'traps.createTraps', 'ground.areaOf', 'road.growthAt'],
+    ayar: [sec('tuzak', 'Tuzak', Object.entries(TRAPS).filter(([, c]) => !c.slow).map(([id, c]) => [id, c.ad])), sec('kim', 'Üstündeki', [['sen', 'Sen'], ...ROLE_LIST]), bolum()], bas: s => ({ tuzak: 'diken', kim: 'hamleci', ...fromSave(s, 'bolum') }),
+    hesap(v) {
+      const c = TRAPS[v.tuzak], you = v.kim === 'sen', g = growthAt(v.bolum), zincir = you ? [ilk('Sana darbesi', c.dmg), carp('Baskı', axesAt(pressureAt(v.bolum)).dmg), carp('Rakip gücü', g.dmg)] : [ilk('Rakibe darbesi', c.foe), carp('Rakip gücü', g.hp)], x = total(zincir), hp = you ? HERO.hp : ROLES[v.kim].hp * g.hp;
+      return { zincir, birim: 'can', yani: `${you ? 'Yükseltmesiz canının' : 'Canının'} ${pct(x / hp)} kadarı. ${sn(c.warn)} önceden uyarır; bu süre hiçbir bölümde kısalmaz.${c.plate ? ' Yalnızca basılınca dolar.' : ''}`, motor: { ad: 'Bir değişte giden', beklenen: x, olculen: lab.measureTrap(v.tuzak, v.kim, v.bolum).dmg, pay: 0.01 }, cizim: { tip: 'zaman', parca: [['izle', c.rest], ['kilit', c.warn], ['vur', c.live]], ad: { izle: 'Bekler', kilit: 'Uyarır: çık', vur: 'Yakar' } } };
     }
   },
   {

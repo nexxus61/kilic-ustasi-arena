@@ -47,7 +47,7 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gearOf(save)), ...more }),
     board: canvas => runBoard(canvas, quality),
     sound(name) { audio.unlock(); audio.play(name); },
-    yard: (canvas, hand, speed, onStep) => runBout(canvas, quality, { make: () => yard(gearOf(save)), hand, speed, view: 270, inset: { top: 0, left: 0, right: 0, bottom: 130 }, onStep }),
+    yard: (canvas, hand, speed, onStep) => runBout(canvas, quality, { make: () => yard(gearOf(save)), hand, speed, view: 270, inset: { top: 0, left: 0, right: 0, bottom: 130 }, onStep(w) { if (w.hero.act !== 'ulti') w.hero.ult = 1; onStep(); } }),
     room: (canvas, n, kit) => runBout(canvas, quality, { make: () => roomOf(n(), kit()), key: () => `${n()}${JSON.stringify(kit())}`, view: 560, speed: () => (still ? 0 : 1) }).stop,
     race: (a, b, pick, onCount) => runRace(a, b, quality, pick, onCount)
   };

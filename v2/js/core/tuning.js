@@ -47,7 +47,7 @@ export const ROLES = freeze({
   okcu: {
     ad: 'Okçu', cost: 1, hp: 36, r: 16, speed: 172, turn: 9, poise: 20, mass: 0.8, near: 170, far: 238,
     /* hop: dibine girilince geri sıçrar ve hemen ok kurar. near: bu kadar yaklaşınca • rest: iki sıçrama arası • quick: sıçradıktan sonraki atışta izlemenin payı */
-    hop: { near: 175, dist: 120, time: 0.3, rest: 1.4, quick: 0.25 },
+    hop: { near: 175, dist: 120, time: 0.3, rest: 1.3, quick: 0.05 },
     attack: { kind: 'ok', range: FAIR, track: 0.62, lock: 0.32, speed: 560, half: 5, recover: 0.45, dmg: 11, rest: 2 }
   },
   kalkanli: {

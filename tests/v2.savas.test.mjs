@@ -197,7 +197,7 @@ test('Okçu: dibine girilince geri sıçrar ve hemen ok kurar; sıçrayışı di
 });
 test('Yalnız Okçu: üstüne yürüyüp yalnızca VUR\'a basmak artık her zorlukta kazandırmaz', () => {
   const rate = level => { let won = 0; for (let seed = 1; seed <= 16; seed++) { const w = createBattle({ trial: 'okcu', level, seed: seed * 101 }), i = hands(); i.hold.add('vur'); for (let n = 0; n < 60 * 150 && !isOver(w); n++) { const h = w.hero; let t = null, b = 1e9; for (const e of w.enemies) if (e.state !== 'dead' && e.state !== 'spawn') { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < b) { b = d; t = e; } } i.x = i.y = 0; if (t && b > 70) { i.x = (t.x - h.x) / b; i.y = (t.y - h.y) / b; } step(w, i); w.events.length = 0; } won += w.phase === 'won'; } return won / 16; };
-  const [easy, mid, hard] = Object.keys(LEVELS).map(rate); assert.ok(easy < 1 && mid <= 0.65 && hard <= 0.25, `${easy} ${mid} ${hard}`);
+  const [easy, mid, hard] = Object.keys(LEVELS).map(rate); assert.ok(easy <= 0.8 && mid <= 0.5 && hard <= 0.2, `${easy} ${mid} ${hard}`);
 });
 
 /* ==================== BASKI VE AKIŞ ==================== */
