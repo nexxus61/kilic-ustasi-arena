@@ -30,6 +30,10 @@ const RECIPES = {
   don: { urgent: true, parts: [['noise', 420, 2200, 0.26, 0.110, 0, 0.05], ['sine', 120, 70, 0.22, 0.080, 0, 0.004]] },
   kilit: { urgent: true, parts: [['square', 720, 700, 0.055, 0.022, 0, 0.002]] },   // uyarı kilitlendi: kaçma anı kulaktan da gelir
   kilit_ok: { urgent: true, parts: [['triangle', 1180, 1240, 0.07, 0.045, 0, 0.002]] },
+  tetik: { parts: [['square', 310, 250, 0.05, 0.026, 0, 0.002], ['noise', 2600, 1800, 0.04, 0.040, 0, 0.002]] }, // tuzak uyardı
+  diken: { parts: [['noise', 4200, 2200, 0.09, 0.080, 0, 0.001], ['sine', 150, 70, 0.14, 0.080, 0, 0.002]] },
+  yildirim: { urgent: true, parts: [['noise', 6800, 900, 0.22, 0.120, 0, 0.001], ['sawtooth', 210, 60, 0.18, 0.050, 0, 0.002]] },
+  ates: { parts: [['noise', 380, 900, 0.90, 0.090, 0, 0.08]] },
   hamle: { parts: [['noise', 900, 300, 0.16, 0.070, 0, 0.01]] },
   yere_vur: { parts: [['sine', 96, 38, 0.26, 0.140, 0, 0.003], ['noise', 700, 200, 0.16, 0.080, 0, 0.002]] },
   ok_at: { parts: [['noise', 3000, 1100, 0.07, 0.060, 0, 0.002], ['triangle', 430, 170, 0.08, 0.050, 0, 0.002]] },

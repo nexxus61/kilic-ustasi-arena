@@ -8,6 +8,7 @@ import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
+import { drawTraps } from './snares.js';
 import { createEffects } from './effects.js';
 import { shakeOf } from './reactions.js';
 
@@ -54,6 +55,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
+      drawTraps(g, w, profile, clock);
       for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }
       fx.drawCoins(g); trail(h, dt);
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }

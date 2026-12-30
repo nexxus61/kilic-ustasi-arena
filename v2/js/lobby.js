@@ -2,7 +2,7 @@
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
  * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
-import { LEVELS, ROLES, TRIALS } from './core/tuning.js';
+import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, earn, leaveRoom, recordKey, recordResult } from './core/save.js';
@@ -100,7 +100,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   };
   function openTraining() {
     const screen = showTraining({
-      trials: Object.entries(TRIALS).map(([id, t]) => ({ id, ad: t.ad, faces: [...new Set(t.rooms.flat(2))].map(r => portrait(r, 40)) })), levels: Object.entries(LEVELS).map(([id, l]) => [id, l.ad]), picked, record: best,
+      trials: Object.entries(TRIALS).map(([id, t]) => ({ id, ad: t.ad, faces: [...new Set((t.show ? t[t.show] : t.rooms).flat(2))].map(r => portrait(r, 40)) })), levels: Object.entries(LEVELS).map(([id, l]) => [id, l.ad]), picked, record: best,
       onPick(p) { settings.set('deneme', p.trial); settings.set('zorluk', p.level); }, onPlay: playTrial, onBack: open
     });
     visit(screen.show);
@@ -109,7 +109,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const met = getSave().tanidik; let watched = met.at(-1) || '';
     const { canvas } = showGuide({
       moves: moveTexts(touch), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
-      foes: Object.keys(FOES).map(role => ({ role, ad: ROLES[role].ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
+      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
     });
     visit(null, canvas && runMeeting(canvas, quality, () => watched));
   }

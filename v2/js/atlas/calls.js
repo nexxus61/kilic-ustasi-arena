@@ -5,16 +5,16 @@
 export const CALLS = Object.freeze({
   'core/battle.js': {
     'battle.pressureOf': '',
-    'battle.trialPlan': 'battle.pressureOf',
+    'battle.trialPlan': 'battle.pressureOf ground.layTraps',
     'battle.createBattle': 'forge.kitOf battle.trialPlan geometry.createRandom hero.createHero battle.enterRoom',
-    'battle.enterRoom': 'tuning.axesAt combat.tell',
+    'battle.enterRoom': 'tuning.axesAt traps.createTraps combat.tell',
     'battle.place': 'geometry.clamp enemies.createEnemy combat.tell',
     'battle.send': 'battle.place',
     'battle.sendWave': 'battle.send',
     'battle.watchBoss': 'combat.kill battle.send combat.tell',
     'battle.direct': 'battle.sendWave battle.watchBoss combat.tell combat.breathe battle.enterRoom',
     'battle.isOver': '',
-    'battle.step': 'hero.stepHero enemies.stalk enemies.giveTurns enemies.stepEnemy enemies.stepArrows enemies.separate battle.direct'
+    'battle.step': 'traps.stepTraps hero.stepHero enemies.stalk enemies.giveTurns enemies.stepEnemy enemies.stepArrows enemies.separate battle.direct'
   },
   'core/combat.js': {
     'combat.tell': '',
@@ -64,7 +64,7 @@ export const CALLS = Object.freeze({
     'enemies.giveTurns': 'enemies.wantsAttack enemies.busyCount enemies.urge enemies.movesFor enemies.startWindup',
     'enemies.busyCount': '',
     'enemies.startWindup': 'combat.setState enemies.predictOf combat.tell',
-    'enemies.roam': 'enemies.urge enemies.foresee geometry.turnBy combat.alive enemies.steer',
+    'enemies.roam': 'enemies.urge enemies.foresee geometry.turnBy combat.alive traps.shun enemies.steer',
     'enemies.hopAway': 'geometry.clamp combat.setState combat.tell',
     'enemies.steer': '',
     'enemies.stepEnemy': 'combat.setState enemies.slide combat.bleed combat.tell enemies.hopAway enemies.roam enemies.steer enemies.dragShape enemies.backToRoam enemies.busyCount enemies.clearShot enemies.startWindup combat.crash enemies.AIM.hamle enemies.AIM.ok enemies.AIM.darbe enemies.AIM.atla enemies.AIM.halka enemies.AIM.yarik enemies.STRIKE.hamle enemies.STRIKE.ok enemies.STRIKE.darbe enemies.STRIKE.atla enemies.STRIKE.halka enemies.STRIKE.yarik',
@@ -95,6 +95,14 @@ export const CALLS = Object.freeze({
     'geometry.touches': 'geometry.lineDistance geometry.turnTo',
     'geometry.ahead': '',
     'geometry.createRandom': ''
+  },
+  'core/ground.js': {
+    'ground.areaOf': '',
+    'ground.reachOf': 'geometry.lineDistance',
+    'ground.pointsOf': '',
+    'ground.gapOf': 'ground.pointsOf ground.reachOf',
+    'ground.byWall': '',
+    'ground.layTraps': 'geometry.createRandom ground.byWall ground.areaOf ground.reachOf ground.gapOf'
   },
   'core/hero.js': {
     'hero.createHero': 'geometry.clamp',
@@ -139,8 +147,9 @@ export const CALLS = Object.freeze({
     'road.budgetAt': 'road.roomOf',
     'road.wavesAt': 'road.isBoss geometry.createRandom road.budgetAt',
     'road.helpersAt': '',
+    'road.trapsAt': 'road.actOf road.isBoss geometry.createRandom',
     'road.share': '',
-    'road.roomPlan': 'road.wavesAt road.share road.goldAt road.pressureAt road.growthAt road.isBoss road.helpersAt road.actOf',
+    'road.roomPlan': 'road.wavesAt road.share road.goldAt road.pressureAt road.growthAt road.isBoss ground.layTraps road.trapsAt road.helpersAt road.actOf',
     'road.actPlan': 'road.roomPlan'
   },
   'core/save.js': {
@@ -155,6 +164,15 @@ export const CALLS = Object.freeze({
     'save.clearRoom': 'road.isBoss',
     'save.leaveRoom': '',
     'save.recordResult': 'save.recordKey'
+  },
+  'core/traps.js': {
+    'traps.createTraps': '',
+    'traps.grounded': 'combat.alive',
+    'traps.onIt': 'geometry.touches',
+    'traps.burn': 'combat.strikeHero traps.heart traps.grounded traps.onIt combat.hitEnemy',
+    'traps.heart': '',
+    'traps.stepTraps': 'geometry.touches traps.grounded combat.tell traps.burn',
+    'traps.shun': 'ground.reachOf geometry.lineDistance'
   },
   'core/tuning.js': {
     'tuning.freeze': '',
@@ -230,9 +248,20 @@ export const CALLS = Object.freeze({
     'scene.restyle': 'effects.setQuality',
     'scene.release': '',
     'scene.react': 'reactions.shakeOf',
-    'scene.draw': 'scene.at warnings.drawSpawn warnings.drawWarning scene.trail figures.drawEnemy figures.drawHero figures.drawSlash figures.drawArrow figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
+    'scene.draw': 'scene.at snares.drawTraps warnings.drawSpawn warnings.drawWarning scene.trail figures.drawEnemy figures.drawHero figures.drawSlash figures.drawArrow figures.drawBars scene.pointers effects.step camera.follow effects.drawCoins effects.draw effects.drawWords',
     'scene.trail': '',
     'scene.pointers': 'geometry.clamp'
+  },
+  'view/snares.js': {
+    'snares.disc': '',
+    'snares.wave': '',
+    'snares.diken': 'snares.disc',
+    'snares.buz': 'snares.disc snares.wave',
+    'snares.yildirim': 'snares.disc snares.wave',
+    'snares.ates': 'warnings.trace snares.at snares.wave snares.disc',
+    'snares.at': '',
+    'snares.drawTraps': 'warnings.trace snares.diken snares.buz snares.yildirim snares.ates',
+    'snares.drawTrap': 'snares.diken snares.buz snares.yildirim snares.ates'
   },
   'view/warnings.js': {
     'warnings.trace': 'warnings.lane',
@@ -245,6 +274,7 @@ export const CALLS = Object.freeze({
     'warnings.drawSpawn': ''
   },
   'fight.js': {
+    'fight.nameOf': '',
     'fight.startFight': 'fight-screen.showFight fight.pause scene.createScene fight.layout fight.onKey fight.begin fight.stop fight.back feel.on scene.restyle',
     'fight.begin': 'battle.createBattle fight.layout fight.run input.clear fight-screen.close fight-screen.gold',
     'fight.layout': 'quality.settle scene.resize fight-screen.insets quality.pixelRatio scene.draw',
@@ -255,14 +285,14 @@ export const CALLS = Object.freeze({
     'fight.showBoss': 'fight-screen.boss',
     'fight.react': 'reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter fight.layout scene.react audio.play feel.buzz fight-screen.gold quality.settle',
     'fight.enter': 'fight.introduce fight.greet fight-screen.rooms',
-    'fight.greet': 'fight-screen.say',
-    'fight.introduce': 'fight.halt fight.show lore.moveTexts practice.runMeeting fight.layout input.clear fight-screen.meet',
+    'fight.greet': 'fight.nameOf fight-screen.say',
+    'fight.introduce': 'fight.halt fight.show fight.nameOf lore.moveTexts practice.runMeeting fight.layout input.clear fight-screen.meet',
     'fight.onStart': 'fight.run fight-screen.close input.clear',
     'fight.pause': 'battle.isOver fight.halt fight.resume fight.again fight.leave fight.layout input.clear fight-screen.paused feel.on feel.set',
     'fight.resume': 'fight.run fight-screen.close input.clear',
     'fight.again': 'fight.halt fight.begin',
     'fight.leave': 'fight.stop',
-    'fight.finish': 'fight.halt fight.again fight.leave input.clear fight-screen.result',
+    'fight.finish': 'fight.halt fight.again fight.leave fight.nameOf input.clear fight-screen.result',
     'fight.stop': 'fight.halt fight.onKey input.clear fight-screen.leave',
     'fight.onKey': 'fight.pause',
     'fight.back': 'fight.pause fight.leave'
@@ -336,7 +366,7 @@ export const CALLS = Object.freeze({
     'practice.chain': '',
     'practice.three': 'practice.chain',
     'practice.LOCK': 'tuning.axesAt',
-    'practice.perform': 'battle.createBattle mastery.withRules tuning.axesAt enemies.createEnemy combat.setState',
+    'practice.perform': 'battle.createBattle mastery.withRules tuning.axesAt enemies.createEnemy combat.setState traps.createTraps ground.areaOf',
     'practice.perform.tick': 'battle.step',
     'practice.rehearse': 'practice.perform',
     'practice.meeting': 'forge.kitOf practice.perform',
@@ -344,7 +374,7 @@ export const CALLS = Object.freeze({
     'practice.start': '',
     'practice.runDemo': 'practice.runShow practice.rehearse',
     'practice.runMeeting': 'practice.runShow practice.meeting',
-    'practice.portrait': 'enemies.createEnemy battle.createBattle combat.setState figures.drawEnemy'
+    'practice.portrait': 'snares.drawTrap ground.areaOf enemies.createEnemy battle.createBattle combat.setState figures.drawEnemy'
   },
   'settings.js': {
     'settings.openSettings': 'side-screens.showSettings practice.runHall forge.kitOf settings.showQuality feel.on side-screens.save',

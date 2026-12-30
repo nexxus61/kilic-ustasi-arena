@@ -109,7 +109,8 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .trial { min-height: 116px; padding: 12px 10px; display: grid; justify-items: center; align-content: center; gap: 5px; font: inherit; color: var(--text); text-align: center; cursor: pointer; touch-action: manipulation; }
 .trial b { font: 700 18px/1.1 var(--title); } .trial small { font-size: 13.5px; color: var(--dim); } .trial.on { --edge: var(--gold); --fill: #33263a; --w: 2.5px; } .trial.on b { color: var(--gold-hi); }
 .faces { display: flex; } .faces .face { width: 40px; height: 40px; } .faces .face + .face { margin-left: -5px; }
-@media (min-width: 700px) { .trials { grid-template-columns: repeat(4, 1fr); } }
+.trial:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 700px) { .trials { grid-template-columns: repeat(5, 1fr); } .trial:last-child:nth-child(odd) { grid-column: auto; } }
 .training .body { max-width: 720px; margin: 0 auto; }
 
 /* ==================== NASIL OYNANIR ==================== */

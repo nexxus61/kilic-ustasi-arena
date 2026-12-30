@@ -35,12 +35,12 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 
 /* ==================== RAKİBE DARBE ==================== */
 export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip'
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' • through: kalkan tutmaz
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
   const cfg = ROLES[e.role], from = Math.atan2(hit.y - e.y, hit.x - e.x);
   let { dmg, poise, push } = hit, blocked = false;
-  if (guarding(e)) {
+  if (guarding(e) && !hit.through) {
     if (hit.kind === 'don') { e.broken = true; e.poise = 0; tell(w, 'kalkan_kir', e.x, e.y, { a: from }); }
     else if (Math.abs(turnTo(e.face, from)) <= cfg.guard.half) { blocked = true; dmg *= cfg.guard.dmg; poise *= cfg.guard.poise; push *= 0.25; }
   }
@@ -91,13 +91,14 @@ export function sendBack(w, arrow) {
 }
 
 /* ==================== KAHRAMANA DARBE ==================== */
-/* Saldırı alanı kahramana değiyor mu? Dönen: 'hit' | 'perfect' | 'siper' | '' (değmedi veya dokunulmaz). */
+/* source.trap: tuzak bir saldırı değildir, zamanı bellidir. Kusursuz kaçınma ve Siper Dönüş ona işlemez, dokunulmazlık işler.
+ * Saldırı alanı kahramana değiyor mu? Dönen: 'hit' | 'perfect' | 'siper' | '' (değmedi veya dokunulmaz). */
 export function strikeHero(w, shape, source, dmg) {
   const h = w.hero, { has, dash, spin } = h.kit;
   if (h.hp <= 0) return '';
-  if (h.since <= dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
+  if (!source.trap && h.since <= dash.perfect && (touches(shape, h.x, h.y, h.r) || touches(shape, h.fromX, h.fromY, h.r))) { perfect(w); return 'perfect'; }
   if (h.safe > 0 || !touches(shape, h.x, h.y, h.r * HERO.hitbox)) return '';
-  if (has.siper && h.act === 'spin' && h.t < spin.windup + spin.active) { tell(w, 'siper', h.x, h.y, { a: Math.atan2(source.y - h.y, source.x - h.x) }); return 'siper'; }
+  if (has.siper && !source.trap && h.act === 'spin' && h.t < spin.windup + spin.active) { tell(w, 'siper', h.x, h.y, { a: Math.atan2(source.y - h.y, source.x - h.x) }); return 'siper'; }
   const a = Math.atan2(h.y - source.y, h.x - source.x), amount = soften(h, dmg * w.axes.dmg * w.growth.dmg), held = Math.min(h.shield, amount);
   h.shield -= held; h.hp = Math.max(0, h.hp - amount + held); if (h.hp < 0.5) h.hp = 0; // ekranda 0 görünürken yaşamasın
   h.rhythm = 0;

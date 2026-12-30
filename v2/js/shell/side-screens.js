@@ -28,14 +28,14 @@ export function showTraining({ trials, levels, picked, record, onPick, onPlay, o
 export const moveList = moves => el('ul', { className: 'moves' }, ...moves.map(m => el('li', {}, m.ico ? icon(m.ico, `ico move ${m.k || ''}`) : el('kbd', { textContent: m.key }), el('p', {}, el('b', { textContent: m.ad }), m.key && m.ico ? el('kbd', { textContent: m.key }) : null, el('span', { textContent: m.ne })))));
 /* moves: [{ ico, k, ad, key, ne }] • rules: [{ ico, ad, ne }] • foes: [{ role, ad, ne, face, known }] */
 export function showGuide({ moves, rules, foes, watched, onWatch, onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Rakibin saldırısı ve doğru cevabı' }), text = el('p'), picks = foes.map(f => {
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Rakibin veya tuzağın yaptığı ve doğru cevabı' }), text = el('p'), picks = foes.map(f => {
     const b = pickable(el('button', { type: 'button', className: 'plate foe-pick', onclick: () => choose(f.role) }, f.known ? f.face : icon('kilit'), el('small', { textContent: f.known ? f.ad : 'Bilinmiyor' })), false, `rakip-${f.role}`); b.disabled = !f.known; return b;
   });
   function choose(role) { onWatch(role); foes.forEach((f, i) => { const on = f.role === role; picks[i].classList.toggle('on', on); picks[i].setAttribute('aria-pressed', on); if (on) text.replaceChildren(el('b', { textContent: `${f.ad}. ` }), f.ne); }); }
   const seen = foes.some(f => f.known);
   page('guide', 'Nasıl Oynanır', onBack,
     card('Hamleler', moveList(moves)),
-    card('Rakipler', seen ? el('div', { className: 'stage' }, canvas) : null, seen ? text : line('Karşılaştığın her rakip burada görünür: nasıl saldırdığı ve nasıl yenildiği.'), el('div', { className: 'foe-picks', role: 'group', 'aria-label': 'Rakipler' }, ...picks)),
+    card('Rakipler ve tuzaklar', seen ? el('div', { className: 'stage' }, canvas) : null, seen ? text : line('Karşılaştığın her rakip ve tuzak burada görünür: ne yaptığı ve nasıl alt edildiği.'), el('div', { className: 'foe-picks', role: 'group', 'aria-label': 'Rakipler ve tuzaklar' }, ...picks)),
     card('Bilmen iyi olur', moveList(rules)));
   if (seen) choose(watched);
   return { canvas: seen ? canvas : null };

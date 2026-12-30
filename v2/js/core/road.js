@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { ROLES } from './tuning.js';
 import { clamp, createRandom } from './geometry.js';
+import { layTraps } from './ground.js';
 
 export const ACT = 10, OPEN = 100;                       // bir perdenin odası • şimdilik açık olan son bölüm
 export const ACTS = OPEN / ACT;
@@ -19,9 +20,10 @@ export const CURVES = Object.freeze({
   pressure: Object.freeze({ base: 0.02, rise: 0.57, bend: 0.78, act: 0.08 }), // başlangıç • yol boyunca artış ve büküm • perde içi tırmanış
   growth: Object.freeze({ hp: 1.32, dmg: 0.6, poise: 0.88 }),                  // son bölümde eklenen pay
   gold: Object.freeze({ base: 90, act: 65, room: 0.07, boss: 0.37, again: 0.5 }),
-  budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24 })
+  budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24 }),
+  trap: Object.freeze({ from: 5, base: 1.2, act: 0.36, spread: 0.7, most: 4, boss: 3 })                 // ilk tuzaklı bölüm • sayısı: taban, perde payı, zar, tavan • tuzaklı ilk boss perdesi
 });
-const { pressure: P, growth: G, gold: A } = CURVES;
+const { pressure: P, growth: G, gold: A, trap: Z } = CURVES;
 /* Baskı başta çabuk artar, sonra yavaşlar; perde içinde de hafifçe tırmanır ki yeni perde kısa bir nefes olsun. */
 export const pressureAt = n => clamp(P.base + P.rise * (n / OPEN) ** P.bend + P.act * (roomOf(n) - 1) / (ACT - 1), 0, 1);
 /* Rakibin canı, dengesi ve darbesi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
@@ -60,6 +62,15 @@ export function helpersAt(act) {
   if (act <= 6) return [{ at: 0.66, list: [H, O] }, { at: 0.33, list: [H, H] }];
   return [{ at: 0.66, list: [O, O] }, { at: 0.33, list: [K, H] }];
 }
+/* Her perdenin kendi tuzağı vardır ve odanın ilkidir; yanına o güne dek açılmış olanlar gelir. İlk dört perde birer yenisini öğretir. */
+export const TRAP_ORDER = Object.freeze(['diken', 'buz', 'yildirim', 'ates']);
+export function trapsAt(n) {
+  const act = actOf(n), boss = isBoss(n);
+  if (n < Z.from || boss && act < Z.boss) return [];
+  const R = createRandom(n * 104729 + 7), open = TRAP_ORDER.slice(0, act), count = Math.min(boss ? 2 : Z.most, Math.floor(Z.base + Z.act * (act - 1) + Z.spread * R())), list = [TRAP_ORDER[(act - 1) % TRAP_ORDER.length]];
+  while (list.length < count) { const fit = open.filter(k => list.filter(x => x === k).length < 2); list.push(fit[R() * fit.length | 0]); }
+  return list;
+}
 /* Odanın altını rakiplere tam sayı olarak bölünür; toplamı şaşmaz. */
 function share(gold, waves) {
   const all = waves.flat(), total = all.reduce((s, r) => s + ROLES[r].cost, 0); let seen = 0, paid = 0;
@@ -67,7 +78,7 @@ function share(gold, waves) {
 }
 export function roomPlan(n, enBolum = 0) {
   const waves = wavesAt(n);
-  return { bolum: n, waves, coins: share(goldAt(n, n <= enBolum), waves), pressure: pressureAt(n), growth: growthAt(n), boss: isBoss(n), helpers: isBoss(n) ? helpersAt(actOf(n)) : [] };
+  return { bolum: n, waves, coins: share(goldAt(n, n <= enBolum), waves), pressure: pressureAt(n), growth: growthAt(n), boss: isBoss(n), traps: layTraps(trapsAt(n), n * 15485863 + 3), helpers: isBoss(n) ? helpersAt(actOf(n)) : [] };
 }
 /* Bir perdenin odaları. first: başlanan bölüm; yarıda kalan perde oradan sürer. */
 export function actPlan(act, enBolum = 0, first = (act - 1) * ACT + 1) {

@@ -56,6 +56,8 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
+| `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
+| `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı yalnızca burada değişir |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
@@ -112,6 +114,24 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
   ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
 
+## Tuzaklar
+
+Zemin iki tarafa da aynı kuralla işler: seni de rakibini de vurur. Kalıcı güç vermez; düşürdüğün rakibin altını her zamanki gibi yerde kalır.
+
+| Tuzak | Ne yapar | Nasıl kullanılır |
+|---|---|---|
+| Diken | Uyarır, dikenler fırlar, dengeyi kırar | Kalabalığı üstüne çek veya it |
+| Buz | Vurmaz; yürüyüşü, rakibin ise bütün zamanını ağırlaştırır. ATIL etkilenmez | Rakibi buzda karşıla |
+| Yıldırım Plakası | Yalnızca basılınca dolar, sonra geniş alana düşer | Üstünden geç, peşindeki çarpılsın. ATIL basmaz |
+| Ateş Ocağı | Duvardaki ağızdan alev yolu çıkar, bir süre yanar | Rakibi alevin yoluna it |
+
+- **Uyarı** en az 0,8 sn'dir, zorlukla kısalmaz ve kehribar rengindedir (kırmızı rakibindir). Yanan alan, çizilen alanın kendisidir; en geniş tuzaktan yürüyerek çıkılır.
+- **Rakip** uyaran tuzaktan çekilir ama geç fark eder. Kilitlenmiş, sersem veya itilen rakip çekilemez: silah buradadır. Rakibe verdiği hasar bölümün gücüyle (`growthAt`) büyür.
+- **Kaçınma.** Tuzaktan ATIL ile geçilir ama kusursuz kaçınma ve Siper doğmaz: zamanı belli tuzak bedava ödül vermez.
+- **Yerleşim** (`layTraps`) tohumludur: başlangıç noktasından uzak, araları geçilir ve ilki her zaman duvar dibindedir; kenardan koşanın yolu kesilir. Av baskısı tuzağın bekleyişini kısaltır, uyarısını değil.
+- **Düğmeler.** Dikeyde arena düğmelerin üstünde biter. Kahraman tuzağa yaklaşınca tuzağın serbest alanda kaldığını birim testi on ekran boyunda denetler.
+- **Yol.** 5. bölümde Diken ile başlar, ilk dört perdenin her biri birini öğretir, sayı `CURVES.trap` ile artar. Oda başında ve biterken uykudadırlar. Yeni tuzak metni, tanıtım sahnesi ve çizimiyle gelir.
+
 ## Altın ve Demirci
 
 - **Altın** yalnızca temizlenen odadan gelir: düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 65 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
@@ -166,7 +186,7 @@ enBolum    geçilen en ileri bölüm (0–100)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
 demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
-tanidik    tanıtım kartı gösterilmiş rakipler; kart "Savaşa Başla" ile kapanınca yazılır
+tanidik    tanıtım kartı gösterilmiş rakipler ve tuzaklar; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 

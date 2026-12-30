@@ -79,11 +79,11 @@ export function showFight({ input, onPause, gold }) {
     /* Çift Adım: kaç atılış hazır */
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
     say(big, small = '', ms = 1600) { say.replaceChildren(el('strong', { textContent: big }), ...(small ? [el('span', { textContent: small })] : [])); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
-    /* Yeni rakip kartı. moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
-    meet({ boss, ad, about, moves, play, onStart }) {
-      const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': `${ad} saldırıyor, kahraman doğru cevabı veriyor` });
-      open(`meet${moves ? ' first' : ''}`, `Yeni rakip: ${ad}`, [
-        el('div', { className: 'who' }, el('span', { className: 'tag', textContent: boss ? 'BOSS' : 'YENİ RAKİP' }), el('h2', { textContent: ad })),
+    /* Yeni rakip veya tuzak kartı. tag: üstündeki etiket • scene: sahnenin sözlü tarifi • moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
+    meet({ tag, ad, scene, about, moves, play, onStart }) {
+      const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': scene });
+      open(`meet${moves ? ' first' : ''}`, `${tag}: ${ad}`, [
+        el('div', { className: 'who' }, el('span', { className: 'tag', textContent: tag }), el('h2', { textContent: ad })),
         el('div', { className: 'stage' }, stage), line(about, 'about'), moves && moveList(moves)
       ], [button('Savaşa Başla', onStart, 'btn primary', 'kilic')], true);
       onShut = play(stage);

@@ -144,6 +144,7 @@ export const BOOK = Object.freeze({
     'road.wavesAt': 'Bütçeyi rakiplere harcar ve dalgalara böler.',
     'road.helpersAt': 'Bossun hangi canda kimi çağıracağı.',
     'road.share': 'Odanın altınını rakiplere tam sayı olarak böler.',
+    'road.trapsAt': 'Bu odada hangi tuzaklar var? İlki perdenin kendi tuzağıdır.',
     'road.roomPlan': 'Bir odanın bütün planı: rakip, altın, baskı, güç.',
     'road.actPlan': 'Perdenin on odasını arka arkaya dizer.'
   } },
@@ -159,6 +160,23 @@ export const BOOK = Object.freeze({
     'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
+  } },
+  'core/ground.js': { ad: 'Zemin', ico: 'dag', ne: 'Tuzakların yeri: aynı bölüm herkese aynı zemindir.', islev: {
+    'ground.areaOf': 'Tuzağın yaktığı alan. Çizim, uyarı ve vuruş aynısını okur.',
+    'ground.reachOf': 'Bir noktanın tuzağa uzaklığı; içindeyse eksi.',
+    'ground.pointsOf': 'Uzun alanı uzaklık ölçmek için noktalara böler.',
+    'ground.gapOf': 'İki tuzağın arasında kalan geçit.',
+    'ground.byWall': 'Duvar dibinde bir yer ve oradan içeri bakan yön.',
+    'ground.layTraps': 'Tuzakları yerleştirir: ilki duvar dibine, hepsi başlangıç noktasından uzağa, araları geçilir.'
+  } },
+  'core/traps.js': { ad: 'Tuzaklar', ico: 'uyari', ne: 'Bekle, uyar, yak: seni de rakibini de aynı kuralla vurur.', islev: {
+    'traps.createTraps': 'Odanın tuzaklarını uykuda kurar; ilk uyarıları sıraya dizilir.',
+    'traps.grounded': 'Ayağı yerde mi? Atlayan boss tuzağa basmaz.',
+    'traps.onIt': 'Gövdenin ortası alanın içinde mi?',
+    'traps.burn': 'Yanan alandaki herkese vurur. Rakibe verdiği hasar bölümün gücüyle büyür.',
+    'traps.heart': 'İtişin geldiği nokta: alanın ortası.',
+    'traps.stepTraps': 'Tuzakların saati. Plaka basılana kadar bekler, buz yalnızca ağırlaştırır.',
+    'traps.shun': 'Yürüyen rakip uyaran tuzaktan çekilir ama geç fark eder; saldıran çekilemez.'
   } },
   'core/geometry.js': { ad: 'Geometri', ico: 'yon', ne: 'Açılar, uzaklıklar ve tohumlu zar.', islev: {
     'geometry.clamp': 'Sayıyı iki sınırın arasında tutar.',
@@ -217,6 +235,17 @@ export const BOOK = Object.freeze({
     'warnings.sight': 'Okçunun ince nişan çizgisi.',
     'warnings.line': 'Tek bir çizgi.',
     'warnings.drawSpawn': 'Rakibin doğacağı yerdeki işaret.'
+  } },
+  'view/snares.js': { ad: 'Tuzak çizimi', ico: 'dag', ne: 'Yerdeki iz, kehribar uyarı ve yanış.', islev: {
+    'snares.disc': 'Tek bir daire yolu.',
+    'snares.wave': 'Alevin ve yıldırımın titreşimi; aynı an hep aynı çizilir.',
+    'snares.diken': 'Dikenli taş: uyarıda uçları görünür, yakınca fırlar.',
+    'snares.buz': 'Çatlak buz ve üstündeki parıltılar.',
+    'snares.yildirim': 'Plaka ve dolum halkası; dolunca basılabilir.',
+    'snares.ates': 'Duvardaki ağız ve ondan çıkan alev.',
+    'snares.at': 'Alev yolunun üstünde bir nokta.',
+    'snares.drawTraps': 'Bütün tuzakları ve dolan uyarılarını çizer. Uyarı her grafik seviyesinde aynıdır.',
+    'snares.drawTrap': 'Kart ve seçim ekranı için tek tuzağın resmi.'
   } },
   'view/effects.js': { ad: 'Efektler', ico: 'uyari', ne: 'Kıvılcım, halka, yazı ve altın. Sabit havuzdan gelir.', islev: {
     'effects.createEffects': 'Bütün efektlerin yerini baştan ayırır; savaşta yenisi üretilmez.',
@@ -311,6 +340,7 @@ export const BOOK = Object.freeze({
   } },
   'fight.js': { ad: 'Savaş oturumu', ico: 'kilic', ne: 'Motoru, çizimi, sesi ve ekranı aynı karede buluşturur.', islev: {
     'fight.startFight': 'Savaş ekranını ve sahneyi açar.',
+    'fight.nameOf': 'Rakibin veya tuzağın ekranda yazan adı.',
     'fight.begin': 'Yeni tohumla savaşı baştan kurar.',
     'fight.layout': 'Ekran dönünce sahneyi yeniden yerleştirir.',
     'fight.run': 'Kare döngüsünü başlatır.',

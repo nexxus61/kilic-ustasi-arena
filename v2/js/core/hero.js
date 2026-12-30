@@ -12,7 +12,7 @@ import { RULES } from './mastery.js';
 export function createHero(kit, life = 1) {
   const hp = kit.hp * clamp(life, 0.01, 1);
   return {
-    kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı
+    kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
     since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1 // Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
@@ -163,7 +163,7 @@ export function stepHero(w, input, dt) {
 
   if (h.act === 'dash') h.vx = h.vy = 0;
   else {
-    const tx = mx * HERO.speed * walk, ty = my * HERO.speed * walk, ex = tx - h.vx, ey = ty - h.vy, gap = Math.hypot(ex, ey);
+    const top = HERO.speed * walk * h.haste, tx = mx * top, ty = my * top, ex = tx - h.vx, ey = ty - h.vy, gap = Math.hypot(ex, ey);
     const most = (Math.hypot(mx, my) > 0.05 ? HERO.accel : HERO.brake) * dt;
     if (gap <= most) { h.vx = tx; h.vy = ty; } else { h.vx += ex / gap * most; h.vy += ey / gap * most; }
     if (h.act === 'free' && Math.hypot(mx, my) > 0.15) h.face = turnBy(h.face, Math.atan2(my, mx), HERO.turn * dt);

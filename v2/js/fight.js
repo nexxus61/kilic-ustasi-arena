@@ -2,7 +2,7 @@
  * fight.js — Savaş oturumu: motoru (core/), çizimi (view/) ve kabuğun ekranını, girdisini, sesini birbirine bağlayan kare döngüsü.
  * Motor sabit adımla yürür; ekran 60, 90 veya 120 Hz olsa da savaş aynı hızdadır. Kaydı bilmez, olanı çağırana bildirir.
  * ==========================================================================*/
-import { ROLES, TICK } from './core/tuning.js';
+import { ROLES, TICK, TRAPS } from './core/tuning.js';
 import { createBattle, isOver, step } from './core/battle.js';
 import { createScene } from './view/scene.js';
 import { freezeOf, slowOf, soundOf } from './view/reactions.js';
@@ -10,10 +10,11 @@ import { showFight } from './shell/fight-screen.js';
 import { runMeeting } from './practice.js';
 import { BOSS_TIPS, FOES, TIPS, moveTexts } from './lore.js';
 
+const nameOf = id => (ROLES[id] || TRAPS[id]).ad; // rakip veya tuzak
 const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
- * known(rol), onMeet(rol): rakip daha önce tanıtıldı mı, tanıtıldı • onRoom(w, bölüm), onPause(w), onLost(w): kaydın işleneceği anlar
+ * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onRoom(w, bölüm), onPause(w), onLost(w): kaydın işleneceği anlar
  * onResult(w, { again, leave }): { heading, record, gains, rows, note, actions } • onLeave(): ekran kapandı */
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,17 +84,17 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   function enter(room) {
     const { bolum, boss } = w.plan.rooms[room], first = w.act ? (w.plan.rooms[0].bolum - 1) % 10 : 0, name = bolum ? `Bölüm ${bolum}` : `Oda ${room + 1}`;
     screen.rooms(name, room + first, w.rooms.length + first, boss);
-    const roles = [...new Set(w.rooms[room].flat())], stranger = roles.find(role => !known(role)), fresh = roles.find(role => !met.has(role));
-    roles.forEach(role => met.add(role));
-    const greet = () => { const tip = stranger ? '' : boss ? BOSS_TIPS[w.act] || TIPS.bekci : lessons[bolum] || (!w.act && fresh ? `${ROLES[fresh].ad}: ${TIPS[fresh]}` : ''); screen.say(boss ? ROLES.bekci.ad : name, tip, tip ? 5200 : 1400); };
-    if (stranger) introduce(stranger, greet); else greet();
+    const here = [...new Set([...w.rooms[room].flat(), ...w.traps.map(t => t.kind)])], stranger = here.find(id => !known(id)), fresh = here.find(id => !met.has(id));
+    here.forEach(id => met.add(id));
+    const greet = () => { const tip = stranger ? '' : boss ? BOSS_TIPS[w.act] || TIPS.bekci : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? ROLES.bekci.ad : name, tip, tip ? 5200 : 1400); };
+    if (stranger) introduce(stranger, greet); else greet(); // odada en çok bir kart: ötekini sonraki oda tanıtır
   }
-  /* Yeni rakip: savaş durur, saldırısı ve cevabı canlı gösterilir. "Tanıtıldı" ancak savaşa başlanınca yazılır. */
+  /* Yeni rakip veya tuzak: savaş durur, ne yaptığı ve cevabı canlı gösterilir. "Tanıtıldı" ancak karta basılınca yazılır. */
   function introduce(role, then) {
     halt(); input.clear(true); show();
     const first = !Object.keys(ROLES).some(known);
     screen.meet({
-      boss: !!ROLES[role].boss, ad: ROLES[role].ad, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role),
+      tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role),
       onStart() { onMeet(role); screen.close(); input.clear(true); then(); run(); }
     });
     layout();
@@ -117,8 +118,8 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     const time = `${Math.floor(w.time / 60) ? `${Math.floor(w.time / 60)} dk ` : ''}${Math.floor(w.time % 60)} sn`;
     screen.result({
       heading: out.heading || (won ? 'Kazandın' : 'Yenildin'), record: out.record,
-      won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${ROLES[role].ad} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
-      notes: [out.note, !won && worst.length ? `${ROLES[worst[0][0]].ad}: ${TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
+      won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${nameOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
+      notes: [out.note, !won && worst.length ? `${nameOf(worst[0][0])}: ${TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
     });
   }
   function stop() { if (stopped) return; halt(); stopped = true; observer?.disconnect(); window.removeEventListener('keydown', onKey); input.clear(); screen.leave(); }

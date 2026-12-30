@@ -84,17 +84,30 @@ export function axesAt(pressure) {
 }
 
 /* Av: isabet almadan koşup duran, zorluk ne olursa olsun, git gide sıkışır. calm: serbest süre • full: baskının doyduğu süre
- * land: isabetin geri aldığı süre • speed, rest, gap: doyunca rakibin hızı, bekleyişi ve uyarı arası bu katına gelir • cut: en çok kaç saniye sonraki yerine koşar */
-export const HUNT = freeze({ calm: 4, full: 13, land: 3, speed: 1.55, rest: 0.4, gap: 0.45, cut: 1.5 });
+ * land: isabetin geri aldığı süre • speed, rest, gap: doyunca rakibin hızı, bekleyişi ve uyarı arası bu katına gelir • cut: en çok kaç saniye sonraki yerine koşar
+ * trap: tuzakların bekleyişi bu kat hızlı geçer */
+export const HUNT = freeze({ calm: 4, full: 13, land: 3, speed: 1.55, rest: 0.4, gap: 0.45, cut: 1.5, trap: 2.2 });
+
+/* ==================== TUZAKLAR ==================== */
+/* Seni de rakibini de vurur. warn: uyarı; hiçbir zorlukta kısalmaz • live: yaktığı süre • rest: bekleyiş • first: odanın başındaki ilk bekleyiş
+ * dmg: sana • foe, poise: rakibe (bölümün rakip gücüyle büyür) • again: içinde kalan rakip bu arayla yeniden yanar • plate: basılınca tetiklenir (yarıçap)
+ * slow: vurmaz, üstündekini ağırlaştırır: seni yürürken, rakibi her hareketinde */
+export const TRAPS = freeze({
+  diken: { ad: 'Diken', r: 66, warn: 0.85, live: 0.3, rest: 2.2, first: 1.6, dmg: 13, foe: 28, poise: 44, push: 130, again: 9 },
+  buz: { ad: 'Buz', r: 100, slow: 0.65, first: 0 },
+  yildirim: { ad: 'Yıldırım Plakası', plate: 40, blast: 98, warn: 0.8, live: 0.2, rest: 3, first: 1.8, dmg: 14, foe: 34, poise: 60, push: 90, again: 9 },
+  ates: { ad: 'Ateş Ocağı', len: 290, half: 36, warn: 0.95, live: 1.4, rest: 2.4, first: 1.8, dmg: 11, foe: 14, poise: 16, push: 60, again: 0.6 }
+});
 
 /* ==================== DENEMELER ==================== */
-/* Bölümler gelene kadar motoru oynatan odalar. Oda = dalgalar; dalga = rol listesi. */
+/* Antrenmanın odaları. Oda = dalgalar; dalga = rol listesi • traps: her odanın tuzakları • show: seçim kartında rakiplerin yerine tuzaklar görünür */
 const H = 'hamleci', O = 'okcu', K = 'kalkanli';
 export const LEVELS = freeze({ kolay: { ad: 'Kolay', base: 0 }, orta: { ad: 'Orta', base: 0.3 }, zor: { ad: 'Zor', base: 0.65 } });
 export const TRIALS = freeze({
-  karma: { ad: 'Karma Deneme', rooms: [[[H], [H, H]], [[H, H], [H, H]], [[O], [H, O]], [[H, H, O], [H, O]], [[K], [K, H]], [[K, O], [H, H, O]], [[H, H, K], [O, O, H]], [[H, H, O, K], [H, H, O, O], [K, K]]] },
+  karma: { ad: 'Karma Deneme', rooms: [[[H], [H, H]], [[H, H], [H, H]], [[O], [H, O]], [[H, H, O], [H, O]], [[K], [K, H]], [[K, O], [H, H, O]], [[H, H, K], [O, O, H]], [[H, H, O, K], [H, H, O, O], [K, K]]], traps: [[], [], [], [], ['diken'], ['buz', 'diken'], ['yildirim', 'diken'], ['ates', 'yildirim', 'diken']] },
   hamleci: { ad: 'Yalnız Hamleci', rooms: [[[H]], [[H, H]], [[H, H], [H, H, H]], [[H, H, H], [H, H, H, H]]] },
   okcu: { ad: 'Yalnız Okçu', rooms: [[[O]], [[O, O]], [[O, O], [O, O, O]], [[O, O, O], [O, O, O, O]]] },
-  kalkanli: { ad: 'Yalnız Kalkanlı', rooms: [[[K]], [[K, K]], [[K, K], [K, K]], [[K, K, K], [K, K]]] }
+  kalkanli: { ad: 'Yalnız Kalkanlı', rooms: [[[K]], [[K, K]], [[K, K], [K, K]], [[K, K, K], [K, K]]] },
+  tuzakli: { ad: 'Tuzaklı Oda', rooms: [[[H], [H, H]], [[H, H], [O, H]], [[K, H], [H, H, O]], [[H, H, O], [K, H, H]]], traps: [['diken'], ['diken', 'buz'], ['yildirim', 'diken'], ['ates', 'yildirim', 'buz']], show: 'traps' }
 });
 export const ROOM = freeze({ ramp: 0.25, heal: 0.18, intro: 0.7, clear: 1.5, next: 1 }); // ramp: son odanın ek baskısı • heal: canın payı • next: bu kadar rakip kalınca yeni dalga gelir
