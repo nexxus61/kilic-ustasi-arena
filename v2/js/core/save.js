@@ -1,5 +1,5 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
@@ -8,14 +8,14 @@ import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoint
 import { ELEMENTS, activeRunes, freshRunes, isElement } from './runes.js';
 import { CHARMS, activeCharms, freshCharms, isCharm } from './charms.js';
 import { RANK, ULTIS, freshUlti, isUlti, ultiLock } from './ulti.js';
-import { cleanOwned, passed } from './unlock.js';
+import { GOLD_CAP, cleanOwned, passed } from './unlock.js';
 import { freshDuel, tierCount, tierOpensAt } from './duel.js';
 import { COSTUMES, FIRST, STEPS, freshCostumes, isCostume, wearCostume } from './costumes.js';
+import { cleanDaily, freshDaily } from './daily.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 6; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler
+export const SCHEMA = 6; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin
 const OLDER = [2, 3, 4, 5];  // ilerlemesi taşınan eski şemalar
-export const GOLD_CAP = 1e7;
 const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -24,7 +24,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -84,6 +84,7 @@ export function openSave(raw, now = 0) {
     const k = isObject(raw.kostum) ? raw.kostum : {}, steps = isObject(k.seviye) ? k.seviye : {};
     for (const id of Object.keys(COSTUMES)) save.kostum.seviye[id] = Math.max(id === FIRST ? 1 : 0, whole(steps[id], STEPS.max));
     if (isCostume(k.secili)) wearCostume(save, k.secili); // senin olmayan giyilmez, ilki kalır
+    save.gunluk = cleanDaily(isObject(raw.gunluk) ? raw.gunluk : {});
   }
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
@@ -98,7 +99,6 @@ function sameData(a, b) {
 }
 
 /* ==================== YOL ==================== */
-export const earn = (save, gold) => { save.altin = Math.min(GOLD_CAP, save.altin + Math.max(0, Math.floor(gold) || 0)); };
 /* Oda temizlendi: ilerleme işlenir, perde sürüyorsa kaldığın yer sonraki odadır. life: sonraki odaya girerkenki can payı */
 export function clearRoom(save, bolum, life) {
   save.enBolum = Math.max(save.enBolum, Math.min(OPEN, bolum));

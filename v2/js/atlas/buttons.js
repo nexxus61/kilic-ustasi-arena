@@ -12,6 +12,7 @@ import { buy } from '../core/unlock.js';
 import { gearOf } from '../core/gear.js';
 import { resetSave } from '../core/save.js';
 import { TIERS, shardsFor, winDuel } from '../core/duel.js';
+import { TASKS, collectDaily, rollDaily } from '../core/daily.js';
 import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 
 const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * ACT + 1;
@@ -58,6 +59,7 @@ export const SCREENS = Object.freeze([
       { id: 'ustalik', ad: 'Ustalık', ico: 'usta', tur: 'door', yer: 3, ne: 'Seçim bekleyen hamle öne gelir.', zincir: 'lobby.open.show home-screen.show | workshop.openMastery workshop.waits mastery-screen.showMastery practice.runDemo workshop.openMastery.show', dene: go('Ana menü', 'Ustalık') },
       { id: 'runler', ad: 'Rünler', ico: 'run', tur: 'door', yer: 3, ne: 'Boş yuvan veya alabileceğin element varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | arsenal.openRunes rune-screen.showRunes practice.runRune arsenal.show', dene: go('Ana menü', 'Rünler') },
       { id: 'tilsimlar', ad: 'Tılsım ve Ulti', ico: 'tilsim', tur: 'door', yer: 3, ne: 'Dayanma ve ulti tek sayfadadır, iki sekmeyle ayrılır.', zincir: 'lobby.open.show home-screen.show | arsenal.openBoons boon-screen.showBoons practice.runBoon arsenal.draw', dene: go('Ana menü', 'Tılsım ve Ulti') },
+      { id: 'gorevler', ad: 'Günlük Görevler', ico: 'gorev', tur: 'where', yer: 1, ne: 'Şerit günün üç görevini gösterir; dokununca sayfası açılır.', zincir: 'lobby.open.show quests.strip quest-screen.questStrip home-screen.show | quests.open quest-screen.showQuests quests.show quests.turn', dene: go('Ana menü', 'Günlük Görevler') },
       { id: 'kostumler', ad: 'Kostümler', ico: 'kostum', tur: 'door', yer: 3, ne: 'Kırığın bir kostüme yetiyorsa işaret durur.', zincir: 'lobby.open.show home-screen.show | wardrobe.open wardrobe-screen.showWardrobe practice.runGuise wardrobe.show', dene: go('Ana menü', 'Kostümler') },
       { id: 'duello', ad: 'Ayna Düellosu', ico: 'ayna', tur: 'door', yer: 3, ne: 'Dövüşebileceğin yeni kademe varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | duel-room.open duel.rollDuel duel-screen.showDuel practice.runMeeting duel-room.show', dene: go('Ana menü', 'Ayna Düellosu') },
       { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
@@ -125,6 +127,11 @@ export const SCREENS = Object.freeze([
       { id: 'k-giy', ad: COSTUMES.gece.ad, ico: 'kostum', tur: 'seg', yer: 0, ne: 'Senin olan kostüme dokunmak giydirir, olmayana dokunmak yalnızca sahnede gösterir.', zincir: 'wardrobe.open wardrobe.show wardrobe-screen.show wardrobe-screen.robe | wardrobe.look costumes.wearCostume main.persist audio.play | practice.runGuise practice.posing practice.perform', dene(s) { const c = bare(s), read = () => COSTUMES[gearOf(c).costume.id].ad, once = read(); raiseCostume(c, 'gece'); wearCostume(c, 'gece'); return { ad: 'Giydiğin', once, sonra: read() }; } },
       { id: 'k-ac', ad: 'Aç ve Giy', ico: 'kirik', tur: 'primary', yer: 1, ne: 'Bedeli altısında da aynıdır, çünkü güçleri eşittir.', zincir: 'wardrobe.show wardrobe-screen.show rune-screen.deal | wardrobe.raise costumes.raiseCostume costumes.costumeBlocked | wardrobe.raise costumes.wearCostume main.persist store.save', dene(s) { const c = bare(s), once = c.kirik; raiseCostume(c, 'sur'); return { ad: 'Kırığın', once, sonra: c.kirik }; } },
       { id: 'k-guc', ad: 'Güçlendir', ico: 'kostum', tur: 'primary', yer: 2, ne: 'Basamak yalnızca kostümün kendi darbesini büyütür; hızına, canına ve tavanlara dokunmaz.', zincir: 'wardrobe.show wardrobe-screen.show rune-screen.bar rune-screen.deal | wardrobe.raise costumes.raiseCostume main.persist | wardrobe.show costumes.costumePower', dene(s) { const c = bare(s), once = gearOf(c).costume.power; raiseCostume(c, 'kizil'); return { ad: 'Kostümün gücü (kat)', once, sonra: gearOf(c).costume.power }; } }
+    ]
+  },
+  {
+    id: 'gorevler', ad: 'Günlük Görevler', ico: 'gorev', dugme: [
+      { id: 'g-topla', ad: 'Ödülü Topla', ico: 'altin', tur: 'primary', yer: 0, ne: 'Biten görevlerin hepsi tek dokunuşla ödenir; üçü de bittiyse prim eklenir.', zincir: 'quests.open quests.show quest-screen.showQuests quest-screen.show | quests.collect daily.collectDaily daily.readyGold unlock.earn | quests.collect main.persist store.save audio.play ui.toast', dene(s) { const c = copy(s); rollDaily(c, 20000); c.gunluk.sayac = c.gunluk.gorev.map(id => TASKS[id].hedef); const once = c.altin; collectDaily(c); return { ad: 'Altının', once, sonra: c.altin }; } }
     ]
   },
   {

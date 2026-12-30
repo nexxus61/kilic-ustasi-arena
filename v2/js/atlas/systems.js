@@ -23,7 +23,7 @@ export const NODES = Object.freeze([
   { id: 'girdi', ad: 'Girdi', ico: 'yon', yer: [0, 0], ne: 'Parmağın ve tuşların. Yalnızca "bastı" ve "basılı" der; ne olacağına savaş karar verir.', islev: ['input.press', 'input.consume', 'input.held', 'input.move'], hesap: [] },
   { id: 'demirci', ad: 'Demirci', ico: 'ors', yer: [1, 0], ne: 'Altını güce çevirir: kılıcın dört parçası, zırh, damgalar ve kılıcın ağırlığı.', islev: ['forge.upgrade', 'forge.setStamp', 'forge.setWeight', 'forge.takeApart'], hesap: ['bedel', 'sinir'] },
   { id: 'ustalik', ad: 'Ustalık', ico: 'usta', yer: [2, 0], ne: 'Boss puanlarını kurala çevirir. Aynı düğme, yeni davranış.', islev: ['mastery.givePoint', 'mastery.setRule', 'mastery.activeRules'], hesap: ['sinir'] },
-  { id: 'altin', ad: 'Altın', ico: 'altin', yer: [3, 0], ne: 'Düşen rakip bırakır, oda temizlenince sana akar. Yenilsen de sende kalır.', islev: ['road.goldAt', 'road.share', 'save.earn'], hesap: ['altin'] },
+  { id: 'altin', ad: 'Altın', ico: 'altin', yer: [3, 0], ne: 'Düşen rakip bırakır, oda temizlenince sana akar. Yenilsen de sende kalır.', islev: ['road.goldAt', 'road.share', 'unlock.earn'], hesap: ['altin'] },
   { id: 'vur', ad: 'VUR', ico: 'kilic', yer: [0, 1], ne: 'Üç savuruşluk zincir. Kılıç hedefini kendi seçer, üçüncü savuruş en serttir.', islev: ['hero.startSwing', 'hero.pickTarget', 'hero.sweep'], hesap: ['darbe', 'hiz', 'hedef', 'kritik'] },
   { id: 'atil', ad: 'ATIL', ico: 'atil', yer: [1, 1], ne: 'Darbe işlemeyen kısa sıçrama. Tam vaktinde atılmak zamanı yavaşlatır.', islev: ['hero.startDash', 'hero.dashed', 'combat.perfect'], hesap: ['atil', 'kacinma'] },
   { id: 'don', ad: 'DÖN', ico: 'don', yer: [2, 1], ne: 'Çevreyi tarar: iter, kalkanı kırar, okları düşürür.', islev: ['hero.startSpin', 'hero.spinning', 'hero.pullIn'], hesap: ['don', 'itme'] },
@@ -46,7 +46,8 @@ export const NODES = Object.freeze([
   { id: 'ses', ad: 'Ses ve his', ico: 'ses', yer: [3, 5], ne: 'Her olayın sesi, donması ve sarsıntısı. Kurallara dokunmaz.', islev: ['fight.react', 'reactions.soundOf', 'audio.play', 'feel.buzz'], hesap: [] },
   { id: 'ayna', ad: 'Ayna', ico: 'ayna', yer: [0, 6], ne: 'Senin kılıcınla gelen rakip. Seni gecikmeyle görür, uzaklığını ayarlar, sayılı hakla kaçar.', islev: ['mirror.stepMirror', 'mirror.look', 'mirror.decide', 'mirror.react', 'duel.duelPlan'], hesap: ['duello', 'goz'] },
   { id: 'kirik', ad: 'Kırık', ico: 'kirik', yer: [1, 6], ne: 'İkinci para. Yalnızca Ayna Düellosu\'ndan kazanılır, altına çevrilmez.', islev: ['duel.winDuel', 'duel.shardsFor', 'duel.rollDuel'], hesap: ['kirik'] },
-  { id: 'kostum', ad: 'Kostüm', ico: 'kostum', yer: [2, 6], ne: 'Altı oynayış, eşit güç. Her biri tek bir hamleyi ödüllendirir.', islev: ['costumes.joinCostume', 'costumes.dressed', 'costumes.raiseCostume', 'costumes.wearCostume'], hesap: ['kostum'] }
+  { id: 'kostum', ad: 'Kostüm', ico: 'kostum', yer: [2, 6], ne: 'Altı oynayış, eşit güç. Her biri tek bir hamleyi ödüllendirir.', islev: ['costumes.joinCostume', 'costumes.dressed', 'costumes.raiseCostume', 'costumes.wearCostume'], hesap: ['kostum'] },
+  { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -134,7 +135,10 @@ export const LINKS = Object.freeze([
   { a: 'kirik', b: 'kostum', ne: 'Kırık kostümü açar ve güçlendirir. Altısının bedeli aynıdır.', kanit: () => { const s = Object.assign(owned(ACT), { kirik: 9 }), once = gearOf(s).costume.power; raiseCostume(s, 'kizil'); return { yap: 'Kızıl Pelerin\'i güçlendir', ad: 'Kostümün gücü (kat)', once, sonra: gearOf(s).costume.power }; } },
   { a: 'kirik', b: 'ulti', ne: 'Kırık, ultiye altından ayrı beş basamak daha verir.', kanit: () => { const s = Object.assign(owned(ACT * ULTIS.firtina.perde), { kirik: 9 }); setUlti(s, 'firtina'); const once = activeUlti(s).power; raiseUlti(s, 'firtina', 'kirik'); return { yap: 'Kırık ile bir basamak', ad: 'Fırtınanın gücü (kat)', once, sonra: activeUlti(s).power }; } },
   { a: 'kostum', b: 'takim', ne: 'Hazır sayıların yerinde kalır; kostüm yalnızca kendi kuralını getirir.', kanit: () => ({ yap: 'Gece Kuşağı giy', ad: 'Kusursuz aralığı (sn)', once: lab.measureWindow(base, 'kizil'), sonra: lab.measureWindow(base, 'gece') }) },
-  { a: 'kostum', b: 'don', ne: 'Yel Kaftanı DÖN\'e ikinci bir kesik ekler.', kanit: () => ({ yap: 'Kaftanla dön', ad: 'İkinci kesiğin götürdüğü', once: 0, sonra: lab.measureGuise(base, 'kaftan') }) }
+  { a: 'kostum', b: 'don', ne: 'Yel Kaftanı DÖN\'e ikinci bir kesik ekler.', kanit: () => ({ yap: 'Kaftanla dön', ad: 'İkinci kesiğin götürdüğü', once: 0, sonra: lab.measureGuise(base, 'kaftan') }) },
+  { a: 'don', b: 'gorev', ne: 'Sayaçlar savaşın kendi haberlerinden artar; ayrıca bir şey yapman gerekmez.', kanit: () => ({ yap: 'Dönüşle üç isabet yap', ad: 'Dönüş talimi', once: 0, sonra: lab.measureTask(3) }) },
+  { a: 'gorev', b: 'altin', ne: 'Biten görevler altın öder, üçü birlikte prim getirir.', kanit: () => ({ yap: 'Üçüncü görevi de bitir', ad: 'Günün altını', once: lab.measureDaily(1, 2), sonra: lab.measureDaily(1, 3) }) },
+  { a: 'bolum', b: 'gorev', ne: 'Ödül, ulaştığın en ileri perdeyle büyür.', kanit: () => ({ yap: '1. perdeden 10. perdeye geç', ad: 'Günün altını', once: lab.measureDaily(1, 3), sonra: lab.measureDaily(10, 3) }) }
 ]);
 export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
 /* Etkinin yayılması: bu parçadan başlayınca hangi parçaya kaçıncı adımda varılır. */

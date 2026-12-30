@@ -11,7 +11,8 @@ import { createEnemy, movesFor } from '../v2/js/core/enemies.js';
 import { hitEnemy, stagger, strikeHero } from '../v2/js/core/combat.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, budgetAt, goldAt, growthAt, isBoss, lastAct, pressureAt, roomPlan } from '../v2/js/core/road.js';
 import { MAX_LEVEL, PARTS, STAMPS, STAMP_AT, WEIGHTS, blocked, capOf, freshForge, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from '../v2/js/core/forge.js';
-import { GOLD_CAP, SCHEMA, clearRoom, earn, freshSave, leaveRoom, openSave } from '../v2/js/core/save.js';
+import { SCHEMA, clearRoom, freshSave, leaveRoom, openSave } from '../v2/js/core/save.js';
+import { GOLD_CAP, earn } from '../v2/js/core/unlock.js';
 
 function hands() { const h = { x: 0, y: 0, hold: new Set(), taps: new Set(), move: () => ({ x: h.x, y: h.y }), held: a => h.hold.has(a), consume: a => h.taps.delete(a) }; return h; }
 const forgeWith = (levels = {}, stamps = {}) => { const f = freshForge(); Object.assign(f.seviye, levels); Object.assign(f.damga, stamps); return f; };

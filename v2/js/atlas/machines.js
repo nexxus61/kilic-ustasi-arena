@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, TRAPS, WALL_STUN, axesAt } from '../core/tuning.js';
 import { clamp, touches, turnTo } from '../core/geometry.js';
-import { ACT, CURVES, HEAL, OPEN, actGold, actOf, budgetAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
+import { ACT, ACTS, CURVES, HEAL, OPEN, actGold, actOf, budgetAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
 import { MAX_LEVEL, PARTS, PRICE, STAMPS, STAMP_AT, WEIGHTS, capOf, freshForge, kitOf, opensAt, priceOf, upgrade } from '../core/forge.js';
 import { BRANCH_MAX, GATES, MASTERY, RULES, freshMastery, pointsOf, trained, withRules } from '../core/mastery.js';
 import { ELEMENTS, REACTIONS, TRAP_RUNE, reactionOf } from '../core/runes.js';
@@ -14,6 +14,7 @@ import { FIELDS } from '../core/fields.js';
 import { clearRoom, freshSave } from '../core/save.js';
 import { DUEL, TIERS, mightOf } from '../core/duel.js';
 import { MINDS } from '../core/mirror.js';
+import { PRIZE, bonusGold, taskGold } from '../core/daily.js';
 import { COSTUMES, GUISE, STEPS, costumePower } from '../core/costumes.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
@@ -356,7 +357,7 @@ export const MACHINES = Object.freeze([
 
   /* ==================== KAZANÇ ==================== */
   {
-    id: 'altin', grup: 'kazanc', ico: 'altin', ad: 'Altın', ne: 'Bir oda kaç altın verir?', islev: ['road.actGold', 'road.goldAt', 'road.share', 'save.earn', 'road.actOf', 'road.isBoss'],
+    id: 'altin', grup: 'kazanc', ico: 'altin', ad: 'Altın', ne: 'Bir oda kaç altın verir?', islev: ['road.actGold', 'road.goldAt', 'road.share', 'unlock.earn', 'road.actOf', 'road.isBoss'],
     ayar: [bolum(), anahtar('tekrar', 'Daha önce geçtin')], bas: s => ({ tekrar: false, ...fromSave(s, 'bolum') }),
     hesap(v) {
       const c = CURVES.gold, act = actOf(v.bolum), boss = isBoss(v.bolum), zincir = [ilk('Taban', c.base, 0), topla(`${act}. perde`, c.act * act, 0), carp(boss ? 'Boss payı' : 'Oda payı', boss ? c.boss : c.room), carp('Tekrar', v.tekrar ? c.again : 1)], x = goldAt(v.bolum, v.tekrar);
@@ -379,6 +380,14 @@ export const MACHINES = Object.freeze([
       const act = lastAct(v.bolum), cap = capOf(v.bolum), points = pointsOf(v.bolum), s = freshSave(); for (let n = 1; n <= v.bolum; n++) clearRoom(s, n, 1);
       const at = (f, n) => f(n - 1);
       return { zincir: [ilk('Açık perde', act, 0), carp('Perde başına', 2, 0), topla('Baştan', 1, 0)], tavan: MAX_LEVEL, birim: 'seviye', yani: `Ustalık puanın ${points}: geçilen her perde bir puan. ${cap < MAX_LEVEL ? `Sıradaki seviye ${opensAt(cap + 1)}. bölüm açılınca gelir.` : 'Seviye sınırı kalktı.'}`, motor: { ad: 'Kaydın verdiği sınır', beklenen: cap, olculen: capOf(s.enBolum), pay: 0 }, cizim: { tip: 'egri', basamak: true, ad: 'Geçtiğin bölüme göre', x: curve(OPEN + 1, n => String(n - 1)), seri: [{ ad: 'Seviye sınırı', renk: 'altin', y: curve(OPEN + 1, n => at(capOf, n)), on: true }, { ad: 'Ustalık puanı', renk: 'sen', y: curve(OPEN + 1, n => at(pointsOf, n)), on: true }], simdi: v.bolum, uc: ['0', String(OPEN)] } };
+    }
+  },
+  {
+    id: 'gorev', grup: 'kazanc', ico: 'gorev', ad: 'Günlük Görevler', ne: 'Günün görevleri kaç altın verir?', islev: ['daily.taskGold', 'daily.bonusGold', 'daily.readyGold', 'daily.collectDaily'],
+    ayar: [cubuk('perde', 'Ulaştığın perde', 1, ACTS), cubuk('biten', 'Biten görev', 0, 3)], bas: s => ({ perde: lastAct(s.enBolum), biten: 3 }),
+    hesap(v) {
+      const at = n => ({ enBolum: (n - 1) * ACT }), one = taskGold(at(v.perde)), zincir = [ilk('Bir görev', one, 0), carp('Biten', v.biten, 0), topla('Üçünün primi', v.biten === 3 ? bonusGold(at(v.perde)) : 0, 0)];
+      return { zincir, birim: 'altın', yani: `Görev başına perdenin altınının ${pct(PRIZE.each)} kadarı, üçü bitince ${pct(PRIZE.all)} daha. Yol uzadıkça ödül de büyür.`, motor: { ad: 'Kesene giren', beklenen: total(zincir), olculen: lab.measureDaily(v.perde, v.biten), pay: 0 }, cizim: { tip: 'egri', ad: 'Perdelere göre bir günün altını', x: curve(ACTS, n => String(n)), seri: [{ ad: 'Altın', renk: 'altin', y: curve(ACTS, n => taskGold(at(n)) * v.biten + (v.biten === 3 ? bonusGold(at(n)) : 0)) }], simdi: v.perde - 1, uc: ['1', String(ACTS)] } };
     }
   },
   {

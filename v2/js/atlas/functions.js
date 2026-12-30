@@ -284,7 +284,28 @@ export const BOOK = Object.freeze({
     'duel.shardsFor': 'Bu kademeyi şimdi yenmek kaç Kırık verir?',
     'duel.winDuel': 'Zaferi kayda işler: Kırık\'ı ekler, kademeyi geçilmiş sayar.'
   } },
+  'core/daily.js': { ad: 'Günlük Görevler', ico: 'gorev', ne: 'Günün üç görevi, sayaçları ve perdeyle büyüyen ödülü.', islev: {
+    'daily.road': 'Haber yoldaki bir odadan mı? Düello ve antrenman sayılmaz.',
+    'daily.hit': 'Bu hamlenin isabetlerini sayan ölçü.',
+    'daily.any': 'Bu haberin her gelişini sayan ölçü.',
+    'daily.clean': 'Odayı darbe yemeden bitirdin mi?',
+    'daily.duelOver': 'Bir düello sonuna kadar oynandı mı?',
+    'daily.five': 'Altını beşin katına yuvarlar.',
+    'daily.taskGold': 'Bir görevin ödülü, ulaştığın perdeye göre.',
+    'daily.bonusGold': 'Üç görev de bitince eklenen prim.',
+    'daily.freshDaily': 'Henüz görev almamış defter.',
+    'daily.tasksOf': 'O günün üç görevini seçer; yapamayacağını vermez.',
+    'daily.rollDaily': 'Yeni gün başladıysa görevleri değiştirir, kalan ödülü öder.',
+    'daily.taskDone': 'Görev hedefine vardı mı?',
+    'daily.taskReady': 'Ödülü alınmayı bekliyor mu?',
+    'daily.readyGold': 'Şu an toplanabilecek altın, prim dahil.',
+    'daily.collectDaily': 'Biten bütün görevleri tek seferde öder.',
+    'daily.joinDaily': 'Görev sayaçlarını savaşın haberlerine bağlar.',
+    'daily.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.',
+    'daily.cleanDaily': 'Kayıttaki görev defterini onarır.'
+  } },
   'core/unlock.js': { ad: 'Kilitler', ico: 'kilit', ne: 'Rün, tılsım ve ultinin ortak açılma yolu.', islev: {
+    'unlock.earn': 'Altını ekler, tavanı aşırmaz.',
     'unlock.passed': 'Kaç perde bitirdin?',
     'unlock.lockOf': 'Bu senin mi, alınabilir mi, neden alınamaz?',
     'unlock.buy': 'Altını düşer ve açar.',
@@ -301,7 +322,6 @@ export const BOOK = Object.freeze({
     'save.resetSave': 'İlerlemeyi siler, yalnızca Kurucu işareti kalır.',
     'save.openSave': 'Kaydı okur, bozuk alanı onarır, eski biçimi taşır.',
     'save.sameData': 'İki kayıt aynı mı?',
-    'save.earn': 'Altını ekler, tavanı aşırmaz.',
     'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
@@ -613,6 +633,17 @@ export const BOOK = Object.freeze({
     'duel-room.onResult': 'Zaferi kayda işler, Kırık\'ı ve sıradaki düğmeleri gösterir.',
     'duel-room.note': 'Ana menüdeki kapının altına yazılan söz.'
   } },
+  'quests.js': { ad: 'Görev defteri', ico: 'gorev', ne: 'Günü çevirir, biteni haber verir, ödülü toplar.', islev: {
+    'quests.tr': 'Sayıyı Türkçe ayraçla yazar.',
+    'quests.createQuests': 'Günlük Görevler\'i kurar.',
+    'quests.turn': 'Gün değiştiyse yeni görevleri getirir ve kaydeder.',
+    'quests.tasks': 'Günün üç görevini ekranın diline çevirir.',
+    'quests.collect': 'Ödülü toplar, kaydeder ve bildirir.',
+    'quests.open': 'Günlük Görevler sayfasını açar.',
+    'quests.show': 'Görevlerin ilerlemesini ve ödülünü yazar.',
+    'quests.strip': 'Ana menüdeki görev şeridini hazırlar.',
+    'quests.join': 'Başlayan savaşı görevlere bağlar, biteni bildirir.'
+  } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
     'workshop.tr': 'Sayıyı Türkçe yazar.',
     'workshop.secs': 'Süreyi iki basamakla yazar.',
@@ -741,6 +772,14 @@ export const BOOK = Object.freeze({
     'duel-screen.showDuel': 'Düello sayfasını kurar: canlı gösterim, düğme ve kademeler.',
     'duel-screen.show': 'Kademeleri ve Kırık\'ı yeniler.',
     'duel-screen.tier': 'Tek kademenin satırı: ödülü, sözü ve durumu.'
+  } },
+  'shell/quest-screen.js': { ad: 'Günlük Görevler ekranı', ico: 'gorev', ne: 'Görev sayfası ve ana menüdeki şerit.', islev: {
+    'quest-screen.claim': 'Üstünde altın yazan ödül düğmesi.',
+    'quest-screen.marks': 'Üç görevin bitti işaretleri.',
+    'quest-screen.questStrip': 'Ana menüdeki şerit ve yanındaki Topla düğmesi.',
+    'quest-screen.showQuests': 'Günlük Görevler sayfasını kurar.',
+    'quest-screen.show': 'Özeti, üç görevi ve primi ekrana koyar.',
+    'quest-screen.quest': 'Tek görevin satırı: işi, ilerlemesi ve ödülü.'
   } },
   'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
     'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',

@@ -1,0 +1,88 @@
+/* ============================================================================
+ * daily.js — Günlük Görevler: her gün üç görev, biri yoldan, biri hünerden, biri araçlarından. Gün cihazın takvimindendir
+ * (day.js), sunucu yoktur; aynı gün herkese aynı sırayı verir. Sayaçlar savaşın haberlerinden beslenir (hooks.js), savaşın kendisi
+ * görevleri bilmez. Ödül altındır ve ulaştığın perdeyle büyür; yol uzayınca kendiliğinden ölçeklenir.
+ * ==========================================================================*/
+import { actGold, lastAct } from './road.js';
+import { turnDay } from './day.js';
+import { earn, passed } from './unlock.js';
+import { tierOpen } from './duel.js';
+import { activeRunes } from './runes.js';
+import { listen } from './hooks.js';
+
+const road = n => n.bolum > 0, hit = kind => () => ({ isabet: (_, n) => n.kind === kind }), any = type => () => ({ [type]: () => true });
+const clean = () => { let hurt = false; return { oda() { hurt = false; }, yara() { hurt = true; }, temiz: (_, n) => road(n) && !hurt }; };
+const duelOver = () => ({ zafer: w => !!w.plan.duel, yenilgi: w => !!w.plan.duel });
+/* hedef: kaç kez • acik(kayıt): bugün yapılabilir mi • say(): haber → sayılır mı; her savaşta yeniden kurulur */
+export const TASKS = Object.freeze({
+  oda: { grup: 'yol', ad: 'Yol temizliği', ne: '6 oda temizle', ico: 'yol', hedef: 6, say: () => ({ temiz: (_, n) => road(n) }) },
+  olum: { grup: 'yol', ad: 'Kalabalık', ne: '40 rakip düşür', ico: 'kafa', hedef: 40, say: any('olum') },
+  boss: { grup: 'yol', ad: 'Büyük av', ne: 'Bir perdenin bossunu yen', ico: 'usta', hedef: 1, acik: s => passed(s) >= 1, say: () => ({ temiz: (_, n) => road(n) && n.boss }) },
+  kusursuz: { grup: 'huner', ad: 'Kıl payı', ne: '6 kez kusursuz kaçın', ico: 'atil', hedef: 6, say: any('kusursuz') },
+  sersem: { grup: 'huner', ad: 'Denge avı', ne: '12 rakip sersemlet', ico: 'balcak', hedef: 12, say: any('sersem') },
+  yarasiz: { grup: 'huner', ad: 'Yara almadan', ne: '2 odayı darbe yemeden temizle', ico: 'can', hedef: 2, say: clean },
+  don: { grup: 'arac', ad: 'Dönüş talimi', ne: 'DÖN ile 25 isabet yap', ico: 'don', hedef: 25, say: hit('don') },
+  tepkime: { grup: 'arac', ad: 'Simyacı', ne: '10 tepkime çıkar', ico: 'run', hedef: 10, acik: s => new Set(activeRunes(s).filter(Boolean)).size > 1, say: any('tepkime') },
+  tuzak: { grup: 'arac', ad: 'Zemin senin', ne: 'Tuzaklarla rakiplere 8 kez vurdur', ico: 'dag', hedef: 8, acik: s => passed(s) >= 1, say: hit('tuzak') },
+  ulti: { grup: 'arac', ad: 'Büyük hamle', ne: '4 kez ulti kullan', ico: 'ulti', hedef: 4, acik: s => !!s.ulti.secili, say: any('ulti') },
+  ayna: { grup: 'arac', ad: 'Aynaya bak', ne: 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür', ico: 'ayna', hedef: 1, acik: s => tierOpen(s, 0), say: duelOver }
+});
+export const GROUPS = Object.freeze(['yol', 'huner', 'arac']);
+/* Bir perdenin altınından pay: üç görev ve üçünün primi birlikte yarım perde eder. */
+export const PRIZE = Object.freeze({ each: 0.1, all: 0.2 });
+const DAYS = 1e6;
+
+/* ==================== ÖDÜL ==================== */
+const five = n => Math.round(n / 5) * 5;
+export const taskGold = save => five(actGold(lastAct(save.enBolum)) * PRIZE.each);
+export const bonusGold = save => five(actGold(lastAct(save.enBolum)) * PRIZE.all);
+
+/* ==================== GÜN ==================== */
+/* gun: son sayılan gün • gorev: üç görevin adı • sayac: ilerleme • alindi: ödülü alınanlar • toplam: bugüne kadar bitirilen görev */
+export const freshDaily = () => ({ gun: 0, gorev: ['', '', ''], sayac: [0, 0, 0], alindi: [false, false, false], toplam: 0 });
+/* Ardışık iki gün aynı görev gelmez; üç sıra birbirinden kayarak döner. */
+export function tasksOf(save, day) {
+  return GROUPS.map((g, i) => { const list = Object.keys(TASKS).filter(id => TASKS[id].grup === g && (!TASKS[id].acik || TASKS[id].acik(save))); return list[(day + (i ? Math.floor(day / (i * 3)) : 0)) % list.length]; });
+}
+/* Yeni gün başladıysa görevler değişir. Bitirilip toplanmamış ödül yanmaz, altına eklenir. Dönen: { fresh, late } • late: eklenen altın */
+export function rollDaily(save, today) {
+  const d = save.gunluk, { day, fresh } = turnDay(d.gun, today); let late = 0; d.gun = day;
+  if (fresh) { late = collectDaily(save).gold; d.gorev = tasksOf(save, day); d.sayac = [0, 0, 0]; d.alindi = [false, false, false]; }
+  return { fresh, late };
+}
+export const taskDone = (save, i) => { const { gorev, sayac } = save.gunluk; return !!gorev[i] && sayac[i] >= TASKS[gorev[i]].hedef; };
+export const taskReady = (save, i) => taskDone(save, i) && !save.gunluk.alindi[i];
+/* Toplanabilecek altın; üçüncüsü de bitince prim eklenir. */
+export function readyGold(save) {
+  const d = save.gunluk, n = GROUPS.filter((_, i) => taskReady(save, i)).length;
+  return n ? n * taskGold(save) + (d.gorev.every((_, i) => taskDone(save, i)) ? bonusGold(save) : 0) : 0;
+}
+/* Bitenlerin hepsi tek dokunuşla toplanır. Dönen: { gold, count, all } */
+export function collectDaily(save) {
+  const d = save.gunluk, gold = readyGold(save); let count = 0;
+  d.gorev.forEach((_, i) => { if (taskReady(save, i)) { d.alindi[i] = true; count++; } });
+  earn(save, gold); d.toplam += count; return { gold, count, all: count > 0 && d.alindi.every(Boolean) };
+}
+
+/* ==================== SAVAŞ ==================== */
+/* Bugünün görevlerini savaşın haberlerine bağlar. done(görev): hedefe tam şimdi varıldı */
+export function joinDaily(w, save, done = () => {}) {
+  save.gunluk.gorev.forEach((id, i) => {
+    const t = TASKS[id]; if (!t || taskDone(save, i)) return;
+    listen(w, Object.fromEntries(Object.entries(t.say()).map(([type, counts]) => [type, (world, n) => {
+      const d = save.gunluk; if (counts(world, n) !== true || d.gorev[i] !== id || taskDone(save, i)) return;
+      if (++d.sayac[i] >= t.hedef) done(t);
+    }])));
+  });
+}
+
+/* ==================== ONARIM ==================== */
+const whole = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+/* Bozuk görev listesi güne sayılmaz: gün sıfırlanır, sıradaki açılışta yenisi gelir. Toplam kalır. */
+export function cleanDaily(raw) {
+  const d = freshDaily(), list = f => (Array.isArray(raw[f]) ? raw[f] : []); d.toplam = whole(raw.toplam, DAYS);
+  const names = list('gorev'); if (!GROUPS.every((g, i) => typeof names[i] === 'string' && Object.hasOwn(TASKS, names[i]) && TASKS[names[i]].grup === g)) return d;
+  d.gun = whole(raw.gun, DAYS); d.gorev = GROUPS.map((_, i) => names[i]);
+  d.sayac = d.gorev.map((id, i) => whole(list('sayac')[i], TASKS[id].hedef)); d.alindi = d.gorev.map((id, i) => list('alindi')[i] === true && d.sayac[i] >= TASKS[id].hedef);
+  return d;
+}

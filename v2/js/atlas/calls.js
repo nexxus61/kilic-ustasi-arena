@@ -65,6 +65,26 @@ export const CALLS = Object.freeze({
     'costumes.show': 'combat.tell',
     'costumes.joinCostume': 'hooks.listen'
   },
+  'core/daily.js': {
+    'daily.road': '',
+    'daily.hit': '',
+    'daily.any': '',
+    'daily.clean': 'daily.road',
+    'daily.duelOver': '',
+    'daily.five': '',
+    'daily.taskGold': 'daily.five road.actGold road.lastAct',
+    'daily.bonusGold': 'daily.five road.actGold road.lastAct',
+    'daily.freshDaily': '',
+    'daily.tasksOf': '',
+    'daily.rollDaily': 'day.turnDay daily.collectDaily daily.tasksOf',
+    'daily.taskDone': '',
+    'daily.taskReady': 'daily.taskDone',
+    'daily.readyGold': 'daily.taskReady daily.taskGold daily.taskDone daily.bonusGold',
+    'daily.collectDaily': 'daily.readyGold daily.taskReady unlock.earn',
+    'daily.joinDaily': 'daily.taskDone hooks.listen',
+    'daily.whole': '',
+    'daily.cleanDaily': 'daily.freshDaily daily.whole'
+  },
   'core/day.js': {
     'day.dayOf': '',
     'day.turnDay': ''
@@ -276,11 +296,10 @@ export const CALLS = Object.freeze({
     'save.isObject': '',
     'save.whole': '',
     'save.recordKey': '',
-    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes',
+    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily',
     'save.resetSave': 'save.freshSave',
-    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume save.sameData',
+    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily save.sameData',
     'save.sameData': 'save.isObject',
-    'save.earn': '',
     'save.clearRoom': 'road.isBoss',
     'save.leaveRoom': '',
     'save.recordResult': 'save.recordKey'
@@ -323,6 +342,7 @@ export const CALLS = Object.freeze({
     'ulti.stepUlti': 'combat.tell ulti.firtina ulti.yargi ulti.siginak'
   },
   'core/unlock.js': {
+    'unlock.earn': '',
     'unlock.passed': '',
     'unlock.lockOf': 'unlock.passed',
     'unlock.buy': 'unlock.lockOf',
@@ -539,14 +559,14 @@ export const CALLS = Object.freeze({
   },
   'lobby.js': {
     'lobby.known': '',
-    'lobby.createLobby': 'lobby.known practice.portrait workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal wardrobe.createWardrobe duel-room.createDuelRoom lobby.onKey',
+    'lobby.createLobby': 'lobby.known practice.portrait workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal wardrobe.createWardrobe duel-room.createDuelRoom quests.createQuests lobby.onKey duel-room.today',
     'lobby.shut': '',
     'lobby.visit': 'lobby.open lobby.shut',
-    'lobby.fight': 'lobby.away fight.startFight duel-room.open',
+    'lobby.fight': 'lobby.away fight.startFight quests.join duel-room.open',
     'lobby.place': 'road.actOf road.lastAct',
     'lobby.onward': 'lobby.place lobby.playRoad lobby.fresh',
     'lobby.open': 'lobby.shut home-screen.showHome lobby.openGuide lobby.visit lobby.open.show practice.runHall gear.gearOf feel.set feel.on home-screen.sound home-screen.inset',
-    'lobby.open.show': 'lobby.place lobby.openRoad lobby.onward lobby.openTraining home-screen.show workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open',
+    'lobby.open.show': 'lobby.place lobby.openRoad lobby.onward lobby.openTraining home-screen.show quests.strip workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open',
     'lobby.openRoad': 'lobby.place road-screen.showRoad lobby.open lobby.visit lobby.openRoad.show',
     'lobby.openRoad.show': 'road.lastAct lobby.place lobby.cleared road.actOf road.actGold lobby.playRoad lobby.fresh road-screen.show',
     'lobby.cleared': '',
@@ -556,10 +576,10 @@ export const CALLS = Object.freeze({
     'lobby.openGuide': 'side-screens.showGuide lore.moveTexts lobby.open practice.portrait lobby.visit practice.runMeeting',
     'lobby.onMeet': '',
     'lobby.away': 'lobby.shut audio.unlock',
-    'lobby.playRoad': 'lobby.away fight.startFight lobby.open',
+    'lobby.playRoad': 'lobby.away fight.startFight lobby.open quests.join',
     'lobby.settle': '',
     'lobby.setup': 'road.actPlan gear.gearOf',
-    'lobby.onRoom': 'road.goldAt mastery.pointsOf save.earn save.clearRoom lobby.settle',
+    'lobby.onRoom': 'road.goldAt mastery.pointsOf unlock.earn save.clearRoom lobby.settle',
     'lobby.onPause': 'save.leaveRoom',
     'lobby.onLost': 'lobby.settle',
     'lobby.playRoad.onResult': 'mastery.pointsLeft workshop.ready workshop.openForge workshop.openMastery arsenal.opened',
@@ -629,6 +649,17 @@ export const CALLS = Object.freeze({
     'practice.plaque': '',
     'practice.portrait': 'practice.plaque snares.drawTrap ground.areaOf enemies.createEnemy battle.createBattle combat.setState figures.drawEnemy',
     'practice.likeness': 'practice.plaque forge.kitOf battle.createBattle figures.drawHero'
+  },
+  'quests.js': {
+    'quests.tr': '',
+    'quests.createQuests': 'quests.open',
+    'quests.turn': 'daily.rollDaily ui.toast quests.tr',
+    'quests.tasks': 'daily.taskDone daily.taskGold',
+    'quests.collect': 'daily.collectDaily ui.toast quests.tr audio.play',
+    'quests.open': 'quest-screen.showQuests quests.show',
+    'quests.show': 'quests.turn quests.tasks daily.readyGold quests.collect daily.bonusGold quest-screen.show',
+    'quests.strip': 'quests.turn quests.tasks quest-screen.questStrip daily.readyGold quests.open quests.collect',
+    'quests.join': 'quests.turn daily.joinDaily ui.toast audio.play'
   },
   'settings.js': {
     'settings.openSettings': 'side-screens.showSettings practice.runHall forge.kitOf settings.showQuality feel.on side-screens.save',
@@ -774,6 +805,14 @@ export const CALLS = Object.freeze({
     'quality.frame': 'quality.restartWindow quality.base',
     'quality.settle': 'quality.restartWindow',
     'quality.pixelRatio': ''
+  },
+  'shell/quest-screen.js': {
+    'quest-screen.claim': 'ui.button ui.coin',
+    'quest-screen.marks': 'ui.el icons.icon',
+    'quest-screen.questStrip': 'ui.keyed ui.el icons.icon quest-screen.marks quest-screen.claim',
+    'quest-screen.showQuests': 'ui.el ui.page',
+    'quest-screen.show': 'ui.coin ui.swap ui.el quest-screen.marks ui.line ui.keyed ui.off quest-screen.claim quest-screen.quest',
+    'quest-screen.quest': 'ui.el icons.icon ui.coin'
   },
   'shell/road-screen.js': {
     'road-screen.showRoad': 'ui.el ui.page',

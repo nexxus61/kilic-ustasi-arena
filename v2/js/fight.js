@@ -15,9 +15,9 @@ const nameOf = id => (ROLES[id] || TRAPS[id]).ad; // rakip veya tuzak
 const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
- * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onRoom(w, bölüm), onPause(w), onLost(w): kaydın işleneceği anlar
+ * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onBegin(w): savaş kuruldu, haberleri dinlenebilir • onRoom(w, bölüm), onPause(w), onLost(w): kaydın işleneceği anlar
  * onResult(w, { again, leave }): { heading, record, gains, rows, note, actions } • onLeave(): ekran kapandı */
-export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
+export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
   const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel }) });
@@ -25,7 +25,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
 
   function begin() {
     seed = (seed * 16807 + 11) % 2147483647;
-    w = createBattle({ ...setup(), seed }); met = new Set();
+    w = createBattle({ ...setup(), seed }); onBegin(w); met = new Set();
     debt = freeze = slow = over = 0; ended = false;
     input.clear(true); screen.close(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad); layout(); run();
   }

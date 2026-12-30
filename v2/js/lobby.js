@@ -1,11 +1,11 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, kostümler wardrobe.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, kostümler wardrobe.js'te, günlük görevler quests.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
-import { clearRoom, earn, leaveRoom, recordKey, recordResult } from './core/save.js';
+import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
 import { ask, asking } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
@@ -16,6 +16,8 @@ import { createWorkshop } from './workshop.js';
 import { createArsenal } from './arsenal.js';
 import { createDuelRoom } from './duel-room.js';
 import { createWardrobe } from './wardrobe.js';
+import { createQuests } from './quests.js';
+import { earn } from './core/unlock.js';
 import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
 import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
@@ -36,7 +38,8 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
   const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const closet = createWardrobe({ getSave, persist, audio, quality, visit, onward, onBack: open });
-  const mirror = createDuelRoom({ getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: mirror.open }); }, onBack: open, log });
+  const mirror = createDuelRoom({ getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
+  const quests = createQuests({ getSave, persist, audio, visit, onBack: open, today: mirror.today, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -57,6 +60,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       home.show({
         gold: s.altin, shards: s.kirik, act: `Perde ${act}`, range: `Bölüm ${firstOf(act)}–${act * ACT}`, onRoad: openRoad,
         rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
+        quests: quests.strip(show),
         notice: notice() || (over ? 'Açık olan yolu bitirdin. İstediğin perdeyi yeniden oynayabilirsin.' : ''),
         main: wait ? { text: 'Devam Et', note: `Bölüm ${wait.bolum} • canın %${life}`, run: onward(s).run } : { text: 'Savaşa Gir', note: s.enBolum ? `Perde ${act} baştan` : 'İlk savaşın seni bekliyor', run: onward(s).run },
         doors: [
@@ -133,7 +137,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     let paid = 0, learned = 0;
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
-      ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS,
+      ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join,
       setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
       onRoom(w, n) {
         const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);

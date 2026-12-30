@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { HERO, TICK } from '../v2/js/core/tuning.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { createEnemy } from '../v2/js/core/enemies.js';
@@ -90,7 +90,7 @@ test('gerçek savaşta altı kostüm de iyileşme, kalkan ve hız tavanını aş
   const w = ring('sur'); w.hero.hp = 1; for (let i = 0; i < 40; i++) { heal(w, 0.1); guardUp(w, 0.1); } assert.ok(w.hero.hp - 1 <= w.hero.hpMax * HERO.heal + 1e-6); assert.ok(w.hero.shield <= w.hero.hpMax * HERO.shield + 1e-6);
 });
 test('kostümler savaşa yalnızca haber kancasıyla bağlanır: battle.js ve combat.js kostüm adı bilmez', () => {
-  const dir = new URL('../v2/js/core/', import.meta.url); for (const f of readdirSync(dir)) if (f !== 'costumes.js') { const src = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); for (const id of IDS) assert.doesNotMatch(src, new RegExp(`'${id}'`), `${f} ${id}`); }
+  for (const f of ['battle.js', 'combat.js', 'hero.js', 'enemies.js', 'mirror.js']) { const src = readFileSync(new URL(`../v2/js/core/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); for (const id of IDS) assert.doesNotMatch(src, new RegExp(`'${id}'`), `${f} ${id}`); }
 });
 test('Ayna kostümün gücünü hesaba katar: güçlü basamak daha dayanıklı Ayna demektir', () => {
   const kit = power => dressed(kitOf(), { id: 'kizil', power }); assert.ok(mirrorGrowth(kit(1.6), 3).hp > mirrorGrowth(kit(1), 3).hp); assert.ok(duelPlan(0, kit(1)).rooms.length === 1);

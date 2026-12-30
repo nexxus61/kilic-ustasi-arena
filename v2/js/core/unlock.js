@@ -4,6 +4,9 @@
  * ==========================================================================*/
 import { ACT } from './road.js';
 
+/* Altının tavanı ve tek kazanç yolu: yol ve görevler buradan öder. */
+export const GOLD_CAP = 1e7;
+export const earn = (save, gold) => { save.altin = Math.min(GOLD_CAP, save.altin + Math.max(0, Math.floor(gold) || 0)); };
 export const passed = save => Math.floor(save.enBolum / ACT); // geçilen perde
 /* item: { perde, altin } • Dönen: '' senin • 'yol' perdesi geçilmedi • 'altin' altın yetmiyor • 'al' alınabilir */
 export function lockOf(save, item, id, owned) {
