@@ -25,7 +25,7 @@ export const EMBER = Object.freeze({
 });
 export const TIERS = 3, GATE = CURVES.climb.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
-export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([6000, 14000, 25000]), kirik: Object.freeze([0, 10, 20]) });
+export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 8, 16]) });
 const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `temel gücünün ${pct(n)} kadarı`;
 /* ne(k): k. kademenin cümlesi (0–2) */
 const rule = (id, ad, ne) => Object.freeze({ id, ad, ne });
@@ -39,8 +39,9 @@ export const EMBERS = Object.freeze({
 export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
 
 /* ==================== ÇATLAK ÖZÜ ==================== */
-/* Öz kayda yazılmaz, yoldan hesaplanır: 501 sonrasında geçilen her perde bir, her büyük boss iki öz. */
-export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / ACT) - GATE / ACT); return n + Math.floor(n / 5); };
+/* Öz kayda yazılmaz, yoldan hesaplanır: 501 sonrasında geçilen her perde bir, her büyük boss iki öz; 750'nin hesaplaşması iki öz daha. Böylece son kademe 1000'den önce kırılır, yolda da işe yarar. */
+export const EXTRA = Object.freeze({ at: 750, oz: 2 });
+export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / ACT) - GATE / ACT); return n + Math.floor(n / 5) + (enBolum >= EXTRA.at ? EXTRA.oz : 0); };
 const paid = tier => COST.oz.slice(0, tier).reduce((a, b) => a + b, 0);
 export const shardsSpent = k => EMBER_PARTS.reduce((sum, p) => sum + paid(k.kademe[p]), 0);
 export const shardsLeft = save => shardsOf(save.enBolum) - shardsSpent(save.kirilim);

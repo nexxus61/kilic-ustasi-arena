@@ -19,9 +19,9 @@ export const TIERS = Object.freeze([
   { ad: 'Üstat', ne: 'Yargı\'yı bilir, boşa giden hamleni affetmez.', odul: 3, baski: 0.6, can: 1.16, darbe: 1.12, denge: 1.1 },
   { ad: 'Gerçek Ayna', ne: 'Seni neredeyse anında görür.', odul: 3, baski: 0.75, can: 1.24, darbe: 1.18, denge: 1.15 }
 ].map(Object.freeze));
-/* first: bir kademenin ilk zaferi ödülün bu katı • daily: ilk zaferler dışında bir günde kazanılabilen Kırık; yansımalar yeni bir kaynak değil, yeni bir sınavdır • opens: ilk altı kademenin perdesi; yol uzasa da değişmez, geçilmiş kademe geri kapanmaz • step: sonrası bu kadar perdede bir
+/* first: bir kademenin ilk zaferi ödülün bu katı • daily: ilk zaferler dışında bir günde kazanılabilen Kırık • dailyLate: aynısı İkinci Kitap'ta; yansımalar yeni bir kaynak değil, yeni bir sınavdır • opens: ilk altı kademenin perdesi; yol uzasa da değişmez, geçilmiş kademe geri kapanmaz • step: sonrası bu kadar perdede bir
  * more, press: altıncıdan sonraki her kademenin eklediği güç ve baskı; asıl fark aklındadır (mirror.js → HABITS) • bend: Demirci'ye yatırımın Ayna'ya geçen payı (1'den küçük: güçlenen öne geçer) • gear: takılı her kuralın (damga, ustalık), rünün, tılsımın, ultinin, kostümün ve kırılım kademesinin payı */
-export const DUEL = Object.freeze({ first: 2, daily: 12, opens: Object.freeze([1, 2, 4, 6, 8, 10]), step: 10, more: 0.035, press: 0.02, bend: 0.9, gear: Object.freeze({ rule: 0.025, rune: 0.05, charm: 0.03, ulti: 0.1, costume: 0.1, ember: 0.008 }) });
+export const DUEL = Object.freeze({ first: 2, daily: 12, dailyLate: 18, opens: Object.freeze([1, 2, 4, 6, 8, 10]), step: 10, more: 0.035, press: 0.02, bend: 0.9, gear: Object.freeze({ rule: 0.025, rune: 0.05, charm: 0.03, ulti: 0.1, costume: 0.1, ember: 0.008 }) });
 
 /* ==================== KADEMELER ==================== */
 /* Altı kademe ilk on perdeye yayılır. Sonra her çağın sonunda bir yenisi gelir: Gerçek Ayna'nın güçlenen yansıması. */
@@ -52,20 +52,22 @@ export function duelPlan(i, kit) {
 }
 
 /* ==================== KIRIK ==================== */
-/* gecti: geçilen kademe sayısı • gun: son sayılan gün • bugun: o gün ödülü alınan kademeler • kac: oynanan düello */
-export const freshDuel = () => ({ gecti: 0, gun: 0, bugun: [], kac: 0 });
+/* gecti: geçilen kademe sayısı • gun: son sayılan gün • an: o günün gerçek başlangıcı (day.js) • bugun: o gün günlük payı alınan kademeler; ilk zafer buraya yazılmaz • kac: oynanan düello */
+export const freshDuel = () => ({ gecti: 0, gun: 0, an: 0, bugun: [], kac: 0 });
 export function rollDuel(save, today) {
-  const a = save.ayna, { day, fresh } = turnDay(a.gun, today);
-  a.gun = day; if (fresh) a.bugun = [];
+  const a = save.ayna, { day, an, fresh } = turnDay(a, today);
+  a.gun = day; a.an = an; if (fresh) a.bugun = [];
   return fresh;
 }
-/* Bugün daha ne kadar Kırık kazanılabilir? O gün yenilen her kademe payını bir kez doldurur. */
-export const dailyLeft = save => Math.max(0, DUEL.daily - save.ayna.bugun.reduce((sum, i) => sum + tierOf(i).odul, 0));
+/* Bir günün tavanı. İkinci Kitap'ta Kırık isteyen üç yeni yer açılır, tavan da büyür. */
+export const dailyCap = save => (save.hikaye.kitap === 2 ? DUEL.dailyLate : DUEL.daily);
+/* Bugün daha ne kadar Kırık kazanılabilir? O gün yeniden yenilen her kademe payını bir kez doldurur. */
+export const dailyLeft = save => Math.max(0, dailyCap(save) - save.ayna.bugun.reduce((sum, i) => sum + tierOf(i).odul, 0));
 /* Bu kademeyi şimdi yenmek kaç Kırık verir? İlk zafer iki kat ve sınırsızdır; sonra her kademe günde bir kez, günün payı bitene kadar öder. */
 export function shardsFor(save, i) { const { odul } = tierOf(i); return i >= save.ayna.gecti ? odul * DUEL.first : save.ayna.bugun.includes(i) ? 0 : Math.min(odul, dailyLeft(save)); }
 export function winDuel(save, i, today) {
   rollDuel(save, today);
   const won = shardsFor(save, i), first = i >= save.ayna.gecti;
-  save.kirik += won; save.ayna.gecti = Math.max(save.ayna.gecti, i + 1); if (!save.ayna.bugun.includes(i)) save.ayna.bugun.push(i);
+  save.kirik += won; save.ayna.gecti = Math.max(save.ayna.gecti, i + 1); if (!first && !save.ayna.bugun.includes(i)) { save.ayna.bugun.push(i); save.ayna.bugun.sort((a, b) => a - b); }
   return { won, first };
 }

@@ -37,7 +37,7 @@ test('kayıt: yeni kayıtta hikâye boştur; istenen alanların hepsi vardır', 
   assert.equal(openSave(copy(freshSave(1))).durum, 'tamam'); assert.notEqual(freshStory().sahne, freshStory().sahne);
 });
 test('kayıt: şema 6 ve öncesi ilerlemesiyle taşınır, hikâyesiz gelir; ikinci açılışta onarım istemez', () => {
-  const old = freshSave(7, { kurucu: true }); Object.assign(old, { altin: 640, enBolum: 57, kirik: 9, kosu: { bolum: 58, can: 0.4 } }); old.demirci.seviye.namlu = 8; old.ayna.gecti = 2; old.kostum.seviye.gece = 2; old.gunluk.toplam = 4; delete old.hikaye;
+  const old = freshSave(7, { kurucu: true }); Object.assign(old, { altin: 640, enBolum: 57, kirik: 9, kosu: { bolum: 58, can: 0.4 } }); old.demirci.seviye.namlu = 8; old.demirci.odenen.namlu = 236; old.ayna.gecti = 2; old.kostum.seviye.gece = 2; old.gunluk.toplam = 4; delete old.hikaye;
   for (const v of [3, 4, 5, 6]) {
     const o = openSave({ ...copy(old), v }); assert.equal(o.durum, 'yukseldi', String(v)); assert.equal(o.save.v, SCHEMA); assert.deepEqual(o.save.hikaye, freshStory());
     assert.deepEqual([o.save.altin, o.save.enBolum, o.save.kurucu, o.save.kosu, o.save.demirci.seviye.namlu], [640, 57, true, old.kosu, 8]);

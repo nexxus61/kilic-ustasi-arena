@@ -19,7 +19,7 @@ import { MARKS, TRAITS } from '../core/traits.js';
 import { PRIZE, bonusGold, taskGold } from '../core/daily.js';
 import { COSTUMES, GUISE, STEPS, costumePower } from '../core/costumes.js';
 import { SHELVES } from '../core/showcase.js';
-import { COST, EMBER_PARTS, GATE, TIERS as CRACKS, shardsOf } from '../core/embers.js';
+import { COST, EMBER_PARTS, EXTRA, GATE, TIERS as CRACKS, shardsOf } from '../core/embers.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
 import * as lab from './lab.js';
@@ -405,19 +405,19 @@ export const MACHINES = Object.freeze([
     }
   },
   {
-    id: 'kirik', grup: 'kazanc', ico: 'kirik', ad: 'Kırık', ne: 'Kaç günde kaç Kırık birikir?', islev: ['duel.shardsFor', 'duel.winDuel', 'duel.rollDuel', 'day.turnDay'],
-    ayar: [cubuk('kademe', 'Yenebildiğin kademe', 0, LADDER.length, n => (n ? LADDER[n - 1].ad : 'Yok')), cubuk('gun', 'Sonraki gün', 0, 30)], bas: s => ({ kademe: Math.max(1, s.ayna.gecti), gun: 7 }),
+    id: 'kirik', grup: 'kazanc', ico: 'kirik', ad: 'Kırık', ne: 'Kaç günde kaç Kırık birikir?', islev: ['duel.shardsFor', 'duel.winDuel', 'duel.rollDuel', 'duel.dailyCap', 'day.turnDay'],
+    ayar: [cubuk('kademe', 'Yenebildiğin kademe', 0, LADDER.length, n => (n ? LADDER[n - 1].ad : 'Yok')), cubuk('gun', 'Sonraki gün', 0, 30), anahtar('kitap', 'İkinci Kitap')], bas: s => ({ kademe: Math.max(1, s.ayna.gecti), gun: 7, kitap: s.hikaye.kitap === 2 }),
     hesap(v) {
-      const all = LADDER.slice(0, v.kademe).reduce((a, t) => a + t.odul, 0), daily = Math.min(DUEL.daily, all), zincir = [ilk('İlk zaferler', all * DUEL.first, 0), topla(`${v.gun} gün × ${daily}`, daily * v.gun, 0)];
-      return { zincir, birim: 'Kırık', yani: `Kırık yalnızca Ayna Düellosu'ndan gelir: ilk zafer iki kat, sonra her kademe günde bir kez, hepsi birlikte günde en çok ${DUEL.daily}.`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => all * DUEL.first + daily * (n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
+      const all = LADDER.slice(0, v.kademe).reduce((a, t) => a + t.odul, 0), most = v.kitap ? DUEL.dailyLate : DUEL.daily, daily = Math.min(most, all), zincir = [ilk('İlk zaferler', all * DUEL.first, 0), topla(`${v.gun} gün × ${daily}`, daily * v.gun, 0)];
+      return { zincir, birim: 'Kırık', yani: `Kırık yalnızca Ayna Düellosu'ndan gelir: ilk zafer iki kat, sonra her kademe günde bir kez, hepsi birlikte günde en çok ${most}. İkinci Kitap'ta bu tavan ${DUEL.dailyLate} olur.`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun, v.kitap), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => all * DUEL.first + daily * (n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
     }
   },
   {
     id: 'ocak', grup: 'kazanc', ico: 'oz', ad: 'Yasak Ocak', ne: 'Bu bölüme kadar kaç Çatlak Özü birikir, kaç kademe kırar?', islev: ['embers.shardsOf', 'embers.forgeEmber', 'embers.emberBlocked', 'embers.shardsLeft'],
     ayar: [cubuk('bolum', 'Geçtiğin bölüm', GATE, OPEN, String, ACT)], bas: s => ({ bolum: Math.max(550, Math.floor(s.enBolum / ACT) * ACT) }),
     hesap(v) {
-      const acts = (v.bolum - GATE) / ACT, m = lab.measureEmber(v.bolum), zincir = [ilk('Geçilen perde', acts, 0), topla('Büyük bossun ikinci özü', Math.floor(acts / 5), 0)], all = COST.oz.reduce((a, b) => a + b, 0) * EMBER_PARTS.length;
-      return { zincir, birim: 'öz', yani: `Bununla ${CRACKS * EMBER_PARTS.length} kademenin ${m.kademe} tanesi kırılır. Hepsi ${all} öz ister; ocağın son özünü 1000. bölüm verir.`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: m.oz, pay: 0 }, cizim: { tip: 'egri', ad: 'Bölümlere göre öz', x: curve(51, i => `Bölüm ${GATE + i * ACT}`), seri: [{ ad: 'Öz', renk: 'altin', y: curve(51, i => shardsOf(GATE + i * ACT)) }], simdi: acts, uc: [String(GATE), String(OPEN)] } };
+      const acts = (v.bolum - GATE) / ACT, m = lab.measureEmber(v.bolum), zincir = [ilk('Geçilen perde', acts, 0), topla('Büyük bossun ikinci özü', Math.floor(acts / 5), 0), topla(`${EXTRA.at}. bölümün hesaplaşması`, v.bolum >= EXTRA.at ? EXTRA.oz : 0, 0)], all = COST.oz.reduce((a, b) => a + b, 0) * EMBER_PARTS.length;
+      return { zincir, birim: 'öz', yani: `Bununla ${CRACKS * EMBER_PARTS.length} kademenin ${m.kademe} tanesi kırılır. Hepsi ${all} öz ister; son kademenin özü ${curve(OPEN / ACT, a => a * ACT).find(n => shardsOf(n) >= all)}. bölümde tamamlanır.`, motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: m.oz, pay: 0 }, cizim: { tip: 'egri', ad: 'Bölümlere göre öz', x: curve(51, i => `Bölüm ${GATE + i * ACT}`), seri: [{ ad: 'Öz', renk: 'altin', y: curve(51, i => shardsOf(GATE + i * ACT)) }], simdi: acts, uc: [String(GATE), String(OPEN)] } };
     }
   },
   {

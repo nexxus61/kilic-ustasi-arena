@@ -105,6 +105,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
+| `atlas/journey.js` | Yolcu: yalnızca kazandığını harcayarak istenen bölüme gelen bir oyuncunun kaydı |
 | `atlas/machines.js`, `difficulty.js`, `systems.js`, `buttons.js`, `functions.js` | Hesaplar, zorluk, parçalar ve bağları, düğmeler, işlevlerin birer cümlesi |
 | `atlas/calls.js` | Kim kimi çağırır. Elle yazılmaz, `tests/v2.source.mjs` kaynak koddan üretir |
 | `shell/atlas-screen.js`, `atlas-views.js`, `atlas-lab.js`, `atlas-parts.js`, `css/atlas.css` | Motor Odası'nın ekranı. Bilgiyi `atlas-room.js`'ten alır |

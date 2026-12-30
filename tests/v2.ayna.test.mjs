@@ -8,11 +8,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { HERO, ROLES, TICK, axesAt } from '../v2/js/core/tuning.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { setState, hitEnemy } from '../v2/js/core/combat.js';
-import { DUEL, TIERS, dailyLeft, duelPlan, freshDuel, mightOf, mirrorGrowth, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from '../v2/js/core/duel.js';
+import { DUEL, TIERS, dailyCap, dailyLeft, duelPlan, freshDuel, mightOf, mirrorGrowth, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from '../v2/js/core/duel.js';
 import { DEEP, FOOT, HABITS, INTENTS, MINDS, dangerOf, habitOf, mindAt } from '../v2/js/core/mirror.js';
-import { LEAD, dayOf, turnDay } from '../v2/js/core/day.js';
+import { LEAD, SHORTEST, clockOf, dayOf, turnDay } from '../v2/js/core/day.js';
 import { PARTS, freshForge, kitOf } from '../v2/js/core/forge.js';
 import { ACTS, OPEN } from '../v2/js/core/road.js';
+import { crossGate } from '../v2/js/core/story.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 
 const copy = x => JSON.parse(JSON.stringify(x)), JS = new URL('../v2/js/', import.meta.url), read = f => readFileSync(new URL(f, JS), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
@@ -120,17 +121,24 @@ test('Ayna senin gücünü yansıtır: güçlenince o da güçlenir ama sen öne
 test('ödül 1-1-2-2-3-3: ilk zafer iki kat, sonra her kademe günde bir kez', () => {
   assert.deepEqual(TIERS.map(t => t.odul), [1, 1, 2, 2, 3, 3]); const s = freshSave(); s.enBolum = OPEN; const gold = s.altin;
   assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [2, 2, 4, 4, 6, 6]); assert.equal(s.kirik, 24); assert.equal(s.altin, gold); assert.equal(s.ayna.gecti, 6);
-  assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [0, 0, 0, 0, 0, 0]); assert.equal(shardsFor(s, 3), 0); rollDuel(s, 101); assert.equal(shardsFor(s, 3), 2); assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 101)), TIERS.map(t => ({ won: t.odul, first: false }))); assert.equal(s.kirik, 36);
+  assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [1, 1, 2, 2, 3, 3], 'ilk zafer günün payını yemez'); assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 100).won), [0, 0, 0, 0, 0, 0]); assert.equal(shardsFor(s, 3), 0); rollDuel(s, 101); assert.equal(shardsFor(s, 3), 2); assert.deepEqual(TIERS.map((_, i) => winDuel(s, i, 101)), TIERS.map(t => ({ won: t.odul, first: false }))); assert.equal(s.kirik, 48);
 });
 test('günde en çok 12 Kırık: yansımalar ilk zaferde öder, günlük payı büyütmez', () => {
-  const s = freshSave(); s.enBolum = OPEN; const n = tierCount(), day = d => Array.from({ length: n }, (_, i) => winDuel(s, i, d).won).reduce((a, b) => a + b, 0); assert.equal(day(50), 24 + 9 * 6); assert.equal(dailyLeft(s), 0);
+  const s = freshSave(); s.enBolum = OPEN; const n = tierCount(), day = d => Array.from({ length: n }, (_, i) => winDuel(s, i, d).won).reduce((a, b) => a + b, 0); assert.equal(day(50), 24 + 9 * 6); assert.equal(dailyLeft(s), DUEL.daily); assert.equal(day(50), DUEL.daily); assert.equal(dailyLeft(s), 0);
   assert.equal(day(51), DUEL.daily); assert.equal(day(51), 0); rollDuel(s, 52); assert.equal(dailyLeft(s), DUEL.daily); const top = [14, 13, 12, 11, 10].map(i => winDuel(s, i, 52).won); assert.deepEqual(top, [3, 3, 3, 3, 0]); // dört yansıma günü doldurur
-  const t = freshSave(); t.enBolum = OPEN; for (let i = 0; i < 6; i++) winDuel(t, i, 9); assert.equal(dailyLeft(t), 0); assert.equal(winDuel(t, 6, 9).won, 6, 'ilk zafer günlük paydan bağımsızdır');
+  const t = freshSave(); t.enBolum = OPEN; for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) winDuel(t, i, 9); assert.equal(dailyLeft(t), 0); assert.equal(winDuel(t, 6, 9).won, 6, 'ilk zafer günlük paydan bağımsızdır');
+  crossGate(t); assert.equal(dailyCap(t), 18); assert.equal(dailyLeft(t), 6); assert.deepEqual([7, 8, 9].map(i => { winDuel(t, i, 9); return winDuel(t, i, 9).won; }), [3, 3, 0], 'İkinci Kitap günün tavanını 18 yapar');
 });
 test('gün yalnızca ileri gider: saati geri alan ödülü yenileyemez, ileri alan günlerce beklemez', () => {
   assert.equal(dayOf(0), 0); assert.equal(dayOf(86400000 * 5 + 1), 5); assert.equal(dayOf(86400000 * 5 - 60000, -180), 5); assert.equal(dayOf(86400000 * 5 + 60000, 300), 4);
-  assert.deepEqual(turnDay(10, 11), { day: 11, fresh: true }); assert.deepEqual(turnDay(10, 10), { day: 10, fresh: false }); assert.deepEqual(turnDay(10, 10 - LEAD), { day: 10, fresh: false }); assert.deepEqual(turnDay(400, 10), { day: 10, fresh: false });
-  const s = freshSave(); s.enBolum = 10; winDuel(s, 0, 50); assert.equal(winDuel(s, 0, 49).won, 0); assert.equal(winDuel(s, 0, 300).won, 1); assert.equal(winDuel(s, 0, 50).won, 0); assert.equal(s.ayna.gun, 50); assert.equal(winDuel(s, 0, 51).won, 1);
+  const turn = (gun, now) => { const { day, fresh } = turnDay({ gun }, now); return [day, fresh]; }; assert.deepEqual([turn(10, 11), turn(10, 10), turn(10, 10 - LEAD), turn(400, 10)], [[11, true], [10, false], [10, false], [10, false]]);
+  const s = freshSave(); s.enBolum = 10; winDuel(s, 0, 50); assert.equal(winDuel(s, 0, 50).won, 1); assert.equal(winDuel(s, 0, 49).won, 0); assert.equal(winDuel(s, 0, 300).won, 1); assert.equal(winDuel(s, 0, 50).won, 0); assert.equal(s.ayna.gun, 50); assert.equal(winDuel(s, 0, 51).won, 1);
+});
+test('saat dilimi değiştirmek günü yenilemez: iki gün dönüşü arasında 18 gerçek saat gerekir, gece yarısını bekleyen etkilenmez', () => {
+  const H = 3600000, noon = 20000 * 24 * H + 12 * H, home = -180, turn = (from, now) => turnDay({ gun: from.day, an: from.an }, now), first = turn({ day: 0, an: 0 }, clockOf(noon, home)); assert.deepEqual([first.day, first.fresh], [20000, true]);
+  assert.equal(turn(first, clockOf(noon + 60000, -14 * 60)).fresh, false, 'dilimi ileri almak yetmez'); assert.equal(turn(first, clockOf(noon + 60000, -14 * 60)).day, 20000);
+  const late = turn({ day: 0, an: 0 }, clockOf(noon + 8.9 * H, home)), midnight = clockOf(noon + 9 * H + 1000, home); assert.equal(midnight.gun, 20001); assert.equal(turn(late, midnight).fresh, true, 'gece 23.54\'te oynayan 00.00\'da yenisini alır'); assert.ok(SHORTEST === 18 * H);
+  const s = freshSave(); s.enBolum = 10; winDuel(s, 0, clockOf(noon, home)); assert.equal(winDuel(s, 0, clockOf(noon, home)).won, 1); assert.equal(winDuel(s, 0, clockOf(noon + H, -14 * 60)).won, 0); assert.equal(winDuel(s, 0, clockOf(noon + 24 * H, home)).won, 1);
 });
 test('Kırık yalnızca düelloda kazanılır; Demirci sökünce, ocak da fazla kademeyi düşürünce kendi aldığını geri verir', () => {
   const files = readdirSync(JS, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('atlas')); const adds = files.filter(f => /\.kirik\s*(\+=|=\s*[^=].*\+)/.test(read(f)));
@@ -141,11 +149,11 @@ test('Kırık yalnızca düelloda kazanılır; Demirci sökünce, ocak da fazla 
 test('şema 6: eski kayıtlar kayıpsız taşınır, bozuk Ayna alanı tek başına onarılır, sıfırlanınca gider', () => {
   const s = freshSave(3); Object.assign(s, { enBolum: 65, altin: 420, kirik: 9 }); s.runler.yuva[0] = 'kor';
   for (const v of [2, 3, 4, 5]) { const old = copy(s); old.v = v; delete old.ayna; const o = openSave(old); assert.equal(o.durum, 'yukseldi', String(v)); assert.equal(o.save.v, SCHEMA); assert.deepEqual(o.save.ayna, freshDuel()); if (v >= 3) assert.equal(o.save.altin, 420); if (v >= 5) { assert.equal(o.save.kirik, 9); assert.equal(o.save.runler.yuva[0], 'kor'); } }
-  s.ayna = { gecti: 3, gun: 20000, bugun: [0, 2], kac: 7 }; assert.equal(openSave(copy(s)).durum, 'tamam');
+  s.ayna = { gecti: 3, gun: 20000, an: 20000 * 864e5, bugun: [0, 2], kac: 7 }; assert.equal(openSave(copy(s)).durum, 'tamam');
   for (const junk of [null, 5, [], { gecti: 99, gun: -4, bugun: [0, 0, 7, 'x'], kac: 'çok' }, { gecti: 2.7, gun: Infinity, bugun: 'hepsi' }]) { const c = copy(s); c.ayna = junk; const o = openSave(c); assert.equal(o.durum, 'onarildi'); assert.equal(o.save.altin, 420); assert.equal(o.save.kirik, 9); assert.ok(o.save.ayna.gecti <= 4 && o.save.ayna.bugun.every(i => i < o.save.ayna.gecti)); assert.equal(openSave(copy(o.save)).durum, 'tamam'); }
   const early = copy(s); early.enBolum = 9; assert.equal(openSave(early).save.ayna.gecti, 0); assert.deepEqual(resetSave(s).ayna, freshDuel()); assert.equal(resetSave(s).kirik, 0);
 });
 test('şema 7\'nin sonuna gelmiş kayıt 1000 bölümlük yola kayıpsız geçer: altı kademe, görünüşleri ve ilerleme durur', () => {
-  const s = freshSave(3); Object.assign(s, { enBolum: 100, altin: 900, kirik: 40, kurucu: true }); s.ayna = { gecti: 6, gun: 20000, bugun: [0, 5], kac: 30 }; s.vitrin.secili.unvan = 'kiran'; s.vitrin.secili.amblem = 'kirik'; for (const p of Object.keys(PARTS)) s.demirci.seviye[p] = 20;
+  const s = freshSave(3); Object.assign(s, { enBolum: 100, altin: 900, kirik: 40, kurucu: true }); s.ayna = { gecti: 6, gun: 20000, an: 0, bugun: [0, 5], kac: 30 }; s.vitrin.secili.unvan = 'kiran'; s.vitrin.secili.amblem = 'kirik'; for (const p of Object.keys(PARTS)) { s.demirci.seviye[p] = 20; s.demirci.odenen[p] = 1190; }
   const o = openSave({ ...copy(s), v: 7 }); assert.equal(o.durum, 'yukseldi'); assert.deepEqual(o.save, { ...copy(s), v: SCHEMA }); assert.equal(openSave(copy(o.save)).durum, 'tamam');
 });

@@ -157,7 +157,8 @@ export const BOOK = Object.freeze({
     'forge.upgrade': 'Altını alır, parçayı bir seviye yükseltir.',
     'forge.setStamp': '5. seviyeden sonra parçanın damgasını seçer.',
     'forge.setWeight': 'Kılıcın ağırlığını değiştirir. Bedavadır.',
-    'forge.spentOn': 'Parçalara bugüne dek harcanan altın.',
+    'forge.worthOf': 'Bir parçayı bu seviyeye çıkarmak bugünkü fiyatla kaç altın?',
+    'forge.spentOn': 'Parçalara gerçekten verilen altın; kayıtta parça parça yazılıdır.',
     'forge.takeApart': 'Parçaları söker, altının tamamını geri verir.'
   } },
   'core/mastery.js': { ad: 'Ustalık', ico: 'usta', ne: 'Puanlar ve hamlelere eklenen kurallar.', islev: {
@@ -318,6 +319,7 @@ export const BOOK = Object.freeze({
     'costumes.freshCostumes': 'Yeni kayıt: yalnızca Kızıl Pelerin senindir ve üstündedir.',
     'costumes.isCostume': 'Böyle bir kostüm var mı?',
     'costumes.costumePower': 'Basamağın kostüm darbesine verdiği kat.',
+    'costumes.costumeAct': 'Kostümün sıradaki basamağı kaçıncı perdeden sonra açılır?',
     'costumes.costumeBlocked': 'Kostüm neden açılamıyor veya güçlenemiyor?',
     'costumes.raiseCostume': 'Kırık ile kostümü açar veya bir basamak güçlendirir.',
     'costumes.wearCostume': 'Senin olan bir kostümü giydirir.',
@@ -334,6 +336,7 @@ export const BOOK = Object.freeze({
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
     'duel.roman': 'Uzun yoldaki kademelerin Roma rakamı.',
     'duel.tierOf': 'Kademenin adı, ödülü ve gücü. Altıncıdan sonrası Gerçek Ayna\'nın güçlenen hâlidir.',
+    'duel.dailyCap': 'Bir günün Kırık tavanı; İkinci Kitap başlayınca büyür.',
     'duel.dailyLeft': 'Bugün düellodan daha kaç Kırık kazanılabilir?',
     'duel.tierOpen': 'Kademe açık mı? Perdesi geçilmiş ve önceki kademe yenilmiş olmalı.',
     'duel.cutRate': 'Takımın saniyede ne kadar can ve denge götürdüğü.',
@@ -389,6 +392,7 @@ export const BOOK = Object.freeze({
     'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık, rünler, tılsımlar ve ulti birlikte.'
   } },
   'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
+    'save.PAID9': 'Eski kaydın parçaya ne ödediğini o günün fiyatıyla sayar.',
     'save.isObject': 'Gelen şey gerçekten bir kayıt mı?',
     'save.whole': 'Sayıyı tam sayıya indirir, sınırın dışına taşırmaz.',
     'save.recordKey': 'Antrenman sonucunun kayıttaki adı.',
@@ -486,7 +490,8 @@ export const BOOK = Object.freeze({
   } },
   'core/day.js': { ad: 'Takvim', ico: 'yenile', ne: 'Günün sayısı. Yalnızca ileri gider, sunucu istemez.', islev: {
     'day.dayOf': 'Saatten takvim gününün sayısını çıkarır; cihazın saat dilimiyle.',
-    'day.turnDay': 'Yeni gün başladı mı? Saat geri alınırsa bugün yeniden başlamaz.'
+    'day.clockOf': 'Cihazın saatinden günün sayısını ve gece yarısını çıkarır.',
+    'day.turnDay': 'Yeni gün başladı mı? Saati geri almak veya saat dilimini değiştirmek yetmez.'
   } },
   'core/ground.js': { ad: 'Zemin', ico: 'dag', ne: 'Tuzakların yeri: aynı bölüm herkese aynı zemindir.', islev: {
     'ground.areaOf': 'Tuzağın yaktığı alan. Çizim, uyarı ve vuruş aynısını okur.',
@@ -820,6 +825,7 @@ export const BOOK = Object.freeze({
   } },
   'duel-room.js': { ad: 'Düello odası', ico: 'ayna', ne: 'Ayna Düellosu sayfasının aklı ve düellonun sonucu.', islev: {
     'duel-room.today': 'Cihazın takvim günü. Saate yalnızca burası bakar.',
+    'duel-room.USES': 'Kırık bugün nerelerde harcanır? İkinci Kitap yeni yerler ekler.',
     'duel-room.createDuelRoom': 'Düello sayfasını kurar ve lobiye bağlar.',
     'duel-room.next': 'Sıradaki açık kademe; hepsi bittiyse sonuncusu.',
     'duel-room.why': 'Kapalı kademenin neden kapalı olduğunu söyler.',

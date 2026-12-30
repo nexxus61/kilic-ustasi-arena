@@ -26,7 +26,7 @@ export const CURVES = Object.freeze({
   /* İlk çağdan sonraki tırmanış (0–1), üç parabol: 500'e kadar gittikçe dikleşir, 500–600 duvardır, sonrası dikliğini yitirerek sona varır.
    * gate, wall: dönüm bölümleri • at: oradaki yükseklik • ease: ilk yokuşun düz payı */
   climb: Object.freeze({ gate: 500, wall: 600, at: Object.freeze([0.43, 0.8]), ease: 0.6 }),
-  gold: Object.freeze({ base: 90, act: 75, room: 0.07, boss: 0.37, again: 0.5 }),
+  gold: Object.freeze({ base: 240, act: 120, room: 0.07, boss: 0.37, again: 0.5 }),
   budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24, late: 3.2 }),
   trap: Object.freeze({ from: 5, base: 1.2, act: 0.36, spread: 0.7, most: 4, boss: 3 })                 // ilk tuzaklı bölüm • sayısı: taban, perde payı, zar, tavan • tuzaklı ilk boss perdesi
 });

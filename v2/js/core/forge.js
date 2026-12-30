@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { HERO } from './tuning.js';
 import { ACT, PILOT, lastAct } from './road.js';
+import { GOLD_CAP } from './unlock.js';
 
 export const CORE = 20, DEEP = 60, MAX_LEVEL = 110, STAMP_AT = 5; // CORE: ilk çağın son seviyesi, sonrası perde başına bir seviyedir • DEEP: 500'ün seviyesi. Yasak Ocak'ta her seviye bir öncekinden az güç verir, son seviye 991'de açılır
 export const FADE = 0.97; // Yasak Ocak'ta her seviyenin bir öncekine göre payı
@@ -36,7 +37,7 @@ export const WEIGHTS = Object.freeze({
 const STAMP = Object.freeze({ arc: 0.5, reach: 1.16, tip: 1.2, tipFrom: 0.84, bleed: 0.6, bleedTime: 3, leather: 0.4, wire: 0.28, hook: 1.4, wing: 0.016, heavyFrom: 0.12, heavy: 0.5, woven: 0.66 });
 export const STAMPS = STAMP;
 
-export const freshForge = () => ({ seviye: Object.fromEntries(Object.keys(PARTS).map(p => [p, 0])), damga: Object.fromEntries(Object.keys(PARTS).map(p => [p, ''])), agirlik: 'denge' });
+export const freshForge = () => ({ seviye: Object.fromEntries(Object.keys(PARTS).map(p => [p, 0])), damga: Object.fromEntries(Object.keys(PARTS).map(p => [p, ''])), agirlik: 'denge', odenen: Object.fromEntries(Object.keys(PARTS).map(p => [p, 0])) }); // odenen: parçaya gerçekten verilen altın
 
 /* ==================== TAKIM ==================== */
 /* fighter: seçilen kahramanın dövüş kontratı (fighter-kits.js); yoksa ortak kit.
@@ -62,7 +63,8 @@ export function kitOf(forge = freshForge(), fighter = null) {
 export const isComboFinisher = (kit, step) => step === kit.swing.length - 1;
 
 /* ==================== DÖVME ==================== */
-export const PRICE = Object.freeze({ base: 12, step: 5, late: Object.freeze({ base: 160, step: 21 }), deep: Object.freeze({ base: 1000, step: 30 }) });
+/* Bedel yolun altınıyla birlikte büyür: her çağda ilk geçişin altını o çağın işlerinin üçte ikisine yeter, gerisi görevlerden ve yeniden geçişten gelir (tests/v2.ekonomi.test.mjs). */
+export const PRICE = Object.freeze({ base: 16, step: 6, late: Object.freeze({ base: 420, step: 36 }), deep: Object.freeze({ base: 1850, step: 6 }) });
 export const priceOf = level => (level < CORE ? PRICE.base + PRICE.step * level : level < DEEP ? PRICE.late.base + PRICE.late.step * (level - CORE) : PRICE.deep.base + PRICE.deep.step * (level - DEEP));
 /* Yasak Ocak'ın eşikleri: bu seviyeye çıkarken altının yanında Kırık da ister. İlk eşik 65'in üstündedir: eski tavana Kırık ödemeden çıkmış kayda ödemediği geri verilmesin. */
 export const SHARD_STEPS = Object.freeze({ 70: 2, 80: 3, 90: 4, 100: 5, 110: 6 });
@@ -78,7 +80,7 @@ export function blocked(save, part) {
 }
 export function upgrade(save, part) {
   if (!Object.hasOwn(PARTS, part) || blocked(save, part)) return false;
-  const level = save.demirci.seviye[part]++; save.altin -= priceOf(level); save.kirik -= shardPrice(level);
+  const level = save.demirci.seviye[part]++; save.altin -= priceOf(level); save.demirci.odenen[part] += priceOf(level); save.kirik -= shardPrice(level);
   return true;
 }
 export function setStamp(save, part, id) {
@@ -86,7 +88,9 @@ export function setStamp(save, part, id) {
   save.demirci.damga[part] = id; return true;
 }
 export function setWeight(save, id) { if (!Object.hasOwn(WEIGHTS, id)) return false; save.demirci.agirlik = id; return true; }
-/* Parçaları sökmek bedavadır; altının ve Kırık'ın tamamını verir: denemek cezalandırılmaz. Dönen: geri gelen altın */
-export function spentOn(forge) { let sum = 0; for (const p of Object.keys(PARTS)) for (let l = 0; l < forge.seviye[p]; l++) sum += priceOf(l); return sum; }
+/* Bu seviyeye bugünkü fiyatla kaç altın gider? */
+export const worthOf = level => { let sum = 0; for (let l = 0; l < level; l++) sum += priceOf(l); return sum; };
+/* Parçaları sökmek bedavadır; verdiğin altının ve Kırık'ın tamamı döner: denemek cezalandırılmaz. Fiyat sonradan değişse de ödediğin döner. */
+export const spentOn = forge => Object.keys(PARTS).reduce((sum, p) => sum + forge.odenen[p], 0);
 export function shardsIn(forge) { let sum = 0; for (const p of Object.keys(PARTS)) for (let l = 0; l < forge.seviye[p]; l++) sum += shardPrice(l); return sum; }
-export function takeApart(save) { const back = spentOn(save.demirci); save.altin += back; save.kirik += shardsIn(save.demirci); save.demirci = { ...freshForge(), agirlik: save.demirci.agirlik }; return back; }
+export function takeApart(save) { const back = spentOn(save.demirci); save.altin = Math.min(GOLD_CAP, save.altin + back); save.kirik += shardsIn(save.demirci); save.demirci = { ...freshForge(), agirlik: save.demirci.agirlik }; return back; }

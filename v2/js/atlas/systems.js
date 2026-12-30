@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { FAIR, HERO, ROLES, STAGGER, axesAt } from '../core/tuning.js';
 import { ACT, CURVES, actPlan, budgetAt, goldAt, growthAt, helpersAt, pressureAt, roomPlan } from '../core/road.js';
-import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade } from '../core/forge.js';
+import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade, priceOf } from '../core/forge.js';
 import { freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
 import { COST, emberOpen, forgeName, shardsOf } from '../core/embers.js';
@@ -105,7 +105,7 @@ export const LINKS = Object.freeze([
   { a: 'guc', b: 'can', ne: 'Zırh yükselmezse daha az darbeye dayanırsın.', kanit: () => ({ yap: 'Bölüm 1 → 100', ad: 'Darbe katı', once: growthAt(1).dmg, sonra: growthAt(100).dmg }) },
   { a: 'guc', b: 'boss', ne: 'Boss da aynı oranda dayanıklılaşır.', kanit: () => ({ yap: 'Bölüm 10 → 100', ad: 'Bekçi\'nin canı', once: ROLES.bekci.hp * growthAt(10).hp, sonra: ROLES.bekci.hp * growthAt(100).hp }) },
   { a: 'oda', b: 'rakipler', ne: `Dalgalar gelir; kimse ${FAIR} birimden uzaktan vuramaz.`, kanit: () => ({ yap: 'Bölüm 1 → 99', ad: 'Rakip sayısı', once: foes(1), sonra: foes(99) }) },
-  { a: 'altin', b: 'demirci', ne: 'Döv düğmesi ancak altının yetince yanar.', kanit: () => { const s = freshSave(), once = blocked(s, 'namlu'); s.altin = 12; return { yap: '12 altın kazan', ad: 'Namlu', once: once === 'altin' ? 'Kapalı' : 'Açık', sonra: upgrade(s, 'namlu') ? 'Dövüldü' : 'Kapalı' }; } },
+  { a: 'altin', b: 'demirci', ne: 'Döv düğmesi ancak altının yetince yanar.', kanit: () => { const s = freshSave(), once = blocked(s, 'namlu'); s.altin = priceOf(0); return { yap: `${priceOf(0)} altın kazan`, ad: 'Namlu', once: once === 'altin' ? 'Kapalı' : 'Açık', sonra: upgrade(s, 'namlu') ? 'Dövüldü' : 'Kapalı' }; } },
   { a: 'can', b: 'bolum', ne: 'Bitince perdenin başına dönersin.', kanit: () => ({ yap: '17. bölümde düş', ad: 'Başladığın bölüm', once: 17, sonra: ACT + 1 }) },
   { a: 'can', b: 'kayit', ne: 'Çıkarsan aynı canla dönersin: çıkıp girmek iyileştirmez.', kanit: () => { const s = freshSave(); leaveRoom(s, 1, 0.4); return { yap: 'Canın %40 iken çık', ad: 'Dönüş canın', once: '%100', sonra: `%${s.kosu.can * 100}` }; } },
   { a: 'kayit', b: 'demirci', ne: 'Her dövme hemen yazılır, açılışta denetlenir.', kanit: () => { const s = freshSave(); s.demirci.seviye.namlu = 999; return { yap: 'Kayda 999 yazılsa', ad: 'Açılan seviye', once: 999, sonra: openSave(s).save.demirci.seviye.namlu }; } },

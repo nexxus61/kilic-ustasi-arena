@@ -14,7 +14,7 @@ import { duelPlan, mirrorGrowth } from '../v2/js/core/duel.js';
 import { PARTS, kitOf } from '../v2/js/core/forge.js';
 import { gearOf } from '../v2/js/core/gear.js';
 import { MASTERY } from '../v2/js/core/mastery.js';
-import { actPlan } from '../v2/js/core/road.js';
+import { OPEN, actPlan } from '../v2/js/core/road.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 import { RANK, ULTIS, activeUlti, powerOf, raiseUlti, rankBlocked, setUlti } from '../v2/js/core/ulti.js';
 
@@ -98,9 +98,15 @@ test('Ayna kostümün gücünü hesaba katar: güçlü basamak daha dayanıklı 
 
 /* ==================== KIRIK ==================== */
 test('kostüm Kırık ile açılır ve güçlenir; yetmezse veya son basamaktaysa hiçbir şey değişmez', () => {
-  const s = freshSave(); assert.equal(costumeBlocked(s, 'dag'), 'kirik'); assert.equal(raiseCostume(s, 'dag'), false); assert.equal(wearCostume(s, 'dag'), false); assert.equal(raiseCostume(s, 'yok'), false);
-  s.kirik = 17; for (const left of [13, 8, 0]) { assert.ok(raiseCostume(s, 'dag')); assert.equal(s.kirik, left); } s.kirik = 99; assert.equal(costumeBlocked(s, 'dag'), 'son'); assert.equal(raiseCostume(s, 'dag'), false); assert.equal(s.kirik, 99);
-  assert.ok(wearCostume(s, 'dag')); assert.deepEqual(activeCostume(s), { id: 'dag', power: costumePower(3) }); assert.equal(gearOf(s).costume.id, 'dag');
+  const s = freshSave(); s.enBolum = OPEN; assert.equal(costumeBlocked(s, 'dag'), 'kirik'); assert.equal(raiseCostume(s, 'dag'), false); assert.equal(wearCostume(s, 'dag'), false); assert.equal(raiseCostume(s, 'yok'), false);
+  s.kirik = 26; for (const left of [23, 19, 14, 8, 0]) { assert.ok(raiseCostume(s, 'dag')); assert.equal(s.kirik, left); } s.kirik = 99; assert.equal(costumeBlocked(s, 'dag'), 'son'); assert.equal(raiseCostume(s, 'dag'), false); assert.equal(s.kirik, 99);
+  assert.ok(wearCostume(s, 'dag')); assert.deepEqual(activeCostume(s), { id: 'dag', power: costumePower(5) }); assert.equal(gearOf(s).costume.id, 'dag');
+});
+test('kostümler ikişer perde arayla sırayla açılır; eskiden açılmış olan perdesine bakılmadan senindir ve güçlenir', () => {
+  assert.deepEqual(Object.values(COSTUMES).map(c => c.perde), [0, 2, 4, 6, 8, 10]); const rich = n => Object.assign(freshSave(), { enBolum: n, kirik: 99 });
+  for (const [id, c] of Object.entries(COSTUMES)) { if (!c.perde) continue; assert.equal(costumeBlocked(rich(c.perde * 10 - 1), id), 'yol', id); assert.ok(!raiseCostume(rich(c.perde * 10 - 1), id)); assert.ok(raiseCostume(rich(c.perde * 10), id)); }
+  const old = rich(5); old.kostum.seviye.sur = 2; old.kostum.secili = 'sur'; const { durum, save } = openSave(copy(old)); assert.equal(durum, 'tamam'); assert.deepEqual([save.kostum.seviye.sur, save.kostum.secili], [2, 'sur']); assert.ok(raiseCostume(save, 'sur')); assert.equal(costumeBlocked(save, 'sur'), 'yol', 'dördüncü basamak yolda ilerleyince gelir');
+  for (const [n, level] of [[199, 3], [200, 4], [349, 4], [350, 5]]) { const s = rich(n); while (raiseCostume(s, 'kizil')); assert.equal(s.kostum.seviye.kizil, level, String(n)); }
 });
 test('ulti iki parayla ayrı ayrı güçlenir: altın üç, Kırık beş basamak', () => {
   const s = freshSave(); assert.equal(rankBlocked(s, 'firtina', 'kirik'), 'kilit'); s.enBolum = 100; s.altin = 1000; setUlti(s, 'firtina'); assert.equal(rankBlocked(s, 'firtina', 'kirik'), 'kirik'); assert.equal(raiseUlti(s, 'firtina', 'kirik'), false);
@@ -110,7 +116,7 @@ test('ulti iki parayla ayrı ayrı güçlenir: altın üç, Kırık beş basamak
 
 /* ==================== KAYIT ==================== */
 test('kostum alanı: gidiş dönüş aynı, bozuğu onarılır, senin olmayan giyilmez', () => {
-  const s = freshSave(5); s.kirik = 30; raiseCostume(s, 'sur'); wearCostume(s, 'sur'); const back = openSave(copy(s)); assert.equal(back.durum, 'tamam'); assert.deepEqual(back.save, s);
+  const s = freshSave(5); s.kirik = 30; s.enBolum = 100; raiseCostume(s, 'sur'); wearCostume(s, 'sur'); const back = openSave(copy(s)); assert.equal(back.durum, 'tamam'); assert.deepEqual(back.save, s);
   for (const bad of [null, 7, [], { secili: 'yok', seviye: 'x' }, { secili: 'gece', seviye: { gece: 0, kizil: 0 } }, { secili: '__proto__', seviye: { dag: 99, sur: -4, simya: 1.7 } }]) {
     const r = openSave({ ...copy(s), kostum: bad }); assert.equal(r.durum, 'onarildi'); assert.equal(r.save.kostum.secili, FIRST); assert.equal(r.save.kostum.seviye.kizil, 1); for (const id of IDS) assert.ok(Number.isInteger(r.save.kostum.seviye[id]) && r.save.kostum.seviye[id] <= STEPS.max); assert.equal(r.save.kirik, s.kirik);
   }

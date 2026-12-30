@@ -78,7 +78,8 @@ export const CALLS = Object.freeze({
     'costumes.freshCostumes': '',
     'costumes.isCostume': '',
     'costumes.costumePower': '',
-    'costumes.costumeBlocked': '',
+    'costumes.costumeAct': '',
+    'costumes.costumeBlocked': 'unlock.passed costumes.costumeAct',
     'costumes.raiseCostume': 'costumes.isCostume costumes.costumeBlocked',
     'costumes.wearCostume': 'costumes.isCostume',
     'costumes.activeCostume': 'costumes.costumePower',
@@ -111,6 +112,7 @@ export const CALLS = Object.freeze({
   },
   'core/day.js': {
     'day.dayOf': '',
+    'day.clockOf': 'day.dayOf',
     'day.turnDay': ''
   },
   'core/dna.js': {
@@ -136,7 +138,8 @@ export const CALLS = Object.freeze({
     'duel.duelPlan': 'duel.tierOf duel.mirrorGrowth',
     'duel.freshDuel': '',
     'duel.rollDuel': 'day.turnDay',
-    'duel.dailyLeft': 'duel.tierOf',
+    'duel.dailyCap': '',
+    'duel.dailyLeft': 'duel.dailyCap duel.tierOf',
     'duel.shardsFor': 'duel.tierOf duel.dailyLeft',
     'duel.winDuel': 'duel.rollDuel duel.shardsFor'
   },
@@ -246,7 +249,8 @@ export const CALLS = Object.freeze({
     'forge.upgrade': 'forge.blocked forge.priceOf forge.shardPrice',
     'forge.setStamp': '',
     'forge.setWeight': '',
-    'forge.spentOn': 'forge.priceOf',
+    'forge.worthOf': 'forge.priceOf',
+    'forge.spentOn': '',
     'forge.shardsIn': 'forge.shardPrice',
     'forge.takeApart': 'forge.spentOn forge.shardsIn forge.freshForge'
   },
@@ -397,12 +401,13 @@ export const CALLS = Object.freeze({
     'runes.curume': 'runes.near status.afflict'
   },
   'core/save.js': {
+    'save.PAID9': '',
     'save.isObject': '',
     'save.whole': '',
     'save.recordKey': '',
     'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase story.freshStory embers.freshEmbers',
     'save.resetSave': 'save.freshSave',
-    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily showcase.cleanShowcase story.cleanStory embers.cleanEmbers awaken.cleanAwake save.sameData',
+    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole save.PAID9 forge.worthOf road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily showcase.cleanShowcase story.cleanStory embers.cleanEmbers awaken.cleanAwake save.sameData',
     'save.openBest': 'save.openSave',
     'save.sameData': 'save.isObject',
     'save.clearRoom': 'story.advanceStory dna.learn road.isBoss',
@@ -712,12 +717,13 @@ export const CALLS = Object.freeze({
     'arsenal.opened': ''
   },
   'duel-room.js': {
-    'duel-room.today': 'day.dayOf',
+    'duel-room.today': 'day.clockOf',
+    'duel-room.USES': 'awaken.awakeOpen',
     'duel-room.createDuelRoom': 'duel-room.open duel-room.today duel.tierOpen',
     'duel-room.next': 'duel.tierOpen',
     'duel-room.why': 'duel.tierOpensAt duel.tierOf',
     'duel-room.open': 'duel-room.next duel-screen.showDuel duel.rollDuel duel-room.today duel-room.show practice.runMeeting',
-    'duel-room.show': 'duel.tierOpen duel.tierOf duel-room.why duel-room.play duel.tierCount duel.shardsFor duel.dailyLeft duel-screen.show',
+    'duel-room.show': 'duel.tierOpen duel.tierOf duel-room.why duel-room.play duel.tierCount duel.shardsFor duel-room.USES duel.dailyCap duel.dailyLeft duel-screen.show',
     'duel-room.play': 'duel.tierOf',
     'duel-room.setup': 'gear.gearOf duel.duelPlan',
     'duel-room.onResult': 'duel.winDuel duel-room.today duel.tierOpen duel.tierOf duel-room.open',
@@ -887,7 +893,7 @@ export const CALLS = Object.freeze({
     'wardrobe.createWardrobe': 'wardrobe.open wardrobe.ready',
     'wardrobe.ready': 'costumes.costumeBlocked awaken.awakeBlocked',
     'wardrobe.open': 'wardrobe-screen.showWardrobe practice.likeness wardrobe.show practice.runGuise forge.kitOf costumes.costumePower',
-    'wardrobe.show': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken wardrobe.look wardrobe.raise wardrobe-screen.show audio.play',
+    'wardrobe.show': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken wardrobe.look costumes.costumeAct wardrobe.raise wardrobe-screen.show audio.play',
     'wardrobe.look': 'costumes.wearCostume wardrobe.show audio.play',
     'wardrobe.raise': 'costumes.raiseCostume costumes.wearCostume wardrobe.show audio.play',
     'wardrobe.note': 'wardrobe.ready'

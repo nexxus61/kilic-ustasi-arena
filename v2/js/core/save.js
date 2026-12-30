@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { TRAITS } from './traits.js';
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
-import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge } from './forge.js';
+import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge, worthOf } from './forge.js';
 import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoints, takeBack } from './mastery.js';
 import { ELEMENTS, activeRunes, freshRunes, isElement } from './runes.js';
 import { CHARMS, activeCharms, freshCharms, isCharm } from './charms.js';
@@ -20,8 +20,10 @@ import { learn } from './dna.js';
 import { cleanEmbers, freshEmbers } from './embers.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 9; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı
-const OLDER = [2, 3, 4, 5, 6, 7, 8];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 10; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı
+const OLDER = [2, 3, 4, 5, 6, 7, 8, 9];  // ilerlemesi taşınan eski şemalar
+/* Şema 9'un Demirci fiyatları: o kayıtlar parçaya ne verdiğini yazmıyordu. Bugünkü fiyatla doldurulsaydı sökmek altın basardı. */
+const PAID9 = level => { let sum = 0; for (let l = 0; l < level; l++) sum += l < 20 ? 12 + 5 * l : l < 60 ? 160 + 21 * (l - 20) : 1000 + 30 * (l - 60); return sum; };
 const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -48,10 +50,11 @@ export function openSave(raw, now = 0) {
   }
   if (raw.v >= 3) {
     save.altin = whole(raw.altin, GOLD_CAP); save.enBolum = whole(raw.enBolum, OPEN);
-    const d = isObject(raw.demirci) ? raw.demirci : {}, level = isObject(d.seviye) ? d.seviye : {}, stamp = isObject(d.damga) ? d.damga : {};
+    const d = isObject(raw.demirci) ? raw.demirci : {}, level = isObject(d.seviye) ? d.seviye : {}, gave = isObject(d.odenen) ? d.odenen : {}, stamp = isObject(d.damga) ? d.damga : {};
     for (const p of Object.keys(PARTS)) {
       save.demirci.seviye[p] = whole(level[p], MAX_LEVEL);
       if (save.demirci.seviye[p] >= STAMP_AT && PARTS[p].damga.some(s => s.id === stamp[p])) save.demirci.damga[p] = stamp[p];
+      const n = save.demirci.seviye[p]; save.demirci.odenen[p] = raw.v < 10 ? PAID9(n) : !n ? 0 : typeof gave[p] === 'number' ? whole(gave[p], GOLD_CAP) : worthOf(n);
     }
     if (typeof d.agirlik === 'string' && Object.hasOwn(WEIGHTS, d.agirlik)) save.demirci.agirlik = d.agirlik;
     if (Array.isArray(raw.tanidik)) save.tanidik = [...Object.keys(ROLES), ...Object.keys(TRAPS), ...Object.keys(TRAITS)].filter(r => raw.tanidik.includes(r));
@@ -85,7 +88,7 @@ export function openSave(raw, now = 0) {
   }
   if (raw.v >= 6) {
     const a = isObject(raw.ayna) ? raw.ayna : {}; let open = 0; while (open < tierCount() && passed(save) >= tierOpensAt(open)) open++;
-    save.ayna = { gecti: whole(a.gecti, open), gun: whole(a.gun, DAYS), bugun: [], kac: whole(a.kac, 1e6) }; // açılmamış kademe geçilmiş sayılmaz
+    save.ayna = { gecti: whole(a.gecti, open), gun: whole(a.gun, DAYS), an: whole(a.an, Number.MAX_SAFE_INTEGER), bugun: [], kac: whole(a.kac, 1e6) }; // açılmamış kademe geçilmiş sayılmaz
     if (Array.isArray(a.bugun)) for (let i = 0; i < save.ayna.gecti; i++) if (a.bugun.includes(i)) save.ayna.bugun.push(i);
     const k = isObject(raw.kostum) ? raw.kostum : {}, steps = isObject(k.seviye) ? k.seviye : {};
     for (const id of Object.keys(COSTUMES)) save.kostum.seviye[id] = Math.max(id === FIRST ? 1 : 0, whole(steps[id], STEPS.max));

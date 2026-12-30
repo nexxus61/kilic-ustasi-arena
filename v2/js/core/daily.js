@@ -38,15 +38,15 @@ export const taskGold = save => five(actGold(lastAct(save.enBolum)) * PRIZE.each
 export const bonusGold = save => five(actGold(lastAct(save.enBolum)) * PRIZE.all);
 
 /* ==================== GÜN ==================== */
-/* gun: son sayılan gün • gorev: üç görevin adı • sayac: ilerleme • alindi: ödülü alınanlar • toplam: bugüne kadar bitirilen görev */
-export const freshDaily = () => ({ gun: 0, gorev: ['', '', ''], sayac: [0, 0, 0], alindi: [false, false, false], toplam: 0 });
+/* gun: son sayılan gün • an: o günün gerçek başlangıcı (day.js) • gorev: üç görevin adı • sayac: ilerleme • alindi: ödülü alınanlar • toplam: bugüne kadar bitirilen görev */
+export const freshDaily = () => ({ gun: 0, an: 0, gorev: ['', '', ''], sayac: [0, 0, 0], alindi: [false, false, false], toplam: 0 });
 /* Ardışık iki gün aynı görev gelmez; üç sıra birbirinden kayarak döner. */
 export function tasksOf(save, day) {
   return GROUPS.map((g, i) => { const list = Object.keys(TASKS).filter(id => TASKS[id].grup === g && (!TASKS[id].acik || TASKS[id].acik(save))); return list[(day + (i ? Math.floor(day / (i * 3)) : 0)) % list.length]; });
 }
 /* Yeni gün başladıysa görevler değişir. Bitirilip toplanmamış ödül yanmaz, altına eklenir. Dönen: { fresh, late } • late: eklenen altın */
 export function rollDaily(save, today) {
-  const d = save.gunluk, { day, fresh } = turnDay(d.gun, today); let late = 0; d.gun = day;
+  const d = save.gunluk, { day, an, fresh } = turnDay(d, today); let late = 0; d.gun = day; d.an = an;
   if (fresh) { late = collectDaily(save).gold; d.gorev = tasksOf(save, day); d.sayac = [0, 0, 0]; d.alindi = [false, false, false]; }
   return { fresh, late };
 }
@@ -82,7 +82,7 @@ const whole = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.ma
 export function cleanDaily(raw) {
   const d = freshDaily(), list = f => (Array.isArray(raw[f]) ? raw[f] : []); d.toplam = whole(raw.toplam, DAYS);
   const names = list('gorev'); if (!GROUPS.every((g, i) => typeof names[i] === 'string' && Object.hasOwn(TASKS, names[i]) && TASKS[names[i]].grup === g)) return d;
-  d.gun = whole(raw.gun, DAYS); d.gorev = GROUPS.map((_, i) => names[i]);
+  d.gun = whole(raw.gun, DAYS); d.an = whole(raw.an, Number.MAX_SAFE_INTEGER); d.gorev = GROUPS.map((_, i) => names[i]);
   d.sayac = d.gorev.map((id, i) => whole(list('sayac')[i], TASKS[id].hedef)); d.alindi = d.gorev.map((id, i) => list('alindi')[i] === true && d.sayac[i] >= TASKS[id].hedef);
   return d;
 }

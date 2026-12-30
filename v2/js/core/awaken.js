@@ -32,7 +32,7 @@ const row = (ad, ne) => Object.freeze({ ad, ne });
 /* Sütunlar. alan: kaydın neresinde durur • ne(k): k. kademenin cümlesi (0–2) */
 export const WAKES = Object.freeze({
   kostum: Object.freeze({
-    ad: 'Kostüm Uyanışı', altin: Object.freeze([2500, 5000, 9000]), kirik: Object.freeze([4, 7, 11]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
+    ad: 'Kostüm Uyanışı', altin: Object.freeze([1400, 2800, 4900]), kirik: Object.freeze([4, 6, 9]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
     liste: Object.freeze({
       kizil: row('Açık Yara', k => `Zincirin son savuruşu sersemleyen veya açık kalan rakibi bir kez daha keser: ${power(WAKE.kizil.dmg[k])}.`),
       gece: row('Sessiz Adım', k => `ATIL ${pct(WAKE.gece.rest[k])} daha çabuk toparlanır.`),
@@ -43,7 +43,7 @@ export const WAKES = Object.freeze({
     })
   }),
   run: Object.freeze({
-    ad: 'Rün Aşımı', altin: Object.freeze([2000, 4000, 7500]), kirik: Object.freeze([3, 5, 8]), of: save => save.runler.asim, own: (save, id) => !runeLock(save, id),
+    ad: 'Rün Aşımı', altin: Object.freeze([1100, 2200, 4100]), kirik: Object.freeze([3, 5, 8]), of: save => save.runler.asim, own: (save, id) => !runeLock(save, id),
     liste: Object.freeze({
       kor: row('Kor Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Yanarken düşen rakip yanındakilere ${sn(WAKE.asim.kor[k])} saniyelik Kor izi sıçratır.` : ''}`),
       ayaz: row('Ayaz Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Son savuruşun üşüyen rakibi ${sn(WAKE.asim.ayaz[k])} saniye dondurur.` : ''}`),
@@ -53,7 +53,7 @@ export const WAKES = Object.freeze({
     })
   }),
   yemin: Object.freeze({
-    ad: 'Kırık Yemin', altin: Object.freeze([2500, 5500, 10000]), kirik: Object.freeze([4, 7, 10]), of: save => save.ulti.yemin, own: (save, id) => !ultiLock(save, id),
+    ad: 'Kırık Yemin', altin: Object.freeze([1400, 3000, 5500]), kirik: Object.freeze([4, 7, 10]), of: save => save.ulti.yemin, own: (save, id) => !ultiLock(save, id),
     liste: Object.freeze({
       firtina: row('Dinmeyen Fırtına', k => oath(k, 'Kestiği', `Fırtına dinince ${sn(WAKE.yemin.after)} saniye daha hızlı savurursun.`)),
       yargi: row('Kesin Hüküm', k => oath(k, 'Vurduğu', 'Darbenin ardından ATIL dolar ve DÖN bir saniye erken gelir.')),

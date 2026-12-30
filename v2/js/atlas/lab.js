@@ -225,8 +225,8 @@ export function measureEvade() {
   run(w, hand({ tap: 'don' }), () => e.state === 'hop', 60); return { once, sonra: e.mind.charges };
 }
 /* İlk gün k kademeyi yenen, sonra her gün yeniden yenen kesedeki Kırık. */
-export function measureShards(k, days) {
-  const s = Object.assign(freshSave(), { enBolum: OPEN }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
+export function measureShards(k, days, late = false) {
+  const s = Object.assign(freshSave(), { enBolum: OPEN }); if (late) crossGate(s); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
   return s.kirik;
 }
 
