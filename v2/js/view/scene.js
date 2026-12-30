@@ -1,0 +1,92 @@
+/* ============================================================================
+ * scene.js — Bir karenin çizimi. Dünyayı yalnızca okur; iki adım arasını yumuşatır ki 120 Hz ekranda da akıcı görünsün.
+ * Kalite seviyesi yalnızca buradaki süsleri değiştirir: yakınlık, uyarılar ve karakterler her seviyede aynıdır.
+ * ==========================================================================*/
+import { HERO } from '../core/tuning.js';
+import { TAU, clamp } from '../core/geometry.js';
+import { createCamera } from './camera.js';
+import { WALL, paintArena } from './arena.js';
+import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
+import { drawSpawn, drawWarning } from './warnings.js';
+import { createEffects } from './effects.js';
+
+const SHAKE = { yara: 0.75, kalkan_kir: 0.6, duvar: 0.5, yere_vur: 0.45, olum: 0.38, yenilgi: 1 };
+const GHOSTS = 5;
+
+export function createScene(canvas, { calm = false } = {}) {
+  const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(), fx = createEffects();
+  const ghosts = Array.from({ length: GHOSTS }, () => ({ life: 0, x: 0, y: 0, face: 0 }));
+  let floor = null, floorKey = '', ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
+  const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
+
+  /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
+  function paintEdge() {
+    const c = document.createElement('canvas'), e = c.getContext('2d'); c.width = c.height = 128;
+    const v = e.createRadialGradient(64, 64, 34, 64, 64, 88); v.addColorStop(0, 'rgba(255,30,20,0)'); v.addColorStop(1, 'rgba(255,30,20,1)'); e.fillStyle = v; e.fillRect(0, 0, 128, 128);
+    return c;
+  }
+  return {
+    camera,
+    /* w, h: CSS pikseli • inset: HUD ve düğmelerin payı • next: tuval pikseli / CSS pikseli */
+    resize(w, h, inset, next, quality) {
+      ratio = next; profile = quality; snap = true;
+      canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
+      camera.resize(w, h, inset); fx.setQuality(profile);
+      const scale = camera.scale * ratio, key = `${scale.toFixed(4)}${profile.trim}`;
+      if (key !== floorKey) { floor = paintArena(scale, profile.trim); floorKey = key; }
+      edge ||= paintEdge();
+    },
+    restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
+    react(e) { fx.react(e); if (!calm && SHAKE[e.type]) camera.shake = Math.min(1, camera.shake + SHAKE[e.type]); if (e.type === 'yara') hurt = 1; },
+    /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
+    draw(w, k, dt) {
+      const h = w.hero, scale = camera.scale * ratio;
+      clock += dt; fx.step(dt); hurt = Math.max(0, hurt - dt * 2.2);
+      at(h, k); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
+      camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
+      const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#0d0a11'; g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(floor, ox - Math.round(WALL * scale), oy - Math.round(WALL * scale));
+      g.setTransform(scale, 0, 0, scale, ox, oy);
+
+      for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }
+      trail(h, dt);
+      if (h.act === 'spin' && h.t < HERO.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, HERO.spin.reach * (0.5 + 0.5 * h.t / HERO.spin.windup), 0, TAU); g.stroke(); }
+      order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
+      order.sort((a, b) => a.dy_ - b.dy_);
+      for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim); g.globalAlpha = 1; }
+      drawSlash(g, h, h.dx_, h.dy_);
+      for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
+      fx.draw(g, profile.light);
+      for (const e of w.enemies) drawBars(g, e, e.dx_, e.dy_);
+      fx.drawWords(g);
+
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      pointers(w);
+      if (w.slow > 0) { g.fillStyle = `rgba(60,130,220,${Math.min(0.16, w.slow * 0.5)})`; g.fillRect(0, 0, camera.w, camera.h); }
+      const low = h.hp > 0 && h.hp < h.hpMax * 0.3 ? 0.22 + (calm ? 0 : 0.1 * Math.sin(clock * 5)) : 0, red = Math.max(low, hurt * 0.36);
+      if (red > 0) { g.globalAlpha = red; g.drawImage(edge, 0, 0, camera.w, camera.h); g.globalAlpha = 1; }
+    }
+  };
+
+  /* ATIL'ın ardında kalan gölgeler. */
+  function trail(h, dt) {
+    ghostT -= dt;
+    if (h.act === 'dash' && ghostT <= 0) { ghostT = 0.035; Object.assign(ghosts[ng = (ng + 1) % GHOSTS], { life: 0.2, x: h.dx_, y: h.dy_, face: h.face }); }
+    for (const s of ghosts) if (s.life > 0) { s.life -= dt; g.globalAlpha = Math.max(0, s.life / 0.2 * 0.4); g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(s.x, s.y, 15, 18, s.face, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  /* Ekran dışındaki rakibin yönü. Kilitlenmiş olan kırmızı yanar. */
+  function pointers(w) {
+    const s = camera.scale, l = camera.left(), t = camera.top(), x0 = camera.midX - camera.freeW * s / 2 + 20, x1 = camera.midX + camera.freeW * s / 2 - 20, y0 = camera.midY - camera.freeH * s / 2 + 20, y1 = camera.midY + camera.freeH * s / 2 - 20;
+    for (const e of w.enemies) {
+      if (e.state === 'dead') continue;
+      const x = l + e.dx_ * s, y = t + e.dy_ * s;
+      if (x > x0 - 14 && x < x1 + 14 && y > y0 - 14 && y < y1 + 14) continue;
+      const px = clamp(x, x0, x1), py = clamp(y, y0, y1);
+      g.save(); g.translate(px, py); g.rotate(Math.atan2(y - py, x - px)); g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, -9); g.lineTo(-3, 0); g.lineTo(-7, 9); g.closePath();
+      g.fillStyle = e.state === 'windup' ? '#ff4b3a' : '#f5c451'; g.fill(); g.strokeStyle = '#141017'; g.lineWidth = 2; g.stroke(); g.restore();
+    }
+  }
+}

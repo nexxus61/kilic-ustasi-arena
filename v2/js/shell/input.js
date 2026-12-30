@@ -23,11 +23,12 @@ export function createInput({ now = () => performance.now() } = {}) {
   }
   const api = {
     press, release, clear,
-    consume(action) {
+    /* within: bu hamlenin erken basışı ne kadar saklanır; savuruş zinciri daha uzun ister. */
+    consume(action, within = BUFFER_MS) {
       const t = pressedAt.get(action);
       if (t === undefined) return false;
       pressedAt.delete(action);
-      return now() - t <= BUFFER_MS;
+      return now() - t <= within;
     },
     held(action) { for (const a of holds.values()) if (a === action) return true; return false; },
     move() {
@@ -59,6 +60,30 @@ export function createInput({ now = () => performance.now() } = {}) {
       /* Sahte tıklamayı, çift dokunuş yakınlaştırmasını ve uzun basış menüsünü engeller. */
       el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
       el.addEventListener('contextmenu', e => e.preventDefault());
+    },
+    /* Yön çubuğu: parmağın değdiği yerde doğar, parmak uzaklaşınca peşinden gelir ki yön değiştirmek hep kısa sürsün.
+     * zone: dinlenen yüzey • accepts(e): bu dokunuş çubuğun mu • show({ x, y, dx, dy } | null): çizim. Fare sol tuşu VUR'dur. */
+    bindStick(zone, { reach = 52, accepts = () => true, show = () => {} } = {}) {
+      let id = null, x = 0, y = 0;
+      const end = e => { if (e.pointerId !== id) return; id = null; stick.x = stick.y = 0; show(null); };
+      zone.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') { if (e.button === 0) press('vur', `p${e.pointerId}`); return; }
+        if (id !== null || !accepts(e)) return;
+        id = e.pointerId; x = e.clientX; y = e.clientY; stick.x = stick.y = 0;
+        try { zone.setPointerCapture(id); } catch { /* parmak çoktan kalkmış */ }
+        show({ x, y, dx: 0, dy: 0 });
+      });
+      zone.addEventListener('pointermove', e => {
+        if (e.pointerId !== id) return;
+        let dx = e.clientX - x, dy = e.clientY - y; const d = Math.hypot(dx, dy);
+        if (d > reach) { x += dx - dx / d * reach; y += dy - dy / d * reach; dx = dx / d * reach; dy = dy / d * reach; }
+        const k = Math.min(1, d / reach), push = k < 0.16 ? 0 : Math.min(1, (k - 0.16) / 0.5); // ölü bölge • yarı yolda tam hız
+        stick.x = d ? dx / Math.hypot(dx, dy) * push : 0; stick.y = d ? dy / Math.hypot(dx, dy) * push : 0;
+        show({ x, y, dx, dy });
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, end);
+      zone.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+      zone.addEventListener('contextmenu', e => e.preventDefault());
     }
   };
   return api;

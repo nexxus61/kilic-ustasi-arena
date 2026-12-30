@@ -16,7 +16,25 @@ const RECIPES = {
   clash: { urgent: true, parts: [
     ['noise', 6200, 3600, 0.06, 0.140, 0, 0.001], ['sine', 1244, 1236, 0.62, 0.062, 0, 0.002], ['sine', 2089, 2077, 0.50, 0.046, 0, 0.002],
     ['triangle', 3322, 3300, 0.36, 0.028, 0, 0.002], ['sine', 190, 70, 0.14, 0.080, 0, 0.002]
-  ] }
+  ] },
+  savurus: { parts: [['noise', 1500, 620, 0.10, 0.045, 0, 0.02]] },
+  savurus_agir: { parts: [['noise', 1100, 380, 0.17, 0.070, 0, 0.04]] },
+  agir: { urgent: true, parts: [['sine', 160, 46, 0.18, 0.130, 0, 0.003], ['noise', 2400, 700, 0.09, 0.090, 0, 0.002]] },
+  blok: { parts: [['noise', 5200, 3000, 0.05, 0.070, 0, 0.001], ['sine', 1480, 1440, 0.20, 0.040, 0, 0.002]] },
+  kalkan_kir: { urgent: true, parts: [['noise', 3600, 500, 0.30, 0.150, 0, 0.002], ['sine', 980, 300, 0.24, 0.060, 0, 0.002], ['sine', 130, 40, 0.30, 0.130, 0, 0.003]] },
+  atil: { parts: [['noise', 700, 2300, 0.14, 0.055, 0, 0.02]] },
+  kusursuz: { urgent: true, parts: [['sine', 880, 1320, 0.16, 0.060, 0, 0.004], ['sine', 1760, 1760, 0.40, 0.045, 0.07, 0.004]] },
+  don: { urgent: true, parts: [['noise', 420, 2200, 0.26, 0.110, 0, 0.05], ['sine', 120, 70, 0.22, 0.080, 0, 0.004]] },
+  kilit: { urgent: true, parts: [['square', 720, 700, 0.055, 0.022, 0, 0.002]] },   // uyarı kilitlendi: kaçma anı kulaktan da gelir
+  kilit_ok: { urgent: true, parts: [['triangle', 1180, 1240, 0.07, 0.045, 0, 0.002]] },
+  hamle: { parts: [['noise', 900, 300, 0.16, 0.070, 0, 0.01]] },
+  yere_vur: { parts: [['sine', 96, 38, 0.26, 0.140, 0, 0.003], ['noise', 700, 200, 0.16, 0.080, 0, 0.002]] },
+  ok_at: { parts: [['noise', 3000, 1100, 0.07, 0.060, 0, 0.002], ['triangle', 430, 170, 0.08, 0.050, 0, 0.002]] },
+  yara: { urgent: true, parts: [['sine', 140, 42, 0.24, 0.160, 0, 0.003], ['noise', 1300, 400, 0.12, 0.110, 0, 0.002]] },
+  sersem: { parts: [['triangle', 620, 380, 0.22, 0.040, 0, 0.004]] },
+  olum: { parts: [['noise', 1100, 180, 0.22, 0.080, 0, 0.003], ['triangle', 240, 62, 0.20, 0.070, 0, 0.003]] },
+  temiz: { urgent: true, parts: [['triangle', 523, 523, 0.30, 0.050], ['triangle', 659, 659, 0.32, 0.050, 0.09], ['triangle', 784, 784, 0.46, 0.055, 0.18]] },
+  yenilgi: { urgent: true, parts: [['triangle', 330, 311, 0.34, 0.060], ['triangle', 262, 247, 0.40, 0.060, 0.18], ['sine', 98, 60, 0.70, 0.110, 0.32]] }
 };
 export const SOUNDS = Object.freeze(Object.keys(RECIPES));
 

@@ -1,0 +1,72 @@
+/* ============================================================================
+ * arena.js — Zemin ve duvarlar. Bir kez çizilip saklanır, savaşta yalnızca kopyalanır; ölçek veya seviye değişince yeniden kurulur.
+ * Zemin bilerek soluktur: uyarılar ve karakterler öne çıkmalı.
+ * ==========================================================================*/
+import { ARENA } from '../core/tuning.js';
+import { TAU, createRandom } from '../core/geometry.js';
+
+export const WALL = 56; // duvar kalınlığı, arena dışında
+
+export function paintArena(scale, trim) {
+  const c = document.createElement('canvas'), W = ARENA.w + WALL * 2, H = ARENA.h + WALL * 2, R = createRandom(11);
+  c.width = Math.ceil(W * scale); c.height = Math.ceil(H * scale);
+  const g = c.getContext('2d', { alpha: false });
+  g.setTransform(scale, 0, 0, scale, WALL * scale, WALL * scale);
+  g.fillStyle = '#0d0a11'; g.fillRect(-WALL, -WALL, W, H);
+  floor(g, R, trim); circle(g); walls(g, R, trim); shade(g);
+  return c;
+}
+function floor(g, R, trim) {
+  g.fillStyle = '#2c272f'; g.fillRect(0, 0, ARENA.w, ARENA.h);
+  /* Büyük, eşit olmayan döşeme: 4 × 5 hücrelik bölmelere serpilen levhalar. */
+  const cell = 80, cols = Math.ceil(ARENA.w / cell), rows = Math.ceil(ARENA.h / cell), used = new Set();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (used.has(`${c},${r}`)) continue;
+    const free = (x, y) => x < cols && !used.has(`${x},${y}`), wide = free(c + 1, r) && R() < 0.55 ? 2 : 1, tall = R() < 0.4 && (wide === 1 || free(c + 1, r + 1)) ? 2 : 1;
+    for (let i = 0; i < wide; i++) for (let j = 0; j < tall; j++) used.add(`${c + i},${r + j}`);
+    const x = c * cell, y = r * cell, w = wide * cell, h = tall * cell;
+    g.fillStyle = `hsl(${284 + R() * 22}, 8%, ${23.5 + R() * 3}%)`; slab(g, x + 1, y + 1, w - 2, h - 2, 6); g.fill();
+    if (!trim) continue;
+    g.fillStyle = 'rgba(255,255,255,0.022)'; g.fillRect(x + 6, y + 3, w - 12, 2);
+    g.fillStyle = 'rgba(0,0,0,0.10)'; for (let i = 0; i < 4; i++) g.fillRect(x + 8 + R() * (w - 18), y + 8 + R() * (h - 18), 2 + R() * 3, 2);
+    if (R() < 0.14) crack(g, x + w * (0.2 + R() * 0.5), y + 16 + R() * 40, R);
+  }
+}
+function slab(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function crack(g, x, y, R) {
+  g.strokeStyle = 'rgba(8,5,10,0.42)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y);
+  for (let i = 0, a = R() * TAU; i < 4; i++) { a += (R() - 0.5) * 1.3; x += Math.cos(a) * 11; y += Math.sin(a) * 9; g.lineTo(x, y); }
+  g.stroke();
+}
+/* Ortadaki oyma halka: yön duygusu verir, uyarıyla karışmasın diye yalnızca taştan koyu. */
+function circle(g) {
+  const x = ARENA.w / 2, y = ARENA.h / 2;
+  g.strokeStyle = 'rgba(10,6,12,0.4)'; g.lineWidth = 7; ring(g, x, y, 232); g.lineWidth = 3; ring(g, x, y, 212);
+  g.strokeStyle = 'rgba(214,196,160,0.09)'; g.lineWidth = 2; ring(g, x, y, 236);
+  g.fillStyle = 'rgba(10,6,12,0.34)';
+  for (let i = 0; i < 8; i++) { g.save(); g.translate(x, y); g.rotate(i * TAU / 8); g.beginPath(); g.moveTo(196, 0); g.lineTo(178, -9); g.lineTo(150, 0); g.lineTo(178, 9); g.fill(); g.restore(); }
+  g.save(); g.translate(x, y);
+  for (const s of [-1, 1]) { g.save(); g.rotate(s * 0.72); g.beginPath(); g.moveTo(0, -118); g.lineTo(10, -98); g.lineTo(8, 52); g.lineTo(30, 56); g.lineTo(30, 66); g.lineTo(7, 66); g.lineTo(7, 104); g.lineTo(-7, 104); g.lineTo(-7, 66); g.lineTo(-30, 66); g.lineTo(-30, 56); g.lineTo(-8, 52); g.lineTo(-10, -98); g.fill(); g.restore(); }
+  g.restore();
+}
+function ring(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
+function walls(g, R, trim) {
+  const { w, h } = ARENA;
+  g.fillStyle = '#1b1620';
+  g.fillRect(-WALL, -WALL, w + WALL * 2, WALL); g.fillRect(-WALL, h, w + WALL * 2, WALL); g.fillRect(-WALL, 0, WALL, h); g.fillRect(w, 0, WALL, h);
+  const brick = (x, y, bw, bh) => { g.fillStyle = `hsl(${270 + R() * 30}, 10%, ${17 + R() * 5}%)`; slab(g, x + 1, y + 1, bw - 2, bh - 2, 4); g.fill(); };
+  for (let k = 0; k < 2; k++) {
+    const d = -26 - k * 27;
+    for (let x = -WALL + (k ? 0 : -24); x < w + WALL; x += 62) { brick(x, d, 62, 27); brick(x, h - d - 27, 62, 27); }
+    for (let y = k ? 0 : -24; y < h; y += 62) { brick(d, y, 27, 62); brick(w - d - 27, y, 27, 62); }
+  }
+  g.strokeStyle = '#8a6f3c'; g.lineWidth = 3; g.strokeRect(-1.5, -1.5, w + 3, h + 3);
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+  if (trim) for (const [x, y] of LAMPS) { g.fillStyle = '#3a2a16'; g.beginPath(); g.arc(x, y, 13, 0, TAU); g.fill(); g.strokeStyle = '#a7834a'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
+}
+export const LAMPS = [0.2, 0.5, 0.8].flatMap(k => [[ARENA.w * k, -26], [ARENA.w * k, ARENA.h + 26], [-26, ARENA.h * k], [ARENA.w + 26, ARENA.h * k]]);
+function shade(g) {
+  for (const [x, y] of LAMPS) { const glow = g.createRadialGradient(x, y, 0, x, y, 170); glow.addColorStop(0, 'rgba(255,178,84,0.17)'); glow.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = glow; g.fillRect(x - 170, y - 170, 340, 340); }
+  const v = g.createRadialGradient(ARENA.w / 2, ARENA.h / 2, 260, ARENA.w / 2, ARENA.h / 2, 760);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,2,8,0.42)'); g.fillStyle = v; g.fillRect(-WALL, -WALL, ARENA.w + WALL * 2, ARENA.h + WALL * 2);
+}

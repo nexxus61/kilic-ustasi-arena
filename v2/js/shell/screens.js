@@ -4,10 +4,10 @@
  * ==========================================================================*/
 import { V2_VERSION, V2_PHASE } from './config.js';
 
-const app = document.getElementById('app');
+export const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k.startsWith('aria-') || k === 'role') node.setAttribute(k, v); else node[k] = v;
@@ -15,10 +15,10 @@ function el(tag, props = {}, ...children) {
   node.append(...children.filter(c => c !== null));
   return node;
 }
-const button = (text, onclick, className = 'btn') => el('button', { type: 'button', textContent: text, className, onclick });
+export const button = (text, onclick, className = 'btn') => el('button', { type: 'button', textContent: text, className, onclick });
 const back = (className = 'btn primary') => el('a', { href: '../', className, textContent: 'v1.3.4\'e Dön' });
 const card = (title, ...children) => el('section', { className: 'card' }, el('h2', { textContent: title }), ...children);
-const line = (text, className = 'note') => el('p', { textContent: text, className });
+export const line = (text, className = 'note') => el('p', { textContent: text, className });
 
 let toastTimer = 0;
 export function toast(text) {
@@ -83,8 +83,9 @@ const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['au
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
 const AUDIO_TEXT = { yok: 'Bu tarayıcı Web Audio desteklemiyor.', bekliyor: 'Hazır; ilk dokunuşta açılır.', calisiyor: 'Ses açık.', askida: 'Askıda; bir sonraki dokunuşta açılır.' };
 
-/* systems: [{ ad, takili }] • problems: kontrat denetiminin bulguları • actions: { choose, testAudio, restart, remove, readLog } */
-export function showPanel({ systems, problems, actions }) {
+/* trials, levels: { kimlik: ad } • picked: { trial, level } • record(trial, level): en iyi sonuç metni
+ * actions: { play, pick, choose, testAudio, restart, remove, readLog } */
+export function showPanel({ trials, levels, picked, record, actions }) {
   const canvas = el('canvas', { className: 'preview', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' });
   const picks = CHOICES.map(([id, name]) => button(name, () => actions.choose(id), 'seg'));
   const active = line('', 'val'), sound = line('', 'val'), save = line('', 'val'), saveNote = line('');
@@ -94,25 +95,34 @@ export function showPanel({ systems, problems, actions }) {
     const list = await actions.readLog();
     rows.replaceChildren(...list.map(r => el('li', { textContent: `${new Date(r.an).toLocaleTimeString('tr-TR')} • ${r.tur} • ${r.metin}` })));
   };
-  const ready = systems.filter(s => s.takili).length, sound12 = !problems.length && ready === systems.length;
+  const best = Object.fromEntries(Object.keys(trials).map(id => [id, el('small')]));
+  const trialPicks = Object.entries(trials).map(([id, name]) => { const b = button('', () => choosePlay({ trial: id }), 'seg'); b.append(name, best[id]); return [id, b]; });
+  const levelPicks = Object.entries(levels).map(([id, name]) => [id, button(name, () => choosePlay({ level: id }), 'seg')]);
+  function choosePlay(next) { Object.assign(picked, next); if (Object.keys(next).length) actions.pick(picked); showPlay(); }
+  function showPlay() {
+    for (const [list, on] of [[trialPicks, picked.trial], [levelPicks, picked.level]]) for (const [id, b] of list) { b.classList.toggle('on', id === on); b.setAttribute('aria-pressed', id === on); }
+    for (const id of Object.keys(trials)) best[id].textContent = record(id, picked.level);
+  }
+  showPlay();
 
   app.replaceChildren(el('div', { className: 'panel' },
     el('header', {},
       el('h1', { textContent: 'Kılıç Ustası: Arena' }),
       el('p', { className: 'ver', textContent: `v${V2_VERSION} (${V2_PHASE})` }),
-      line('Admin doğrulandı. Burası v1.3.4\'ten ayrı bir test alanıdır; oyun içeriği Faz B\'de gelecek.')),
-    back(),
+      line('Admin doğrulandı. Burası v1.3.4\'ten ayrı bir test alanıdır.')),
+    back('btn'),
+    card('Dövüş Denemesi', el('div', { className: 'trials', role: 'group', 'aria-label': 'Deneme' }, ...trialPicks.map(p => p[1])), el('div', { className: 'segs three', role: 'group', 'aria-label': 'Zorluk' }, ...levelPicks.map(p => p[1])),
+      button('Savaşa Gir', () => actions.play(picked), 'btn primary'),
+      el('ul', { className: 'keys' }, ...['VUR: basılı tut. Üçüncü savuruş en sertidir.', 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.', 'DÖN: çevreni keser, kalkanı kırar, okları düşürür.'].map(textContent => el('li', { textContent })))),
     card('Grafik Kalitesi', canvas, el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,
       line('Otomatik: cihaza uygun seviyeyle başlar, kareler yavaşlarsa kaliteyi kendisi düşürür. Elle seçilen seviye değişmez.')),
     card('Ses', sound, button('Ses Testi', actions.testAudio), line('Vuruş, kritik ve kılıç çarpışması sırayla çalar. Ses gelmiyorsa telefonun sessiz anahtarını ve ses düzeyini kontrol et.')),
     card('Test Kaydı', save, saveNote, button('Testi Baştan Başlat', actions.restart), line('Test ilerlemen silinir, v2 açık kalır.'), logBox),
-    card('12 Sistem Kontratı', line(sound12 ? `${ready}/${systems.length} iskelet takılı, kontrat tutarlı.` : `Sorun var: ${[...problems, ...systems.filter(s => !s.takili).map(s => `${s.ad} takılı değil`)].join(' • ')}`, sound12 ? 'val' : 'val bad'),
-      el('ul', { className: 'chips' }, ...systems.map(s => el('li', { textContent: s.ad, className: s.takili ? 'ok' : 'bad' })))),
     removeSection(actions.remove)
   ));
 
   return {
-    canvas,
+    canvas, refresh: showPlay,
     quality(choice, level, guarded, { fps, ratio, count }) {
       picks.forEach((b, i) => { const on = CHOICES[i][0] === choice; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       active.textContent = `Etkin: ${LEVEL_NAME[level]}${guarded ? ' (koruma indirdi)' : ''} • ${ratio.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}× çözünürlük • ${count} parçacık${fps === null ? '' : ` • ${fps} FPS`}`;

@@ -1,6 +1,6 @@
 /* ============================================================================
  * preview.js — Durum ekranındaki canlı kalite sahnesi. Seçilen seviyenin çözünürlüğünü, parçacık yoğunluğunu ve ışımasını
- * gösterir, gerçek kare sürelerini Otomatik Kalite Koruması'na verir. Oyun içeriği değildir; Faz B'de arena onun yerini alır.
+ * gösterir, gerçek kare sürelerini Otomatik Kalite Koruması'na verir. Oyun içeriği değildir; savaş açılınca durur.
  * ==========================================================================*/
 const EMBER = ['#ffb347', '#ff7b2e', '#ffe08a'];
 const TAU = Math.PI * 2;
