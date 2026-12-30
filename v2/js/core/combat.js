@@ -135,5 +135,5 @@ function perfect(w) {
   if (h.kit.has.kalkanadim) guardUp(w, RULES.guard, true);
   w.tally.perfect++;
   if (w.time - w.slowAt >= HERO.perfect.gap) { w.slow = h.kit.dash.slow; w.slowAt = w.time; }
-  tell(w, 'kusursuz', h.x, h.y);
+  tell(w, 'kusursuz', h.x, h.y, { n: ++h.slips }); // n: bu atılışta kaçıncı darbe
 }

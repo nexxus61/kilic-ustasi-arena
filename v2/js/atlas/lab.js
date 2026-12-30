@@ -152,9 +152,9 @@ export function measureGuard(kit, { ward = false, cut = 0, shelter = false }) {
   if (shelter) { dummy(w, 'hamleci', 300); h.ult = 1; step(w, hand({ tap: 'ulti' })); run(w, hand(), () => h.act === 'free'); }
   return h.shield;
 }
-/* Yerinde tutulan rakibe bir ultinin ettiği, okunan hazırlığı ve basıştan sonra kalan dolum. */
+/* Yerinde tutulan rakibe bir ultinin ettiği, okunan hazırlığı ve basıştan sonra kalan dolum. Kritiğin beklenen payı darbenin içindedir (ulti.js → edgeOf). */
 export function measureUlti(kit, id, power = 1) {
-  const w = bench({ kit: { ...kit, crit: 0, ulti: { id, power } } }), h = w.hero, e = dummy(w, 'hamleci', 70); let windup = 0;
+  const w = bench({ kit: { ...kit, ulti: { id, power } } }), h = w.hero, e = dummy(w, 'hamleci', 70); let windup = 0;
   h.ult = 1; step(w, hand({ tap: 'ulti' })); const left = h.ult;
   run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
   return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
@@ -187,7 +187,7 @@ export const measureWindow = (kit, id) => dressed(kit, { id, power: 1 }).dash.pe
 export function measureCharge({ vur = 0, don = 0, kusursuz = 0, olum = 0 }) {
   const w = bench({ kit: { ...kitOf(), ulti: { id: 'yargi', power: 1 } } }), h = w.hero, e = dummy(w, 'hamleci', 300); step(w);
   for (const [kind, n] of [['vur', vur], ['don', don]]) for (let i = 0; i < n; i++) { hitEnemy(w, e, { dmg: 0, poise: 0, push: 0, x: h.x, y: h.y, kind }); step(w); }
-  for (let i = 0; i < kusursuz; i++) { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); step(w); }
+  for (let i = 0; i < kusursuz; i++) { h.since = 0; h.slips = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); step(w); }
   for (let i = 0; i < olum; i++) { kill(w, dummy(w, 'hamleci', 400), 'vur'); step(w); }
   return h.ult;
 }

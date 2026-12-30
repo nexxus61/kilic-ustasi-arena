@@ -154,7 +154,7 @@ export const MACHINES = Object.freeze([
     ayar: [points('don'), cubuk('kestigi', 'Kestiğin rakip', 0, 5), rule('yel', 'don', 2), rule('cember', 'don', 0), rule('cabuk', 'don', 0)], tek: [['cember', 'cabuk']],
     bas: s => ({ kestigi: 2, yel: false, cember: false, cabuk: false, ...fromSave(s, 'p_don') }),
     hesap(v) {
-      const kit = gearOf(v), s = kit.spin, m = lab.measureSpin(kit, v.kestigi), zincir = [ilk('Bekleme', HERO.spin.rest), carp('DÖN puanı', 1 - v.p_don * MASTERY.don.per), cikar(ruleName('yel'), v.yel ? v.kestigi * RULES.wind : 0)];
+      const kit = gearOf(v), s = kit.spin, m = lab.measureSpin(kit, v.kestigi), zincir = [ilk('Bekleme', HERO.spin.rest), carp('DÖN puanı', 1 - v.p_don * MASTERY.don.per), cikar(ruleName('yel'), v.yel ? Math.min(v.kestigi * RULES.wind.back, s.rest * RULES.wind.most) : 0)];
       const taban = s.windup + s.active + s.recover;
       return { zincir, taban, birim: 'sn', yani: total(zincir) < taban ? 'Kestiklerin beklemeyi bitirdi: dönüş biter bitmez yeniden hazır.' : `${tr(s.reach, 0)} birim çevreni ${tr(s.dmg, 0)} canla keser, dengeyi ${tr(s.poise, 0)} bozar, kalkanı kırar.`, motor: { ad: 'Yeniden dolması', beklenen: Math.max(taban, total(zincir)), olculen: m.ready, pay: 0.05 }, cizim: { tip: 'zaman', parca: [['hazir', s.windup], ['vur', s.active], ['bos', s.recover]], ad: { hazir: 'Hazırlık', vur: 'Kılıç döner', bos: 'Toparlanma' } } };
     }
@@ -196,12 +196,12 @@ export const MACHINES = Object.freeze([
   },
   {
     id: 'tepkime', grup: 'sen', ico: 'run', ad: 'Rün tepkimesi', ne: 'İki element bir rakipte buluşunca ne olur?', islev: ['runes.reactionOf', 'runes.imbue', 'runes.react', 'runes.strike', 'status.afflict'],
-    ayar: [sec('iz', 'Rakipteki iz', ELEMENT_LIST), sec('gelen', 'Değen element', ELEMENT_LIST), level('namlu'), points('vur'), agirlik], bas: s => ({ iz: 'kor', gelen: 'ayaz', ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }),
+    ayar: [sec('iz', 'Rakipteki iz', ELEMENT_LIST), sec('gelen', 'Değen element', ELEMENT_LIST), level('namlu'), points('vur')], bas: s => ({ iz: 'kor', gelen: 'ayaz', ...fromSave(s, 'namlu', 'p_vur') }),
     hesap(v) {
-      const kit = gearOf(v), id = reactionOf(v.iz, v.gelen), c = REACTIONS[id], m = lab.measureReaction(kit, v.iz, v.gelen), zincir = [ilk('Savuruşun', kit.swing[0].dmg), carp('Tepkimenin payı', c?.dmg || 0)], traps = Object.entries(TRAP_RUNE).filter(([, el]) => el === v.gelen).map(([k]) => TRAPS[k].ad);
+      const kit = gearOf(v), id = reactionOf(v.iz, v.gelen), c = REACTIONS[id], m = lab.measureReaction(kit, v.iz, v.gelen), zincir = [ilk('Temel gücün', kit.base.dmg), carp('Tepkimenin payı', c?.dmg || 0)], traps = Object.entries(TRAP_RUNE).filter(([, el]) => el === v.gelen).map(([k]) => TRAPS[k].ad);
       return {
         zincir, birim: 'can', cevap: [c ? c.ad : 'Yok'], yani: c ? `${c.ne}${c.dmg ? '' : ' Kendisi can götürmez.'}` : 'Aynı element yalnızca izin süresini yeniler: tepkime için iki ayrı element gerekir.', motor: { ad: m.id ? `${REACTIONS[m.id].ad}: götürdüğü can` : 'Tepkime olmadı', beklenen: total(zincir), olculen: m.dmg, pay: 0.01 },
-        cizim: { tip: 'liste', satir: c ? [['Bozduğu denge', c.poise ? tr(c.poise * kit.swing[0].poise / HERO.swing[0].poise, 0) : 'yok'], ['Yayıldığı alan', c.r ? `${c.r} birim` : 'yalnızca o rakip'], ['Süresi', c.time ? sn(c.time) : 'anlık'], ['Tuzakla', traps.length ? `${ELEMENTS[v.iz].ad} izli rakibi ${traps[0]} üstüne çek` : `${ELEMENTS[v.gelen].ad} taşıyan tuzak yok`]] : [['Tepkime', 'yok'], ['İz', `${ELEMENTS[v.iz].ad} yenilenir`]] }
+        cizim: { tip: 'liste', satir: c ? [['Bozduğu denge', c.poise ? tr(c.poise * kit.base.poise / HERO.swing[0].poise, 0) : 'yok'], ['Yayıldığı alan', c.r ? `${c.r} birim` : 'yalnızca o rakip'], ['Süresi', c.time ? sn(c.time) : 'anlık'], ['Tuzakla', traps.length ? `${ELEMENTS[v.iz].ad} izli rakibi ${traps[0]} üstüne çek` : `${ELEMENTS[v.gelen].ad} taşıyan tuzak yok`]] : [['Tepkime', 'yok'], ['İz', `${ELEMENTS[v.iz].ad} yenilenir`]] }
       };
     }
   },
@@ -223,20 +223,20 @@ export const MACHINES = Object.freeze([
   },
   {
     id: 'ulti', grup: 'sen', ico: 'ulti', ad: 'Ulti darbesi', ne: 'Dolu ulti bir rakipten ne götürür?', islev: ['ulti.stepUlti', 'ulti.strike', 'ulti.powerOf', 'ulti.activeUlti'],
-    ayar: [sec('hangi', 'Ulti', ['firtina', 'yargi'].map(id => [id, ULTIS[id].ad])), cubuk('altin', 'Altınla basamak', 0, RANK.altin.max), cubuk('kirik', 'Kırık ile basamak', 0, RANK.kirik.max), level('namlu'), points('vur'), agirlik],
-    bas: s => { const hangi = s.ulti.secili === 'firtina' ? 'firtina' : 'yargi'; return { hangi, altin: s.ulti.altin[hangi], kirik: s.ulti.kirik[hangi], ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }; },
+    ayar: [sec('hangi', 'Ulti', ['firtina', 'yargi'].map(id => [id, ULTIS[id].ad])), cubuk('altin', 'Altınla basamak', 0, RANK.altin.max), cubuk('kirik', 'Kırık ile basamak', 0, RANK.kirik.max), level('namlu'), points('vur'), level('agiz'), level('kabza')],
+    bas: s => { const hangi = s.ulti.secili === 'firtina' ? 'firtina' : 'yargi'; return { hangi, altin: s.ulti.altin[hangi], kirik: s.ulti.kirik[hangi], ...fromSave(s, 'namlu', 'p_vur', 'agiz', 'kabza') }; },
     hesap(v) {
-      const kit = gearOf(v), c = ULTIS[v.hangi], turns = c.every ? Math.round(c.live / c.every) : 1, zincir = [ilk('Savuruşun', kit.swing[0].dmg), carp('Darbenin payı', c.dmg), carp('Basamaklar', powerOf(v.altin, v.kirik)), carp('Çarpma sayısı', turns, 0)], m = lab.measureUlti(kit, v.hangi, powerOf(v.altin, v.kirik)), x = total(zincir);
+      const kit = gearOf(v), c = ULTIS[v.hangi], turns = c.every ? Math.round(c.live / c.every) : 1, zincir = [ilk('Temel gücün', kit.base.dmg), carp('Darbenin payı', c.dmg), carp('Basamaklar', powerOf(v.altin, v.kirik)), carp('Beklenen kritik', 1 + kit.crit * (HERO.crit.mul - 1)), carp('Savuruş hızın', kit.tempo), carp('Çarpma sayısı', turns, 0)], m = lab.measureUlti(kit, v.hangi, powerOf(v.altin, v.kirik)), x = total(zincir);
       return { zincir, birim: 'can', yani: `${turns > 1 ? 'Çemberin içinde kalan rakip bunun hepsini yer.' : 'Önündeki sıranın her birine ayrı ayrı iner, kalkanı da kırar.'} Hazırlığı ${sn(WINDUP)}: üç ultide de aynıdır.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: m.dmg, pay: 0.01 }, cizim: { tip: 'zaman', parca: [['hazir', WINDUP], ['vur', c.live], ['bos', c.end]], ad: { hazir: 'Hazırlık', vur: 'İşi', bos: 'Toparlanma' } } };
     }
   },
   {
     id: 'kostum', grup: 'sen', ico: 'kostum', ad: 'Kostüm darbesi', ne: 'Kostümünün ödülü bir rakipten ne götürür?', islev: ['costumes.joinCostume', 'costumes.strike', 'costumes.costumePower', 'costumes.dressed'],
-    ayar: [sec('hangi', 'Kostüm', Object.entries(COSTUMES).map(([id, c]) => [id, c.ad])), cubuk('basamak', 'Basamağı', 1, STEPS.max), level('namlu'), points('vur'), agirlik],
-    bas: s => ({ hangi: s.kostum.secili, basamak: s.kostum.seviye[s.kostum.secili], ...fromSave(s, 'namlu', 'p_vur', 'agirlik') }),
+    ayar: [sec('hangi', 'Kostüm', Object.entries(COSTUMES).map(([id, c]) => [id, c.ad])), cubuk('basamak', 'Basamağı', 1, STEPS.max), level('namlu'), points('vur')],
+    bas: s => ({ hangi: s.kostum.secili, basamak: s.kostum.seviye[s.kostum.secili], ...fromSave(s, 'namlu', 'p_vur') }),
     hesap(v) {
-      const kit = gearOf(v), power = costumePower(v.basamak), zincir = [ilk('İlk savuruşun', kit.swing[0].dmg), carp('Kostümün payı', GUISE[v.hangi].dmg), carp('Basamağı', power)], x = total(zincir);
-      return { zincir, birim: 'can', yani: `${COSTUMES[v.hangi].tarz} ödüllenir. Az tetiklenen kostüm sert, sık tetiklenen hafif vurur: bir perdenin sonunda altısı eşitlenir.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: lab.measureGuise(kit, v.hangi, power), pay: 0.01 }, cizim: { tip: 'sira', ad: 'Tek darbenin payı, kostüm kostüm', kutu: Object.keys(COSTUMES).map(id => ({ ad: COSTUMES[id].ad, x: kit.swing[0].dmg * GUISE[id].dmg * power, on: id === v.hangi })) } };
+      const kit = gearOf(v), power = costumePower(v.basamak), zincir = [ilk('Temel gücün', kit.base.dmg), carp('Kostümün payı', GUISE[v.hangi].dmg), carp('Basamağı', power)], x = total(zincir);
+      return { zincir, birim: 'can', yani: `${COSTUMES[v.hangi].tarz} ödüllenir. Az tetiklenen kostüm sert, sık tetiklenen hafif vurur: bir perdenin sonunda altısı eşitlenir.`, motor: { ad: 'Rakipten giden', beklenen: x, olculen: lab.measureGuise(kit, v.hangi, power), pay: 0.01 }, cizim: { tip: 'sira', ad: 'Tek darbenin payı, kostüm kostüm', kutu: Object.keys(COSTUMES).map(id => ({ ad: COSTUMES[id].ad, x: kit.base.dmg * GUISE[id].dmg * power, on: id === v.hangi })) } };
     }
   },
   {

@@ -9,6 +9,7 @@ import { LOCAL_LIMIT, createStore } from '../v2/js/shell/store.js';
 import { hasTraces, installWorker, wipeTraces } from '../v2/js/shell/traces.js';
 import { createQuality, suggestLevel } from '../v2/js/shell/quality.js';
 import { BUFFER_MS, createInput } from '../v2/js/shell/input.js';
+import { HERO } from '../v2/js/core/tuning.js';
 import { createAudio } from '../v2/js/shell/audio.js';
 import { freshSave, openBest, openSave } from '../v2/js/core/save.js';
 
@@ -199,14 +200,15 @@ test('kalite: 30 FPS sınırı çizim sorunu sayılmaz; sekme arası boşluk öl
 });
 
 test('girdi: erken basış 120 ms saklanır ve bir kez kullanılır; basılı tutma parmakla biter', () => {
-  let t = 0; const i = createInput({ now: () => t });
-  assert.equal(BUFFER_MS, 120);
-  i.press('vur', 'p1'); t = 120; assert.equal(i.consume('vur'), true); assert.equal(i.consume('vur'), false); assert.equal(i.held('vur'), true);
-  i.press('atil', 'p2'); t = 241; assert.equal(i.consume('atil'), false, '121 ms geç');
+  const i = createInput();
+  assert.equal(BUFFER_MS, 120); assert.equal(HERO.dashBuffer, 220, 'ATIL daha uzun saklanır');
+  i.press('vur', 'p1'); i.tick(120); assert.equal(i.consume('vur'), true); assert.equal(i.consume('vur'), false); assert.equal(i.held('vur'), true);
+  i.press('atil', 'p2'); i.tick(121); assert.equal(i.consume('atil'), false, '121 ms geç');
+  i.press('atil', 'p2'); assert.equal(i.consume('atil'), true, 'savaş donmuşken basış eskimez');
   i.release('p1'); assert.equal(i.held('vur'), false); assert.equal(i.held('atil'), true);
 });
 test('girdi: sayfa odağı kaybedince hiçbir tuş takılı kalmaz; menüde tuşlar sayfanındır', () => {
-  const target = new EventTarget(), i = createInput({ now: () => 0 }); let active = true;
+  const target = new EventTarget(), i = createInput(); let active = true;
   const key = (type, code, extra = {}) => { const e = Object.assign(new Event(type, { cancelable: true }), { code, ...extra }); target.dispatchEvent(e); return e; };
   i.listen(target, () => active);
   key('keydown', 'KeyD'); key('keydown', 'KeyS'); const m = i.move(); near(Math.hypot(m.x, m.y), 1); assert.ok(m.x > 0 && m.y > 0);
@@ -218,8 +220,8 @@ test('girdi: sayfa odağı kaybedince hiçbir tuş takılı kalmaz; menüde tuş
 });
 
 test('girdi: VUR daha uzun saklanabilir; yön çubuğu parmağı izler, ölü bölgesi vardır, bırakınca sıfırlanır', () => {
-  let t = 0; const i = createInput({ now: () => t }), zone = new EventTarget(), seen = [];
-  i.press('vur', 'p1'); t = 250; assert.equal(i.consume('vur', 260), true); i.press('vur', 'p1'); t = 520; assert.equal(i.consume('vur', 260), false);
+  const i = createInput(), zone = new EventTarget(), seen = [];
+  i.press('vur', 'p1'); i.tick(250); assert.equal(i.consume('vur', 260), true); i.press('vur', 'p1'); i.tick(261); assert.equal(i.consume('vur', 260), false);
   const send = (type, x, y, extra = {}) => zone.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerId: 7, pointerType: 'touch', button: 0, clientX: x, clientY: y, ...extra }));
   i.bindStick(zone, { reach: 50, accepts: e => e.clientX < 200, show: s => seen.push(s) });
   send('pointerdown', 300, 100); send('pointermove', 350, 100); assert.deepEqual(i.move(), { x: 0, y: 0 }, 'sağ yarı çubuk değildir');

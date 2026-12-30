@@ -49,7 +49,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     const dt = Math.min(MAX_LAG, ms / 1000);
     if (freeze > 0) freeze -= ms;
     else { slow = Math.max(0, slow - dt); debt += dt * (slow > 0 ? 0.35 : 1); }
-    while (running && debt >= TICK && freeze <= 0) { debt -= TICK; step(w, input); react(); }
+    while (running && debt >= TICK && freeze <= 0) { debt -= TICK; input.tick(TICK * 1000); step(w, input); react(); }
     scene.draw(w, Math.min(1, debt / TICK), dt);
     show();
     if (running && isOver(w) && !ended && (over += dt) > (w.phase === 'lost' ? 1.1 : 0.4)) finish();

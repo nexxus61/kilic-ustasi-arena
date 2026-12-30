@@ -40,10 +40,10 @@ export const FIGHTER_KITS = locked({
   alaz: fighter('alaz', {
     stil: 'Kor Kesimi', ne: 'Ağır, geniş, kırıcı.', yuva: [0, 1], spin: [1, 160],
     swing: [
-      { windup: 0.13, active: 0.09, recover: 0.24, derece: 140, reach: 98, push: 150, step: 58, pay: 0.4, sars: 0.32 },
-      { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 112, push: 320, step: 70, pay: 0.6, sars: 0.68 }
+      { windup: 0.13, active: 0.09, recover: 0.24, derece: 140, reach: 100, push: 150, step: 58, pay: 0.4, sars: 0.32 },
+      { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 115, push: 320, step: 70, pay: 0.6, sars: 0.68 }
     ],
-    pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet', 'blok', 'olum'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir', olcu: { uc: 0.7, rest: 2.4, dmg: 0.9, poise: 14, push: 60 } },
+    pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet', 'blok', 'olum'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir', olcu: { uc: 0.85, rest: 2.4, dmg: 0.9, poise: 14, push: 60 } },
     yemin: {
       1: { ad: 'Tutulma Yarığı', renk: ['kor altını', 'ay gümüşü'], ne: 'Mühür yanar; hamleyi Sera\'nın gümüş kesikleri tamamlar.' },
       2: { ad: 'Yalnız Kor', renk: ['karanlık kor'], ne: 'Yanında kimse belirmez; eksik halkanın yerinde kırık, karanlık kor çatlakları patlar.' }
@@ -53,9 +53,9 @@ export const FIGHTER_KITS = locked({
   sera: fighter('sera', {
     stil: 'Gümüş Akış', ne: 'Seri, uzun, akışkan.', yuva: [0, 1, 2], spin: [2, 0],
     swing: [
-      { windup: 0.05, active: 0.06, recover: 0.11, derece: 95, reach: 114, push: 60, step: 62, pay: 0.28, sars: 0.24 },
-      { windup: 0.05, active: 0.06, recover: 0.12, derece: 95, reach: 114, push: 60, step: 62, pay: 0.28, sars: 0.24 },
-      { windup: 0.1, active: 0.07, recover: 0.22, derece: 95, reach: 132, push: 160, step: 80, pay: 0.44, sars: 0.52 }
+      { windup: 0.06, active: 0.06, recover: 0.11, derece: 95, reach: 107, push: 60, step: 62, pay: 0.28, sars: 0.24 },
+      { windup: 0.06, active: 0.06, recover: 0.11, derece: 95, reach: 107, push: 60, step: 62, pay: 0.28, sars: 0.24 },
+      { windup: 0.1, active: 0.07, recover: 0.22, derece: 95, reach: 124, push: 160, step: 80, pay: 0.44, sars: 0.52 }
     ],
     pasif: { ad: 'Akış', ne: 'Darbe yemeden zinciri bitirmek ve kusursuz kaçınmak birer yük verir; üç yükte sıradaki saplama veya DÖN 3 saniyelik gümüş kanama bırakır. Darbe yükleri siler.', yuk: 3, dolar: ['isabet', 'blok', 'olum', 'kusursuz'], kosul: ['bitirici', 'temiz'], siler: ['yara'], is: 'gumusKanama', olcu: { time: 3, dmg: 1.1 } },
     yemin: {

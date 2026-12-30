@@ -91,7 +91,8 @@ test('DÖN: Siper yalnızca dönerken korur, oku sahibine yollar; giden ok sana 
   const s = stage(['siper']), e = s.put('okcu', 600, 500), melee = s.put('bekci', 480, 500); s.i.taps.add('don'); s.run(0.05); assert.equal(strikeHero(s.w, cone, melee, 5), 'siper'); assert.equal(s.h.hp, s.h.hpMax); s.w.enemies.pop();
   s.w.arrows.push({ x: 520, y: 500, px: 520, py: 500, vx: -560, vy: 0, a: Math.PI, owner: e, half: 4, dmg: 9, t: 0, gone: false }); const seen = s.run(0.6); assert.ok(seen.some(x => x.type === 'siper')); assert.ok(e.hp < 5000); assert.equal(s.h.hp, s.h.hpMax); assert.equal(s.w.arrows.length, 0);
   s.run(0.3); s.h.safe = 0; assert.equal(strikeHero(s.w, cone, e, 5), 'hit');
-  const y = stage(['yel']); for (let n = 0; n < 7; n++) y.put('hamleci', 420 + Math.cos(n) * 90, 500 + Math.sin(n) * 90); y.i.taps.add('don'); y.run(0.6); assert.equal(y.h.spinRest, 0);
+  const y = stage(['yel']); for (let n = 0; n < 7; n++) y.put('hamleci', 420 + Math.cos(n) * 90, 500 + Math.sin(n) * 90); y.i.taps.add('don'); y.run(HERO.spin.windup + HERO.spin.active); assert.ok(y.h.spinRest >= 2, `${y.h.spinRest}`); assert.equal(y.h.spinBack, y.h.kit.spin.rest * RULES.wind.most);
+  y.i.taps.add('don'); y.run(y.h.spinRest + 0.6); assert.ok(y.h.spinBack <= y.h.kit.spin.rest * RULES.wind.most, 'her dönüşün payı ayrıdır');
 });
 test('Siper: sahibi ölmüş ok geri döner, kimseye değmezse duvarda biter', () => {
   const s = stage(['siper']), dead = s.put('okcu', 700, 500); setState(dead, 'dead', 0.1); s.i.taps.add('don'); s.run(0.18); s.w.arrows.push({ x: 500, y: 500, px: 500, py: 500, vx: -560, vy: 0, a: Math.PI, owner: dead, half: 4, dmg: 9, t: 0, gone: false }); s.run(2); assert.equal(s.w.arrows.length, 0); assert.equal(s.h.hp, s.h.hpMax);

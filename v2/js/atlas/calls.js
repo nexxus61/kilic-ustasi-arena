@@ -284,7 +284,7 @@ export const CALLS = Object.freeze({
     'hero.sweep': 'combat.alive geometry.turnTo combat.hitEnemy combat.tell',
     'hero.pullIn': 'combat.alive',
     'hero.shadowCut': 'combat.alive geometry.lineDistance combat.hitEnemy',
-    'hero.stepHero': 'hero.begin hero.spinning hero.startDash combat.alive hero.startUlti hero.startSpin hero.startSwing geometry.turnBy hero.sweep forge.isComboFinisher hero.pullIn combat.tell combat.sendBack hero.dashed ulti.stepUlti geometry.turnTo geometry.clamp hero.shadowCut input.move input.consume input.held'
+    'hero.stepHero': 'hero.begin ulti.canBreak hero.spinning hero.startDash combat.alive hero.startUlti hero.startSpin hero.startSwing geometry.turnBy hero.sweep forge.isComboFinisher hero.pullIn combat.tell combat.sendBack hero.dashed ulti.stepUlti geometry.turnTo geometry.clamp hero.shadowCut input.move input.consume input.held'
   },
   'core/hooks.js': {
     'hooks.listen': '',
@@ -489,11 +489,14 @@ export const CALLS = Object.freeze({
     'ulti.activeUlti': 'ulti.ultiLock ulti.powerOf',
     'ulti.joinUlti': 'hooks.listen ulti.add',
     'ulti.add': 'combat.tell',
-    'ulti.strike': 'combat.hitEnemy',
+    'ulti.kusursuz': 'ulti.add',
+    'ulti.edgeOf': '',
+    'ulti.strike': 'combat.hitEnemy ulti.edgeOf',
     'ulti.stormReach': '',
     'ulti.firtina': 'ulti.stormReach combat.tell combat.alive ulti.strike',
     'ulti.yargi': 'combat.alive geometry.lineDistance combat.breakGuard ulti.strike',
     'ulti.siginak': 'combat.guardUp fields.layField',
+    'ulti.canBreak': '',
     'ulti.stepUlti': 'combat.tell ulti.firtina ulti.yargi ulti.siginak'
   },
   'core/unlock.js': {

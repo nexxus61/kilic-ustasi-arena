@@ -175,7 +175,7 @@ test('Demirci: sökmek harcanan altının tamamını verir; damga seviye ister v
 });
 test('Demirci: ağırlık güç satmaz; hafif daha hızlı, ağır daha çok sersemletir', () => {
   const rate = id => { const k = kitOf({ ...freshForge(), agirlik: id }), t = k.swing.reduce((s, c) => s + c.windup + c.active + c.recover, 0); return [k.swing.reduce((s, c) => s + c.dmg, 0) / t, k.swing.reduce((s, c) => s + c.poise, 0) / t]; }, [h, d, a] = Object.keys(WEIGHTS).map(rate);
-  assert.ok(h[0] > d[0] && d[0] > a[0] && h[0] / a[0] < 1.2); assert.ok(h[1] < d[1] && d[1] < a[1]);
+  assert.ok(Math.max(h[0], d[0], a[0]) / Math.min(h[0], d[0], a[0]) <= 1.05); assert.ok(h[1] < d[1] && d[1] < a[1]);
 });
 test('damgalar savaşta gerçekten işler', () => {
   const L = { namlu: 5, agiz: 5, kabza: 5, balcak: 5, zirh: 5 }, make = (p, id) => stage({ kit: kitOf(forgeWith(L, id ? { [p]: id } : {})) }), i = () => { const x = hands(); x.taps.add('vur'); return x; };

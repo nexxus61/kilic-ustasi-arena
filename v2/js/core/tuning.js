@@ -21,7 +21,7 @@ export const HERO = freeze({
     { windup: 0.12, active: 0.08, recover: 0.27, arc: 2.7, reach: 112, dmg: 18, poise: 26, push: 260, step: 78 }
   ],
   swingWalk: 0.45, recoverWalk: 0.75,                // vururken yürüme hızı: hem kaçıp hem vurmak bedava değil
-  chainKeep: 0.45, tapBuffer: 260,                   // zincirin unutulma süresi • erken VUR basışının saklanması (ms)
+  chainKeep: 0.45, tapBuffer: 260, dashBuffer: 220,  // zincirin unutulma süresi • erken VUR ve ATIL basışının saklanması (ms)
   aim: { range: 150, side: 80 },                     // hedef seçimi: bu uzaklıkta aranır, yandaki rakip bu kadar uzak sayılır
   recoil: { time: 0.1, push: 130 },                  // kalkana çarpan kılıç geri teper
   /* ATIL: kısa, dokunulmaz sıçrama. perfect: darbeden en çok bu kadar önce atılırsan kusursuzdur */

@@ -165,7 +165,7 @@ test('kontrat: iki stil aynı tavanı paylaşır: can, hız, ATIL, iyileşme, sa
 });
 test('kontrat: stiller belgedeki gibi ayrışır; biçimleri motorun savuruşuyla aynıdır', () => {
   assert.deepEqual([alaz.swing.length, sera.swing.length, alaz.spin.tur, sera.spin.tur, sera.spin.push], [2, 3, 1, 2, 0]); const deg = c => Math.round(c.arc * 180 / Math.PI);
-  assert.ok(alaz.swing.every(c => deg(c) === 140) && sera.swing.every(c => deg(c) === 95)); assert.ok(Math.min(...sera.swing.map(c => c.reach)) > Math.max(...alaz.swing.map(c => c.reach))); assert.ok(alaz.swing[0].dmg > Math.max(...sera.swing.map(c => c.dmg))); assert.ok(alaz.spin.push > 0);
+  assert.ok(alaz.swing.every(c => deg(c) === 140) && sera.swing.every(c => deg(c) === 95)); assert.ok(sera.swing.at(-1).reach > alaz.swing.at(-1).reach && sera.swing[0].reach > alaz.swing[0].reach); assert.ok(alaz.swing[0].dmg > Math.max(...sera.swing.map(c => c.dmg))); assert.ok(alaz.spin.push > 0);
   for (const k of [alaz, sera]) for (const c of k.swing) {
     assert.deepEqual(Object.keys(c).sort(), Object.keys(HERO.swing[0]).sort()); assert.ok(Object.values(c).every(v => Number.isFinite(v) && v > 0)); assert.ok(c.reach + c.step + HERO.r < FAIR, 'vuruş ekranın dışına yetişmez');
     assert.ok(c.recover > 0.1 && c.windup >= 0.04);

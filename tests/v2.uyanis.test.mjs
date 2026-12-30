@@ -70,7 +70,7 @@ test('Ustalık: VUR kuralları iki zincirde de çalışır ve aynı oranda kazan
 });
 test('Alaz: geniş yay ve tek ağır DÖN; Sera: dar yay, uzun uç ve çift DÖN, itmesiz', () => {
   const deg = r => r * 180 / Math.PI, [a, s] = [FIGHTER_KITS.alaz, FIGHTER_KITS.sera], far = k => Math.max(...k.swing.map(c => c.reach)), stock = Math.max(...HERO.swing.map(c => c.reach));
-  assert.ok(deg(a.swing[0].arc) >= 130 && deg(s.swing[0].arc) <= 100); assert.ok(far(s) / stock >= 1.14 && far(s) / stock <= 1.21, `${far(s) / stock}`); assert.ok(far(a) <= stock);
+  assert.ok(deg(a.swing[0].arc) >= 130 && deg(s.swing[0].arc) <= 100); assert.ok(far(s) / stock >= 1.08 && far(s) / far(a) <= 1.08, `${far(s) / stock}`); assert.ok(far(a) / stock <= 1.03 && s.swing[0].reach / a.swing[0].reach <= 1.08, 'uzunluk bir üslup, üstünlük değil');
   const spin = id => { const b = bout({ ...kitFor(id), pasif: null }, { d: 70 }); let moved = 0; b.run(1.2, hands({ bas: { don: true } }), () => { moved = Math.max(moved, Math.hypot(b.e.kx, b.e.ky)); }); return { n: b.seen.filter(x => x.type === 'isabet' && x.kind === 'don').length, moved, lost: 1e6 - b.e.hp }; };
   const [x, y] = IDS.map(spin); assert.deepEqual([x.n, y.n], [1, 2]); assert.ok(x.moved > 0 && y.moved === 0, `${x.moved} ${y.moved}`); near(x.lost, y.lost, 0.001, 'DÖN\'ün toplamı');
 });
