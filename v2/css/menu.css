@@ -19,6 +19,7 @@
 .door { --fill: linear-gradient(rgba(47, 36, 56, .97), rgba(32, 24, 40, .97)); min-height: 74px; padding: 10px 2px 9px; display: grid; justify-items: center; align-content: center; gap: 7px; color: var(--text); font: 700 16px/1 var(--title); cursor: pointer; touch-action: manipulation; }
 .door .ico { width: 26px; height: 26px; color: var(--gold); } .door b { font-weight: 700; }
 .door.hot { --edge: var(--gold); }
+.door:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 .badge { position: absolute; top: 5px; right: 8px; min-width: 21px; height: 21px; padding: 0 5px 1px; display: grid; place-items: center; font-size: 14px; line-height: 1; font-style: normal; color: #fff; background: var(--cape); clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%); }
 @media (hover: hover) { .door:hover, .where:hover, .act-row:not(:disabled):hover, .trial:hover, .foe-pick:not(:disabled):hover { filter: brightness(1.14); } }
 .door:active, .where:active, .act-row:not(:disabled):active, .trial:active { filter: brightness(.85); }
@@ -98,7 +99,7 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .tier { display: grid; gap: 7px; } .tier > p { display: flex; align-items: center; gap: 7px; font: 700 17px/1.2 var(--title); } .tier.shut > p { color: var(--dim); }
 .tier.shut .stamp { --fill: #1b1521; --edge: #372c3b; color: var(--dim); }
 .stamp.seen { --edge: var(--gold-hi); --w: 2.5px; } .stamp.on.seen { --edge: #fff; }
-@media (max-width: 759px) and (orientation: portrait) { .mastery .side { display: contents; } .watch { position: sticky; top: calc(67px + var(--pt)); z-index: 3; padding: 11px 13px; gap: 7px; } .watch .dojo { height: 158px; } .watch p { font-size: 14px; } .mastery .go { order: 3; } }
+@media (max-width: 759px) and (orientation: portrait) { .mastery .side { display: contents; } .watch { position: sticky; top: calc(67px + var(--pt)); z-index: 3; padding: 11px 13px; gap: 7px; } .watch .dojo { height: 158px; } .watch p { font-size: 14px; } .mastery .go { order: 3; } .duel .go { order: 0; } }
 @media (max-height: 599px) { .dojo { height: 130px; } .watch p { display: none; } .watch .dojo { height: 118px; } } /* alçak ekran: açıklama zaten düğmenin üstünde yazar */
 @media (min-width: 760px), (orientation: landscape) and (min-width: 560px) {
   .mastery .body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mastery .side { position: sticky; top: calc(84px + var(--pt)); }
@@ -122,6 +123,12 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .boon .state i { font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .boon .coin i { font-size: 0; } .boon .state .coin { font-size: 15px; gap: 4px; } .boon .state .coin i { width: 11px; height: 11px; border-width: 1.5px; } .boon.worn .state { color: var(--ok); } .boon .lock { width: 13px; height: 13px; } .boon.shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .boon.shut > .charm { opacity: .45; } .boon.on { --edge: var(--gold); }
 @media (max-width: 359px) { .boon { grid-template-columns: 30px minmax(0, 1fr); } .boon > .charm { width: 26px; height: 26px; grid-row: 1 / span 3; } .boon .state { grid-area: 3 / 2; margin-top: 3px; } }
 .ranks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .ranks i { height: 10px; background: #15101a; border: 1.5px solid var(--rim); } .ranks i.on { background: var(--gold); border-color: var(--gold); }
+
+/* ==================== AYNA DÜELLOSU ==================== */
+.tiers { display: grid; gap: 7px; }
+.foe-tier { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; min-height: 64px; padding: 8px 14px 9px 10px; text-align: left; } .foe-tier .medal { grid-row: 1 / span 3; width: 42px; height: 42px; font-size: 20px; } .foe-tier .medal .ico { width: 19px; height: 19px; }
+.foe-tier b { font-size: 18px; line-height: 1.15; } .foe-tier small { grid-column: 2 / -1; font: 400 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); } .foe-tier .state { font-weight: 600; } .foe-tier .paid { font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); }
+.foe-tier.on { --fill: #33263f; --edge: var(--gold); --w: 2.5px; color: var(--text); } .foe-tier.acik .medal { background: #a37bff; color: #1b0f33; } .foe-tier.acik .state { color: #cdb6ff; } .foe-tier.gecti .medal { background: #3d6b50; color: #e2ffe9; } .foe-tier.gecti .state { color: var(--ok); } .foe-tier.kilit { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .foe-tier.kilit.on { --edge: #a39486; } .foe-tier.kilit .medal { background: #2a2131; color: #93858f; } .foe-tier.kilit .coin { opacity: .6; }
 
 /* ==================== ANTRENMAN ==================== */
 .trials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

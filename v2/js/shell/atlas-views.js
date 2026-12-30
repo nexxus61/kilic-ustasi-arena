@@ -21,7 +21,7 @@ export function showLinks(root, { sys, fn, go, calm, live, quiet, first = '', ma
 
   function showMap() {
     let chosen = sys.nodeOf(first)?.id || 'takim', open = '', wave = null, timers = [];
-    const W = 400, H = 600, at = ([c, r]) => [(c + 0.5) * W / 4, (r + 0.5) * H / 6];
+    const rows = Math.max(...sys.NODES.map(n => n.yer[1])) + 1, W = 400, H = rows * 100, at = ([c, r]) => [(c + 0.5) * W / 4, (r + 0.5) * 100];
     const wires = sys.LINKS.map(l => {
       const [x1, y1] = at(sys.nodeOf(l.a).yer), [x2, y2] = at(sys.nodeOf(l.b).yer), dx = x2 - x1, dy = y2 - y1, far = Math.hypot(dx, dy), out = (!dx || !dy) && far > 100 ? 100 : far * 0.18, mx = (x1 + x2) / 2 - dy / far * out, my = (y1 + y2) / 2 + dx / far * out; // aynı sıradaki uzak iki parçanın bağı aradakilerin yanından dolanır
       return svg('path', { d: `M${x1} ${y1}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2}`, class: 'wire', 'vector-effect': 'non-scaling-stroke' });

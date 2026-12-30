@@ -12,6 +12,7 @@ import { CHARM, CHARMS, setCharm } from '../core/charms.js';
 import { ULTIS, activeUlti, raiseUlti, setUlti } from '../core/ulti.js';
 import { buy } from '../core/unlock.js';
 import { gearOf } from '../core/gear.js';
+import { TIERS, mirrorGrowth, tierOpensAt, winDuel } from '../core/duel.js';
 import { FIELDS } from '../core/fields.js';
 import { freezeOf, shakeOf, soundOf } from '../view/reactions.js';
 import * as lab from './lab.js';
@@ -41,7 +42,9 @@ export const NODES = Object.freeze([
   { id: 'kayit', ad: 'Kayıt', ico: 'kitap', yer: [0, 5], ne: 'İlerlemen yalnızca bu cihazda durur. Bozuk alan tek başına onarılır.', islev: ['save.openSave', 'main.persist', 'store.save', 'store.load'], hesap: [] },
   { id: 'kapi', ad: 'Kapı', ico: 'kilit', yer: [1, 5], ne: 'v2\'yi yalnızca admin açar. Yetki her girişte sunucudan sorulur.', islev: ['gate.checkAdmin', 'gate.sameUser', 'main.enter'], hesap: [] },
   { id: 'goruntu', ad: 'Görüntü', ico: 'oyna', yer: [2, 5], ne: 'Savaşı yalnızca okur ve çizer. Yavaşlarsa efektler azalır, kurallar değişmez.', islev: ['scene.draw', 'camera.follow', 'effects.createEffects', 'quality.frame'], hesap: [] },
-  { id: 'ses', ad: 'Ses ve his', ico: 'ses', yer: [3, 5], ne: 'Her olayın sesi, donması ve sarsıntısı. Kurallara dokunmaz.', islev: ['fight.react', 'reactions.soundOf', 'audio.play', 'feel.buzz'], hesap: [] }
+  { id: 'ses', ad: 'Ses ve his', ico: 'ses', yer: [3, 5], ne: 'Her olayın sesi, donması ve sarsıntısı. Kurallara dokunmaz.', islev: ['fight.react', 'reactions.soundOf', 'audio.play', 'feel.buzz'], hesap: [] },
+  { id: 'ayna', ad: 'Ayna', ico: 'ayna', yer: [0, 6], ne: 'Senin kılıcınla gelen rakip. Seni gecikmeyle görür, uzaklığını ayarlar, sayılı hakla kaçar.', islev: ['mirror.stepMirror', 'mirror.look', 'mirror.decide', 'mirror.react', 'duel.duelPlan'], hesap: ['duello', 'goz'] },
+  { id: 'kirik', ad: 'Kırık', ico: 'kirik', yer: [1, 6], ne: 'İkinci para. Yalnızca Ayna Düellosu\'ndan kazanılır, altına çevrilmez.', islev: ['duel.winDuel', 'duel.shardsFor', 'duel.rollDuel'], hesap: ['kirik'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -119,7 +122,13 @@ export const LINKS = Object.freeze([
   { a: 'tilsim', b: 'can', ne: `Odadaki bütün iyileşme canının %${HERO.heal * 100}'inde, kalkan %${HERO.shield * 100}'sinde durur.`, kanit: () => ({ yap: 'Kan Taşı ile dört rakip düşür', ad: 'Dönen can', once: 0, sonra: lab.measureMend(base, { kills: 4 }) }) },
   { a: 'can', b: 'tilsim', ne: `Son Nefes canın %${CHARM.last.at * 100}'in altına inince uyanır, odada bir kez.`, kanit: () => ({ yap: 'Canın azalsın', ad: 'Son Nefes', once: 'Uyuyor', sonra: `%${CHARM.last.shield * 100} kalkan` }) },
   { a: 'ulti', b: 'rakipler', ne: 'Yargı önündeki sırayı tek darbede biçer.', kanit: () => ({ yap: 'Hamleci\'ye Yargı', ad: 'Kalan canı', once: H.hp, sonra: Math.max(0, H.hp - lab.measureUlti(base, 'yargi').dmg) }) },
-  { a: 'ulti', b: 'can', ne: `Sığınak kalkan verir, ${FIELDS.siginak.time} saniye içinde duranı azar azar iyileştirir.`, kanit: () => ({ yap: 'Sığınak ser', ad: 'Kalkanın', once: 0, sonra: lab.measureUlti(base, 'siginak').shield }) }
+  { a: 'ulti', b: 'can', ne: `Sığınak kalkan verir, ${FIELDS.siginak.time} saniye içinde duranı azar azar iyileştirir.`, kanit: () => ({ yap: 'Sığınak ser', ad: 'Kalkanın', once: 0, sonra: lab.measureUlti(base, 'siginak').shield }) },
+  { a: 'takim', b: 'ayna', ne: 'Ayna senin takımından doğar: sen güçlendikçe o da güçlenir, ama biraz geriden.', kanit: () => ({ yap: 'Namlu 0 → 20', ad: 'Acemi\'nin canı', once: lab.measureMirror(base, 0).hp, sonra: lab.measureMirror(kitOf(forge({ namlu: 20 })), 0).hp }) },
+  { a: 'don', b: 'ayna', ne: 'Dönüşünü görünce atılır; her atılış bir hakkını yer.', kanit: () => { const { once, sonra } = lab.measureEvade(); return { yap: 'Gerçek Ayna\'nın dibinde dön', ad: 'Atılış hakkı', once, sonra }; } },
+  { a: 'ulti', b: 'ayna', ne: 'Ultinin hazırlığını da görür: alt kademeler geç, üst kademeler vaktinde.', kanit: () => ({ yap: 'Acemi yerine Gerçek Ayna', ad: 'Ultini görmesi (sn)', once: lab.measureSight(0, 'ulti'), sonra: lab.measureSight(5, 'ulti') }) },
+  { a: 'bolum', b: 'ayna', ne: `Kademeleri yol açar: ilki 1. perdenin, sonuncusu ${tierOpensAt(TIERS.length - 1)}. perdenin bossuyla.`, kanit: () => { const n = acts => TIERS.filter((_, i) => tierOpensAt(i) <= acts).length; return { yap: '1. perdeden 10. perdeye geç', ad: 'Yolu açılan kademe', once: n(0), sonra: n(10) }; } },
+  { a: 'ayna', b: 'can', ne: 'Darbesi senin canından türer: Zırh büyüse de kaç darbeye dayandığın pek değişmez.', kanit: () => { const t = TIERS[0], dmg = ROLES.ayna.moves.savur.dmg; return { yap: 'Acemi\'nin kesiğini ye', ad: 'Canın', once: base.hp, sonra: base.hp - lab.measureWound(base, { dmg, pressure: t.baski, growth: mirrorGrowth(base, 0) }).life }; } },
+  { a: 'ayna', b: 'kirik', ne: 'Her kademe öder. İlk zafer iki kat, sonra günde bir kez.', kanit: () => { const s = owned(ACT); winDuel(s, 0, 1); return { yap: 'Acemi\'yi ilk kez yen', ad: 'Kırık', once: 0, sonra: s.kirik }; } }
 ]);
 export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
 /* Etkinin yayılması: bu parçadan başlayınca hangi parçaya kaçıncı adımda varılır. */
@@ -160,8 +169,8 @@ export const EVENTS = Object.freeze([
   { tip: 'atil', ad: 'Atılış', kim: 'hero.startDash', ek: { a: 0 }, sen: true }, { tip: 'kusursuz', ad: 'Kusursuz', kim: 'combat.perfect', ek: {}, sen: true }, { tip: 'don_hazir', ad: 'Dönüş hazırlığı', kim: 'hero.startSpin', ek: {}, sen: true }, { tip: 'don', ad: 'Dönüş', kim: 'hero.stepHero', ek: { reach: HERO.spin.reach }, sen: true },
   { tip: 'doldu', ad: 'DÖN doldu', kim: 'hero.sweep', ek: {} }, { tip: 'siper', ad: 'Savuşturdun', kim: 'combat.strikeHero', ek: { a: 0 }, sen: true }, { tip: 'carpti', ad: 'Savrulup çarptı', kim: 'combat.crash', ek: {} },
   { tip: 'iyiles', ad: 'Can geldi', kim: 'combat.heal', ek: { amount: 6 }, sen: true }, { tip: 'yara', ad: 'Darbe yedin', kim: 'combat.strikeHero', ek: { a: 0, dmg: 14, role: 'hamleci' }, sen: true }, { tip: 'yenilgi', ad: 'Yenildin', kim: 'combat.strikeHero', ek: {}, sen: true },
-  { tip: 'uyari', ad: 'Uyarı', kim: 'enemies.startWindup', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'kilit', ad: 'Kilitlendi', kim: 'enemies.stepEnemy', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'saldiri', ad: 'Saldırdı', kim: 'enemies.stepEnemy', ek: { role: 'hamleci', kind: 'hamle' } },
-  { tip: 'yere_vur', ad: 'Yere vurdu', kim: 'enemies.STRIKE.darbe', ek: { a: Math.PI, reach: 122 } }, { tip: 'duvar', ad: 'Duvara çarptı', kim: 'enemies.STRIKE.hamle', ek: {} }, { tip: 'sicra', ad: 'Okçu geri sıçradı', kim: 'enemies.hopAway', ek: { a: 0 } }, { tip: 'ok_at', ad: 'Ok attı', kim: 'enemies.STRIKE.ok', ek: { a: Math.PI } }, { tip: 'ok_kes', ad: 'Ok kesildi', kim: 'hero.stepHero', ek: {} }, { tip: 'ok_sap', ad: 'Ok saplandı', kim: 'enemies.stepArrows', ek: { a: Math.PI } },
+  { tip: 'uyari', ad: 'Uyarı', kim: 'enemies.startWindup', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'kilit', ad: 'Kilitlendi', kim: 'enemies.prepare', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'saldiri', ad: 'Saldırdı', kim: 'enemies.prepare', ek: { role: 'hamleci', kind: 'hamle' } },
+  { tip: 'yere_vur', ad: 'Yere vurdu', kim: 'enemies.STRIKE.darbe', ek: { a: Math.PI, reach: 122 } }, { tip: 'duvar', ad: 'Duvara çarptı', kim: 'enemies.STRIKE.hamle', ek: {} }, { tip: 'sicra', ad: 'Okçu geri sıçradı', kim: 'enemies.hopAway', ek: { a: 0 } }, { tip: 'sicra', ad: 'Ayna atıldı', kim: 'mirror.hop', ek: { a: 0 } }, { tip: 'ok_at', ad: 'Ok attı', kim: 'enemies.STRIKE.ok', ek: { a: Math.PI } }, { tip: 'ok_kes', ad: 'Ok kesildi', kim: 'hero.stepHero', ek: {} }, { tip: 'ok_sap', ad: 'Ok saplandı', kim: 'enemies.stepArrows', ek: { a: Math.PI } },
   { tip: 'tuzak_uyari', ad: 'Tuzak uyardı', kim: 'traps.stepTraps', ek: { trap: 'diken' } }, { tip: 'tuzak', ad: 'Diken fırladı', kim: 'traps.stepTraps', ek: { trap: 'diken', a: 0, r: 66 } }, { tip: 'tuzak', ad: 'Yıldırım düştü', kim: 'traps.stepTraps', ek: { trap: 'yildirim', a: 0, r: 98 } }, { tip: 'tuzak', ad: 'Alev çıktı', kim: 'traps.stepTraps', ek: { trap: 'ates', a: 0, r: 290 } },
   { tip: 'tepkime', ad: 'Tepkime', kim: 'runes.react', ek: { id: 'buhar', r: 125 } },
   { tip: 'kalkan', ad: 'Kalkan geldi', kim: 'combat.guardUp', ek: { amount: 12 }, sen: true }, { tip: 'ulti_hazir', ad: 'Ulti doldu', kim: 'ulti.add', ek: {}, sen: true }, { tip: 'ulti_basla', ad: 'Ulti hazırlığı', kim: 'hero.startUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Yargı indi', kim: 'ulti.stepUlti', ek: { id: 'yargi', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Fırtına başladı', kim: 'ulti.stepUlti', ek: { id: 'firtina', a: 0 }, sen: true }, { tip: 'ulti', ad: 'Sığınak serildi', kim: 'ulti.stepUlti', ek: { id: 'siginak', a: 0 }, sen: true },

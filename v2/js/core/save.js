@@ -1,5 +1,5 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Demirci, Ustalık, rünler, tılsımlar, ulti ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
@@ -8,12 +8,14 @@ import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoint
 import { ELEMENTS, activeRunes, freshRunes, isElement } from './runes.js';
 import { CHARMS, activeCharms, freshCharms, isCharm } from './charms.js';
 import { RANK, ULTIS, freshUlti, isUlti, ultiLock } from './ulti.js';
-import { cleanOwned } from './unlock.js';
+import { cleanOwned, passed } from './unlock.js';
+import { freshDuel, tierCount, tierOpensAt } from './duel.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 5; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık
-const OLDER = [2, 3, 4];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 6; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu
+const OLDER = [2, 3, 4, 5];  // ilerlemesi taşınan eski şemalar
 export const GOLD_CAP = 1e7;
+const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
@@ -21,7 +23,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -73,6 +75,11 @@ export function openSave(raw, now = 0) {
     save.ulti.acik = cleanOwned(save, ULTIS, u.acik);
     if (isUlti(u.secili) && !ultiLock(save, u.secili)) save.ulti.secili = u.secili;
     for (const id of Object.keys(ULTIS)) if (!ultiLock(save, id)) for (const k of ['altin', 'kirik']) save.ulti[k][id] = whole(isObject(u[k]) ? u[k][id] : 0, RANK[k].max); // senin olmayan ulti basamaksızdır
+  }
+  if (raw.v >= 6) {
+    const a = isObject(raw.ayna) ? raw.ayna : {}; let open = 0; while (open < tierCount() && passed(save) >= tierOpensAt(open)) open++;
+    save.ayna = { gecti: whole(a.gecti, open), gun: whole(a.gun, DAYS), bugun: [], kac: whole(a.kac, 1e6) }; // açılmamış kademe geçilmiş sayılmaz
+    if (Array.isArray(a.bugun)) for (let i = 0; i < save.ayna.gecti; i++) if (a.bugun.includes(i)) save.ayna.bugun.push(i);
   }
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];

@@ -20,7 +20,7 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
-  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti') });
+  const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel }) });
   let w, met, paused = false, seed = Date.now() % 2147483647, raf = 0, last = 0, debt = 0, freeze = 0, slow = 0, over = 0, running = false, ended = false, stopped = false;
 
   function begin() {
@@ -64,8 +64,9 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   function showBoss() {
     if (!w.plan.rooms[w.room].boss) return;
     const b = w.enemies.find(e => ROLES[e.role].boss);
-    if (b) screen.boss(ROLES[b.role].ad, Math.max(0, b.hp / b.hpMax), b.state === 'stagger' ? 0 : b.poise / b.poiseMax, b.rage);
+    if (b) screen.boss(bossName(b.role), Math.max(0, b.hp / b.hpMax), b.state === 'stagger' ? 0 : b.poise / b.poiseMax, b.rage);
   }
+  const bossName = role => w.plan.duel?.ad || ROLES[role].ad; // düelloda rakibin adı kademesidir
   function react() {
     for (const e of w.events) {
       scene.react(e);
@@ -84,11 +85,11 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     w.events.length = 0;
   }
   function enter(room) {
-    const { bolum, boss } = w.plan.rooms[room], first = w.act ? (w.plan.rooms[0].bolum - 1) % 10 : 0, name = bolum ? `Bölüm ${bolum}` : `Oda ${room + 1}`;
+    const { bolum, boss } = w.plan.rooms[room], chief = boss && w.rooms[room][0][0], first = w.act ? (w.plan.rooms[0].bolum - 1) % 10 : 0, name = bolum ? `Bölüm ${bolum}` : `Oda ${room + 1}`;
     screen.rooms(name, room + first, w.rooms.length + first, boss);
     const here = [...new Set([...w.rooms[room].flat(), ...w.traps.map(t => t.kind)])], stranger = here.find(id => !known(id)), fresh = here.find(id => !met.has(id));
     here.forEach(id => met.add(id));
-    const greet = () => { const tip = stranger ? '' : boss ? BOSS_TIPS[w.act] || TIPS.bekci : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? ROLES.bekci.ad : name, tip, tip ? 5200 : 1400); };
+    const greet = () => { const tip = stranger ? '' : boss ? BOSS_TIPS[w.act] || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName(chief) : name, tip, tip ? 5200 : 1400); };
     if (stranger) introduce(stranger, greet); else greet(); // odada en çok bir kart: ötekini sonraki oda tanıtır
   }
   /* Yeni rakip veya tuzak: savaş durur, ne yaptığı ve cevabı canlı gösterilir. "Tanıtıldı" ancak karta basılınca yazılır. */
@@ -96,7 +97,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     halt(); input.clear(true); show();
     const first = !Object.keys(ROLES).some(known);
     screen.meet({
-      tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role),
+      tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].duel ? 'DÜELLO' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role),
       onStart() { onMeet(role); screen.close(); input.clear(true); then(); run(); }
     });
     layout();

@@ -97,7 +97,7 @@ export function runAnvil(canvas, kit) {
 /* ==================== KURAL GÖSTERİMİ ==================== */
 /* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • can: kahramanın başlangıç canı (pay) • dolu: ulti hazırdır • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
  * Süreler takıma göre değişebilir: işlev verilirse kit ile çağrılır. */
-const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci';
+const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci', A = 'ayna';
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
 const HIT = ROLES[K].attack.track * axesAt(0).track + ROLES[K].attack.lock * axesAt(0).lock; // kalkanlının darbesinin indiği an
 const chain = (kit, extra = 0) => 0.2 + kit.swing.reduce((t, s) => t + s.windup + s.active + s.recover, 0) - kit.swing[2].recover + extra; // üçüncü savuruşun bittiği an
@@ -126,12 +126,13 @@ export const DEMOS = Object.freeze({
 /* ==================== RAKİP VE TUZAK TANITIMI ==================== */
 /* Rakip saldırır, kahraman doğru cevabı verir. 'yuru': bu yöne kısa yürüyüş. */
 const LOCK = ({ track, lock }) => track * axesAt(0).track + lock * axesAt(0).lock; // uyarının başından vuruşa
-const slash = LOCK(ROLES[B].moves.savur);
+const slash = LOCK(ROLES[B].moves.savur), thrust = LOCK(ROLES[A].moves.hamle);
 export const MEET = Object.freeze({
   hamleci: { len: () => 2.9, play: [[0.5, 'yuru', 0.1, 1, 0.3]], hold: () => [LOCK(ROLES[H].attack) + 0.25, 2.1], put: [[H, 186, 0, { vur: true, hp: 36 }]] },
   okcu: { len: () => 3.1, play: [[0.72, 'yuru', 0, 1, 0.28], [1.3, 'atil', 1, -0.36]], hold: () => [1.5, 2.4], put: [[O, 212, 0, { vur: true, hp: 36 }]] },
   kalkanli: { len: () => 3.1, play: [[HIT - 0.12, 'atil', 1, 0.1]], hold: () => [HIT + 0.12, 2.5], put: [[K, 92, 0, { vur: true, hp: 36 }]] },
   bekci: { len: () => 3.2, play: [[0.4, 'yuru', -1, 0.12, slash - 0.4], [slash + 0.2, 'atil', 1, -0.08]], hold: () => [slash + 0.4, 2.7], put: [[B, 128, 0, { vur: true, move: 'savur' }]] },
+  ayna: { len: () => 2, play: [[thrust - 0.34, 'yuru', 0.15, 1, 0.34]], hold: () => [thrust + 0.2, 1.6], put: [[A, 196, 0, { vur: true, move: 'hamle' }]] },
   diken: { len: () => 3, play: [[0.6, 'yuru', -1, 0, 0.4], [1.5, 'atil', 1, 0]], hold: () => [1.75, 2.5], put: [[H, 98, 0, { hp: 90 }]], traps: [['diken', 52, 0, 0, 0.35]] },
   buz: { len: () => 3.7, play: [[0.9, 'yuru', 0.1, 1, 0.3]], hold: () => [LOCK(ROLES[H].attack) / TRAPS.buz.slow + 0.45, 3], put: [[H, 178, 0, { vur: true, hp: 60 }]], traps: [['buz', 178, 0]] },
   yildirim: { len: () => 3, play: [[0.4, 'yuru', 1, 0, 0.95], [1.7, 'atil', -1, -0.1]], hold: () => [1.95, 2.6], put: [[H, 26, -66, { hp: 90 }], [H, 34, 70, { hp: 90 }]], traps: [['yildirim', 80, 0, 0, 0.1]] },
@@ -225,7 +226,7 @@ export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pi
 
 /* ==================== PORTRE ==================== */
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
-const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15] };
+const FRAME = { hamleci: [78, 15, 8], okcu: [70, 0, 11], kalkanli: [88, 9, 8], bekci: [142, 3, 15], ayna: [86, 10, 8] };
 export function portrait(role, size = 56) {
   const c = document.createElement('canvas'), g = c.getContext('2d'), [span, x, y] = FRAME[role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)), z = size * r / span;
   c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true');

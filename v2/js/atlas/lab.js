@@ -11,6 +11,8 @@ import { kitOf } from '../core/forge.js';
 import { actPlan, growthAt, pressureAt } from '../core/road.js';
 import { areaOf } from '../core/ground.js';
 import { createTraps } from '../core/traps.js';
+import { duelPlan, winDuel } from '../core/duel.js';
+import { freshSave } from '../core/save.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
 const HERE = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
@@ -164,6 +166,27 @@ export function measureTrap(kind, who, n) {
   w.traps = createTraps([{ kind, ...spot, area }]); let from = 0, warn = 0;
   run(w, hand(), (_, t) => { if (seen(w, 'tuzak_uyari')) from = t; if (seen(w, 'tuzak')) warn = (t - from) * TICK; return e ? e.hp < FAR : h.hp < life; });
   return { dmg: e ? FAR - e.hp : life - h.hp, warn };
+}
+
+/* ==================== AYNA ==================== */
+/* Gerçek bir düello, Ayna ayağa kalkana kadar yürütülür. */
+function facing(kit, i) { const w = createBattle({ kit, plan: duelPlan(i, kit), seed: 3 }); run(w, hand(), () => w.enemies[0]?.mind && w.enemies[0].state === 'roam'); w.events.length = 0; return w; }
+export const measureMirror = (kit, i) => { const { hpMax, poiseMax } = facing(kit, i).enemies[0]; return { hp: hpMax, poise: poiseMax }; };
+/* Hamleye başladığın andan Ayna'nın belleğinde belirdiği ana kadar (sn). what: 'don' | 'ulti' */
+export function measureSight(i, what) {
+  const w = facing({ ...kitOf(), ulti: { id: 'yargi', power: 1 } }, i), h = w.hero, { mind } = w.enemies[0], act = what === 'don' ? 'spin' : 'ulti'; let from = 0, seenAt = 0; h.ult = 1;
+  run(w, hand({ tap: what }), (_, n) => { h.safe = 9; if (h.act === act) from ||= n; if (mind.log[mind.eye].act === act) seenAt = n; return seenAt; });
+  return (seenAt - from) * TICK;
+}
+/* Dibindeki Gerçek Ayna'ya dönünce kalan atılış hakkı. */
+export function measureEvade() {
+  const w = facing(kitOf(), 5), e = w.enemies[0], once = e.mind.charges; Object.assign(e, { x: w.hero.x + 90, y: w.hero.y });
+  run(w, hand({ tap: 'don' }), () => e.state === 'hop', 60); return { once, sonra: e.mind.charges };
+}
+/* İlk gün k kademeyi yenen, sonra her gün yeniden yenen kesedeki Kırık. */
+export function measureShards(k, days) {
+  const s = Object.assign(freshSave(), { enBolum: 100 }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
+  return s.kirik;
 }
 
 /* ==================== RAKİP ==================== */

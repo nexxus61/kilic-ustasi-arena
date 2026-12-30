@@ -1,6 +1,6 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
@@ -14,6 +14,7 @@ import { portrait, runHall, runMeeting } from './practice.js';
 import { startFight } from './fight.js';
 import { createWorkshop } from './workshop.js';
 import { createArsenal } from './arsenal.js';
+import { createDuelRoom } from './duel-room.js';
 import { gearOf } from './core/gear.js';
 import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
 
@@ -32,6 +33,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* up(): geri tuşu ve Esc nereye çıkar */
   function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
   const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
+  const mirror = createDuelRoom({ getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: mirror.open }); }, onBack: open, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -60,6 +62,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
           { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
           { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
+          { k: 'ayna', ico: 'ayna', ad: 'Ayna Düellosu', note: mirror.note(s), badge: mirror.mark(s), run: mirror.open },
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
         ]
       });

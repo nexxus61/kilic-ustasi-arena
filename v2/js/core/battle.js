@@ -6,6 +6,7 @@ import { ARENA, HERO, LEVELS, ROLES, ROOM, SPAWN, TICK, TRIALS, axesAt } from '.
 import { TAU, clamp, createRandom } from './geometry.js';
 import { createHero, stepHero } from './hero.js';
 import { createEnemy, giveTurns, separate, stalk, stepArrows, stepEnemy } from './enemies.js';
+import { stepMirror } from './mirror.js';
 import { createTraps, stepTraps } from './traps.js';
 import { layTraps } from './ground.js';
 import { breathe, kill, tell } from './combat.js';
@@ -99,7 +100,7 @@ export function step(w, input = IDLE) {
   stepTraps(w, pace); wear(w, TICK); stepFields(w, TICK);
   stepHero(w, h.hp > 0 ? input : IDLE, TICK);
   if (w.phase === 'fight') { stalk(w, TICK); giveTurns(w, pace); }
-  for (const e of w.enemies) stepEnemy(w, e, pace * e.haste);
+  for (const e of w.enemies) if (ROLES[e.role].duel) stepMirror(w, e, pace * e.haste); else stepEnemy(w, e, pace * e.haste);
   stepArrows(w, pace);
   separate(w);
   hear(w);

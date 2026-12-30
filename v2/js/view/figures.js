@@ -37,34 +37,44 @@ function swordPose(h) {
   if (h.act === 'dash') return { a: 2.5, out: 14 };
   return { a: h.chain > 0 && h.step !== 1 ? mix(REST, -0.75, h.chain / HERO.chainKeep) : REST, out: 15 };
 }
-export function drawHero(g, h, x, y, detail) {
-  const moving = Math.hypot(h.vx, h.vy) > 30 || h.act === 'dash', pose = swordPose(h), face = h.act === 'swing' ? h.aim : h.face, lean = h.act === 'dash' ? 5 : h.act === 'swing' && h.t > h.kit.swing[h.step].windup ? 4 : 0, { look } = h.kit, metal = ARMOR[look.armor];
-  shadow(g, x, y, h.r * BIG);
-  white = h.flash > 0.08;
-  g.save(); g.translate(x, y); g.rotate(face); g.scale(BIG, BIG);
-  feet(g, h.walked, moving, 18, '#33262a');
+/* Kahramanın renkleri. Ayna aynı gövdeyi kendi gölge renkleriyle giyer: seni taşır, ama sen değildir. */
+const COATS = {
+  kizil: { cape: '#b5121b', seam: '#7d0b13', body: '#54627d', band: '#f5c451', hair: '#3a2822', skin: '#e8b48e', hand: '#d9a27c', boot: '#33262a' },
+  ayna: { cape: '#3b2a68', seam: '#1c1338', body: '#5c4f8c', band: '#cdb0ff', hair: '#1d1631', skin: '#b9a6e6', hand: '#a896d8', boot: '#1f1830', metal: '#a99be0', steel: ['#e9dcff', '#9a78e6'] }
+};
+/* p: { pose, lean, fast (0–1), long (pelerinin boyu), walked, moving, still (kılıcı bekler mi) } */
+function person(g, p, look, coat, detail) {
+  const { pose, lean, fast, long } = p, metal = coat.metal || ARMOR[look.armor], bulk = 6.5 + look.armor * 0.7;
+  feet(g, p.walked, p.moving, 18, coat.boot);
   /* Pelerin hızla geriye uzar ve adımla dalgalanır. */
-  const v = Math.min(1, Math.hypot(h.vx, h.vy) / HERO.speed), long = h.act === 'dash' ? 40 : 20 + v * 13, sway = Math.sin(h.walked * 0.085) * 5 * v;
+  const sway = Math.sin(p.walked * 0.085) * 5 * fast;
   g.beginPath(); g.moveTo(3, -14); g.quadraticCurveTo(-long * 0.6, -17 + sway, -long, -9 + sway); g.quadraticCurveTo(-long * 0.86, sway * 1.4, -long - 2, 9 + sway); g.quadraticCurveTo(-long * 0.6, 17 + sway, 3, 14); g.closePath();
-  g.fillStyle = ink('#b5121b'); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 2.4; g.stroke();
-  if (detail) { g.strokeStyle = ink('#7d0b13'); g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -6); g.lineTo(-long * 0.8, -4 + sway); g.moveTo(-4, 6); g.lineTo(-long * 0.8, 5 + sway); g.stroke(); }
-  blob(g, lean, 0, 11, 16, '#54627d');
+  g.fillStyle = ink(coat.cape); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 2.4; g.stroke();
+  if (detail) { g.strokeStyle = ink(coat.seam); g.lineWidth = 2; g.beginPath(); g.moveTo(-4, -6); g.lineTo(-long * 0.8, -4 + sway); g.moveTo(-4, 6); g.lineTo(-long * 0.8, 5 + sway); g.stroke(); }
+  blob(g, lean, 0, 11, 16, coat.body);
   /* Kılıç ve onu tutan kol */
   const hx = lean + Math.cos(pose.a) * pose.out, hy = Math.sin(pose.a) * pose.out;
-  arm(g, lean, Math.sin(pose.a) >= 0 ? 12 : -12, hx, hy, '#54627d');
-  g.save(); g.translate(hx, hy); g.rotate(pose.a * (h.act === 'free' ? 0.55 : 1)); sword(g, look, detail); g.restore();
-  blob(g, hx, hy, 5, 5, '#d9a27c', 2);
-  blob(g, lean, -14, 6.5 + look.armor * 0.7, 6.5 + look.armor * 0.7, metal); blob(g, lean, 14, 6.5 + look.armor * 0.7, 6.5 + look.armor * 0.7, metal);
-  blob(g, lean + 2, 0, 10, 10, '#3a2822');
-  g.beginPath(); g.arc(lean + 2, 0, 9, -0.95, 0.95); g.strokeStyle = ink('#e8b48e'); g.lineWidth = 4; g.stroke();
-  g.beginPath(); g.arc(lean + 2, 0, 7.6, 1.1, TAU - 1.1); g.strokeStyle = ink('#f5c451'); g.lineWidth = 2.6; g.stroke();
+  arm(g, lean, Math.sin(pose.a) >= 0 ? 12 : -12, hx, hy, coat.body);
+  g.save(); g.translate(hx, hy); g.rotate(pose.a * (p.still ? 0.55 : 1)); sword(g, look, detail, coat.steel); g.restore();
+  blob(g, hx, hy, 5, 5, coat.hand, 2);
+  blob(g, lean, -14, bulk, bulk, metal); blob(g, lean, 14, bulk, bulk, metal);
+  blob(g, lean + 2, 0, 10, 10, coat.hair);
+  g.beginPath(); g.arc(lean + 2, 0, 9, -0.95, 0.95); g.strokeStyle = ink(coat.skin); g.lineWidth = 4; g.stroke();
+  g.beginPath(); g.arc(lean + 2, 0, 7.6, 1.1, TAU - 1.1); g.strokeStyle = ink(coat.band); g.lineWidth = 2.6; g.stroke();
+}
+export function drawHero(g, h, x, y, detail) {
+  const speed = Math.hypot(h.vx, h.vy), dash = h.act === 'dash', fast = Math.min(1, speed / HERO.speed);
+  shadow(g, x, y, h.r * BIG);
+  white = h.flash > 0.08;
+  g.save(); g.translate(x, y); g.rotate(h.act === 'swing' ? h.aim : h.face); g.scale(BIG, BIG);
+  person(g, { pose: swordPose(h), lean: dash ? 5 : h.act === 'swing' && h.t > h.kit.swing[h.step].windup ? 4 : 0, fast, long: dash ? 40 : 20 + fast * 13, walked: h.walked, moving: speed > 30 || dash, still: h.act === 'free' }, h.kit.look, COATS.kizil, detail);
   g.restore(); white = false;
 }
 function arm(g, x1, y1, x2, y2, color) { g.lineCap = 'round'; g.strokeStyle = EDGE; g.lineWidth = 10; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.strokeStyle = ink(color); g.lineWidth = 6; g.stroke(); g.lineCap = 'butt'; }
 /* Demirci'de değişen her şey kılıçta görünür: çelik rengi, boy ve en. */
 const STEEL = [['#eef3fa', '#9fb0c8'], ['#cfeaff', '#6fb0e0'], ['#ffe9a8', '#d59a2c'], ['#ffc2a3', '#e0603a'], ['#e6c8ff', '#9a5fe0']], ARMOR = ['#c3cddd', '#e3c17a', '#8fd0f2'];
-function sword(g, look, detail) {
-  const [blade, line] = STEEL[Math.min(STEEL.length - 1, look.tier)], n = look.long ? 1.17 : 1, m = look.wide ? 1.5 : 1;
+function sword(g, look, detail, steel = STEEL[Math.min(STEEL.length - 1, look.tier)]) {
+  const [blade, line] = steel, n = look.long ? 1.17 : 1, m = look.wide ? 1.5 : 1;
   poly(g, [8, -4.6 * m, 56 * n, -3.4 * m, 67 * n, 0, 56 * n, 3.4 * m, 8, 4.6 * m], blade);
   if (detail || look.tier) { g.strokeStyle = ink(line); g.lineWidth = 1.8; g.beginPath(); g.moveTo(10, 0); g.lineTo(59 * n, 0); g.stroke(); }
   poly(g, [4, -10, 9, -10, 9, 10, 4, 10], '#f5c451', 2);
@@ -83,6 +93,9 @@ export function drawSlash(g, h, x, y) {
     if (k < 0 || k > 1.6) return;
     from = h.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75); to = h.face + 2.3 - TAU * 1.3 * Math.min(1, k); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = '150,220,255';
   } else return;
+  crescent(g, x, y, from, to, reach, color, fade);
+}
+function crescent(g, x, y, from, to, reach, color, fade) {
   for (const [thick, alpha] of [[46, 0.26], [26, 0.5], [9, 0.95]]) {
     g.fillStyle = `rgba(${color},${alpha * fade})`; g.beginPath();
     for (let i = 0; i <= 12; i++) { const a = mix(from, to, i / 12); g.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach); }
@@ -101,7 +114,24 @@ function drawThrust(g, h, x, y, cut, k, fade) {
 
 /* ==================== RAKİPLER ==================== */
 const strain = e => (e.state === 'windup' ? ease(e.t / Math.max(0.01, e.time)) : 0); // saldırıya gerilme
+/* Ayna'nın kılıcı seninkinin hareketlerini yapar: savuruş, dönüş ve saplama. */
+function mirrorPose(e) {
+  const k = strain(e), kind = e.move?.kind, hit = clamp(e.t / Math.max(0.01, e.time), 0, 1), after = e.state === 'recover' ? ease(hit) : 0;
+  if (e.state === 'hop') return { a: 2.5, out: 14 };
+  if (e.state !== 'windup' && e.state !== 'strike' && e.state !== 'recover') return { a: REST, out: 15 };
+  const [from, to, reach] = kind === 'darbe' ? [e.move.half + 0.5, -e.move.half - 0.15, 21] : kind === 'cark' ? [2.3, 2.3 - TAU * 1.3, 24] : [0, 0, 46], draw = kind === 'darbe' ? 13 : kind === 'cark' ? 14 : -6;
+  if (e.state === 'windup') return { a: mix(REST, from, k), out: mix(15, draw, k) };
+  if (e.state === 'strike') return { a: mix(from, to, hit), out: from ? reach : mix(draw, reach, ease(hit)) };
+  return { a: mix(to, kind === 'cark' ? REST - TAU : REST, after), out: mix(reach, 15, after) };
+}
+const PLAIN = Object.freeze({ tier: 0, long: false, wide: false, armor: 0 }); // savaşın dışındaki portre
 const BODY = {
+  /* Ayna: senin gövden, senin kılıcın, gölge renkleri. Altındaki halka onu ilk bakışta senden ayırır. */
+  ayna(g, e, detail, twin) {
+    const speed = Math.hypot(e.vx, e.vy), hop = e.state === 'hop', fast = Math.min(1, speed / HERO.speed);
+    g.beginPath(); g.ellipse(0, 0, 25, 25, 0, 0, TAU); g.fillStyle = 'rgba(150,112,255,0.2)'; g.fill(); g.strokeStyle = 'rgba(205,176,255,0.85)'; g.lineWidth = 2; g.stroke();
+    person(g, { pose: mirrorPose(e), lean: hop ? 5 : e.state === 'strike' ? 4 : 0, fast, long: hop ? 40 : 20 + fast * 13, walked: e.walked, moving: speed > 25, still: e.state === 'roam' || e.state === 'spawn' }, twin?.look || PLAIN, COATS.ayna, detail);
+  },
   hamleci(g, e, detail) {
     const pull = strain(e) * 20, push = e.state === 'strike' ? 26 : e.state === 'recover' ? 18 * (1 - ease(e.t / e.time * 1.4)) : 0, at = push - pull;
     feet(g, e.walked, Math.hypot(e.vx, e.vy) > 25, 18, '#2e1d14');
@@ -174,7 +204,8 @@ export function drawArrow(g, m, x, y) {
   g.save(); g.translate(x, y); g.rotate(m.a); g.strokeStyle = 'rgba(255,240,210,0.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-52, 0); g.lineTo(-18, 0); g.stroke();
   poly(g, [-24, -5, -16, 0, -24, 5, -20, 0], '#e8553d', 1.2); arrow(g, -20); g.restore();
 }
-export function drawEnemy(g, e, x, y, detail, clock) {
+/* twin: Ayna'nın yansıttığı takım (yalnızca düelloda) */
+export function drawEnemy(g, e, x, y, detail, clock, twin) {
   let alpha = 1, size = 1;
   if (e.state === 'spawn') { const k = e.t / e.time; if (k < 0.45) return; alpha = (k - 0.45) / 0.55; size = 1.35 - 0.35 * ease(alpha); }
   if (e.state === 'dead') { alpha = 1 - e.t / e.time; size = 1 - 0.25 * (e.t / e.time); }
@@ -185,9 +216,16 @@ export function drawEnemy(g, e, x, y, detail, clock) {
   white = e.flash > 0.03;
   g.save(); g.translate(x, y); g.rotate(e.face + (e.state === 'stagger' ? Math.sin(clock * 9) * 0.22 : e.state === 'dead' ? e.t * 3 * e.side : 0));
   const k = size * e.r / 18 * (e.role === 'kalkanli' ? 0.9 : 1) * BIG; g.scale(k, k);
-  BODY[e.role](g, e, detail);
+  BODY[e.role](g, e, detail, twin);
   g.restore(); white = false; g.globalAlpha = 1;
   if (e.state === 'stagger') stars(g, x, y - e.r * BIG - 8, e.r / 18, clock);
+}
+/* Ayna'nın savuruşunun izi: seninkiyle aynı hilal, mor. */
+export function drawEcho(g, e, x, y) {
+  const cut = e.role === 'ayna' && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
+  const live = e.state === 'strike', k = live ? clamp(e.t / Math.max(0.01, e.time), 0, 1) : 1, fade = live ? 1 : 1 - e.t / 0.12; if (fade <= 0) return;
+  if (cut.kind === 'darbe') crescent(g, x, y, e.face + cut.half, e.face + cut.half - 2 * cut.half * k, cut.reach, '205,176,255', fade);
+  else crescent(g, x, y, e.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75), e.face + 2.3 - TAU * 1.3 * k, cut.r, '205,176,255', fade);
 }
 function stars(g, x, y, k, clock) {
   for (let i = 0; i < 3; i++) {

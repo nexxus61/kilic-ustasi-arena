@@ -11,6 +11,7 @@ import { RANK, ULTIS, raiseUlti, setUlti } from '../core/ulti.js';
 import { buy } from '../core/unlock.js';
 import { gearOf } from '../core/gear.js';
 import { resetSave } from '../core/save.js';
+import { TIERS, shardsFor, winDuel } from '../core/duel.js';
 
 const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * ACT + 1;
 /* Denemenin yapılabildiği bir kopya: gereken altın, bölüm veya puan yoksa eklenir. */
@@ -56,6 +57,7 @@ export const SCREENS = Object.freeze([
       { id: 'ustalik', ad: 'Ustalık', ico: 'usta', tur: 'door', yer: 3, ne: 'Seçim bekleyen hamle öne gelir.', zincir: 'lobby.open.show home-screen.show | workshop.openMastery workshop.waits mastery-screen.showMastery practice.runDemo workshop.openMastery.show', dene: go('Ana menü', 'Ustalık') },
       { id: 'runler', ad: 'Rünler', ico: 'run', tur: 'door', yer: 3, ne: 'Boş yuvan veya alabileceğin element varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | arsenal.openRunes rune-screen.showRunes practice.runRune arsenal.show', dene: go('Ana menü', 'Rünler') },
       { id: 'tilsimlar', ad: 'Tılsım ve Ulti', ico: 'tilsim', tur: 'door', yer: 3, ne: 'Dayanma ve ulti tek sayfadadır, iki sekmeyle ayrılır.', zincir: 'lobby.open.show home-screen.show | arsenal.openBoons boon-screen.showBoons practice.runBoon arsenal.draw', dene: go('Ana menü', 'Tılsım ve Ulti') },
+      { id: 'duello', ad: 'Ayna Düellosu', ico: 'ayna', tur: 'door', yer: 3, ne: 'Dövüşebileceğin yeni kademe varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | duel-room.open duel.rollDuel duel-screen.showDuel practice.runMeeting duel-room.show', dene: go('Ana menü', 'Ayna Düellosu') },
       { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
     ]
   },
@@ -105,6 +107,14 @@ export const SCREENS = Object.freeze([
       { id: 't-muska', ad: 'Kale Muskası', ico: 'muska', tur: 'seg', yer: 1, ne: 'Dokununca seçili yuvaya takılır; öteki yuvadaysa buraya taşınır.', zincir: 'arsenal.draw arsenal.charmPage boon-screen.show boon-screen.boon | arsenal.touch arsenal.charmPage.put charms.setCharm charms.charmLock charms.charmSlotOpen | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s), read = () => CHARMS[gearOf(c).charms[0]]?.ad || 'Boş', once = read(); setCharm(c, 0, 'muska'); return { ad: '1. yuva', once, sonra: read() }; } },
       { id: 't-ulti', ad: 'Kılıç Fırtınası', ico: 'firtina', tur: 'seg', yer: 1, ne: 'Aynı anda tek ulti takılır. Takılı değilse savaşta düğmesi de olmaz.', zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show boon-screen.boon | arsenal.ultiPage.put ulti.setUlti ulti.ultiLock | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s), read = () => ULTIS[gearOf(c).ulti?.id]?.ad || 'Yok', once = read(); setUlti(c, 'firtina'); return { ad: 'Takılı ulti', once, sonra: read() }; } },
       { id: 't-guc', ad: 'Güçlendir', ico: 'ulti', tur: 'primary', yer: 2, ne: `Altınla ${RANK.altin.max} basamak. Kırık basamaklarının yeri kayıtta hazırdır, Ayna Düellosu ile gelir.`, zincir: 'arsenal.draw arsenal.ultiPage boon-screen.show rune-screen.deal | ulti.raiseUlti ulti.rankBlocked | arsenal.settle main.persist audio.play', dene(s) { const c = bare(s); setUlti(c, 'firtina'); const once = gearOf(c).ulti.power; raiseUlti(c, 'firtina'); return { ad: 'Gücü (kat)', once, sonra: gearOf(c).ulti.power }; } }
+    ]
+  },
+  {
+    id: 'ayna', ad: 'Ayna Düellosu', ico: 'ayna', dugme: [
+      { id: 'd-kademe', ad: 'Acemi', ico: 'ayna', tur: 'seg', yer: 0, ne: 'Kademeyi seçer. Kilitliyse büyük düğme neyi beklediğini yazar.', zincir: 'duel-room.show duel-screen.show duel-screen.tier | duel-room.show duel.tierOpen duel.shardsFor duel-screen.show', dene: () => ({ ad: 'Seçili kademe', once: TIERS[1].ad, sonra: TIERS[0].ad }) },
+      { id: 'd-gir', ad: 'Düelloya Gir', ico: 'kilic', tur: 'primary', yer: 1, ne: 'Ayna o anki takımından kurulur; tek oda, tuzaksız.', zincir: 'duel-room.show duel-screen.show | duel-room.play lobby.fight lobby.away fight.startFight fight.begin duel-room.setup gear.gearOf duel.duelPlan duel.mirrorGrowth | battle.createBattle | fight.run fight.frame', dene: go('Ayna Düellosu', 'Düello') },
+      { id: 'd-zafer', ad: 'Sonraki Kademe', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Zafer Kırık verir ve sıradaki kademeyi açar. Yenilgi hiçbir şey götürmez.', zincir: 'fight.finish duel-room.onResult fight-screen.result | duel-room.onResult duel.winDuel duel.shardsFor main.persist | fight.again fight.begin duel-room.setup', dene(s) { const c = bare(s); c.ayna.gecti = 0; c.ayna.bugun = []; const once = c.kirik; winDuel(c, 0, 1); return { ad: 'Kırık', once, sonra: c.kirik }; } },
+      { id: 'd-yine', ad: 'Yeniden Dövüş', ico: 'yenile', tur: 'btn', yer: 2, ne: 'Geçtiğin kademe günde bir kez öder; aynı gün ikincisi yalnızca alıştırmadır.', zincir: 'fight.finish duel-room.onResult fight-screen.result | fight.again fight.begin duel-room.setup duel.duelPlan', dene(s) { const c = bare(s); c.ayna.gecti = 1; c.ayna.gun = 1; c.ayna.bugun = []; const once = shardsFor(c, 0); winDuel(c, 0, 1); return { ad: 'Bu kademenin bugünkü ödülü', once, sonra: shardsFor(c, 0) }; } }
     ]
   },
   {

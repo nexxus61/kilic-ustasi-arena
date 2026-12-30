@@ -12,6 +12,8 @@ import { CHARM } from '../core/charms.js';
 import { CHARGE, RANK, ULTIS, WINDUP, powerOf } from '../core/ulti.js';
 import { FIELDS } from '../core/fields.js';
 import { clearRoom, freshSave } from '../core/save.js';
+import { DUEL, TIERS, mightOf } from '../core/duel.js';
+import { MINDS } from '../core/mirror.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
 import * as lab from './lab.js';
@@ -29,8 +31,9 @@ const level = p => cubuk(p, PARTS[p].ad, 0, MAX_LEVEL, n => `Sv. ${n}`);
 const points = b => cubuk(`p_${b}`, `${MASTERY[b].ad} puanı`, 0, BRANCH_MAX);
 const bolum = (max = OPEN) => cubuk('bolum', 'Bölüm', 1, max);
 const agirlik = sec('agirlik', 'Kılıcın ağırlığı', Object.entries(WEIGHTS).map(([id, w]) => [id, w.ad]));
-const ROLE_LIST = Object.entries(ROLES).map(([id, r]) => [id, r.boss ? 'Bekçi' : r.ad]);
+const ROLE_LIST = Object.entries(ROLES).filter(([, r]) => !r.duel).map(([id, r]) => [id, r.boss ? 'Bekçi' : r.ad]);
 const roles = sec('rol', 'Rakip', ROLE_LIST);
+const tier = cubuk('kademe', 'Kademe', 1, TIERS.length, n => TIERS[n - 1].ad);
 const ELEMENT_LIST = Object.entries(ELEMENTS).map(([id, e]) => [id, e.ad]);
 const ruleName = id => Object.values(MASTERY).flatMap(b => b.kat.flat()).find(r => r.id === id).ad;
 const stampName = id => Object.values(PARTS).flatMap(p => p.damga).find(d => d.id === id).ad;
@@ -323,6 +326,24 @@ export const MACHINES = Object.freeze([
     }
   },
 
+  /* ==================== AYNA ==================== */
+  {
+    id: 'duello', grup: 'rakip', ico: 'ayna', ad: 'Ayna\'nın canı', ne: 'Güçlendikçe Ayna ne kadar dayanıklı olur?', islev: ['duel.mirrorGrowth', 'duel.mightOf', 'duel.cutRate', 'duel.duelPlan', 'duel.tierOf'],
+    ayar: [tier, level('namlu'), level('kabza'), points('vur'), agirlik], bas: s => ({ kademe: Math.min(TIERS.length, s.ayna.gecti + 1), ...fromSave(s, 'namlu', 'kabza', 'p_vur', 'agirlik') }),
+    hesap(v) {
+      const kit = gearOf(v), i = v.kademe - 1, might = mightOf(kit).dmg, zincir = [ilk('Ayna', ROLES.ayna.hp, 0), carp(TIERS[i].ad, TIERS[i].can), carp('Kesme gücün', might ** DUEL.bend)], x = total(zincir), bare = ROLES.ayna.hp * TIERS[i].can;
+      return { zincir, birim: 'can', yani: might > 1.01 ? `Çıplak takıma göre ${tr(might)} kat sert kesiyorsun, Ayna ise ${tr(x / bare)} kat dayanıklı: aradaki fark senindir.` : 'Ayna\'nın gücü takımından okunur; bölümünden değil.', motor: { ad: 'Doğan Ayna\'nın canı', beklenen: x, olculen: lab.measureMirror(kit, i).hp, pay: 0.01 }, cizim: { tip: 'sira', ad: 'Kademe kademe canı', kutu: TIERS.map((t, k) => ({ ad: t.ad, x: x / TIERS[i].can * t.can, on: k === i })) } };
+    }
+  },
+  {
+    id: 'goz', grup: 'rakip', ico: 'hedef', ad: 'Ayna\'nın gözü', ne: 'Hamleni gördüğünde kaçmaya ne kadar vakti kalır?', islev: ['mirror.look', 'mirror.read', 'mirror.threat', 'mirror.react', 'mirror.mindOf'],
+    ayar: [tier, sec('hamle', 'Hamlen', [['don', 'DÖN'], ['ulti', 'ULTİ']])], bas: s => ({ kademe: Math.min(TIERS.length, s.ayna.gecti + 1), hamle: 'ulti' }),
+    hesap(v) {
+      const b = MINDS[v.kademe - 1], don = v.hamle === 'don', all = don ? HERO.spin.windup + HERO.spin.active : WINDUP, zincir = [ilk(don ? 'Hazırlık ve dönüş' : 'Hazırlığın', all), cikar('Gecikmesi', b.see)], x = total(zincir);
+      return { zincir, birim: 'sn', yani: `Gördüğüne ${pct(b.react)} olasılıkla atılır; ${b.dodge} hakkı vardır, biri ${sn(b.refill)} içinde dolar. Hakkı bitince vurulur.`, motor: { ad: 'Görünce kalan', beklenen: x, olculen: all - lab.measureSight(v.kademe - 1, v.hamle), pay: 0.035 }, cizim: { tip: 'zaman', parca: x > 0 ? [['izle', b.see], ['acik', x]] : [['izle', all]], ad: { izle: 'Henüz görmedi', acik: 'Gördü: kaçabilir' } } };
+    }
+  },
+
   /* ==================== KAZANÇ ==================== */
   {
     id: 'altin', grup: 'kazanc', ico: 'altin', ad: 'Altın', ne: 'Bir oda kaç altın verir?', islev: ['road.actGold', 'road.goldAt', 'road.share', 'save.earn', 'road.actOf', 'road.isBoss'],
@@ -348,6 +369,14 @@ export const MACHINES = Object.freeze([
       const act = lastAct(v.bolum), cap = capOf(v.bolum), points = pointsOf(v.bolum), s = freshSave(); for (let n = 1; n <= v.bolum; n++) clearRoom(s, n, 1);
       const at = (f, n) => f(n - 1);
       return { zincir: [ilk('Açık perde', act, 0), carp('Perde başına', 2, 0), topla('Baştan', 1, 0)], tavan: MAX_LEVEL, birim: 'seviye', yani: `Ustalık puanın ${points}: geçilen her perde bir puan. ${cap < MAX_LEVEL ? `Sıradaki seviye ${opensAt(cap + 1)}. bölüm açılınca gelir.` : 'Seviye sınırı kalktı.'}`, motor: { ad: 'Kaydın verdiği sınır', beklenen: cap, olculen: capOf(s.enBolum), pay: 0 }, cizim: { tip: 'egri', basamak: true, ad: 'Geçtiğin bölüme göre', x: curve(OPEN + 1, n => String(n - 1)), seri: [{ ad: 'Seviye sınırı', renk: 'altin', y: curve(OPEN + 1, n => at(capOf, n)), on: true }, { ad: 'Ustalık puanı', renk: 'sen', y: curve(OPEN + 1, n => at(pointsOf, n)), on: true }], simdi: v.bolum, uc: ['0', String(OPEN)] } };
+    }
+  },
+  {
+    id: 'kirik', grup: 'kazanc', ico: 'kirik', ad: 'Kırık', ne: 'Kaç günde kaç Kırık birikir?', islev: ['duel.shardsFor', 'duel.winDuel', 'duel.rollDuel', 'day.turnDay'],
+    ayar: [cubuk('kademe', 'Yenebildiğin kademe', 0, TIERS.length, n => (n ? TIERS[n - 1].ad : 'Yok')), cubuk('gun', 'Sonraki gün', 0, 30)], bas: s => ({ kademe: Math.max(1, s.ayna.gecti), gun: 7 }),
+    hesap(v) {
+      const daily = TIERS.slice(0, v.kademe).reduce((a, t) => a + t.odul, 0), zincir = [ilk('İlk zaferler', daily * DUEL.first, 0), topla(`${v.gun} gün × ${daily}`, daily * v.gun, 0)];
+      return { zincir, birim: 'Kırık', yani: 'Kırık yalnızca Ayna Düellosu\'ndan gelir: ilk zafer iki kat, sonra her kademe günde bir kez.', motor: { ad: 'Kesede biriken', beklenen: total(zincir), olculen: lab.measureShards(v.kademe, v.gun), pay: 0 }, cizim: { tip: 'egri', ad: 'Günlere göre Kırık', x: curve(31, n => String(n - 1)), seri: [{ ad: 'Kırık', renk: 'altin', y: curve(31, n => daily * (DUEL.first + n - 1)) }], simdi: v.gun, uc: ['0', '30'] } };
     }
   }
 ]);

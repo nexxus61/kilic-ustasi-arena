@@ -9,14 +9,15 @@ export const WALL = 56; // duvar kalınlığı, arena dışında
 
 export const WHOLE = Object.freeze({ x: -WALL, y: -WALL, w: ARENA.w + WALL * 2, h: ARENA.h + WALL * 2 });
 
-/* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar. */
-export function paintArena(scale, trim, area = WHOLE) {
+/* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar.
+ * dress: zeminin giysisi { ayna: düello arenası } */
+export function paintArena(scale, trim, area = WHOLE, { ayna = false } = {}) {
   const c = document.createElement('canvas'), { w: W, h: H } = WHOLE, R = createRandom(11);
   c.width = Math.ceil(area.w * scale); c.height = Math.ceil(area.h * scale);
   const g = c.getContext('2d', { alpha: false });
   g.setTransform(scale, 0, 0, scale, -area.x * scale, -area.y * scale);
   g.fillStyle = '#0d0a11'; g.fillRect(-WALL, -WALL, W, H);
-  floor(g, R, trim); circle(g); walls(g, R, trim); shade(g);
+  const lamp = ayna ? COLD : WARM; floor(g, R, trim); circle(g); if (ayna) shards(g); walls(g, R, trim, lamp); shade(g, lamp);
   return c;
 }
 function floor(g, R, trim) {
@@ -52,8 +53,19 @@ function circle(g) {
   for (const s of [-1, 1]) { g.save(); g.rotate(s * 0.72); g.beginPath(); g.moveTo(0, -118); g.lineTo(10, -98); g.lineTo(8, 52); g.lineTo(30, 56); g.lineTo(30, 66); g.lineTo(7, 66); g.lineTo(7, 104); g.lineTo(-7, 104); g.lineTo(-7, 66); g.lineTo(-30, 66); g.lineTo(-30, 56); g.lineTo(-8, 52); g.lineTo(-10, -98); g.fill(); g.restore(); }
   g.restore();
 }
+/* Düello arenası: ortadaki halka kırık bir aynadır. Uyarılar okunsun diye bu da soluktur. */
+function shards(g) {
+  const x = ARENA.w / 2, y = ARENA.h / 2, R = createRandom(29), rim = Array.from({ length: 11 }, (_, i) => (i + R() * 0.7) / 11 * TAU), mid = rim.map(a => [Math.cos(a + 0.12) * (84 + R() * 60), Math.sin(a + 0.12) * (84 + R() * 60)]);
+  g.save(); g.translate(x, y);
+  rim.forEach((a, i) => {
+    const n = (i + 1) % rim.length, b = n ? rim[n] : rim[n] + TAU;
+    g.beginPath(); g.moveTo(18, -12); g.lineTo(...mid[i]); g.arc(0, 0, 230, a, b); g.lineTo(...mid[n]); g.closePath(); g.fillStyle = `rgba(${i % 2 ? '150,140,215' : '118,108,178'},${0.07 + R() * 0.09})`; g.fill();
+    g.strokeStyle = 'rgba(214,204,255,0.16)'; g.lineWidth = 1.6; g.stroke();
+  });
+  g.restore();
+}
 function ring(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); }
-function walls(g, R, trim) {
+function walls(g, R, trim, lamp) {
   const { w, h } = ARENA;
   g.fillStyle = '#1b1620';
   g.fillRect(-WALL, -WALL, w + WALL * 2, WALL); g.fillRect(-WALL, h, w + WALL * 2, WALL); g.fillRect(-WALL, 0, WALL, h); g.fillRect(w, 0, WALL, h);
@@ -65,11 +77,12 @@ function walls(g, R, trim) {
   }
   g.strokeStyle = '#8a6f3c'; g.lineWidth = 3; g.strokeRect(-1.5, -1.5, w + 3, h + 3);
   g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  if (trim) for (const [x, y] of LAMPS) { g.fillStyle = '#3a2a16'; g.beginPath(); g.arc(x, y, 13, 0, TAU); g.fill(); g.strokeStyle = '#a7834a'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
+  if (trim) for (const [x, y] of LAMPS) { g.fillStyle = '#3a2a16'; g.beginPath(); g.arc(x, y, 13, 0, TAU); g.fill(); g.strokeStyle = '#a7834a'; g.lineWidth = 3; g.stroke(); g.fillStyle = lamp.fire; g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fill(); g.fillStyle = lamp.core; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.fill(); }
 }
 export const LAMPS = [0.2, 0.5, 0.8].flatMap(k => [[ARENA.w * k, -26], [ARENA.w * k, ARENA.h + 26], [-26, ARENA.h * k], [ARENA.w + 26, ARENA.h * k]]);
-function shade(g) {
-  for (const [x, y] of LAMPS) { const glow = g.createRadialGradient(x, y, 0, x, y, 170); glow.addColorStop(0, 'rgba(255,178,84,0.17)'); glow.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = glow; g.fillRect(x - 170, y - 170, 340, 340); }
+const WARM = { fire: '#ffb347', core: '#fff0c0', glow: ['rgba(255,178,84,0.17)', 'rgba(255,150,60,0)'] }, COLD = { fire: '#a37bff', core: '#f0e6ff', glow: ['rgba(163,123,255,0.2)', 'rgba(140,100,255,0)'] };
+function shade(g, lamp) {
+  for (const [x, y] of LAMPS) { const glow = g.createRadialGradient(x, y, 0, x, y, 170); lamp.glow.forEach((c, i) => glow.addColorStop(i, c)); g.fillStyle = glow; g.fillRect(x - 170, y - 170, 340, 340); }
   const v = g.createRadialGradient(ARENA.w / 2, ARENA.h / 2, 260, ARENA.w / 2, ARENA.h / 2, 760);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,2,8,0.42)'); g.fillStyle = v; g.fillRect(-WALL, -WALL, ARENA.w + WALL * 2, ARENA.h + WALL * 2);
 }
