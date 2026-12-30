@@ -6,7 +6,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ROLES, LEVELS, TRIALS } from '../v2/js/core/tuning.js';
-import { PARTS } from '../v2/js/core/forge.js';
+import { PARTS, kitOf } from '../v2/js/core/forge.js';
+import { fighterOf, plainOf } from '../v2/js/core/gear.js';
+import { freshSave } from '../v2/js/core/save.js';
+import { HEROES, chooseHero } from '../v2/js/core/story.js';
+import { FLOOR_MAX, WHOLE, floorScale } from '../v2/js/view/arena.js';
+import { createQuality } from '../v2/js/shell/quality.js';
 import { ACTS, actPlan } from '../v2/js/core/road.js';
 import { BOSS_TIPS, FOES, LESSONS, RULES, TIPS, moveTexts } from '../v2/js/lore.js';
 import { createBack } from '../v2/js/shell/back.js';
@@ -63,6 +68,30 @@ test('her rakibin tanıtımı, ipucu ve sahnesi vardır; sahnede kahraman darbe 
     assert.equal(m.w.hero.hp, hp, `${role}: gösterimde darbe yenmez`);
     for (const type of ['kilit', 'saldiri', 'isabet']) assert.ok(seen.has(type), `${role}: ${type}`);
   }
+});
+test('menü gösterimleri iki kahramanın kitiyle de işini gösterir: tanıtım darbesiz, tepkime, kostüm ve her ustalık kuralı görünür', async () => {
+  globalThis.window ??= { matchMedia: () => ({ matches: false }) }; const P = await import('../v2/js/practice.js'), run = m => { const seen = []; while (!m.done()) { m.tick(); for (const e of m.w.events) seen.push(e.type); m.w.events.length = 0; } return seen; };
+  for (const hero of Object.keys(HEROES)) for (const level of [0, 60]) {
+    const s = freshSave(1); chooseHero(s, hero); for (const p of Object.keys(PARTS)) s.demirci.seviye[p] = level; const kit = plainOf(s), stance = kitOf(undefined, fighterOf(s)), why = id => `${hero} ${level} ${id}`;
+    for (const id of Object.keys(P.MEET)) { const m = P.meeting(id, stance), hp = m.w.hero.hp, seen = run(m); assert.equal(m.w.hero.hp, hp, why(id)); assert.ok(seen.includes('isabet'), why(id)); }
+    for (const id of Object.keys(P.SHOWS)) { const m = P.showing(id, kit), hp = m.w.hero.hp, seen = run(m); assert.ok(seen.includes('tepkime'), why(id)); assert.equal(m.w.hero.hp, hp, why(id)); }
+    for (const id of Object.keys(P.GUISES)) { const m = P.posing(id, kit), seen = run(m); assert.ok(seen.includes('kostum') && m.w.hero.hp > 0, why(id)); } for (const id of Object.keys(P.BOONS)) { const m = P.boasting(id, kit); run(m); assert.ok(m.w.hero.hp > 0, why(id)); }
+    for (const id of Object.keys(P.DEMOS)) { const [off, on] = [false, true].map(flag => { const m = P.rehearse(id, kit, flag), seen = run(m); return JSON.stringify([seen, Math.round(m.w.hero.x), Math.round(m.w.hero.shield), m.w.enemies.map(e => Math.round(e.hp))]); }); assert.notEqual(off, on, why(id)); }
+  }
+});
+test('menü sahneleri kaydı her karede metne çevirmez: takım yalnızca kayıt yazılınca yeniden okunur', async () => {
+  globalThis.window ??= { matchMedia: () => ({ matches: false }) }; const { renew, watchKit } = await import('../v2/js/practice.js'); let times = 0; const kit = { a: 1 }, look = watchKit(() => { times++; return kit; });
+  const first = look(); for (let i = 0; i < 100; i++) look(); assert.equal(times, 1); kit.a = 2; assert.equal(look(), first); renew(); assert.notEqual(look(), first); assert.equal(times, 2);
+  assert.equal((read('js/practice.js').match(/JSON\.stringify/g) || []).length, 1); assert.match(read('js/main.js'), /const persist = [^\n]*renew\(\)/); assert.match(read('js/main.js'), /save = take\(opened\); renew\(\)/);
+});
+test('tablet belleği: zemin önbelleği ve tuval 8 milyon pikseli aşmaz, küçük ekranda ölçek değişmez', () => {
+  for (const scale of [0.8, 1.4, 2, 3, 4.5]) { const s = floorScale(scale), px = WHOLE.w * s * WHOLE.h * s; assert.ok(px <= FLOOR_MAX * 1.001 && FLOOR_MAX <= 8e6, `${scale}: ${px}`); if (WHOLE.w * WHOLE.h * scale * scale < FLOOR_MAX) assert.equal(s, scale); }
+  const q = createQuality({ settings: { get: () => 'high', set() {} }, hardware: () => ({}) }); for (const [w, h] of [[1032, 1376], [1366, 1024], [1920, 1080], [2560, 1440]]) { const k = q.pixelRatio(w, h, 2); assert.ok(k >= 1 && (k === 1 || w * h * k * k <= 6e6 * 1.001), `${w}: ${k}`); } assert.equal(q.pixelRatio(390, 844, 3), 2);
+});
+test('dar düzen: Motor Odası\'nın biçimi açılışta inmez; on kapılı menü iki eşit sıradır; hiçbir dokunma hedefi 44 pikselin altında yazılmaz', () => {
+  assert.doesNotMatch(read('index.html'), /atlas\.css/); assert.match(read('js/main.js'), /loadStyle\('\.\/css\/atlas\.css'\)/); const menu = read('css/menu.css');
+  assert.doesNotMatch(menu, /\.door:nth-child\(6\) \{/); assert.equal(menu.match(/\.door:nth-child\(6\):nth-last-child\(4\)/g).length, 2); assert.match(menu, /\.road \.act-detail \{[^}]*top: calc\(84px \+ var\(--pt\)\)/);
+  for (const f of ['shell', 'menu', 'fight', 'atlas']) for (const m of read(`css/${f}.css`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.(btn|seg|tool|take|quest-strip|door|where|act-row|trial|nudge)(?![\w-])[^ ]*$/.test(m[1].trim())) for (const [, n] of m[2].matchAll(/min-height: (\d+)px/g)) assert.ok(+n >= 44, `${f}: ${m[1].trim()} ${n}`);
 });
 test('ilk perde her odada en çok bir yeni rakip tanıtır: iki kart arka arkaya gelmez', () => {
   const met = new Set();

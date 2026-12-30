@@ -27,12 +27,13 @@ export function showFight({ input, onPause, gold }) {
   const pad = el('div', { className: 'pad' }, stick, ...Object.values(keys).map(k => k.b)); pad.hidden = !touch;
   const ulti = keys.ulti.b; ulti.hidden = true; if (!touch) { ulti.classList.add('solo'); ulti.lastChild.textContent = 'Q'; } // dokunmatik değilse düğmesi tek başına durur: doluluğu oradan görünür
   const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, pad, !touch && ulti);
-  let sheet = null, resume = null, onShut = null, sayTimer = 0, last = {};
+  let sheet = null, resume = null, onShut = null, rest = null, sayTimer = 0, last = {};
   input.bindStick(canvas, {
     accepts: e => e.clientX < root.clientWidth * 0.55,
     show(s) {
+      if (!s) rest = null; else rest ||= [stick.offsetLeft + stick.offsetWidth / 2, stick.offsetTop + stick.offsetHeight / 2]; // parmak değince bir kez ölçülür: her harekette ölçmek düzeni yeniden hesaplatırdı
       stick.classList.toggle('on', !!s);
-      stick.style.transform = s ? `translate(${s.x - stick.offsetLeft - stick.offsetWidth / 2}px, ${s.y - stick.offsetTop - stick.offsetHeight / 2}px)` : '';
+      stick.style.transform = s ? `translate(${s.x - rest[0]}px, ${s.y - rest[1]}px)` : '';
       knob.style.transform = s ? `translate(${s.dx}px, ${s.dy}px)` : '';
     }
   });

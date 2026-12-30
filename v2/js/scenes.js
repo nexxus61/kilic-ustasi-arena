@@ -66,7 +66,7 @@ export function createScenes({ getSave, persist, audio, quality, visit, onBack, 
     const s = getSave(); let looked = 'alaz'; const lines = beats(s, linesOf(s, 'acilis', s.enBolum >= LOVER_AT[0] ? 'gec' : '')).map(b => b.text);
     const heroes = Object.entries(FIGHTER_KITS).map(([id, k]) => ({ id, ico: ICON[id], ad: k.ad, stil: k.stil, ne: k.ne, pasif: `${k.pasif.ad}: ${k.pasif.ne}` }));
     const screen = showHeroes({ heroes, picked: looked, most: NAME.max, lines, note: s.enBolum ? 'İlerlemen, altının ve bütün yükseltmelerin aynen kalır; yalnızca dövüş stilin değişir.' : '', onPick(id) { looked = id; audio.play('dokun'); }, onStart: start, onBack });
-    visit(null, runStyle(screen.canvas, quality, () => ({ kind: 'iz', kit: { ...kitOf(getSave().demirci, FIGHTER_KITS[looked]), style: styleOf(getSave()) } })));
+    visit(null, runStyle(screen.canvas, quality, () => ({ id: 'iz', tag: looked, kit: () => ({ ...kitOf(getSave().demirci, FIGHTER_KITS[looked]), style: styleOf(getSave()) }) })));
     async function start(id, typed) {
       const name = cleanName(typed) || HEROES[id].ad;
       if (!await ask(`${HEROES[id].ad} olarak mı?`, `Adın ${name} olacak. ${HEROES[HEROES[id].es].ad} sığınakta seni bekleyecek. Bu seçim kalıcıdır, yalnızca ilerlemeyi sıfırlayınca değişir.`, 'Evet, bu benim', 'primary')) return;

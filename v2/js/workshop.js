@@ -63,7 +63,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
     const s0 = getSave(), pickOf = b => s0.ustalik.secim[b].find(Boolean) || MASTERY[b].kat[0][0].id;
     let tab = BRANCHES.find(b => waits(s0, b)) || BRANCHES[0], watched = pickOf(tab); // seçim bekleyen hamle öne gelir
     const screen = showMastery({ onBack });
-    visit(show, runDemo(screen.canvas, quality, () => ({ id: watched, kit: plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)));
+    visit(show, runDemo(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)));
     show();
 
     function show() {

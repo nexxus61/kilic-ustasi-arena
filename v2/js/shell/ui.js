@@ -50,6 +50,10 @@ export function page(name, title, onBack, ...children) {
   return slot;
 }
 
+/* Yalnızca açılınca gereken sayfanın biçimi. Yüklenemezse bir daha istenebilsin diye bağlantı geri alınır. */
+const styles = {};
+export const loadStyle = href => (styles[href] ||= new Promise((done, fail) => { const link = el('link', { rel: 'stylesheet', href, onload: done, onerror() { link.remove(); delete styles[href]; fail(new Error(`${href} yüklenemedi`)); } }); document.head.append(link); }));
+
 let toastTimer = 0;
 export function toast(text) {
   toastEl.textContent = text; toastEl.classList.add('show');

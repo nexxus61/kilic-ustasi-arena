@@ -18,7 +18,7 @@ const HANDLES = {
 const SHORT = 60; // bundan kısa iç ok işlevi, işlev sayılmaz
 const WORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'new', 'of', 'in', 'super', 'do', 'else']);
 /* Yerinde yazılmış küçük geri çağrılar: içini saran işlevin parçası sayılır. */
-const INLINE = new Set(['workshop.run', 'practice.held', 'practice.consume', 'lobby.onSound', 'lobby.onPick']);
+const INLINE = new Set(['workshop.run', 'practice.held', 'practice.consume', 'lobby.onSound', 'lobby.onPick', 'fight.play', 'scenes.kit', 'showroom.kit', 'ui.onerror']);
 
 /* Yorum, metin ve desenlerin içi boşlukla dolar; konumlar değişmez. Şablon metnin ${…} bölümü kalır. */
 export function blank(src) {

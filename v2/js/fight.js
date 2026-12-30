@@ -17,9 +17,9 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
  * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onBegin(w): savaş kuruldu, haberleri dinlenebilir • onRoom(w, bölüm, iz), onPause(w), onLost(w): kaydın işleneceği anlar
- * interlude(an, bölüm): 'oda' veya 'temiz' anının sahnesi; işlev verirse savaş durur, bitince çağrılan sürdürür • hushed(bölüm): bu zafer sessizdir • bossOf(boss): bossun ekrandaki adı
+ * interlude(an, bölüm): 'oda' veya 'temiz' anının sahnesi; işlev verirse savaş durur, bitince çağrılan sürdürür • hushed(bölüm): bu zafer sessizdir • stance(): tanıtım kartında dövüşen kahramanın takımı • bossOf(boss): bossun ekrandaki adı
  * onResult(w, { again, leave }): { heading, record, gains, rows, news, note, actions } • onLeave(): ekran kapandı */
-export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, interlude = () => null, hushed = () => false, bossOf = chief => chief?.ad || '', onResult, onLeave, input, audio, quality, feel }) {
+export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, interlude = () => null, hushed = () => false, stance, bossOf = chief => chief?.ad || '', onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
   const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel, cag: w?.plan.cag, amblem: w?.hero.kit.style?.amblem }) });
@@ -106,7 +106,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     halt(); input.clear(true); show();
     const first = !Object.keys(ROLES).some(known);
     screen.meet({
-      tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].duel ? 'DÜELLO' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role),
+      tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].duel ? 'DÜELLO' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role, stance),
       onStart() { onMeet(role); screen.close(); input.clear(true); then(); run(); }
     });
     layout();

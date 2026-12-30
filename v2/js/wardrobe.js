@@ -15,7 +15,7 @@ export function createWardrobe({ getSave, persist, audio, quality, visit, onward
   const ready = s => Object.keys(COSTUMES).filter(id => !costumeBlocked(s, id) || !awakeBlocked(s, 'kostum', id)).length;
   function open() {
     let looked = getSave().kostum.secili; const screen = showWardrobe({ onBack }), faces = Object.fromEntries(Object.keys(COSTUMES).map(id => [id, likeness(id, 46)]));
-    visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: plainOf(s), power: costumePower(s.kostum.seviye[looked]) }; })); show();
+    visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: () => plainOf(s), power: costumePower(s.kostum.seviye[looked]) }; })); show();
 
     function show() {
       const s = getSave(), { secili, seviye } = s.kostum, c = COSTUMES[looked], n = seviye[looked], stop = costumeBlocked(s, looked), price = STEPS.price[n], now = c.guc(costumePower(n));

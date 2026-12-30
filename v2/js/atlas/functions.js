@@ -712,6 +712,7 @@ export const BOOK = Object.freeze({
   } },
   'view/arena.js': { ad: 'Arena', ico: 'yol', ne: 'Zemin ve duvarlar. Bir kez çizilip saklanır.', islev: {
     'arena.paintArena': 'Zemini, halkayı, duvarları ve ışığı tek resimde birleştirir.',
+    'arena.floorScale': 'Büyük tablette zemini belleğe sığan ölçeğe indirir.',
     'arena.floor': 'Taş döşeme.',
     'arena.slab': 'Köşesi yuvarlak tek taş.',
     'arena.crack': 'Taştaki çatlak.',
@@ -939,6 +940,8 @@ export const BOOK = Object.freeze({
   'practice.js': { ad: 'Canlı sahneler', ico: 'hedef', ne: 'Menüdeki sahneler. Hepsi gerçek motoru oynatır.', islev: {
     'practice.calm': 'Cihazda "hareketi azalt" açık mı?',
     'practice.runScene': 'Bir tuvalde sürekli dönen sahne kurar.',
+    'practice.renew': 'Kayıt yazıldı der: açık sahne takımını yeniden okur.',
+    'practice.watchKit': 'Takımı yalnızca kayıt değişince yeniden okur, her karede değil.',
     'practice.runScene.frame': 'Sahnenin her karesi.',
     'practice.stepAll': 'Geçen süre kadar motor adımı atar, olayları sahneye verir.',
     'practice.runHall': 'Ana menüde talim yapan kahraman.',
@@ -949,10 +952,12 @@ export const BOOK = Object.freeze({
     'practice.N': 'Rolün Yeminsiz hâlinin adı.',
     'practice.first': 'Yeminsiz\'in ilk hamlesinin indiği an.',
     'practice.chain': 'Üç savuruşun kaç saniyede bittiği.',
+    'practice.fell': 'Biçme gösteriminde ilk rakibin düştüğü an.',
     'practice.three': 'VUR\'un üç savuruş boyunca basılı kaldığı aralık.',
     'practice.LOCK': 'Uyarının başından darbeye kadar geçen süre.',
     'practice.twice': 'İlk iki savuruşun bittiği an.',
     'practice.both': 'VUR\'un iki savuruş boyunca basılı kaldığı aralık.',
+    'practice.lateFor': 'Sis gösteriminde rakibin saldırıya başladığı an.',
     'practice.swarm': 'İki yana birer hamleci koyar.',
     'practice.weak': 'İlk savuruşlarda sersemleyecek kadar denge.',
     'practice.perform': 'Bir gösterinin dünyasını ve betiğini kurar.',
@@ -1127,6 +1132,7 @@ export const BOOK = Object.freeze({
     'ui.switcher': 'Aç / kapat anahtarı.',
     'ui.page': 'Alt sayfaların kalıbı: geri düğmesi, ad ve gövde.',
     'ui.toast': 'Altta beliren kısa bildirim.',
+    'ui.loadStyle': 'Bir sayfanın biçim dosyasını ilk açılışta indirir.',
     'ui.ask': 'Onay penceresi.',
     'ui.asking': 'Şu an onay bekleniyor mu?'
   } },

@@ -13,10 +13,12 @@ import { bindLifecycle } from './shell/lifecycle.js';
 import { within } from './shell/wait.js';
 import { createFeel } from './shell/feel.js';
 import { createBack } from './shell/back.js';
-import { ask, toast } from './shell/ui.js';
+import { ask, loadStyle, toast } from './shell/ui.js';
 import { showChecking, showLocked, showRemoved } from './shell/screens.js';
 import { openSettings } from './settings.js';
 import { openBest, openSave, resetSave } from './core/save.js';
+import { plainOf } from './core/gear.js';
+import { renew } from './practice.js';
 import { createLobby } from './lobby.js';
 
 const SCOPE = new URL('./', window.location.href).href;
@@ -69,7 +71,7 @@ async function startShell(userId) {
     return opened.save;
   }
   /* Açılamayan kopya alınmaz: bellekteki ilerleme kalır. */
-  function adopt(data) { const opened = openSave(data, Date.now()); if (opened.durum === 'yeni') return false; save = take(opened); panel?.showSave(); lobby?.refresh(); return true; }
+  function adopt(data) { const opened = openSave(data, Date.now()); if (opened.durum === 'yeni') return false; save = take(opened); renew(); panel?.showSave(); lobby?.refresh(); return true; }
 
   const opened = openBest(await store.load(), Date.now());
   const broken = opened.sira !== 0 && store.setAside(); // üstüne yazılmadan önce
@@ -80,7 +82,7 @@ async function startShell(userId) {
     else if (!await ask('Kaydın açılamadı', 'Bu cihazdaki kopyaların hiçbiri okunamadı. Ham hâli saklandı. Yeni bir kayıtla başlamak ister misin?', 'Yeni kayıtla başla') && !save) { store.leave(); await lock('kayit_bozuk', reload); return; }
   }
   save ||= take(opened); // soru açıkken geç gelen yedek okunduysa asıl kayıt odur
-  const persist = (force = false) => !ahead && store.save(save, force);
+  const persist = (force = false) => { renew(); return !ahead && store.save(save, force); };
   if (opened.durum !== 'tamam') persist();
 
   /* ==================== OYUN ==================== */
@@ -94,12 +96,12 @@ async function startShell(userId) {
   /* Motor Odası ancak istenince iner: oyunun açılışını ağırlaştırmaz, oradaki bir hata oyunu durduramaz. */
   async function openAtlas() {
     try {
-      const { openRoom } = await import('./atlas-room.js');
+      const [{ openRoom }] = await Promise.all([import('./atlas-room.js'), loadStyle('./css/atlas.css')]);
       if (panel) openRoom({ getSave: () => save, quality, audio, feel, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
     } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
   }
   function openSettingsPage() {
-    panel = openSettings({ quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {

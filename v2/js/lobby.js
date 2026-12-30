@@ -150,11 +150,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) })),
       traits: Object.entries(TRAITS).filter(([id]) => met.includes(id)).map(([id, t]) => ({ ad: t.ad, ne: t.ne, face: sealOf(id) }))
     });
-    visit(null, canvas && runMeeting(canvas, quality, () => watched));
+    visit(null, canvas && runMeeting(canvas, quality, () => watched, stance));
   }
 
   /* ==================== SAVAŞ ==================== */
-  const spare = { input, audio, quality, feel, known: role => getSave().tanidik.includes(role), onMeet(role) { const s = getSave(); if (!s.tanidik.includes(role)) s.tanidik.push(role); persist(); } };
+  const stance = () => kitOf(undefined, fighterOf(getSave())), spare = { input, audio, quality, feel, stance, known: role => getSave().tanidik.includes(role), onMeet(role) { const s = getSave(); if (!s.tanidik.includes(role)) s.tanidik.push(role); persist(); } };
   function away() { shut(); audio.unlock(); onScreen(true); window.scrollTo(0, 0); }
   function playRoad(act, first, life) {
     away();
@@ -190,7 +190,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     });
   }
   /* Antrenmanda herkes aynı güçtedir: kostümün ve Vitrin'in yalnızca görünüşü gelir. */
-  function plainKit() { const kit = kitOf(undefined, fighterOf(getSave())); return { ...kit, style: styleOf(getSave()), look: { ...kit.look, costume: getSave().kostum.secili } }; }
+  function plainKit() { const kit = stance(); return { ...kit, style: styleOf(getSave()), look: { ...kit.look, costume: getSave().kostum.secili } }; }
   function playTrial({ trial: id, level }) {
     away();
     log(`antrenman: ${id} ${level}`);

@@ -6,7 +6,7 @@ import { DUEL, dailyCap, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, ti
 import { clockOf } from './core/day.js';
 import { SHARD_STEPS } from './core/forge.js';
 import { awakeOpen } from './core/awaken.js';
-import { gearOf } from './core/gear.js';
+import { gearOf, plainOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
 import { runMeeting } from './practice.js';
 
@@ -24,7 +24,7 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
   function open(at = -1) {
     let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
     if (rollDuel(getSave(), today())) persist();
-    visit(show, runMeeting(screen.canvas, quality, () => 'ayna')); show();
+    visit(show, runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave()))); show();
 
     function show() {
       const s = getSave(), free = tierOpen(s, chosen), t = tierOf(chosen);

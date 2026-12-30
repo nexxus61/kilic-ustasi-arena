@@ -16,7 +16,7 @@ export function createShowroom({ getSave, persist, audio, quality, visit, onward
   function open() {
     let kind = 'iz', looked = getSave().vitrin.secili.iz; const screen = showShowcase({ onBack }), faces = {};
     const face = id => (kind === 'unvan' ? null : faces[kind + id] ||= swatch(kind, id, 46));
-    visit(show, runStyle(screen.canvas, quality, () => { const s = getSave(), kit = gearOf(s), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { kind, kit: { ...kit, style } }; })); show();
+    visit(show, runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { ...gearOf(s), style }; } }))); show();
 
     function show() {
       const s = getSave(), { ad, ne, liste } = SHELVES[kind], x = liste[looked], stop = pieceLock(s, kind, looked), worn = s.vitrin.secili[kind] === looked;

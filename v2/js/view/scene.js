@@ -6,7 +6,7 @@ import { TAU, clamp } from '../core/geometry.js';
 import { RULES } from '../core/mastery.js';
 import { GUISE } from '../core/costumes.js';
 import { createCamera } from './camera.js';
-import { WHOLE, paintArena } from './arena.js';
+import { WHOLE, floorScale, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEcho, drawShell, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawSeals, drawTraps } from './snares.js';
@@ -22,7 +22,7 @@ const GHOSTS = 5, PLAIN = Object.freeze({});
 export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null, floor: dressOf = () => PLAIN } = {}) {
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = Array.from({ length: GHOSTS }, () => ({ life: 0, x: 0, y: 0, face: 0 }));
-  let floor = null, floorKey = '', area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
+  let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
   const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
 
   /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
@@ -40,7 +40,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
       const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${dress.cag || 1}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
-      if (key !== floorKey) { floor = paintArena(scale, profile.trim, area, dress); floorKey = key; }
+      if (key !== floorKey) { if (floor) floor.width = floor.height = 1; stretch = scale / floorScale(scale, area); floor = paintArena(scale / stretch, profile.trim, area, dress); floorKey = key; } // eskisi önce bırakılır
       edge ||= paintEdge();
     },
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
@@ -56,7 +56,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.fillStyle = '#0d0a11'; g.fillRect(0, 0, canvas.width, canvas.height);
-      g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
+      const left = ox + Math.round(area.x * scale), top = oy + Math.round(area.y * scale); if (stretch === 1) g.drawImage(floor, left, top); else g.drawImage(floor, left, top, floor.width * stretch, floor.height * stretch);
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
       drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w);
