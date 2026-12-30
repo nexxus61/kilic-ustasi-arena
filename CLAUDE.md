@@ -18,8 +18,10 @@ Dosyaların görevleri ve import yönleri için [README.md](README.md), sıradak
 
 ## `/v2/` çalışma alanı (istisna)
 
-- `v2/`, `v2-dev` dalında geliştirilen, `../js/` ve `../css/`'ten hiçbir şey almayan ayrı bir alandır; kuralları [v2/ARCHITECTURE.md](v2/ARCHITECTURE.md)'dedir. `ASSETS`'e yazılmaz,
+- `v2/`, `../js/` ve `../css/`'ten hiçbir şey almayan ayrı bir alandır; kuralları [v2/ARCHITECTURE.md](v2/ARCHITECTURE.md)'dedir. `ASSETS`'e yazılmaz,
   yalnızca `v2/` değişince `VERSION` artmaz ve `v2/sw.js` beklemeden devreye girer. v2 v1'in anahtarına, önbelleğine ve buluta yazmaz (`tests/v2.isolation.test.mjs` denetler).
+- Kalıcı bir v2 dalı yoktur. Her iş `main`'den açılan kendi dalında yürür (ör. `feat/v2-paket-1-savas`), adım adım commit ve push edilir, `main`'e taslak PR ile gelir ve sahibi onaylamadan birleştirilmez.
+- **Dondurulan işler:** `v1.4.0` zorluk planı ve v1'in 4. fazı (sıralama ve PvP) resmen donduruldu; sahibi açıkça yeniden açmadan ele alınmaz. Yeni oynanış v2'de geliştirilir.
 
 ## `sw.js`: her sürümde
 

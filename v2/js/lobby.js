@@ -1,8 +1,8 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
-import { LEVELS, ROLES, TRIALS } from './core/tuning.js';
+import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, earn, leaveRoom, recordKey, recordResult } from './core/save.js';
@@ -12,7 +12,9 @@ import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
 import { portrait, runHall, runMeeting } from './practice.js';
 import { startFight } from './fight.js';
-import { createWorkshop, gear } from './workshop.js';
+import { createWorkshop } from './workshop.js';
+import { createArsenal } from './arsenal.js';
+import { gearOf } from './core/gear.js';
 import { BOSS_LATER, BOSS_TIPS, FOES, LESSONS, RULES, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
@@ -29,7 +31,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function shut() { view?.stop?.(); view = null; }
   /* up(): geri tuşu ve Esc nereye çıkar */
   function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
-  const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open });
+  const shop = createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -43,7 +45,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     shut();
     const home = showHome({ onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings });
     visit(show, null, false); show(); home.sound(feel.on('ses'));
-    view.stop = runHall(home.canvas, quality, () => gear(getSave()), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
+    view.stop = runHall(home.canvas, quality, () => ({ ...gearOf(getSave()), charms: [] }), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
 
     function show() {
       const s = getSave(), { wait, act, at, life } = place(s), over = s.enBolum >= OPEN && !wait;
@@ -56,6 +58,8 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'bolumler', ico: 'yol', ad: 'Bölümler', note: `Yolun ${s.enBolum} bölümü geçildi`, run: openRoad },
           { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
+          { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
+          { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
         ]
       });
@@ -100,7 +104,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   };
   function openTraining() {
     const screen = showTraining({
-      trials: Object.entries(TRIALS).map(([id, t]) => ({ id, ad: t.ad, faces: [...new Set(t.rooms.flat(2))].map(r => portrait(r, 40)) })), levels: Object.entries(LEVELS).map(([id, l]) => [id, l.ad]), picked, record: best,
+      trials: Object.entries(TRIALS).map(([id, t]) => ({ id, ad: t.ad, faces: [...new Set((t.show ? t[t.show] : t.rooms).flat(2))].map(r => portrait(r, 40)) })), levels: Object.entries(LEVELS).map(([id, l]) => [id, l.ad]), picked, record: best,
       onPick(p) { settings.set('deneme', p.trial); settings.set('zorluk', p.level); }, onPlay: playTrial, onBack: open
     });
     visit(screen.show);
@@ -108,8 +112,8 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function openGuide() {
     const met = getSave().tanidik; let watched = met.at(-1) || '';
     const { canvas } = showGuide({
-      moves: moveTexts(touch), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
-      foes: Object.keys(FOES).map(role => ({ role, ad: ROLES[role].ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
+      moves: moveTexts(touch, false, !!getSave().ulti.secili), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
+      foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
     });
     visit(null, canvas && runMeeting(canvas, quality, () => watched));
   }
@@ -123,13 +127,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
       ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS,
-      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gear(s), life }; },
+      setup() { const s = getSave(); paid = learned = 0; return { plan: actPlan(act, s.enBolum, first), kit: gearOf(s), life }; },
       onRoom(w, n) {
         const s = getSave(), won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum);
         earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal)); learned += pointsOf(s.enBolum) - points; settle();
       },
       /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
-      onPause(w) { if (w.phase === 'intro' || w.phase === 'fight') { leaveRoom(getSave(), w.plan.rooms[w.room].bolum, w.hero.hp / w.hero.hpMax); persist(); } },
+      /* entry: oda içinde dönen can kapıda kalır, çıkıp girmek iyileştirmez */
+      onPause(w) { if (w.phase === 'intro' || w.phase === 'fight') { leaveRoom(getSave(), w.plan.rooms[w.room].bolum, Math.min(w.entry, w.hero.hp / w.hero.hpMax)); persist(); } },
       onLost() { getSave().kosu = null; first = firstOf(act); life = 1; settle(); },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = shop.ready(s), left = pointsLeft(s);
@@ -139,7 +144,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı gelecek.' : '',
           gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : [])],
           rows: [[won ? 'Geçtiğin bölüm' : 'Düştüğün bölüm', String(n)]],
-          note: learned ? 'Yeni puanınla VUR, ATIL veya DÖN\'e bir kural ekle.' : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
+          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
           actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
         };
       },

@@ -4,16 +4,24 @@
  * ==========================================================================*/
 export const FOES = Object.freeze({
   hamleci: 'Çizgi boyunca üstüne atılır. Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır, o an vur.',
-  okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  okcu: 'Uzaktan ok atar. Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer. Dibine girince geri sıçrar: ATIL ile yetiş veya duvara sıkıştır.',
   kalkanli: 'Önden vurmak işlemez. ATIL ile arkasına geç, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
-  bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.'
+  bekci: 'Baltasını savurur ve üstüne atlar. Kızıl alanın dışına çık, baltası yere inince vur.',
+  diken: 'Kehribar daire dolunca dikenler fırlar. Sen çık, rakibini üstünde tut: onu da deler ve dengesini kırar.',
+  buz: 'Üstünde yürüyüşün ağırlaşır, ATIL ağırlaşmaz. Buza giren rakip her hareketinde yavaşlar: onu buza çek.',
+  yildirim: 'Halkası dolu plakaya basan yıldırımı çağırır. Üstünden koş, peşindeki rakip çarpılsın.',
+  ates: 'Duvardaki ağızdan alev çıkar ve bir süre yanar. Rakibini alevin yoluna it, yanından dolaş.'
 });
-/* Savaşın içinde ve yenilgide: tek nefeste okunacak kadar kısa. */
+/* Tuzaklar da aynı kartla tanıtılır. Savaşın içinde ve yenilgide: tek nefeste okunacak kadar kısa. */
 export const TIPS = Object.freeze({
   hamleci: 'Uyarı kilitlenip beyaz kenar alınca yana çekil. Iskalayınca kısa süre açık kalır.',
-  okcu: 'Çizgi kalınlaşınca yana kay. DÖN okları düşürür, araya giren rakip oku yer.',
+  okcu: 'Çizgi kalınlaşınca yana kay. Dibine girince geri sıçrar ve hemen ok kurar: ATIL ile yetiş, yeniden sıçrayamadan kes.',
   kalkanli: 'Önden vurma: arkasına ATIL, DÖN ile kalkanını kır ya da o vurduktan sonra saldır.',
-  bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.'
+  bekci: 'Kızıl alanın dışına çık, baltası yere inince vur.',
+  diken: 'Kehribar daire dolmadan çık, rakibini üstünde bırak.',
+  buz: 'Buzdan ATIL ile çık. Rakibi buza çekersen ağırlaşır.',
+  yildirim: 'Plakanın üstünden koşup geç, peşindeki çarpılsın.',
+  ates: 'Alevin yolunu kesme, rakibini içine it.'
 });
 /* Boss her perdede yeni bir hamleyle gelir. */
 export const BOSS_TIPS = Object.freeze({ 1: 'Savurur ve üstüne atlar. Kızıl alandan çık, baltası yere inince vur.', 2: 'Yeni hamlesi: büyüyen halka. Sana değmeden ATIL ile içinden geç.', 3: 'Yeni hamlesi: üç yarık. Çizgilerin arasına gir.' });
@@ -22,17 +30,19 @@ export const LESSONS = Object.freeze({
   2: 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.',
   3: 'DÖN: çevreni saran rakiplerin hepsini keser ve iter.'
 });
-const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E' };
-/* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli */
-export const moveTexts = (touch, short = false) => [
+const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E', ulti: 'Q' };
+/* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli • ulti: takılı bir ulti var mı */
+export const moveTexts = (touch, short = false, ulti = false) => [
   { k: 'yuru', ico: 'yon', ad: 'Yürü', ne: touch ? 'Ekranın sol tarafına dokunup sürükle.' : short ? 'Ok tuşları da olur.' : 'Ok tuşları da olur. Kılıç en yakın rakibe kendisi döner.' },
   { k: 'vur', ico: 'kilic', ad: 'VUR', ne: short ? 'Basılı tut. Üçüncü savuruş en sertidir.' : `Basılı tut${touch ? '' : ', sol tık da olur'}. Kılıç en yakın rakibe kendisi döner, üçüncü savuruş en sertidir.` },
   { k: 'atil', ico: 'atil', ad: 'ATIL', ne: short ? 'Darbeden kaçırır.' : 'Darbeden kaçırır. Tam vaktinde atılırsan rakipler yavaşlar ve ATIL hemen geri gelir.' },
-  { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' }
+  { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' },
+  ...(ulti ? [{ k: 'ulti', ico: 'ulti', ad: 'ULTİ', ne: 'Vurdukça ve en çok tam vaktinde ATIL\'dıkça dolar. Dolunca bas: kısa bir hazırlıktan sonra patlar.' }] : [])
 ].map(m => (touch ? m : { ...m, key: PC[m.k] }));
 export const RULES = Object.freeze([
   { ico: 'uyari', ad: 'Kızıl alan', ne: 'Darbenin ineceği yerdir. Beyaz kenar alınca artık seni izlemez: o an çık.' },
   { ico: 'kafa', ad: 'Rakipler birbirine de vurur', ne: 'Hamleyi ve oku başka bir rakibin üstüne çek.' },
+  { ico: 'dag', ad: 'Kehribar alan tuzaktır', ne: 'Seni de rakibini de yakar. Üstüne çek, DÖN veya üçüncü savuruşla it.' },
   { ico: 'yol', ad: 'On bölüm bir perdedir', ne: 'Perdenin sonunda boss bekler. Yenilince perdenin başına dönersin, altının sende kalır.' },
   { ico: 'can', ad: 'Can perde boyunca taşınır', ne: 'Oda bitince canının onda biri döner. Yarıda bırakırsan aynı canla devam edersin.' }
 ]);

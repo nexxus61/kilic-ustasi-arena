@@ -12,7 +12,8 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 5 | Ustalık | Yazıldı |
 | – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı |
 | – | Motor Odası: motorun içini gösteren admin bölümü. Yeni kural yok | Yazıldı |
-| 6 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
+| 6 | Paket 1: Tuzaklar, Rünler, Tılsımlar, Ulti | Yazıldı |
+| 7 | Paket 2: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
 
@@ -37,6 +38,7 @@ js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği 
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
 js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, sonucunu kayda işler
 js/workshop.js Demirci ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
+js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
@@ -46,6 +48,7 @@ js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
+Rünler ile Tılsım ve Ulti sayfalarını `tests/v2.cephanelik.test.mjs` farklı kayıtlarla kurar ve her düğmesine basar.
 
 | Dosya | Görevi |
 |---|---|
@@ -56,13 +59,22 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
-| `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma |
+| `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
+| `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
+| `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı yalnızca burada değişir |
+| `core/hooks.js` | Kuralın olaya bağlandığı tek yer: `listen` ve her adımın sonunda `hear` |
+| `core/runes.js` | Rünler: yuvalar, beş element, on tepkime |
+| `core/charms.js` | Tılsımlar: iki yuva, beş tılsım; hepsi `heal` ve `guardUp` üzerinden |
+| `core/ulti.js` | Ulti: dolum, ortak hazırlık, üç ultinin işi, güç basamakları |
+| `core/status.js`, `core/fields.js` | Rakibin üstündeki geçici hâller; savaşta yere serilen alanlar |
+| `core/unlock.js` | Rün, tılsım ve ultinin ortak açılma yolu: önce perde, sonra altın |
+| `core/gear.js` | Kayıttan savaş takımı (`gearOf`). Savaş kaydı bilmez, yalnızca takımı okur |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
-| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
@@ -75,7 +87,8 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 - **Sabit adım.** Motor her zaman 1/60 sn'lik adımla yürür. Ekran 60, 90 veya 120 Hz olsa da savaş aynı hızdadır; çizim iki adımın arasını doldurur.
 - **Aynı tohum, aynı girdi, aynı savaş.** Rastgelelik yalnızca `w.random()`'dan gelir. Botlar ve birim testleri oyunun kendi kodunu koşturur; bot dosyaları repoya girmez.
 - **Girdi kullanılınca tüketilir.** `input`: `move()`, `held(hamle)`, `consume(hamle, ms)`. Erken basış kabukta saklanır, sırası gelince işler; motor basış yutmaz.
-- **Olaylar yalnızca ses ve efekt içindir.** `w.events`'i `tell()` doldurur, `fight.js` okuyup boşaltır. Hiçbir kural olaya bakmaz.
+- **Olay iki yere gider.** `tell()` her olayı `w.events`'e yazar: ses ve efekt içindir, `fight.js` okuyup boşaltır; hiçbir kural oraya bakmaz. Aynı olayı bekleyen kural varsa `w.news`'e de yazar.
+- **Kurallar kancayla konuşur.** Rün, tılsım, ulti ve sonraki görevler `battle.js` veya `combat.js`'e `if` eklemez; `createBattle`'da `listen(w, { olay: fn })` ile bağlanır. `hear(w)` haberleri aynı adımın sonunda, oda kararından önce dağıtır. Takımda o sistem yoksa kanca da yoktur.
 - **Kalite kuralı değiştirmez.** Grafik seviyesini yalnızca çizim okur; uyarılar, can çubukları ve görüş alanı her seviyede aynıdır.
 
 ## Dövüşün kuralları
@@ -86,12 +99,13 @@ seni izlemez; kaçış süren budur ve hiçbir baskıda 0,24 sn'nin altına inme
 | Rakip | Saldırısı | Cevabı |
 |---|---|---|
 | Hamleci | Çizgi boyunca atılır. Duvara çarparsa sersemler | Yana çekil; atılınca açık kalır |
-| Okçu | Ok atar. Önü kapalıysa bekler ve yer değiştirir | Yana kay, DÖN ile oku düşür veya araya rakip al |
+| Okçu | Ok atar. Önü kapalıysa bekler ve yer değiştirir. Dibine girilince geri sıçrar, hemen ok kurar; kilitlenmişse atışını bırakmaz | Yana kay, DÖN ile oku düşür veya araya rakip al. ATIL ile yetiş, yeniden sıçrayamadan kes |
 | Kalkanlı | Önüne vurur. Önden gelen VUR'un onda biri geçer | Arkasına ATIL, DÖN ile kalkanını kır veya vurduktan sonra saldır |
 
 - **Adil mesafe.** Rakip `FAIR` mesafesinden uzakta saldırıya başlamaz. Bu mesafe her ekranın kısa kenarına sığar: ekran dışından vurulmazsın.
 - **Saldırı sırası.** Aynı anda yalnızca izin verilen kadarı saldırır, iki uyarı arasında boşluk olur. En çok bekleyen önce gelir.
-- **Önünü kesme.** Bazı saldırılar koştuğun yerin önüne kurulur. Hep aynı yöne koşan vurulur, yön değiştiren kurtulur.
+- **Önünü kesme.** Bazı saldırılar koştuğun yerin önüne kurulur; daire çizenin yayı da bilinir (`foresee`). Hep aynı yöne koşan vurulur, yön değiştiren kurtulur.
+- **Av.** Kılıcı değmeden koşup durana baskı `HUNT` kadar tırmanır: rakipler hızlanır, az bekler, önünü hep keser. İsabet ve durmak düşürür; dövüşen oyuncu görmez, kenardan sonsuz koşu yaşamaz.
 - **Dost ateşi.** Hamle, ok ve kalkanlının darbesi yoldaşına da değer. Yerini iyi seçen oyuncu rakipleri birbirine vurdurur.
 - **Denge.** Her darbe dengeyi düşürür; bitince rakip sersemler ve daha çok hasar alır. Her sersemlemede denge büyür, sonsuz kilit olmaz.
 - **Kusursuz kaçınma.** Darbeden hemen önceki ATIL rakipleri yavaşlatır ve ATIL'ı geri verir.
@@ -105,19 +119,89 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 ## Yol ve boss
 
 - **Odalar.** İlk perde elle kuruludur: her rakip önce tek başına öğrenilir. Sonrası `MIXES` kurgularından, bölümün bütçesiyle ve tohumla kurulur: aynı bölüm herkese aynı odadır, arka arkaya aynı kurgu gelmez.
-- **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
-- **Can.** Odalar arasında canın onda biri döner. Duraklatıp çıkan aynı odaya **çıktığı canla** döner; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
+- **Rakip gücü.** `growthAt` can, denge ve darbeyi yolun o yerinde Demirci, Ustalık, rün, tılsım ve ultiden beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
+- **Tavanlar.** Bir odadaki bütün iyileşme (`heal`) canın en çok %25'idir, anlık kalkan (`guardUp`) en çok %20'si. İkisi de `combat.js`'te zorlanır: yeni sistem canı veya kalkanı kendi yazamaz, birim testi kaynağı tarar.
+- **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
   ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
 
+## Tuzaklar
+
+Zemin iki tarafa da aynı kuralla işler: seni de rakibini de vurur. Kalıcı güç vermez; düşürdüğün rakibin altını her zamanki gibi yerde kalır.
+
+| Tuzak | Ne yapar | Nasıl kullanılır |
+|---|---|---|
+| Diken | Uyarır, dikenler fırlar, dengeyi kırar | Kalabalığı üstüne çek veya it |
+| Buz | Vurmaz; yürüyüşü, rakibin ise bütün zamanını ağırlaştırır. ATIL etkilenmez | Rakibi buzda karşıla |
+| Yıldırım Plakası | Yalnızca basılınca dolar, sonra geniş alana düşer | Üstünden geç, peşindeki çarpılsın. ATIL basmaz |
+| Ateş Ocağı | Duvardaki ağızdan alev yolu çıkar, bir süre yanar | Rakibi alevin yoluna it |
+
+- **Uyarı** en az 0,8 sn'dir, zorlukla kısalmaz ve kehribar rengindedir (kırmızı rakibindir). Yanan alan, çizilen alanın kendisidir; en geniş tuzaktan yürüyerek çıkılır.
+- **Rakip** uyaran tuzaktan çekilir ama geç fark eder. Kilitlenmiş, sersem veya itilen rakip çekilemez: silah buradadır. Rakibe verdiği hasar bölümün gücüyle (`growthAt`) büyür.
+- **Kaçınma.** Tuzaktan ATIL ile geçilir ama kusursuz kaçınma ve Siper doğmaz: zamanı belli tuzak bedava ödül vermez.
+- **Yerleşim** (`layTraps`) tohumludur: başlangıç noktasından uzak, araları geçilir ve ilki her zaman duvar dibindedir; kenardan koşanın yolu kesilir. Av baskısı tuzağın bekleyişini kısaltır, uyarısını değil.
+- **Düğmeler.** Dikeyde arena düğmelerin üstünde biter. Kahraman tuzağa yaklaşınca tuzağın serbest alanda kaldığını birim testi on ekran boyunda denetler.
+- **Yol.** 5. bölümde Diken ile başlar, ilk dört perdenin her biri birini öğretir, sayı `CURVES.trap` ile artar. Oda başında ve biterken uykudadırlar. Yeni tuzak metni, tanıtım sahnesi ve çizimiyle gelir.
+
+## Rünler
+
+Savuruş rakipte **iz** bırakır; ize başka bir element değince iz tükenir ve **tepkime** olur. Sayıları `runes.js` başındaki `ELEMENTS` ve `REACTIONS` tablolarındadır.
+
+- **Yuva.** Üç savuruşun üç yuvası (Perde 1, 2 ve 4 bitince açılır). DÖN üçüncü yuvanın elementini taşır. Aynı element birden çok yuvaya takılabilir.
+- **Element.** Kor yakar, Ayaz ağırlaştırır, Şimşek dengeyi, Pas savunmayı, Kül darbeyi zayıflatır. İz tek başına küçük bir iştir, 4 sn sürer. Biri bedava, ötekiler perdesi geçilince 60–150 altındır.
+- **Tepkime.** Her element çifti ayrı bir iş yapar; hiçbiri düz hasar çarpanı değildir:
+
+| | Ayaz | Şimşek | Pas | Kül |
+|---|---|---|---|---|
+| Kor | Buhar: patlar, savurur | Kıvılcım: iki rakibe sıçrar | Erime: kalkanı eritir | Köz: yerde yanan alan |
+| Ayaz | | Kırılma: dengeyi kırar | Kırağı: dondurur | Sis: başlamış saldırıyı boşa düşürür |
+| Şimşek | | | Mıknatıs: çevredekileri toplar | Çakım: ATIL dolar, DÖN yaklaşır |
+| Pas | | | | Çürüme: çevredekiler hafif vurur |
+
+- **Tuzak.** Tuzaklar da element taşır (`TRAP_RUNE`): Ateş Ocağı Kor, Buz Ayaz, Yıldırım Şimşek, Diken Pas. İzli rakibi tuzağa çekmek aynı tepkimeyi verir. Rün takılı değilse uyurlar.
+- **Sınırlar.** Aynı rakip 1,1 sn'de bir tepkimeye girer. Zamanı yavaşlatan hâl bossa beşte iki işler, kilitlenmiş saldırı bozulmaz. Rün can veya kalkan vermez.
+- **Büyüme.** Tepkimenin hasarı ilk savuruşun, denge kırışı Balçak'ın katıdır: güç tavanı yükselince ayrıca ayar istemez.
+- **Ekran.** Rakibin ayağındaki halka izin kalan ömrü, başındaki işaret elementidir; her kalitede aynı çizilir. Yeni tepkime `practice.js` → `SHOWS` sahnesiyle gelir.
+
+## Tılsımlar
+
+Tılsım güç değil dayanma verir. Beşi de `CHARM` sayılarını okur; metin aynı sabitten üretilir.
+
+| Tılsım | Ne zaman | Ne verir | Açılışı |
+|---|---|---|---|
+| Kale Muskası | Odaya girince | Canının %10'u kadar kalkan | Perde 2, bedava |
+| Ak Tüy | Kusursuz kaçınma | Canının %3'ü | Perde 3, 90 altın |
+| Kan Taşı | Düşen her rakip | Canının %2,5'i | Perde 4, 120 altın |
+| Demir Çark | DÖN'ün kestiği her rakip | %2,5 kalkan | Perde 6, 150 altın |
+| Son Nefes | Canın %25'in altına inince, odada bir kez | %15 kalkan, 0,8 sn dokunulmazlık | Perde 7, 170 altın |
+
+- **Yuva.** İki yuva, Perde 2 ve 5 bitince açılır. Bir tılsım tek yuvada durur.
+- **Tavan.** Hepsi `heal` ve `guardUp` ile verir: odada en çok %25 can, anda en çok %20 kalkan. Hangi rün ve ulti eşlik ederse etsin birim testi iki sınırı her adımda denetler; en güçlü takım bile yerinde durursa yenilir.
+
+## Ulti
+
+Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz kaçınma on vuruşa bedeldir (%14). Dolum odalar arasında kalır, yeni perdeye boş başlanır.
+
+| Ulti | İşi | Açılışı |
+|---|---|---|
+| Kılıç Fırtınası | 2,2 sn çevrende dönen kılıç: yürürken keser, okları düşürür | Perde 3, bedava |
+| Yargı | Önündeki uzun yarıkta herkese tek ağır darbe; kalkanı kırar | Perde 5, 150 altın |
+| Sığınak | 4 sn çember: oklar söner, giren rakip ağırlaşır, %10 kalkan ve içinde kaldıkça en çok %8 can (oda bütçesinden) | Perde 7, 180 altın |
+
+- **Hazırlık** üçünde de `WINDUP` = 0,42 sn'dir ve yere çizilir. Nişan başta kilitlenir; hazırlıkta darbe yemek ultiyi bozmaz, ATIL da kurtarmaz. Sınırı 0,35–0,50 sn'dir ve bütün rakipler (Ayna dahil) aynı süreyi görür.
+- **Güç** ilk savuruşun katıdır, Demirci büyüdükçe büyür. Altınla üç basamak vardır (her biri %10; 70, 120, 170 altın).
+- **Kırık.** Ayna Düellosu'nun parasıdır. Yeri kayıtta hazırdır (`kirik`, `ulti.kirik`): beş basamak, her biri %5. Şimdilik hiçbir yerden kazanılmaz ve ekranda görünmez; `RANK.kirik` bedelini Paket 2 ekler.
+- **Düğme.** ULTİ yalnızca takılıysa çizilir, aşağıdan yukarı dolar. Klavyede `Q`; dokunmatik olmayan ekranda düğme köşede tek başına durur. Rakip yokken basış harcanmaz.
+- **Ekran.** Tılsım ve ulti tek sayfadadır (`arsenal.js` → `openBoons`). Yenisi `practice.js` → `BOONS` sahnesi ve ikonuyla gelir.
+
 ## Altın ve Demirci
 
-- **Altın** yalnızca temizlenen odadan gelir: düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 65 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
+- **Altın** yalnızca temizlenen odadan gelir: düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 75 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
 - **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 20 seviyedir, bedel `12 + 5 × seviye`. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
 - **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
 - **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici.
 - **Sökme** harcanan altının tamamını verir. Denemek cezalandırılmaz.
-- **Takım.** Savaş seviyeleri değil takımı okur: `trained(kitOf(demirci), ustalik)`; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
+- **Takım.** Savaş seviyeleri değil takımı okur: `gearOf(kayıt)`; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
 - **Antrenman** takımı, ustalığı ve altını saymaz: herkes aynı güçle oynar.
 
 ## Ustalık
@@ -131,7 +215,7 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 
 ## Arayüz
 
-- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık ve Antrenman kapılardır; yapılacak iş varsa kapıda işaret durur.
+- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Antrenman kapılardır; yapılacak iş varsa kapıda işaret durur.
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
 - **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
 - **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
@@ -143,9 +227,9 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 
 Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
 
-- **Beş bölüm.** *Bağlar*: parçaların haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+- **Beş bölüm.** *Bağlar*: 24 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
   senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
-- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Her hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
+- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
 - **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
 - **Ayrı yüklenir.** `atlas-room.js` `import()` ile gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
 - **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,
@@ -156,7 +240,7 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (4)
+v          şema sürümü (5)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti; hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
@@ -164,12 +248,17 @@ enBolum    geçilen en ileri bölüm (0–100)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
 demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
-tanidik    tanıtım kartı gösterilmiş rakipler; kart "Savaşa Başla" ile kapanınca yazılır
+runler     { acik: [altınla alınan elementler], yuva: [element, element, element] }   boş yuva ''
+tilsim     { acik: [altınla alınan tılsımlar], yuva: [tılsım, tılsım] }
+ulti       { acik: [altınla alınan ultiler], secili: ulti veya '', altin: { ulti: 0–3 }, kirik: { ulti: 0–5 } }
+kirik      eldeki Kırık; Paket 2'ye kadar 0
+tanidik    tanıtım kartı gösterilmiş rakipler ve tuzaklar; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
+- Şema 4'te rün, tılsım, ulti ve Kırık yoktu: ilerleme aynen taşınır, yuvalar boş gelir. Perdesi geçilmemiş yuva, alınmamış element, tılsım ve ulti boşalır; senin olmayan ultinin basamağı sıfırlanır.
 - Şema 3'te Ustalık yoktu: ilerleme aynen taşınır, geçilen perdelerin puanı hazır bekler. Kazanılandan çok puan yazan kayıtta puanlar sıfırlanır, seçimler kalır.
 - Şema 2'de yalnızca antrenman sonuçları vardı, taşınır. Şema 1 boş iskeletti: açılınca yenilenir, yalnızca `kurucu` taşınır.
 - Kayıt oda temizlenince, duraklatınca, yenilince ve Demirci'de yazılır; dövüşün içinde yazma yoktur. Oda altını, ilerleme ve kaldığın yer tek yazmada gider: biri olmadan öteki kalmaz.

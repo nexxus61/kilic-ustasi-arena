@@ -68,9 +68,9 @@ test('düğmenin önce / sonra örneği her kayıtta gerçekten değişir', () =
   }
 });
 
-test('24 hesabın hepsi, ayarları nasıl çevrilirse çevrilsin motorun ölçtüğü sayıyı verir', () => {
+test('30 hesabın hepsi, ayarları nasıl çevrilirse çevrilsin motorun ölçtüğü sayıyı verir', () => {
   const pick = createRandom(7), any = list => list[Math.floor(pick() * list.length)]; let count = 0;
-  assert.equal(MACHINES.length, 24); assert.equal(new Set(MACHINES.map(m => m.id)).size, 24);
+  assert.equal(MACHINES.length, 30); assert.equal(new Set(MACHINES.map(m => m.id)).size, 30);
   for (const m of MACHINES) {
     assert.ok(GROUPS[m.grup] && m.islev.length, m.id); m.islev.forEach(id => assert.ok(by[id], `${m.id}: ${id}`));
     const all = m.ayar.map(a => [a.k, a.tip === 'cubuk' ? [a.min, Math.round((a.min + a.max) / 2 / a.adim) * a.adim, a.max] : a.tip === 'sec' ? a.liste.map(x => x[0]) : [false, true]]);
@@ -102,7 +102,7 @@ test('haritadaki her bağın kanıtı motorda ölçülür: ilk parça değişinc
 });
 test('bir adımın sırası savaş döngüsündeki sıradır', () => {
   const at = (id, from) => new RegExp(`(?<![\\w$.])${from ? '\\w+\\.' : ''}${nameOf(id)}\\(`).exec(textOf(from || 'battle.step').slice(20))?.index ?? -1;
-  const core = STEPS.slice(0, 6).map(s => at(s.fn)); assert.ok(core.every(i => i > 0), String(core)); assert.deepEqual(core, [...core].sort((a, b) => a - b));
+  const core = STEPS.slice(0, 11).map(s => at(s.fn)); assert.ok(core.every(i => i > 0), String(core)); assert.deepEqual(core, [...core].sort((a, b) => a - b));
   const frame = textOf('fight.frame'), places = ['step(', 'react(', 'scene.draw('].map(x => frame.indexOf(x)); assert.ok(places.every(i => i >= 0)); assert.deepEqual(places, [...places].sort((a, b) => a - b));
 });
 test('motorun söylediği her olay gösterilir ve doğru işlevden gelir', () => {

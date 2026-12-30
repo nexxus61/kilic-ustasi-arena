@@ -12,7 +12,7 @@ import { CALLS } from './atlas/calls.js';
 import { ACT, OPEN, growthAt, isBoss, pressureAt, roomPlan } from './core/road.js';
 import { kitOf } from './core/forge.js';
 import { calm, portrait } from './practice.js';
-import { gear } from './workshop.js';
+import { gearOf } from './core/gear.js';
 import { roomOf, runBoard, runBout, runRace, yard } from './atlas-scenes.js';
 import { el, keyed, line, tool } from './shell/ui.js';
 import { icon } from './shell/icons.js';
@@ -44,10 +44,10 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     stop = SHOW[now](frame.view, what);
   }
   const live = {
-    steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gear(save)), ...more }),
+    steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gearOf(save)), ...more }),
     board: canvas => runBoard(canvas, quality),
     sound(name) { audio.unlock(); audio.play(name); },
-    yard: (canvas, hand, speed, onStep) => runBout(canvas, quality, { make: () => yard(gear(save)), hand, speed, view: 270, inset: { top: 0, left: 0, right: 0, bottom: 130 }, onStep }),
+    yard: (canvas, hand, speed, onStep) => runBout(canvas, quality, { make: () => yard(gearOf(save)), hand, speed, view: 270, inset: { top: 0, left: 0, right: 0, bottom: 130 }, onStep(w) { if (w.hero.act !== 'ulti') w.hero.ult = 1; onStep(); } }),
     room: (canvas, n, kit) => runBout(canvas, quality, { make: () => roomOf(n(), kit()), key: () => `${n()}${JSON.stringify(kit())}`, view: 560, speed: () => (still ? 0 : 1) }).stop,
     race: (a, b, pick, onCount) => runRace(a, b, quality, pick, onCount)
   };
@@ -56,7 +56,7 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     dugme: (root, first) => showButtons(root, { btn, fn, save, calm: still, live, first }),
     zorluk: root => showHard(root, {
       zor, live, face, go: open, calm: still, start: Math.min(OPEN, save.enBolum + 1), road: { open: OPEN, act: ACT, pressure: pressureAt, growth: growthAt, boss: isBoss, room: n => roomPlan(n).waves.flat() },
-      kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf() }, { id: 'sen', ad: 'Senin takımın', kit: () => gear(save) }, { id: 'tam', ad: 'En iyi takım', kit: zor.bestKit }]
+      kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf() }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'tam', ad: 'En iyi takım', kit: zor.bestKit }]
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),
     islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length })

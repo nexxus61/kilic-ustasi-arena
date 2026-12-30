@@ -63,9 +63,9 @@ export function runBout(canvas, quality, { make, key = () => '', hand = null, sp
 }
 /* Yolun bir odası, tek başına. Kahraman düşmez: sahne zorluğu gösterir, sonucu değil. */
 export const roomOf = (n, kit, seed = 9) => createBattle({ plan: { act: actOf(n), rooms: [roomPlan(n)], heal: 0 }, kit, seed });
-/* Düğme denemesinin avlusu: iki rakip yerinde durur, saldırmaz. */
+/* Düğme denemesinin avlusu: iki rakip yerinde durur, saldırmaz. Takılı ulti yoksa Yargı denenir; dolumunu atlas-room.js tazeler. */
 export function yard(kit) {
-  const w = createBattle({ kit, seed: 5 }); w.phase = 'resim'; w.events.length = 0; w.axes = { ...w.axes, speed: 0 };
+  const w = createBattle({ kit: { ...kit, ulti: kit.ulti || { id: 'yargi', power: 1 } }, seed: 5 }); w.phase = 'resim'; w.events.length = 0; w.axes = { ...w.axes, speed: 0 };
   Object.assign(w.hero, { x: HOME.x - 60, y: HOME.y, px: HOME.x - 60, py: HOME.y, face: 0 });
   for (const [dx, dy] of [[24, -20], [52, 62]]) { const e = createEnemy(w, 'hamleci', HOME.x + dx, HOME.y + dy); Object.assign(e, { hp: 4000, hpMax: 4000, poise: 4000, poiseMax: 4000, face: Math.PI }); setState(e, 'roam', 99); w.enemies.push(e); }
   return w;

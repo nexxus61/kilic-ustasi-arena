@@ -6,7 +6,7 @@ import { app, button, coin, el, keyed, line, tool } from './ui.js';
 import { icon } from './icons.js';
 import { moveList } from './side-screens.js';
 
-const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don']];
+const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don'], ['ulti', 'ULTİ', 'ulti']];
 
 /* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü */
 export function showFight({ input, onPause, gold }) {
@@ -25,7 +25,8 @@ export function showFight({ input, onPause, gold }) {
     return [id, { b, fill, left: -1 }];
   }));
   const pad = el('div', { className: 'pad' }, stick, ...Object.values(keys).map(k => k.b)); pad.hidden = !touch;
-  const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, pad);
+  const ulti = keys.ulti.b; ulti.hidden = true; if (!touch) { ulti.classList.add('solo'); ulti.lastChild.textContent = 'Q'; } // dokunmatik değilse düğmesi tek başına durur: doluluğu oradan görünür
+  const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, pad, !touch && ulti);
   let sheet = null, resume = null, onShut = null, sayTimer = 0, last = {};
   input.bindStick(canvas, {
     accepts: e => e.clientX < root.clientWidth * 0.55,
@@ -78,12 +79,14 @@ export function showFight({ input, onPause, gold }) {
     cool(id, left) { const k = keys[id], v = Math.round(left * 50) / 50; if (k.left === v) return; k.left = v; k.fill.style.transform = `scaleY(${v})`; k.b.classList.toggle('ready', v === 0); },
     /* Çift Adım: kaç atılış hazır */
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
+    /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. */
+    ulti(id, ad) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
     say(big, small = '', ms = 1600) { say.replaceChildren(el('strong', { textContent: big }), ...(small ? [el('span', { textContent: small })] : [])); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
-    /* Yeni rakip kartı. moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
-    meet({ boss, ad, about, moves, play, onStart }) {
-      const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': `${ad} saldırıyor, kahraman doğru cevabı veriyor` });
-      open(`meet${moves ? ' first' : ''}`, `Yeni rakip: ${ad}`, [
-        el('div', { className: 'who' }, el('span', { className: 'tag', textContent: boss ? 'BOSS' : 'YENİ RAKİP' }), el('h2', { textContent: ad })),
+    /* Yeni rakip veya tuzak kartı. tag: üstündeki etiket • scene: sahnenin sözlü tarifi • moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
+    meet({ tag, ad, scene, about, moves, play, onStart }) {
+      const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': scene });
+      open(`meet${moves ? ' first' : ''}`, `${tag}: ${ad}`, [
+        el('div', { className: 'who' }, el('span', { className: 'tag', textContent: tag }), el('h2', { textContent: ad })),
         el('div', { className: 'stage' }, stage), line(about, 'about'), moves && moveList(moves)
       ], [button('Savaşa Başla', onStart, 'btn primary', 'kilic')], true);
       onShut = play(stage);

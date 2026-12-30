@@ -30,7 +30,7 @@ html.fighting, html.fighting body { overflow: hidden; overscroll-behavior: none;
 
 /* ==================== HAMLE DÜĞMELERİ ==================== */
 /* Başparmağın yayı üstünde. */
-.pad { position: absolute; left: 0; right: 0; bottom: 0; height: calc(212px + var(--pb)); pointer-events: none; } .covered .pad, .covered .pause { visibility: hidden; }
+.pad { position: absolute; left: 0; right: 0; bottom: 0; height: calc(212px + var(--pb)); pointer-events: none; } .covered .pad, .covered .pause, .covered .act.solo { visibility: hidden; }
 .act { position: absolute; pointer-events: auto; overflow: hidden; padding: 0; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .42); background: rgba(30, 23, 38, .8); color: #fff; display: grid; place-content: center; justify-items: center; gap: 2px; font: 700 15px/1 var(--title); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .act > .ico, .act span { position: relative; } .act .ico { width: 26px; height: 26px; } .act > i { position: absolute; inset: 0; background: rgba(0, 0, 0, .64); transform: scaleY(0); transform-origin: bottom; }
 .act:active { background: rgba(245, 196, 81, .8); color: #221603; }
@@ -38,6 +38,9 @@ html.fighting, html.fighting body { overflow: hidden; overscroll-behavior: none;
 .act.atil { width: 76px; height: 76px; right: calc(124px + var(--pr)); bottom: calc(16px + var(--pb)); }
 .act.don { width: 76px; height: 76px; right: calc(88px + var(--pr)); bottom: calc(114px + var(--pb)); }
 .act.don.ready, .act.atil.ready { border-color: var(--steel); }
+/* Ulti aşağıdan yukarı dolar, dolunca parlar. solo: dokunmatik değilse düğme tek başına köşededir. */
+.act.ulti { width: 68px; height: 68px; right: calc(10px + var(--pr)); bottom: calc(132px + var(--pb)); font-size: 14px; } .act.ulti > i { transform-origin: top; } .act.ulti.solo { right: calc(18px + var(--pr)); bottom: calc(18px + var(--pb)); }
+.act.ulti.ready { border-color: var(--gold-hi); color: var(--gold-hi); background: rgba(92, 62, 14, .9); box-shadow: 0 0 0 4px rgba(245, 196, 81, .32); } .act.ulti.ready:active { color: #221603; background: rgba(245, 196, 81, .8); }
 .act[data-n]::after { content: attr(data-n); position: absolute; right: 13px; top: 9px; font: 700 16px/1 var(--title); color: var(--steel); }
 .stick { position: absolute; left: calc(30px + var(--pl)); bottom: calc(40px + var(--pb)); width: 116px; height: 116px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .28); opacity: .55; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255, 255, 255, .55); }

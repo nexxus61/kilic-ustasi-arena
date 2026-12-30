@@ -3,14 +3,13 @@
  * ==========================================================================*/
 import { ACTS } from './core/road.js';
 import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
-import { BRANCHES, BRANCH_MAX, GATES, MASTERY, gateOpen, givePoint, pointsLeft, pointsOf, setRule, spentPoints, takeBack, trained, unchosen } from './core/mastery.js';
+import { BRANCHES, BRANCH_MAX, GATES, MASTERY, gateOpen, givePoint, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
+import { gearOf } from './core/gear.js';
 import { ask, toast } from './shell/ui.js';
 import { showForge } from './shell/forge-screen.js';
 import { showMastery } from './shell/mastery-screen.js';
 import { runAnvil, runDemo } from './practice.js';
 
-/* Savaşa götürülen takım: Demirci'nin kılıcı, Ustalık'ın kuralları. */
-export const gear = s => trained(kitOf(s.demirci), s.ustalik);
 const tr = n => n.toLocaleString('tr-TR'), secs = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(r => [r.id, { ...r, branch: b }])));
 
@@ -19,11 +18,11 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
   /* ==================== DEMİRCİ ==================== */
   const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length;
   function openForge() {
-    const screen = showForge({ onBack }), stop = runAnvil(screen.canvas, () => gear(getSave()));
+    const screen = showForge({ onBack }), stop = runAnvil(screen.canvas, () => gearOf(getSave()));
     visit(show, stop); show();
 
     function show() {
-      const s = getSave(), d = s.demirci, kit = gear(s), cap = capOf(s.enBolum), back = spentOn(d);
+      const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d);
       const change = (ok, sound) => { if (!ok) return; persist(); audio.play(sound); show(); };
       screen.show({
         gold: s.altin, fight: onward(s),

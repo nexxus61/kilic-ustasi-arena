@@ -4,11 +4,13 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA, FAIR, HERO, LEVELS, ROLES, ROOM, TICK, TRIALS, VIEW_SHORT, axesAt } from '../v2/js/core/tuning.js';
-import { createRandom, touches, turnTo } from '../v2/js/core/geometry.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { ARENA, FAIR, HERO, HUNT, LEVELS, ROLES, ROOM, TICK, TRIALS, VIEW_SHORT, axesAt } from '../v2/js/core/tuning.js';
+import { ahead, createRandom, touches, turnTo } from '../v2/js/core/geometry.js';
 import { createBattle, isOver, pressureOf, step } from '../v2/js/core/battle.js';
-import { createEnemy } from '../v2/js/core/enemies.js';
-import { guarding, strikeHero } from '../v2/js/core/combat.js';
+import { createEnemy, foresee, predictOf, urge } from '../v2/js/core/enemies.js';
+import { breathe, guardUp, guarding, heal, healLeft, strikeHero } from '../v2/js/core/combat.js';
+import { actPlan } from '../v2/js/core/road.js';
 import { SCHEMA, freshSave, openSave, recordKey, recordResult, resetSave } from '../v2/js/core/save.js';
 
 /* Betikli girdi: move bir yön, held basılı tutulan hamleler, tap bir kez basılanlar. */
@@ -16,7 +18,7 @@ function hands() { const h = { x: 0, y: 0, hold: new Set(), taps: new Set(), mov
 /* Boş arena: odaların rakipleri gelmez, her test kendi rakibini koyar. */
 function stage(level = 'orta') {
   const w = createBattle({ trial: 'hamleci', level, seed: 5 }); w.phase = 'test'; w.hero.x = 400; w.hero.y = 500; w.hero.face = 0; w.axes = axesAt(0.5);
-  const put = (role, x, y) => { const e = createEnemy(w, role, x, y); e.state = 'roam'; e.rest = 99; w.enemies.push(e); return e; };
+  const put = (role, x, y) => { const e = createEnemy(w, role, x, y); e.state = 'roam'; e.rest = e.hopRest = 99; w.enemies.push(e); return e; }; // okçunun sıçrayışı kendi testinde
   const run = (sec, input, each) => { const all = []; for (let i = 0; i < Math.round(sec / TICK); i++) { w.events.length = 0; step(w, input); all.push(...w.events.map(e => e.type)); each?.(w); } return all; };
   return { w, h: w.hero, put, run };
 }
@@ -147,6 +149,55 @@ test('darbe yiyen kısa süre dokunulmazdır; hiçbir darbe tek başına öldür
 test('sersemlemiş rakip daha çok hasar alır, her sersemlemede dengesi büyür', () => {
   const { put, run } = stage(), i = hands(), e = put('hamleci', 470, 500); e.poise = 5; const max = e.poiseMax; i.taps.add('vur'); run(0.14, i);
   assert.equal(e.state, 'stagger'); assert.ok(e.poiseMax > max); const hp = e.hp; i.taps.add('vur'); run(0.36, i); assert.ok(hp - e.hp > HERO.swing[1].dmg * 1.3);
+});
+
+/* ==================== CAN VE KALKAN TAVANI ==================== */
+test('oda içi iyileşme: bütün kaynaklar tek bütçeden düşer, oda başına canın %25\'ini aşamaz; yeni oda bütçeyi yeniler', () => {
+  const { w, h } = stage(); assert.ok(HERO.heal >= 0.25 && HERO.heal <= 0.3); h.hp = 10; let got = 0;
+  for (let n = 0; n < 40; n++) { got += heal(w, 0.02 + (n % 3) * 0.03); assert.ok(w.healed <= h.hpMax * HERO.heal + 1e-9); if (h.hp > 20) h.hp -= 6; } // canı sürekli eksilen de fazlasını alamaz
+  assert.ok(Math.abs(got - h.hpMax * HERO.heal) < 1e-9); assert.equal(healLeft(w), 0); assert.equal(heal(w, 1), 0); assert.ok(Math.abs(w.tally.healed - got) < 1e-9);
+  const b = createBattle({ trial: 'hamleci', level: 'kolay', seed: 2 }); b.hero.hp = 20; assert.equal(heal(b, 9), b.hero.hpMax * HERO.heal); b.phase = 'clear'; b.phaseT = ROOM.clear; step(b); assert.equal(b.room, 1); assert.equal(healLeft(b), b.hero.hpMax * HERO.heal);
+});
+test('iyileşme: dolu cana ve düşmüş kahramana işlemez; oda arası dinlenme bütçeden düşmez, bütçe yalnızca gerçekten dolan canı sayar', () => {
+  const { w, h } = stage(); assert.equal(heal(w, 0.1), 0); assert.equal(w.healed, 0); h.hp = h.hpMax - 3; assert.equal(heal(w, 0.1), 3); assert.equal(w.healed, 3);
+  h.hp = 50; breathe(w, 0.1); assert.equal(h.hp, 60); assert.equal(w.healed, 3); h.hp = 0; assert.equal(heal(w, 0.1), 0); assert.equal(h.hp, 0);
+});
+test('kalkan: hangi kaynaktan ve kaç kez gelirse gelsin canın %20\'sinde durur; yenilenen kalkan birikmez', () => {
+  const { w, h } = stage(); assert.equal(HERO.shield, 0.2); for (let n = 0; n < 60; n++) { guardUp(w, 0.07); guardUp(w, 0.5, true); assert.ok(h.shield <= h.hpMax * HERO.shield); } assert.equal(h.shield, h.hpMax * HERO.shield);
+  h.shield = 0; guardUp(w, 0.04, true); guardUp(w, 0.04, true); assert.equal(h.shield, 4); h.shield = 12; assert.equal(guardUp(w, 0.04, true), 0); assert.equal(h.shield, 12, 'yenileme var olanı düşürmez');
+});
+test('can ve kalkan yalnızca combat.js\'te değişir: hiçbir sistem tavanın çevresinden dolaşamaz', () => {
+  const dir = new URL('../v2/js/core/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f !== 'combat.js')) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /\b(?:h|hero)\.(?:hp|shield)\s*(?:[-+*/]?=)(?!=)|\bhealed\s*[-+]=/, f);
+});
+
+/* ==================== AV VE OKÇU ==================== */
+const runner = () => { const i = hands(), P = [[40, 40], [800, 40], [800, 960], [40, 960]]; let k = 0; i.steer = h => { if (Math.hypot(P[k][0] - h.x, P[k][1] - h.y) < 24) k = (k + 1) % 4; const a = Math.atan2(P[k][1] - h.y, P[k][0] - h.x); i.x = Math.cos(a); i.y = Math.sin(a); }; return i; };
+test('av: vurmadan koşana baskı tırmanır, isabet ve durmak onu düşürür; dövüşen oyuncu hiç görmez', () => {
+  const { w, h, put, run } = stage(), i = runner(), e = put('kalkanli', 420, 500); w.phase = 'fight'; w.wave = 9; w.axes.speed = 0; e.poise = e.poiseMax = e.hp = e.hpMax = 1e9;
+  const go = sec => run(sec, i, () => { i.steer(h); e.rest = 99; }); go(HUNT.calm - 0.5); assert.equal(w.hunt, 0); assert.equal(urge(w, 'speed'), 1); assert.equal(predictOf(w), w.axes.predict);
+  go(HUNT.full); assert.equal(w.hunt, 1); assert.equal(predictOf(w), 1); assert.equal(urge(w, 'speed'), HUNT.speed); assert.ok(urge(w, 'rest') < 1 && urge(w, 'gap') < 1);
+  const still = hands(); run(HUNT.full, still, () => { e.rest = 99; }); assert.equal(w.hunt, 0, 'duran avlanmaz');
+  const f = createBattle({ trial: 'hamleci', level: 'orta', seed: 4 }), j = hands(); j.hold.add('vur'); let most = 0; for (let n = 0; n < 60 * 60 && !isOver(f); n++) { const t = f.enemies.find(x => x.state !== 'dead'); if (t) { const a = Math.atan2(t.y - f.hero.y, t.x - f.hero.x); j.x = Math.cos(a); j.y = Math.sin(a); } f.hero.safe = 9; step(f, j); f.events.length = 0; most = Math.max(most, f.hunt); } assert.ok(most < 0.35, `${most}`);
+});
+test('kenarda durmadan koşan sonsuza dek yaşayamaz: P1, P2 ve antrenmanın her zorluğunda avlanır', () => {
+  const runs = [1, 2].map(act => ({ plan: actPlan(act) })).concat(Object.keys(LEVELS).flatMap(level => ['karma', 'okcu', 'hamleci'].map(trial => ({ trial, level }))));
+  for (const [n, opts] of runs.entries()) { const w = createBattle({ ...opts, seed: 31 + n }), i = runner(); for (let k = 0; k < 60 * 240 && !isOver(w); k++) { i.steer(w.hero); step(w, i); w.events.length = 0; } assert.equal(w.phase, 'lost', JSON.stringify([opts.trial, opts.level, w.time.toFixed(0)])); }
+});
+test('öngörü: düz koşanın da daire çizenin de önüne kurulur; duvarın dışına nişan alınmaz', () => {
+  const p = ahead(0, 0, 100, 0, 1, Math.PI); assert.ok(Math.abs(p.x) < 1e-9 && Math.abs(p.y - 200) < 1e-9, 'yarım daire'); assert.deepEqual(ahead(5, 5, 10, 0, 0, 2), { x: 25, y: 5 });
+  const { h, run } = stage(), i = hands(); let a = 0; run(1.5, i, () => { a += 1.6 * TICK; i.x = Math.cos(a); i.y = Math.sin(a); }); assert.ok(Math.abs(h.veer - 1.6) < 0.1, `${h.veer}`);
+  const want = foresee(h, 0.6), was = { x: h.x, y: h.y }; run(0.6, i, () => { a += 1.6 * TICK; i.x = Math.cos(a); i.y = Math.sin(a); }); assert.ok(Math.hypot(h.x - want.x, h.y - want.y) < 8); assert.ok(Math.hypot(h.x - was.x, h.y - was.y) > 100);
+  h.x = 30; h.vx = -240; h.veer = 0; assert.equal(foresee(h, 2).x, h.r);
+});
+test('Okçu: dibine girilince geri sıçrar ve hemen ok kurar; sıçrayışı dinlenirken yakalanır, kilitlenmiş atışını bırakmaz', () => {
+  const { w, h, put, run } = stage(), e = put('okcu', 500, 500); e.hopRest = 0; const seen = run(0.35, hands()); assert.ok(seen.includes('sicra')); assert.ok(Math.hypot(e.x - h.x, e.y - h.y) > 200);
+  e.x = 480; e.y = 500; e.state = 'roam'; assert.ok(!run(0.3, hands()).includes('sicra'), 'arka arkaya sıçrayamaz');
+  const s = stage(), f = s.put('okcu', 500, 500); windup(f); f.locked = true; f.t = 0.7; f.shape = { kind: 'lane', x: 500, y: 500, x2: 100, y2: 500, a: Math.PI, half: 5 }; f.hopRest = 0; assert.ok(!s.run(0.1, hands()).includes('sicra')); assert.ok(w.axes);
+});
+test('Yalnız Okçu: üstüne yürüyüp yalnızca VUR\'a basmak artık her zorlukta kazandırmaz', () => {
+  const rate = level => { let won = 0; for (let seed = 1; seed <= 16; seed++) { const w = createBattle({ trial: 'okcu', level, seed: seed * 101 }), i = hands(); i.hold.add('vur'); for (let n = 0; n < 60 * 150 && !isOver(w); n++) { const h = w.hero; let t = null, b = 1e9; for (const e of w.enemies) if (e.state !== 'dead' && e.state !== 'spawn') { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < b) { b = d; t = e; } } i.x = i.y = 0; if (t && b > 70) { i.x = (t.x - h.x) / b; i.y = (t.y - h.y) / b; } step(w, i); w.events.length = 0; } won += w.phase === 'won'; } return won / 16; };
+  const [easy, mid, hard] = Object.keys(LEVELS).map(rate); assert.ok(easy <= 0.8 && mid <= 0.5 && hard <= 0.2, `${easy} ${mid} ${hard}`);
 });
 
 /* ==================== BASKI VE AKIŞ ==================== */

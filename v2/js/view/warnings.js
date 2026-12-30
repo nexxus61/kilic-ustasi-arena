@@ -2,7 +2,7 @@
  * warnings.js — Saldırı uyarıları. Alan kuralların kullandığı şeklin kendisidir. Üç katman: koyu alt, dolan kırmızı, açık kenar.
  * İzlerken soluk ve ince; kilitlenince parlak ve beyaz kenarlıdır: "şimdi kaç" anı renkten değil, değişimden okunur.
  * ==========================================================================*/
-function trace(g, s, k = 1, grow = 0) {
+export function trace(g, s, k = 1, grow = 0) {
   g.beginPath();
   if (s.kind === 'fan') { for (const l of s.lanes) lane(g, l, k, grow); return; }
   if (s.kind === 'disc') { g.arc(s.x, s.y, s.r * k + grow, 0, Math.PI * 2); return; }

@@ -8,6 +8,9 @@ import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
+import { drawTraps } from './snares.js';
+import { drawFields, drawSign, drawTags } from './auras.js';
+import { drawOmen, drawReady, drawSurge } from './surges.js';
 import { createEffects } from './effects.js';
 import { shakeOf } from './reactions.js';
 
@@ -54,7 +57,9 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }
+      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock);
+      drawOmen(g, h, h.dx_, h.dy_);
+      for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
       fx.drawCoins(g); trail(h, dt);
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
@@ -63,10 +68,10 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
-      drawSlash(g, h, h.dx_, h.dy_);
+      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);
-      for (const e of w.enemies) drawBars(g, e, e.dx_, e.dy_);
+      for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawBars(g, e, e.dx_, e.dy_); }
       fx.drawWords(g);
 
       g.setTransform(ratio, 0, 0, ratio, 0, 0);

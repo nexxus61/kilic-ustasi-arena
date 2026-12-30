@@ -2,8 +2,9 @@
  * enemies.js — Rakiplerin aklı: yaklaşma, saldırı sırası, uyarı, vuruş, açık kalma. Her saldırı aynı yolu izler:
  * izle → kilitlen → vur → açık kal. Uyarısız darbe yoktur; uyarının çizildiği alan vurulan alanın kendisidir.
  * ==========================================================================*/
-import { ARENA, FAIR, ROLES, SPAWN, STAGGER, WALL_STUN } from './tuning.js';
-import { clamp, lineDistance, touches, turnBy } from './geometry.js';
+import { ARENA, FAIR, HERO, HUNT, ROLES, SPAWN, STAGGER, WALL_STUN } from './tuning.js';
+import { ahead, clamp, lineDistance, touches, turnBy } from './geometry.js';
+import { shun } from './traps.js';
 import { alive, bleed, crash, hitEnemy, hitFriend, sendBack, setState, stagger, strikeHero, tell } from './combat.js';
 import { RULES } from './mastery.js';
 
@@ -13,16 +14,31 @@ export function createEnemy(w, role, x, y, gold = 0) {
   return {
     id: ++w.ids, role, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: cfg.r, hp, hpMax: hp, poise, poiseMax: poise,
     state: 'spawn', t: 0, time: cfg.boss ? SPAWN.boss : SPAWN.time, face: Math.atan2(w.hero.y - y, w.hero.x - x), rest: 0.5 + w.random() * 0.8, side: w.random() < 0.5 ? -1 : 1, sideT: 1 + w.random() * 2,
-    shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0,
-    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || null, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı • rage, chain: yalnızca boss • flung: Savurma ile havada
+    shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0, hopRest: 0, quick: 1,
+    tags: {}, sign: '', soft: 1, force: 1, frail: 1, haste: 1, // hâller (status.js): süreleri, son rün izi ve çarpanları
+    gold, bleed: 0, bleedBy: 0, flung: 0, move: cfg.attack || cfg.moves.savur, last: '', rage: false, chain: false, fromX: x, fromY: y // move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada
   };
 }
+
+/* ==================== AV ==================== */
+/* Kılıcı değmeden koşup duranı sıkıştırır: w.run süreyi, w.hunt (0–1) baskıyı tutar. Dövüşen oyuncu bunu hiç görmez. */
+export function stalk(w, dt) {
+  const h = w.hero, landed = w.tally.landed, flees = Math.hypot(h.vx, h.vy) > HERO.speed * 0.4 && w.enemies.some(alive);
+  if (landed !== w.landed) { w.run = Math.max(0, w.run - HUNT.land); w.landed = landed; }
+  w.run = clamp(w.run + (flees ? dt : -dt), 0, HUNT.full);
+  w.hunt = clamp((w.run - HUNT.calm) / (HUNT.full - HUNT.calm), 0, 1);
+}
+/* Baskının çarpanı: av yokken 1, doyunca HUNT'taki değer. */
+export const urge = (w, key) => 1 + (HUNT[key] - 1) * w.hunt;
+export const predictOf = w => w.axes.predict + (1 - w.axes.predict) * w.hunt;
+/* Kahraman t saniye sonra nerede olur? Duvarın dışına çıkamaz. */
+export function foresee(h, t) { const p = ahead(h.x, h.y, h.vx, h.vy, h.veer, t); return { x: clamp(p.x, h.r, ARENA.w - h.r), y: clamp(p.y, h.r, ARENA.h - h.r) }; }
 
 /* ==================== SALDIRI ALANLARI ==================== */
 /* Uyarının yeri, saldırının biçimine göre. Kilitlenene kadar her adımda çağrılır. */
 const AIM = {
-  hamle(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock + a.strike * Math.hypot(h.x - e.x, h.y - e.y) / a.len, a.len, a.half); },
-  ok(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock + Math.hypot(h.x - e.x, h.y - e.y) / a.speed, FAIR * 1.6, a.half); },
+  hamle(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock, a.strike / a.len, a.len, a.half); },
+  ok(e, h, w) { const a = e.move; aimLane(e, h, a.lock * w.axes.lock, 1 / a.speed, FAIR * 1.6, a.half); },
   darbe(e, h, w, dt) {
     const a = e.move;
     e.face = turnBy(e.face, Math.atan2(h.y - e.y, h.x - e.x), ROLES[e.role].turn * dt);
@@ -30,8 +46,8 @@ const AIM = {
     s.x = e.x; s.y = e.y; s.face = e.face;
   },
   atla(e, h, w) {
-    const a = e.move, k = e.lead ? (a.lock * w.axes.lock + a.strike) * 0.8 : 0, s = e.shape ||= { kind: 'disc', r: a.r };
-    s.x = clamp(h.x + h.vx * k, e.r, ARENA.w - e.r); s.y = clamp(h.y + h.vy * k, e.r, ARENA.h - e.r);
+    const a = e.move, p = foresee(h, e.lead ? (a.lock * w.axes.lock + a.strike) * 0.8 : 0), s = e.shape ||= { kind: 'disc', r: a.r };
+    s.x = clamp(p.x, e.r, ARENA.w - e.r); s.y = clamp(p.y, e.r, ARENA.h - e.r);
     e.face = Math.atan2(s.y - e.y, s.x - e.x);
   },
   halka(e, h, w, dt) {
@@ -45,9 +61,12 @@ const AIM = {
   }
 };
 function layLane(l, x, y, len) { l.x = x; l.y = y; l.x2 = x + Math.cos(l.a) * len; l.y2 = y + Math.sin(l.a) * len; }
-/* e.lead: bu saldırı koştuğun yere mi, varacağın yere mi? Hep aynı yöne koşanın önü kesilir, yön değiştiren kurtulur. */
-function aimLane(e, h, after, len, half) {
-  const k = e.lead ? after : 0, a = Math.atan2(h.y + h.vy * k - e.y, h.x + h.vx * k - e.x);
+/* e.lead: bu saldırı koştuğun yere mi, varacağın yere mi? Hep aynı yöne koşanın ve daire çizenin önü kesilir, yön değiştiren kurtulur. */
+/* wait: vuruşa kalan süre • slow: birim yolun süresi. Yol, varılacak yere göre ölçülür; ikinci bakış yeter. */
+function aimLane(e, h, wait, slow, len, half) {
+  let p = h;
+  if (e.lead) for (let i = 0; i < 2; i++) p = foresee(h, wait + slow * Math.hypot(p.x - e.x, p.y - e.y));
+  const a = Math.atan2(p.y - e.y, p.x - e.x);
   e.face = a;
   const s = e.shape ||= { kind: 'lane' };
   s.half = half; s.a = a; layLane(s, e.x, e.y, len);
@@ -133,20 +152,23 @@ export function movesFor(w, e, dist) {
 export function giveTurns(w, dt) {
   w.gap -= dt;
   if (w.gap > 0) return;
-  let busy = 0, next = null;
-  for (const e of w.enemies) {
-    if (e.state === 'windup' || e.state === 'strike') busy++;
-    else if (e.state === 'roam' && e.rest < (next ? next.rest : 0.0001) && wantsAttack(w, e, Math.hypot(w.hero.x - e.x, w.hero.y - e.y))) next = e;
-  }
-  if (!next || busy >= Math.floor(w.axes.attackers + w.dice)) return;
-  w.gap = w.axes.gap * (0.7 + 0.6 * w.random()); w.dice = w.random();
+  let next = null;
+  for (const e of w.enemies) if (e.state === 'roam' && e.rest < (next ? next.rest : 0.0001) && wantsAttack(w, e, Math.hypot(w.hero.x - e.x, w.hero.y - e.y))) next = e;
+  if (!next || busyCount(w) >= Math.floor(w.axes.attackers + w.dice)) return;
+  w.gap = w.axes.gap * urge(w, 'gap') * (0.7 + 0.6 * w.random()); w.dice = w.random();
   if (ROLES[next.role].moves) { const list = movesFor(w, next, Math.hypot(w.hero.x - next.x, w.hero.y - next.y)); next.last = list[w.random() * list.length | 0]; next.move = ROLES[next.role].moves[next.last]; }
-  setState(next, 'windup'); next.locked = next.done = false; next.shape = null; next.lead = w.random() < w.axes.predict; next.blow = ++w.blows;
-  tell(w, 'uyari', next.x, next.y, { role: next.role, kind: next.move.kind });
+  startWindup(w, next);
+}
+const busyCount = w => { let n = 0; for (const e of w.enemies) if (e.state === 'windup' || e.state === 'strike') n++; return n; };
+/* quick: izleme süresinin payı; kilit süresi hiç kısalmaz. */
+function startWindup(w, e, quick = 1) {
+  setState(e, 'windup'); e.locked = e.done = false; e.shape = null; e.quick = quick; e.lead = w.random() < predictOf(w); e.blow = ++w.blows;
+  tell(w, 'uyari', e.x, e.y, { role: e.role, kind: e.move.kind });
 }
 
 function roam(w, e, dist, dt) {
-  const cfg = ROLES[e.role], h = w.hero, a = Math.atan2(h.y - e.y, h.x - e.x), speed = cfg.speed * w.axes.speed * (e.rage ? cfg.rage.speed : 1);
+  const cfg = ROLES[e.role], h = w.hero, speed = cfg.speed * w.axes.speed * urge(w, 'speed') * (e.rage ? cfg.rage.speed : 1);
+  const p = foresee(h, w.hunt * Math.min(HUNT.cut, dist / speed)), a = Math.atan2(p.y - e.y, p.x - e.x); // av: peşinden değil, önüne koşar
   e.face = turnBy(e.face, a, cfg.turn * dt);
   e.sideT -= dt;
   if (e.sideT <= 0) { e.side = -e.side; e.sideT = 1.2 + w.random() * 2.2; }
@@ -163,7 +185,18 @@ function roam(w, e, dist, dt) {
   const len = Math.hypot(tx, ty), k = len > 1 ? 1 / len : 1;
   if (e.x < 60 && tx < 0 || e.x > ARENA.w - 60 && tx > 0) { e.side = -e.side; tx *= 0.2; }
   if (e.y < 60 && ty < 0 || e.y > ARENA.h - 60 && ty > 0) { e.side = -e.side; ty *= 0.2; }
+  const out = shun(w, e); if (out) { tx = tx * 0.35 + out.x; ty = ty * 0.35 + out.y; } // uyaran tuzaktan çekilir
   steer(e, tx * k * speed, ty * k * speed, dt);
+}
+/* Okçu dibine girilince geri sıçrar: karşıya, köşedeyse yer olan yana. Atışından hemen sonra veya köşede yakalanır. */
+function hopAway(w, e, hop) {
+  const h = w.hero, away = Math.atan2(e.y - h.y, e.x - h.x); let best = away, far = 0;
+  for (const turn of [0, 0.7, -0.7, 1.3, -1.3]) {
+    const a = away + turn * e.side, x = clamp(e.x + Math.cos(a) * hop.dist, e.r, ARENA.w - e.r), y = clamp(e.y + Math.sin(a) * hop.dist, e.r, ARENA.h - e.r), d = Math.hypot(x - h.x, y - h.y);
+    if (d > far + 12) { far = d; best = a; }
+  }
+  setState(e, 'hop', hop.time); e.hopRest = hop.rest; e.vx = Math.cos(best) * hop.dist / hop.time; e.vy = Math.sin(best) * hop.dist / hop.time;
+  tell(w, 'sicra', e.x, e.y, { a: best });
 }
 function steer(e, tx, ty, dt) { const k = 1 - Math.exp(-9 * dt); e.vx += (tx - e.vx) * k; e.vy += (ty - e.vy) * k; }
 
@@ -171,7 +204,7 @@ function steer(e, tx, ty, dt) { const k = 1 - Math.exp(-9 * dt); e.vx += (tx - e
 /* dt: rakibin zamanı; kusursuz kaçınmadan sonra yavaşlar. */
 export function stepEnemy(w, e, dt) {
   const cfg = ROLES[e.role], h = w.hero, dist = Math.hypot(h.x - e.x, h.y - e.y);
-  e.t += dt; e.flash = Math.max(0, e.flash - dt); e.rest -= e.state === 'roam' ? dt : 0;
+  e.t += dt; e.flash = Math.max(0, e.flash - dt); e.rest -= e.state === 'roam' ? dt : 0; e.hopRest -= dt;
   if (e.calm > 0) { e.calm -= dt; if (e.calm <= 0) e.poise = e.poiseMax; }
   if (e.state === 'spawn') { if (e.t >= e.time) setState(e, 'roam'); return; }
   if (e.state === 'dead') { slide(e, dt); return; }
@@ -179,10 +212,11 @@ export function stepEnemy(w, e, dt) {
   if (e.state === 'dead') return;
   if (cfg.rage && !e.rage && e.hp <= e.hpMax * cfg.rage.at) { e.rage = true; tell(w, 'ofke', e.x, e.y); }
 
+  if (cfg.hop && dist < cfg.hop.near && e.hopRest <= 0 && (e.state === 'roam' || e.state === 'windup' && !e.locked)) hopAway(w, e, cfg.hop);
   if (e.state === 'roam') roam(w, e, dist, dt);
-  else steer(e, 0, 0, dt);
+  else if (e.state !== 'hop') steer(e, 0, 0, dt);
   if (e.state === 'windup') {
-    const track = e.move.track * w.axes.track, lock = e.move.lock * w.axes.lock;
+    const track = e.move.track * w.axes.track * e.quick, lock = e.move.lock * w.axes.lock;
     e.time = track + lock;
     if (!e.locked) {
       AIM[e.move.kind](e, h, w, dt);
@@ -198,10 +232,11 @@ export function stepEnemy(w, e, dt) {
     }
   } else if (e.state === 'recover' && e.t >= e.time) backToRoam(w, e, 1);
   else if (e.state === 'stagger' && e.t >= e.time) backToRoam(w, e, 0.35);
+  else if (e.state === 'hop' && e.t >= e.time) { e.vx = e.vy = 0; if (w.phase === 'fight' && dist <= FAIR && busyCount(w) <= Math.floor(w.axes.attackers) && clearShot(w, e, h)) startWindup(w, e, cfg.hop.quick); else { setState(e, 'roam'); e.rest = Math.min(e.rest, 0.1); } }
   slide(e, dt);
   if (e.flung > 0) { e.flung -= dt; if (e.flung > 0 && (e.x <= e.r || e.y <= e.r || e.x >= ARENA.w - e.r || e.y >= ARENA.h - e.r)) crash(w, e); }
 }
-function backToRoam(w, e, share) { setState(e, 'roam'); e.rest = e.chain ? 0 : e.move.rest * w.axes.rest * share * (e.rage ? ROLES[e.role].rage.rest : 1) * (0.8 + 0.4 * w.random()); }
+function backToRoam(w, e, share) { setState(e, 'roam'); e.rest = e.chain ? 0 : e.move.rest * w.axes.rest * urge(w, 'rest') * share * (e.rage ? ROLES[e.role].rage.rest : 1) * (0.8 + 0.4 * w.random()); }
 function slide(e, dt) {
   if (e.state === 'strike' && e.move.kind === 'atla') return; // havadayken itilmez
   const fade = Math.exp(-7 * dt);

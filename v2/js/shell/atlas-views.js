@@ -21,7 +21,7 @@ export function showLinks(root, { sys, fn, go, calm, live, quiet, first = '', ma
 
   function showMap() {
     let chosen = sys.nodeOf(first)?.id || 'takim', open = '', wave = null, timers = [];
-    const W = 400, H = 500, at = ([c, r]) => [(c + 0.5) * W / 4, (r + 0.5) * H / 5];
+    const W = 400, H = 600, at = ([c, r]) => [(c + 0.5) * W / 4, (r + 0.5) * H / 6];
     const wires = sys.LINKS.map(l => {
       const [x1, y1] = at(sys.nodeOf(l.a).yer), [x2, y2] = at(sys.nodeOf(l.b).yer), dx = x2 - x1, dy = y2 - y1, far = Math.hypot(dx, dy), out = (!dx || !dy) && far > 100 ? 100 : far * 0.18, mx = (x1 + x2) / 2 - dy / far * out, my = (y1 + y2) / 2 + dx / far * out; // aynı sıradaki uzak iki parçanın bağı aradakilerin yanından dolanır
       return svg('path', { d: `M${x1} ${y1}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2}`, class: 'wire', 'vector-effect': 'non-scaling-stroke' });
@@ -66,7 +66,7 @@ export function showLinks(root, { sys, fn, go, calm, live, quiet, first = '', ma
     const scene = live.steps(canvas, { speed: () => (run ? speed.v : 0), onNew(w) { n = 0; tell(w); }, onStep(w, events) { n++; if (events.length) last = events.at(-1).type; if (!run || ++since >= 6 || events.length) { since = 0; tell(w); } } });
     const bar = el('div', { className: 'line tools-row' }), clear = () => { timers.forEach(clearTimeout); timers = []; rows.forEach(r => r.b.classList.remove('now')); };
     const halt = () => { run = false; if (scene.world()) tell(scene.world()); }; // akarken seyrek yazılan sayaç, durunca gerçek adımı göstersin
-    /* Işık sekiz işi sırayla gezer, sonra savaş tam bir adım ilerler. */
+    /* Işık işleri sırayla gezer, sonra savaş tam bir adım ilerler. */
     const one = () => { halt(); clear(); draw(); const pace = calm ? 0 : 150; rows.forEach((r, i) => timers.push(setTimeout(() => { rows.forEach(x => x.b.classList.toggle('now', x === r)); }, i * pace))); timers.push(setTimeout(() => { clear(); scene.once(); }, rows.length * pace)); };
     const draw = () => swap(bar, keyed(button(run ? 'Durdur' : 'Oynat', () => { clear(); if (run) halt(); else run = true; draw(); }, 'btn small', run ? 'dur' : 'oyna'), 'oynat'), keyed(button('Tek Adım', one, 'btn small primary', 'atil'), 'tek'), el('div', { className: 'segs', role: 'group', 'aria-label': 'Hız' }, ...[[0.25, '¼ hız'], [1, 'Gerçek']].map(([v, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { speed.v = v; draw(); } }), speed.v === v, `hiz-${v}`))));
     draw(); body.className = 'split stepper';
@@ -127,7 +127,7 @@ export function showButtons(root, { btn, fn, save, calm, live, first = null }) {
     const by = id => screen.dugme.find(b => b.id === id), act = b => { const n = el('button', { type: 'button', className: `act ${b.id}${chosen === b ? ' hot' : ''}`, onclick() { still = false; hand.act = b.id; press(b); } }, icon(b.ico), el('span', { textContent: b.ad })); n.dataset.b = b.id; return keyed(n, `dugme-${b.id}`); };
     const stick = el('button', { type: 'button', className: `stick${chosen?.id === 'yuru' ? ' hot' : ''}`, 'aria-label': 'Yön çubuğu', onclick() { still = false; const w = scene.world(); hand.x = w && w.hero.x > 720 ? -1 : 1; hand.walk = 30; press(by('yuru')); } }, el('i')); stick.dataset.b = 'yuru';
     const pause = el('button', { type: 'button', className: 'tool pause', 'aria-label': 'Duraklat', onclick() { still = !still; press(by('dur')); } }, icon('dur')); pause.dataset.b = 'dur';
-    phone.className = 'phone live'; phone.replaceChildren(canvas, el('p', { className: 'slow-tag', textContent: 'Ağır çekim' }), pause, el('div', { className: 'pad' }, stick, act(by('vur')), act(by('atil')), act(by('don'))));
+    phone.className = 'phone live'; phone.replaceChildren(canvas, el('p', { className: 'slow-tag', textContent: 'Ağır çekim' }), pause, el('div', { className: 'pad' }, stick, act(by('vur')), act(by('atil')), act(by('don')), act(by('ulti'))));
     stop = scene.stop;
   }
   /* Işık zinciri gezer: önce düğmeyi kuran, sonra basınca çalışan işlevler; en sonda ne değiştiği yazar. */
