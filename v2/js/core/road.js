@@ -18,7 +18,7 @@ export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girileb
 /* Yolun bütün eğri sayıları. Motor Odası aynı sabitlerden anlatır. */
 export const CURVES = Object.freeze({
   pressure: Object.freeze({ base: 0.02, rise: 0.57, bend: 0.78, act: 0.08 }), // başlangıç • yol boyunca artış ve büküm • perde içi tırmanış
-  growth: Object.freeze({ hp: 1.32, dmg: 0.6, poise: 0.88 }),                  // son bölümde eklenen pay
+  growth: Object.freeze({ hp: 1.55, dmg: 0.75, poise: 0.88 }),                  // son bölümde eklenen pay
   gold: Object.freeze({ base: 90, act: 75, room: 0.07, boss: 0.37, again: 0.5 }),
   budget: Object.freeze({ base: 2.6, room: 0.036, act: 0.24 }),
   trap: Object.freeze({ from: 5, base: 1.2, act: 0.36, spread: 0.7, most: 4, boss: 3 })                 // ilk tuzaklı bölüm • sayısı: taban, perde payı, zar, tavan • tuzaklı ilk boss perdesi
@@ -26,7 +26,7 @@ export const CURVES = Object.freeze({
 const { pressure: P, growth: G, gold: A, trap: Z } = CURVES;
 /* Baskı başta çabuk artar, sonra yavaşlar; perde içinde de hafifçe tırmanır ki yeni perde kısa bir nefes olsun. */
 export const pressureAt = n => clamp(P.base + P.rise * (n / OPEN) ** P.bend + P.act * (roomOf(n) - 1) / (ACT - 1), 0, 1);
-/* Rakibin canı, dengesi ve darbesi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
+/* Rakibin canı, dengesi ve darbesi Demirci, Ustalık, rün, tılsım ve ultiden beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
 export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + G.hp * u, dmg: 1 + G.dmg * u, poise: 1 + G.poise * u }; };
 
 /* ==================== ALTIN ==================== */

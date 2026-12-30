@@ -116,6 +116,13 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .duo { grid-row: 1 / span 2; display: flex; } .duo .rune { width: 25px; height: 25px; } .meld:not(.live) .duo { opacity: .5; } .meld.live { --edge: var(--trim); color: var(--text); } .meld.live b { color: var(--gold-hi); } .meld.live.on { --edge: var(--gold); }
 .bonds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 14px; } .bonds li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 24px 58px; align-items: center; gap: 9px; } .bonds .face { width: 40px; height: 40px; } .bonds .rune { width: 22px; height: 22px; } .bonds b { font: 700 16px/1.15 var(--title); } .bonds span { color: var(--dim); font-size: 14px; }
 
+/* ==================== TILSIM VE ULTİ ==================== */
+.boons .pass .ico { width: 18px; height: 18px; color: var(--gold-hi); } .slots.two { grid-template-columns: 1fr 1fr; } .slots.two .slot-pick { min-height: 78px; } .slot-pick .charm { color: var(--gold); }
+.boon { grid-template-columns: 34px minmax(0, 1fr) auto; min-height: 62px; } .boon > .charm { grid-row: 1 / span 2; width: 30px; height: 30px; color: var(--gold); } .boon b { grid-column: 2; align-self: end; } .boon > small { align-self: start; } .boon .state { grid-column: 3; grid-row: 1 / span 2; display: flex; align-items: center; gap: 5px; font-size: 14px; }
+.boon .state i { font: 600 13.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .boon .coin i { font-size: 0; } .boon .state .coin { font-size: 15px; gap: 4px; } .boon .state .coin i { width: 11px; height: 11px; border-width: 1.5px; } .boon.worn .state { color: var(--ok); } .boon .lock { width: 13px; height: 13px; } .boon.shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .boon.shut > .charm { opacity: .45; } .boon.on { --edge: var(--gold); }
+@media (max-width: 359px) { .boon { grid-template-columns: 30px minmax(0, 1fr); } .boon > .charm { width: 26px; height: 26px; grid-row: 1 / span 3; } .boon .state { grid-area: 3 / 2; margin-top: 3px; } }
+.ranks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .ranks i { height: 10px; background: #15101a; border: 1.5px solid var(--rim); } .ranks i.on { background: var(--gold); border-color: var(--gold); }
+
 /* ==================== ANTRENMAN ==================== */
 .trials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .trial { min-height: 116px; padding: 12px 10px; display: grid; justify-items: center; align-content: center; gap: 5px; font: inherit; color: var(--text); text-align: center; cursor: pointer; touch-action: manipulation; }

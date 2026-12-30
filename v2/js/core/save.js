@@ -1,15 +1,17 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Demirci, Ustalık, rünler ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Demirci, Ustalık, rünler, tılsımlar, ulti ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './tuning.js';
 import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge } from './forge.js';
 import { BRANCHES, BRANCH_MAX, GATES, freshMastery, isRule, pointsOf, spentPoints, takeBack } from './mastery.js';
 import { ELEMENTS, activeRunes, freshRunes, isElement } from './runes.js';
+import { CHARMS, activeCharms, freshCharms, isCharm } from './charms.js';
+import { RANK, ULTIS, freshUlti, isUlti, ultiLock } from './ulti.js';
 import { cleanOwned } from './unlock.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 5; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler
+export const SCHEMA = 5; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık
 const OLDER = [2, 3, 4];  // ilerlemesi taşınan eski şemalar
 export const GOLD_CAP = 1e7;
 
@@ -19,7 +21,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -63,6 +65,14 @@ export function openSave(raw, now = 0) {
     save.runler.acik = cleanOwned(save, ELEMENTS, r.acik);
     save.runler.yuva = save.runler.yuva.map((_, i) => (isElement(slots[i]) ? slots[i] : ''));
     save.runler.yuva = activeRunes(save); // kapalı yuva ve açılmamış element boşalır
+    const c = isObject(raw.tilsim) ? raw.tilsim : {}, holes = Array.isArray(c.yuva) ? c.yuva : [];
+    save.tilsim.acik = cleanOwned(save, CHARMS, c.acik);
+    save.tilsim.yuva = save.tilsim.yuva.map((_, i) => (isCharm(holes[i]) ? holes[i] : ''));
+    save.tilsim.yuva = activeCharms(save);
+    const u = isObject(raw.ulti) ? raw.ulti : {}; save.kirik = whole(raw.kirik, GOLD_CAP);
+    save.ulti.acik = cleanOwned(save, ULTIS, u.acik);
+    if (isUlti(u.secili) && !ultiLock(save, u.secili)) save.ulti.secili = u.secili;
+    for (const id of Object.keys(ULTIS)) if (!ultiLock(save, id)) for (const k of ['altin', 'kirik']) save.ulti[k][id] = whole(isObject(u[k]) ? u[k][id] : 0, RANK[k].max); // senin olmayan ulti basamaksızdır
   }
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];

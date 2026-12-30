@@ -1,6 +1,6 @@
 /* ============================================================================
  * lobby.js — Savaş dışındaki oyun: ana menü, Bölümler, Antrenman ve Nasıl Oynanır. Hangi ekranın açık olduğunu tutar, savaşı açar
- * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler arsenal.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
+ * ve sonucunu kayda işler. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
@@ -45,7 +45,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     shut();
     const home = showHome({ onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings });
     visit(show, null, false); show(); home.sound(feel.on('ses'));
-    view.stop = runHall(home.canvas, quality, () => gearOf(getSave()), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
+    view.stop = runHall(home.canvas, quality, () => ({ ...gearOf(getSave()), charms: [] }), { inset: home.inset }); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
 
     function show() {
       const s = getSave(), { wait, act, at, life } = place(s), over = s.enBolum >= OPEN && !wait;
@@ -59,6 +59,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'demirci', ico: 'ors', ad: 'Demirci', note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
           { k: 'ustalik', ico: 'usta', ad: 'Ustalık', note: shop.masteryNote(s), badge: shop.masteryMark(s), run: shop.openMastery },
           { k: 'runler', ico: 'run', ad: 'Rünler', note: arms.runeNote(s), badge: arms.runeMark(s), run: arms.openRunes },
+          { k: 'tilsimlar', ico: 'tilsim', ad: 'Tılsım ve Ulti', note: arms.boonNote(s), badge: arms.boonMark(s), run: arms.openBoons },
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
         ]
       });
@@ -111,7 +112,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   function openGuide() {
     const met = getSave().tanidik; let watched = met.at(-1) || '';
     const { canvas } = showGuide({
-      moves: moveTexts(touch), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
+      moves: moveTexts(touch, false, !!getSave().ulti.secili), rules: RULES, watched, onWatch(role) { watched = role; }, onBack: open,
       foes: Object.keys(FOES).map(role => ({ role, ad: (ROLES[role] || TRAPS[role]).ad, ne: FOES[role], face: portrait(role, 48), known: met.includes(role) }))
     });
     visit(null, canvas && runMeeting(canvas, quality, () => watched));
@@ -143,7 +144,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Açık olan yolun sonuna geldin. Devamı gelecek.' : '',
           gains: [...(paid ? [{ ico: 'altin', value: paid, label: 'kazandın' }] : []), ...(learned ? [{ ico: 'usta', value: learned, label: 'ustalık puanı' }] : [])],
           rows: [[won ? 'Geçtiğin bölüm' : 'Düştüğün bölüm', String(n)]],
-          note: learned ? 'Yeni puanınla VUR, ATIL veya DÖN\'e bir kural ekle.' : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
+          note: learned ? `Yeni puanınla VUR, ATIL veya DÖN'e bir kural ekle.${arms.opened(act).length ? ` Açılanlar: ${arms.opened(act).join(', ')}.` : ''}` : won ? '' : can ? `${paid ? 'Altının sende kaldı. ' : ''}Demirci'de güçlenip yeniden dene.` : `Bölüm ${firstOf(act)}'den yeniden başlarsın.`,
           actions: (won ? learned ? [learn, next, smith] : [next, learn, smith] : can ? [smith, learn, retry] : [learn, retry, smith]).filter(Boolean)
         };
       },

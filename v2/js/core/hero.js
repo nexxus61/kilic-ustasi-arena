@@ -1,5 +1,5 @@
 /* ============================================================================
- * hero.js — Kahraman: yürüme, VUR zinciri, ATIL ve DÖN. Girdiyi yalnızca kullanabileceği anda tüketir; erken basış
+ * hero.js — Kahraman: yürüme, VUR zinciri, ATIL, DÖN ve ultinin basışı. Girdiyi yalnızca kullanabileceği anda tüketir; erken basış
  * kabukta saklı kalır ve sırası gelince işler.
  * ==========================================================================*/
 import { ARENA, HERO, ROLES } from './tuning.js';
@@ -7,15 +7,16 @@ import { TAU, clamp, lineDistance, turnBy, turnTo } from './geometry.js';
 import { alive, hitEnemy, sendBack, tell } from './combat.js';
 import { STAMPS } from './forge.js';
 import { RULES } from './mastery.js';
+import { stepUlti } from './ulti.js';
 
-/* kit: Demirci ve Ustalık'tan çıkan takım • life: canın payı (yarıda kalan perde) */
+/* kit: savaşa götürülen takım (gear.js) • life: canın payı (yarıda kalan perde) */
 export function createHero(kit, life = 1) {
   const hp = kit.hp * clamp(life, 0.01, 1);
   return {
     kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0,
-    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1 // Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
+    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0 // ult: ultinin dolumu (0–1) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
   };
 }
 const begin = (h, act) => { h.act = act; h.t = 0; };
@@ -68,6 +69,14 @@ function startSpin(w) {
   begin(h, 'spin');
   w.tally.spins++;
   tell(w, 'don_hazir', h.x, h.y);
+}
+
+/* Hazırlık boyunca nişan değişmez: karşıdaki nereye geleceğini görür. */
+function startUlti(w, mx, my) {
+  const h = w.hero, target = pickTarget(w, mx, my);
+  h.aim = target ? Math.atan2(target.y - h.y, target.x - h.x) : Math.hypot(mx, my) > 0.3 ? Math.atan2(my, mx) : h.face; h.ult = 0;
+  begin(h, 'ulti');
+  tell(w, 'ulti_basla', h.x, h.y, { id: h.kit.ulti.id, a: h.aim });
 }
 
 /* Kılıcın taradığı alan. Süpürme boyunca her adımda bakılır ki araya giren rakip de kesilsin. */
@@ -132,7 +141,8 @@ export function stepHero(w, input, dt) {
 
   /* Geçişler. ATIL her hamleyi keser; yalnızca kılıç dönerken ve darbe anında beklenir. */
   if (h.act === 'hurt' && h.t >= HERO.hurt.stun) begin(h, 'free');
-  if ((h.dashRest <= 0 || has.cift && h.spare) && h.act !== 'dash' && h.act !== 'hurt' && !spinning(h) && input.consume('atil')) startDash(w, mx, my);
+  if ((h.dashRest <= 0 || has.cift && h.spare) && h.act !== 'dash' && h.act !== 'hurt' && h.act !== 'ulti' && !spinning(h) && input.consume('atil')) startDash(w, mx, my);
+  else if (h.ult >= 1 && h.kit.ulti && (h.act === 'free' || h.act === 'swing') && w.enemies.some(alive) && input.consume('ulti')) startUlti(w, mx, my);
   else if (h.spinRest <= 0 && (h.act === 'free' || h.act === 'swing') && input.consume('don')) startSpin(w);
   else if (h.act === 'free') { const tap = input.consume('vur', HERO.tapBuffer); if (tap || input.held('vur')) startSwing(w, mx, my); }
 
@@ -159,7 +169,8 @@ export function stepHero(w, input, dt) {
     const { dist, time } = h.kit.dash, v = dist * (dashed(h.t + dt, time) - dashed(h.t, time)) / dt;
     forceX = h.dx * v; forceY = h.dy * v;
     if (h.t + dt >= time) { begin(h, 'free'); h.vx = h.dx * HERO.speed * 0.6; h.vy = h.dy * HERO.speed * 0.6; }
-  } else if (h.act === 'hurt') walk = 0.3;
+  } else if (h.act === 'ulti') { h.face = turnBy(h.face, h.aim, HERO.turn * 2 * dt); walk = stepUlti(w, dt); }
+  else if (h.act === 'hurt') walk = 0.3;
 
   if (h.act === 'dash') h.vx = h.vy = 0;
   else {

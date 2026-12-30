@@ -38,6 +38,7 @@ export const BOOK = Object.freeze({
     'hero.startSwing': 'Savuruşu başlatır: zincirin sırası, hedef ve sokulma payı.',
     'hero.startDash': 'Atılışı başlatır. Yön yoksa geri sıçrar.',
     'hero.startSpin': 'Dönüşün hazırlığını başlatır ve bekleyişini kurar.',
+    'hero.startUlti': 'Ultinin hazırlığını başlatır; nişan burada kilitlenir.',
     'hero.sweep': 'Kılıcın taradığı yerdeki herkesi bir kez keser. Kritik, damga ve kurallar burada işler.',
     'hero.pullIn': 'Girdap kuralı: çevrendekileri dibine çeker.',
     'hero.shadowCut': 'Gölge İzi kuralı: atılırken içinden geçtiğini keser.',
@@ -160,7 +161,10 @@ export const BOOK = Object.freeze({
   'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
     'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
     'fields.under': 'Alanın içinde duran rakipler kimler?',
+    'fields.inside': 'Bu gövde alanın içinde mi?',
     'fields.koz': 'Köz: içindeki rakibi yarım saniyede bir yakar.',
+    'fields.siginak': 'Sığınak: içinde duran kahramanı bütçesi kadar iyileştirir.',
+    'fields.shelter': 'Sığınağa giren oku söndürür, rakibi ağırlaştırır.',
     'fields.stepFields': 'Alanların saatini işletir, süresi dolanı kaldırır.'
   } },
   'core/runes.js': { ad: 'Rünler', ico: 'run', ne: 'Üç yuva, beş element, on tepkime.', islev: {
@@ -187,6 +191,35 @@ export const BOOK = Object.freeze({
     'runes.cakim': 'Çakım: ATIL\'ı doldurur, DÖN\'ü yaklaştırır.',
     'runes.curume': 'Çürüme: çevredekiler bir süre daha hafif vurur.'
   } },
+  'core/charms.js': { ad: 'Tılsımlar', ico: 'tilsim', ne: 'Hayatta tutan iki yuva, beş tılsım.', islev: {
+    'charms.pct': 'Payı yüzde olarak yazar.',
+    'charms.freshCharms': 'Boş yuvalar, alınmamış tılsımlar.',
+    'charms.isCharm': 'Böyle bir tılsım var mı?',
+    'charms.charmLock': 'Tılsım senin mi, alınabilir mi, neden alınamaz?',
+    'charms.charmSlotOpen': 'Tılsım yuvasının perdesi geçildi mi?',
+    'charms.setCharm': 'Yuvaya tılsım takar; başka yuvadaysa oradan taşır.',
+    'charms.activeCharms': 'Savaşa giren tılsımlar: açık yuvada duran, senin olanlar.',
+    'charms.joinCharms': 'Takılı tılsımları bekledikleri olaylara bağlar.'
+  } },
+  'core/ulti.js': { ad: 'Ulti', ico: 'ulti', ne: 'Dolum, hazırlık ve üç ultinin işi.', islev: {
+    'ulti.zeros': 'Her ulti için sıfır basamak.',
+    'ulti.freshUlti': 'Seçilmemiş ulti, alınmamış basamaklar.',
+    'ulti.isUlti': 'Böyle bir ulti var mı?',
+    'ulti.ultiLock': 'Ulti senin mi, alınabilir mi, neden alınamaz?',
+    'ulti.setUlti': 'Savaşa götürülecek ultiyi seçer.',
+    'ulti.rankBlocked': 'Basamak neden alınamıyor?',
+    'ulti.raiseUlti': 'Altınla bir basamak güçlendirir.',
+    'ulti.powerOf': 'Altın ve Kırık basamaklarından ultinin gücü.',
+    'ulti.activeUlti': 'Savaşa giren ulti ve gücü.',
+    'ulti.joinUlti': 'Dolumu isabet, blok, kusursuz ve ölüm olaylarına bağlar.',
+    'ulti.add': 'Dolumu artırır, dolunca haber verir.',
+    'ulti.strike': 'Ultinin bir rakibe indirdiği darbe; takımın gücüyle büyür.',
+    'ulti.stormReach': 'Fırtına çemberinin genişliği: DÖN menzilinle büyür.',
+    'ulti.firtina': 'Kılıç Fırtınası: çevrendekini aralıkla keser, okları düşürür.',
+    'ulti.yargi': 'Yargı: uzun yarıktaki herkesi bir kez vurur, kalkanı kırar.',
+    'ulti.siginak': 'Sığınak: kalkan verir ve yere çemberi serer.',
+    'ulti.stepUlti': 'Hazırlığı sayar, ultiyi işletir ve bitirir.'
+  } },
   'core/unlock.js': { ad: 'Kilitler', ico: 'kilit', ne: 'Rün, tılsım ve ultinin ortak açılma yolu.', islev: {
     'unlock.passed': 'Kaç perde bitirdin?',
     'unlock.lockOf': 'Bu senin mi, alınabilir mi, neden alınamaz?',
@@ -194,7 +227,7 @@ export const BOOK = Object.freeze({
     'unlock.cleanOwned': 'Kayıttan okunan listeden geçersiz adları ayıklar.'
   } },
   'core/gear.js': { ad: 'Takım', ico: 'zirh', ne: 'Kayıt ile savaş arasındaki tek köprü.', islev: {
-    'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık ve rünler birlikte.'
+    'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık, rünler, tılsımlar ve ulti birlikte.'
   } },
   'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
     'save.isObject': 'Gelen şey gerçekten bir kayıt mı?',
@@ -290,7 +323,15 @@ export const BOOK = Object.freeze({
     'auras.drawSign': 'Ayağın altındaki halka: izin kalan ömrü.',
     'auras.drawTags': 'Donan, eriyen ve çürüyen rakibin görünüşü.',
     'auras.koz': 'Yerdeki közü çizer.',
+    'auras.siginak': 'Sığınak çemberini ve kalan süresini çizer.',
     'auras.drawFields': 'Yerdeki bütün alanları çizer.'
+  } },
+  'view/surges.js': { ad: 'Ulti çizimi', ico: 'ulti', ne: 'Hazırlık alanı, doluluk kıvılcımları ve patlama.', islev: {
+    'surges.stormTurn': 'Fırtınadaki kılıcın o anki açısı.',
+    'surges.lane': 'Yargı\'nın yerdeki dikdörtgen yolu.',
+    'surges.drawOmen': 'Hazırlıkta etki alanını yere çizer ve doldurur.',
+    'surges.drawReady': 'Dolu ultiyi kahramanın çevresindeki üç kıvılcımla gösterir.',
+    'surges.drawSurge': 'Fırtınanın dönen ağzını veya Yargı\'nın ışığını çizer.'
   } },
   'view/snares.js': { ad: 'Tuzak çizimi', ico: 'dag', ne: 'Yerdeki iz, kehribar uyarı ve yanış.', islev: {
     'snares.disc': 'Tek bir daire yolu.',
@@ -418,7 +459,7 @@ export const BOOK = Object.freeze({
     'fight.onKey': 'Savaşta Esc ve P duraklatır.',
     'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.'
   } },
-  'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler sayfasının aklı.', islev: {
+  'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler ile Tılsım ve Ulti sayfalarının aklı.', islev: {
     'arsenal.tr': 'Sayıyı Türkçe yazar.',
     'arsenal.createArsenal': 'Sayfayı kurar.',
     'arsenal.emptySlot': 'Açık ama boş duran ilk yuva hangisi?',
@@ -428,9 +469,27 @@ export const BOOK = Object.freeze({
     'arsenal.change': 'Değişiklik olduysa yazar, ses çalar, sayfayı yeniler.',
     'arsenal.look': 'Dokunulan element senindeyse takar veya çıkarır, değilse gösterir.',
     'arsenal.take': 'Gerekirse elementi altınla alır, sonra yuvaya takar.',
-    'arsenal.put': 'Yuvayı değiştirir ve kurulan tepkimeyi sahnede oynatır.',
+    'arsenal.show.put': 'Yuvayı değiştirir ve kurulan tepkimeyi sahnede oynatır.',
+    'arsenal.priced': 'Bu kilit altınla mı açılıyor?',
+    'arsenal.short': 'Kaç altın eksik olduğunu yazar.',
+    'arsenal.row': 'Listedeki bir tılsım veya ultinin satır bilgisi.',
+    'arsenal.offer': 'Seçilenin düğmesi: tak, çıkar, al veya kilitli.',
+    'arsenal.freeHole': 'Takabileceğin bir tılsım varken boş duran ilk yuva hangisi?',
+    'arsenal.wares': 'Altının yeten kaç yeni tılsım ve ulti var?',
+    'arsenal.noUlti': 'Ultin açık ama hiçbiri seçili değil mi?',
+    'arsenal.firstOf': 'Listeden öne çıkacak ad: önce alabildiğin.',
+    'arsenal.openBoons': 'Tılsım ve Ulti sayfasını, yapılacak işi olan sekmeyle açar.',
+    'arsenal.draw': 'Açık sekmeyi, altını ve sahneyi yeniler.',
+    'arsenal.settle': 'Değişiklik olduysa yazar, ses çalar, sayfayı yeniler.',
+    'arsenal.charmPage': 'Tılsımlar sekmesinin yuvaları, listesi ve düğmesi.',
+    'arsenal.charmPage.put': 'Tılsımı seçili yuvaya takar veya yuvayı boşaltır.',
+    'arsenal.touch': 'Dokunulan tılsım senindeyse takar veya çıkarır, değilse gösterir.',
+    'arsenal.ultiPage': 'Ulti sekmesinin listesi, düğmesi ve güç basamakları.',
+    'arsenal.ultiPage.put': 'Ultiyi seçer veya bırakır.',
     'arsenal.runeNote': 'Menüdeki Rünler düğmesinin alt yazısı.',
-    'arsenal.runeMark': 'Rünler düğmesinin köşesindeki işaret.'
+    'arsenal.boonNote': 'Menüdeki Tılsım ve Ulti düğmesinin alt yazısı.',
+    'arsenal.boonMark': 'Tılsım ve Ulti düğmesinin köşesindeki işaret.',
+    'arsenal.opened': 'Bu perdenin bossu geçilince neler açılır?'
   } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
     'workshop.tr': 'Sayıyı Türkçe yazar.',
@@ -472,6 +531,8 @@ export const BOOK = Object.freeze({
     'practice.swarm': 'İki yana birer hamleci koyar.',
     'practice.showing': 'İki elementi takar ve tepkimesini oynatır.',
     'practice.runRune': 'Seçilen tepkimeyi döndürüp durur.',
+    'practice.boasting': 'Bir tılsımı veya ultiyi tek başına takıp sahnesini kurar.',
+    'practice.runBoon': 'Tılsım ve ulti gösterimini oynatır.',
     'practice.runShow': 'Gösterileri art arda döndürür.',
     'practice.start': 'Sıradaki gösteriyi başlatır.',
     'practice.runDemo': 'Ustalık sayfasının gösterimi.',
@@ -503,6 +564,7 @@ export const BOOK = Object.freeze({
     'fight-screen.boss': 'Bossun can ve denge çubuğu.',
     'fight-screen.cool': 'Düğmenin dolma göstergesi.',
     'fight-screen.steps': 'Çift Adım: kaç atılış hazır.',
+    'fight-screen.ulti': 'Takılı ultinin düğmesini gösterir, yoksa gizler.',
     'fight-screen.say': 'Ekranın ortasındaki kısa yazı.',
     'fight-screen.meet': 'Yeni rakip kartı.',
     'fight-screen.paused': 'Duraklatma penceresi.',
@@ -535,6 +597,12 @@ export const BOOK = Object.freeze({
     'rune-screen.gem': 'Bir elementin düğmesini, kilidini veya bedelini çizer.',
     'rune-screen.deal': 'Tak, çıkar veya al düğmesini çizer.',
     'rune-screen.meld': 'Bir tepkimenin satırını çizer.'
+  } },
+  'shell/boon-screen.js': { ad: 'Tılsım ve Ulti ekranı', ico: 'tilsim', ne: 'Canlı gösterim, iki sekme ve güç basamakları.', islev: {
+    'boon-screen.charm': 'Tılsım veya ulti ikonunu kurar.',
+    'boon-screen.showBoons': 'Sahneyi ve gövdeyi kurar.',
+    'boon-screen.show': 'Açık sekmenin yuvalarını, listesini ve düğmelerini yeniler.',
+    'boon-screen.boon': 'Bir tılsımın veya ultinin satırını çizer.'
   } },
   'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
     'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',

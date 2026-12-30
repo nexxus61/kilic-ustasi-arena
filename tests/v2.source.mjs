@@ -9,11 +9,11 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../v2/js/', import.meta.url);
 export const FILES = ['core/', 'view/', '', 'shell/'].flatMap(d => readdirSync(new URL(d, root)).filter(f => f.endsWith('.js') && !/^atlas/.test(f)).sort().map(f => d + f));
 /* Veri tablolarının küçük işlevleri: her biri tek satırlık bir değerdir, işlev sayılmaz. */
-const TABLES = ['SOUND', 'ON', 'DEMOS', 'MEET', 'PARTS', 'MASTERY', 'IDLE', 'SHOWS', 'SWING', 'DEFAULTS', 'AXES'];
+const TABLES = ['SOUND', 'ON', 'DEMOS', 'MEET', 'PARTS', 'MASTERY', 'IDLE', 'SHOWS', 'BOONS', 'HOOKS', 'SWING', 'DEFAULTS', 'AXES'];
 /* Nesne üzerinden çağrılan işlevler hangi dosyada? '*' her dosyada aynı adla anılır. */
 const HANDLES = {
   '*': { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings' },
-  fight: { screen: 'fight-screen' }, lobby: { screen: 'side-screens' }, settings: { screen: 'side-screens' }, workshop: { screen: ['forge-screen', 'mastery-screen'] }, arsenal: { screen: ['rune-screen'] }
+  fight: { screen: 'fight-screen' }, lobby: { screen: 'side-screens' }, settings: { screen: 'side-screens' }, workshop: { screen: ['forge-screen', 'mastery-screen'] }, arsenal: { screen: ['rune-screen', 'boon-screen'] }
 };
 const SHORT = 60; // bundan kısa iç ok işlevi, işlev sayılmaz
 const WORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'new', 'of', 'in', 'super', 'do', 'else']);

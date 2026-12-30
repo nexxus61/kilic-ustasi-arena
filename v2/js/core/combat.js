@@ -29,6 +29,7 @@ export function heal(w, share) {
 export function guardUp(w, share, renew = false) {
   const h = w.hero, was = h.shield, gain = h.hpMax * share;
   h.shield = Math.max(was, Math.min(h.hpMax * HERO.shield, renew ? gain : was + gain));
+  if (h.shield - was >= 1) tell(w, 'kalkan', h.x, h.y, { amount: h.shield - was });
   return h.shield - was;
 }
 /* Odalar arası dinlenme; bütçeden düşmez. */
@@ -40,7 +41,7 @@ export function setState(e, state, time = 0) { e.state = state; e.t = 0; e.time 
 /* ==================== RAKİBE DARBE ==================== */
 export const guarding = e => !!ROLES[e.role].guard && !e.broken && (e.state === 'roam' || e.state === 'windup');
 export function breakGuard(w, e, a = e.face) { if (!ROLES[e.role].guard || e.broken) return; e.broken = true; tell(w, 'kalkan_kir', e.x, e.y, { a }); }
-/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' • through: kalkan tutmaz
+/* hit: { dmg, poise, push, x, y, kind, crit } • x, y: darbenin geldiği yer • kind: 'vur' | 'don' | 'golge' | 'savrulma' | 'ok' | 'rakip' | 'tuzak' | 'tepkime' | 'koz' | 'firtina' | 'yargi' • through: kalkan tutmaz
  * step, trap: kaçıncı savuruş, hangi tuzak; olaya aynen yazılır
  * Dönen: 'hit' | 'block' | 'kill' */
 export function hitEnemy(w, e, hit) {
@@ -111,7 +112,7 @@ export function strikeHero(w, shape, source, dmg) {
   h.rhythm = 0;
   if (has.deri) h.spinRest *= STAMPS.leather; h.safe = HERO.hurt.safe; h.flash = 0.16;
   h.kx = Math.cos(a) * HERO.hurt.push; h.ky = Math.sin(a) * HERO.hurt.push;
-  if (h.act !== 'spin') { h.act = 'hurt'; h.t = 0; } // başlamış dönüş kesilmez: DÖN'ü kuşatmada kullanabilmelisin
+  if (h.act !== 'spin' && h.act !== 'ulti') { h.act = 'hurt'; h.t = 0; } // başlamış dönüş ve ulti kesilmez: DÖN'ü kuşatmada kullanabilmelisin
   w.tally.hits++; w.tally.lost += amount; w.tally.by[source.role] = (w.tally.by[source.role] || 0) + 1;
   tell(w, 'yara', h.x, h.y, { a, dmg: amount, role: source.role });
   if (h.hp <= 0) tell(w, 'yenilgi', h.x, h.y);

@@ -10,7 +10,7 @@ import { alive, kill } from './combat.js';
 export const STATUS = Object.freeze({
   boss: 0.4,
   kor: Object.freeze({ burn: 0.16 }), ayaz: Object.freeze({ haste: 0.86 }), simsek: Object.freeze({ frail: 1.25 }), pas: Object.freeze({ soft: 1.08 }), kul: Object.freeze({ force: 0.88 }),
-  erimis: Object.freeze({ soft: 1.22 }), donuk: Object.freeze({ haste: 0.04 }), curuk: Object.freeze({ force: 0.65 }), yorgun: Object.freeze({}) // yorgun: yeni tepkimeye hazır değil
+  erimis: Object.freeze({ soft: 1.22 }), donuk: Object.freeze({ haste: 0.04 }), curuk: Object.freeze({ force: 0.65 }), agir: Object.freeze({ haste: 0.6 }), yorgun: Object.freeze({}) // yorgun: yeni tepkimeye hazır değil
 });
 /* Aynı hâl üst üste binmez, süresi yenilenir. */
 export function afflict(e, id, time) { e.tags[id] = Math.max(e.tags[id] || 0, time); }

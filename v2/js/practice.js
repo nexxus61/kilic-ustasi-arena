@@ -12,6 +12,7 @@ import { createTraps } from './core/traps.js';
 import { kitOf } from './core/forge.js';
 import { withRules } from './core/mastery.js';
 import { REACTIONS } from './core/runes.js';
+import { isCharm } from './core/charms.js';
 import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
 import { drawTrap } from './view/snares.js';
 import { createScene } from './view/scene.js';
@@ -94,7 +95,7 @@ export function runAnvil(canvas, kit) {
 }
 
 /* ==================== KURAL GÖSTERİMİ ==================== */
-/* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
+/* put: [rol, dx, dy, ek] kahramana göre • ek.vur: gösterim başında saldırıya başlar • ek.gec: bu saniyede başlar • ek.kirik: kalkanı yoktur • can: kahramanın başlangıç canı (pay) • dolu: ulti hazırdır • play: [sn, hamle, x, y] • hold: VUR'un basılı olduğu aralık
  * Süreler takıma göre değişebilir: işlev verilirse kit ile çağrılır. */
 const H = 'hamleci', K = 'kalkanli', O = 'okcu', B = 'bekci';
 const circle = (n, d, role = H) => Array.from({ length: n }, (_, i) => [role, Math.cos(i / n * TAU + 0.35) * d, Math.sin(i / n * TAU + 0.35) * d]);
@@ -154,11 +155,23 @@ export const SHOWS = Object.freeze({
   curume: { len: twice(1.9), hold: both, put: [[H, 78, 0], ...swarm(120)] }
 });
 
+/* ==================== TILSIM VE ULTİ GÖSTERİMİ ==================== */
+export const BOONS = Object.freeze({
+  muska: { len: () => HIT + 1.3, hold: () => [HIT + 0.3, HIT + 0.9], put: guard },
+  tuy: { can: 0.6, len: () => HIT + 1.5, play: [[HIT - 0.06, 'atil', 1, 0.12]], hold: () => [HIT + 0.05, HIT + 0.6], put: guard },
+  kan: { can: 0.6, len: () => 2, hold: () => [0.3, 1.3], put: [[H, 76, -10, { hp: 1 }], [H, 104, 56, { hp: 1 }]] },
+  cark: { len: () => 1.8, play: [[0.4, 'don']], put: circle(5, 92) },
+  nefes: { can: 0.3, len: () => HIT + 1.7, hold: () => [HIT + 0.35, HIT + 1.2], put: guard },
+  firtina: { dolu: true, len: () => 3.3, play: [[0.3, 'ulti'], [0.9, 'yuru', 1, 0, 1.4]], put: [...circle(5, 104), [H, 260, 40], [H, 300, -50]] },
+  yargi: { dolu: true, at: [330, 500], len: () => 2.1, play: [[0.4, 'ulti']], put: [[K, 96, 0], [H, 176, 12], [H, 248, -10], [H, 318, 8]] },
+  siginak: { dolu: true, can: 0.6, len: () => 4.9, play: [[0.3, 'ulti']], put: [[O, 220, -70, { vur: true }], [O, -190, 110, { gec: 0.7 }], [H, 112, 62, { gec: 1.2 }]] }
+});
+
 /* Gösterimin dünyası: rakipler yerinde durur, yalnızca betikteki saldırıyı yapar. traps: [tür, dx, dy, yön, ilk bekleyiş] */
 function perform(demo, kit, rules = []) {
   const w = createBattle({ kit: { ...withRules(kit, rules), crit: 0 }, seed: 5 }), h = w.hero, [x, y] = demo.at || [420, 500];
   w.phase = 'resim'; w.axes = { ...axesAt(0), speed: 0 }; w.events.length = 0;
-  Object.assign(h, { x, y, px: x, py: y, face: 0 });
+  Object.assign(h, { x, y, px: x, py: y, face: 0, hp: h.hpMax * (demo.can || 1), ult: demo.dolu ? 1 : 0 });
   const late = [];
   for (const [role, dx, dy, more = {}] of demo.put) {
     const e = createEnemy(w, role, x + dx, y + dy), poise = more.denge?.(kit) || 4000;
@@ -204,6 +217,9 @@ export const runDemo = (canvas, quality, pick, onPass) => runShow(canvas, qualit
 /* pick(): { id, kit } — tepkimenin iki elementi ilk iki yuvaya takılır. */
 export const showing = (id, kit) => perform(SHOWS[id], { ...kit, runes: [...REACTIONS[id].of, ''] });
 export const runRune = (canvas, quality, pick) => runShow(canvas, quality, () => { const { id, kit } = pick(); return id + JSON.stringify(kit); }, () => showing(pick().id, pick().kit), 1);
+/* Tılsım tek başına takılır; ulti kendi gücüyle gösterilir. */
+export const boasting = (id, kit, power = 1) => perform(BOONS[id], { ...kit, ...(isCharm(id) ? { charms: [id, ''] } : { ulti: { id, power } }) });
+export const runBoon = (canvas, quality, pick) => runShow(canvas, quality, () => { const { id, kit } = pick(); return id + JSON.stringify(kit); }, () => boasting(pick().id, pick().kit, pick().power), 1);
 /* pick(): gösterilecek rakibin rolü veya tuzağın türü */
 export const runMeeting = (canvas, quality, pick) => runShow(canvas, quality, pick, () => meeting(pick()), 1);
 

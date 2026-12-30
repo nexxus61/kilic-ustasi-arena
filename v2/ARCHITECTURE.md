@@ -12,7 +12,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 5 | Ustalık | Yazıldı |
 | – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı |
 | – | Motor Odası: motorun içini gösteren admin bölümü. Yeni kural yok | Yazıldı |
-| 6 | Paket 1: Tuzaklar, Rünler, Tılsımlar, Ulti | Sürüyor (Tuzaklar ve Rünler yazıldı) |
+| 6 | Paket 1: Tuzaklar, Rünler, Tılsımlar, Ulti | Yazıldı |
 | 7 | Paket 2: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
@@ -38,7 +38,7 @@ js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği 
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
 js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, sonucunu kayda işler
 js/workshop.js Demirci ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
-js/arsenal.js Rünler sayfası: aynı görev, öteki güçler için
+js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
@@ -63,6 +63,8 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı yalnızca burada değişir |
 | `core/hooks.js` | Kuralın olaya bağlandığı tek yer: `listen` ve her adımın sonunda `hear` |
 | `core/runes.js` | Rünler: yuvalar, beş element, on tepkime |
+| `core/charms.js` | Tılsımlar: iki yuva, beş tılsım; hepsi `heal` ve `guardUp` üzerinden |
+| `core/ulti.js` | Ulti: dolum, ortak hazırlık, üç ultinin işi, güç basamakları |
 | `core/status.js`, `core/fields.js` | Rakibin üstündeki geçici hâller; savaşta yere serilen alanlar |
 | `core/unlock.js` | Rün, tılsım ve ultinin ortak açılma yolu: önce perde, sonra altın |
 | `core/gear.js` | Kayıttan savaş takımı (`gearOf`). Savaş kaydı bilmez, yalnızca takımı okur |
@@ -71,7 +73,7 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
-| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
@@ -116,7 +118,7 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 ## Yol ve boss
 
 - **Odalar.** İlk perde elle kuruludur: her rakip önce tek başına öğrenilir. Sonrası `MIXES` kurgularından, bölümün bütçesiyle ve tohumla kurulur: aynı bölüm herkese aynı odadır, arka arkaya aynı kurgu gelmez.
-- **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci ve Ustalık'tan beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
+- **Rakip gücü.** `growthAt` can, denge ve darbeyi yolun o yerinde Demirci, Ustalık, rün, tılsım ve ultiden beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
 - **Tavanlar.** Bir odadaki bütün iyileşme (`heal`) canın en çok %25'idir, anlık kalkan (`guardUp`) en çok %20'si. İkisi de `combat.js`'te zorlanır: yeni sistem canı veya kalkanı kendi yazamaz, birim testi kaynağı tarar.
 - **Can.** Odalar arasında canın onda biri döner (`breathe`, oda bütçesinden düşmez). Duraklatıp çıkan aynı odaya **çıktığı canla** döner, ama odaya girdiği candan fazlasıyla değil; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
 - **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
@@ -160,6 +162,37 @@ Savuruş rakipte **iz** bırakır; ize başka bir element değince iz tükenir v
 - **Büyüme.** Tepkimenin hasarı ilk savuruşun, denge kırışı Balçak'ın katıdır: güç tavanı yükselince ayrıca ayar istemez.
 - **Ekran.** Rakibin ayağındaki halka izin kalan ömrü, başındaki işaret elementidir; her kalitede aynı çizilir. Yeni tepkime `practice.js` → `SHOWS` sahnesiyle gelir.
 
+## Tılsımlar
+
+Tılsım güç değil dayanma verir. Beşi de `CHARM` sayılarını okur; metin aynı sabitten üretilir.
+
+| Tılsım | Ne zaman | Ne verir | Açılışı |
+|---|---|---|---|
+| Kale Muskası | Odaya girince | Canının %10'u kadar kalkan | Perde 2, bedava |
+| Ak Tüy | Kusursuz kaçınma | Canının %3'ü | Perde 3, 90 altın |
+| Kan Taşı | Düşen her rakip | Canının %2,5'i | Perde 4, 120 altın |
+| Demir Çark | DÖN'ün kestiği her rakip | %2,5 kalkan | Perde 6, 150 altın |
+| Son Nefes | Canın %25'in altına inince, odada bir kez | %15 kalkan, 0,8 sn dokunulmazlık | Perde 7, 170 altın |
+
+- **Yuva.** İki yuva, Perde 2 ve 5 bitince açılır. Bir tılsım tek yuvada durur.
+- **Tavan.** Hepsi `heal` ve `guardUp` ile verir: odada en çok %25 can, anda en çok %20 kalkan. Hangi rün ve ulti eşlik ederse etsin birim testi iki sınırı her adımda denetler; en güçlü takım bile yerinde durursa yenilir.
+
+## Ulti
+
+Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz kaçınma on vuruşa bedeldir (%14). Dolum odalar arasında kalır, yeni perdeye boş başlanır.
+
+| Ulti | İşi | Açılışı |
+|---|---|---|
+| Kılıç Fırtınası | 2,2 sn çevrende dönen kılıç: yürürken keser, okları düşürür | Perde 3, bedava |
+| Yargı | Önündeki uzun yarıkta herkese tek ağır darbe; kalkanı kırar | Perde 5, 150 altın |
+| Sığınak | 4 sn çember: oklar söner, giren rakip ağırlaşır, %10 kalkan ve içinde kaldıkça en çok %8 can (oda bütçesinden) | Perde 7, 180 altın |
+
+- **Hazırlık** üçünde de `WINDUP` = 0,42 sn'dir ve yere çizilir. Nişan başta kilitlenir; hazırlıkta darbe yemek ultiyi bozmaz, ATIL da kurtarmaz. Sınırı 0,35–0,50 sn'dir ve bütün rakipler (Ayna dahil) aynı süreyi görür.
+- **Güç** ilk savuruşun katıdır, Demirci büyüdükçe büyür. Altınla üç basamak vardır (her biri %10; 70, 120, 170 altın).
+- **Kırık.** Ayna Düellosu'nun parasıdır. Yeri kayıtta hazırdır (`kirik`, `ulti.kirik`): beş basamak, her biri %5. Şimdilik hiçbir yerden kazanılmaz ve ekranda görünmez; `RANK.kirik` bedelini Paket 2 ekler.
+- **Düğme.** ULTİ yalnızca takılıysa çizilir, aşağıdan yukarı dolar. Klavyede `Q`; dokunmatik olmayan ekranda düğme köşede tek başına durur. Rakip yokken basış harcanmaz.
+- **Ekran.** Tılsım ve ulti tek sayfadadır (`arsenal.js` → `openBoons`). Yenisi `practice.js` → `BOONS` sahnesi ve ikonuyla gelir.
+
 ## Altın ve Demirci
 
 - **Altın** yalnızca temizlenen odadan gelir: düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 75 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
@@ -181,7 +214,7 @@ Savuruş rakipte **iz** bırakır; ize başka bir element değince iz tükenir v
 
 ## Arayüz
 
-- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler ve Antrenman kapılardır; yapılacak iş varsa kapıda işaret durur.
+- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Antrenman kapılardır; yapılacak iş varsa kapıda işaret durur.
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
 - **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
 - **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
@@ -215,13 +248,16 @@ kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve can�
 demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
 runler     { acik: [altınla alınan elementler], yuva: [element, element, element] }   boş yuva ''
+tilsim     { acik: [altınla alınan tılsımlar], yuva: [tılsım, tılsım] }
+ulti       { acik: [altınla alınan ultiler], secili: ulti veya '', altin: { ulti: 0–3 }, kirik: { ulti: 0–5 } }
+kirik      eldeki Kırık; Paket 2'ye kadar 0
 tanidik    tanıtım kartı gösterilmiş rakipler ve tuzaklar; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
-- Şema 4'te rün yoktu: ilerleme aynen taşınır, yuvalar boş gelir. Perdesi geçilmemiş yuva ve alınmamış element boşalır.
+- Şema 4'te rün, tılsım, ulti ve Kırık yoktu: ilerleme aynen taşınır, yuvalar boş gelir. Perdesi geçilmemiş yuva, alınmamış element, tılsım ve ulti boşalır; senin olmayan ultinin basamağı sıfırlanır.
 - Şema 3'te Ustalık yoktu: ilerleme aynen taşınır, geçilen perdelerin puanı hazır bekler. Kazanılandan çok puan yazan kayıtta puanlar sıfırlanır, seçimler kalır.
 - Şema 2'de yalnızca antrenman sonuçları vardı, taşınır. Şema 1 boş iskeletti: açılınca yenilenir, yalnızca `kurucu` taşınır.
 - Kayıt oda temizlenince, duraklatınca, yenilince ve Demirci'de yazılır; dövüşün içinde yazma yoktur. Oda altını, ilerleme ve kaldığın yer tek yazmada gider: biri olmadan öteki kalmaz.

@@ -30,13 +30,14 @@ export const LESSONS = Object.freeze({
   2: 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.',
   3: 'DÖN: çevreni saran rakiplerin hepsini keser ve iter.'
 });
-const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E' };
-/* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli */
-export const moveTexts = (touch, short = false) => [
+const PC = { yuru: 'WASD', vur: 'Boşluk', atil: 'Shift', don: 'E', ulti: 'Q' };
+/* touch: dokunmatik cihaz mı • short: ilk savaşın kartı için tek satırlık hâli • ulti: takılı bir ulti var mı */
+export const moveTexts = (touch, short = false, ulti = false) => [
   { k: 'yuru', ico: 'yon', ad: 'Yürü', ne: touch ? 'Ekranın sol tarafına dokunup sürükle.' : short ? 'Ok tuşları da olur.' : 'Ok tuşları da olur. Kılıç en yakın rakibe kendisi döner.' },
   { k: 'vur', ico: 'kilic', ad: 'VUR', ne: short ? 'Basılı tut. Üçüncü savuruş en sertidir.' : `Basılı tut${touch ? '' : ', sol tık da olur'}. Kılıç en yakın rakibe kendisi döner, üçüncü savuruş en sertidir.` },
   { k: 'atil', ico: 'atil', ad: 'ATIL', ne: short ? 'Darbeden kaçırır.' : 'Darbeden kaçırır. Tam vaktinde atılırsan rakipler yavaşlar ve ATIL hemen geri gelir.' },
-  { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' }
+  { k: 'don', ico: 'don', ad: 'DÖN', ne: short ? 'Çevreni keser, okları düşürür.' : 'Çevreni keser ve iter, kalkanı kırar, okları düşürür.' },
+  ...(ulti ? [{ k: 'ulti', ico: 'ulti', ad: 'ULTİ', ne: 'Vurdukça ve en çok tam vaktinde ATIL\'dıkça dolar. Dolunca bas: kısa bir hazırlıktan sonra patlar.' }] : [])
 ].map(m => (touch ? m : { ...m, key: PC[m.k] }));
 export const RULES = Object.freeze([
   { ico: 'uyari', ad: 'Kızıl alan', ne: 'Darbenin ineceği yerdir. Beyaz kenar alınca artık seni izlemez: o an çık.' },

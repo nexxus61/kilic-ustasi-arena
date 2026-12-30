@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { ROLES, TICK, TRAPS } from './core/tuning.js';
 import { createBattle, isOver, step } from './core/battle.js';
+import { ULTIS } from './core/ulti.js';
 import { createScene } from './view/scene.js';
 import { freezeOf, slowOf, soundOf } from './view/reactions.js';
 import { showFight } from './shell/fight-screen.js';
@@ -26,7 +27,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     seed = (seed * 16807 + 11) % 2147483647;
     w = createBattle({ ...setup(), seed }); met = new Set();
     debt = freeze = slow = over = 0; ended = false;
-    input.clear(true); screen.close(); if (gold) screen.gold(gold()); layout(); run();
+    input.clear(true); screen.close(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad); layout(); run();
   }
   function layout() {
     if (stopped) return;
@@ -57,6 +58,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     screen.life(h.hp, h.hpMax, h.shield);
     screen.cool('atil', has.cift && h.spare ? 0 : Math.min(1, h.dashRest / dash.rest)); if (has.cift) screen.steps(h.dashRest <= 0 ? 2 : h.spare);
     screen.cool('don', Math.min(1, h.spinRest / spin.rest));
+    if (h.kit.ulti) screen.cool('ulti', 1 - h.ult);
     showBoss();
   }
   function showBoss() {
@@ -70,7 +72,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
       const sound = soundOf(e); if (sound) audio.play(sound);
       if (!calm) freeze = Math.max(freeze, freezeOf(e));
       slow = slowOf(e) || slow;
-      if (e.type === 'yara') feel.buzz(35);
+      if (e.type === 'yara') feel.buzz(35); if (e.type === 'ulti_hazir') feel.buzz(20);
       if (e.type === 'oda') enter(e.room);
       if (e.type === 'yenilgi') { feel.buzz([60, 50, 120]); onLost(w); } // hemen: sonuç ekranını beklemeden kapatan yenilgiden kaçamasın
       if (e.type === 'temiz') {

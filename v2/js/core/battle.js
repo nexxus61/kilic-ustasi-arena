@@ -14,6 +14,8 @@ import { hear } from './hooks.js';
 import { wear } from './status.js';
 import { stepFields } from './fields.js';
 import { joinRunes } from './runes.js';
+import { joinCharms } from './charms.js';
+import { joinUlti } from './ulti.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
 export const pressureOf = (level, room, rooms) => LEVELS[level].base + ROOM.ramp * (rooms > 1 ? room / (rooms - 1) : 0);
@@ -32,10 +34,10 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     random: createRandom(seed), ids: 0, blows: 0, dice: 0, gap: 0, slow: 0, slowAt: -99, axes: null, growth: null, helped: 0, loot: 0, gold: 0, // loot: yerde duran altın; oda temizlenince gold'a geçer
     healed: 0, entry: life, run: 0, hunt: 0, landed: 0, // healed: bu odada dönen can • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
     hero: null, enemies: [], arrows: [], traps: [], fields: [], events: [], news: [], hooks: {}, // events: ekran için • news, hooks: kurallar için (hooks.js)
-    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0 } // trapped: tuzağın vurduğu rakip
+    tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
-  joinRunes(w);
+  joinRunes(w); joinCharms(w); joinUlti(w);
   enterRoom(w, 0);
   return w;
 }

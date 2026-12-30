@@ -3,7 +3,6 @@
  * her grafik seviyesinde aynı çizilir; yalnızca trim ve light süstür.
  * ==========================================================================*/
 import { TAU } from '../core/geometry.js';
-import { FIELDS } from '../core/fields.js';
 import { MARK } from '../core/runes.js';
 
 /* Elementin rengi: iz, tepkime ve menü aynı tablodan okur. */
@@ -40,9 +39,16 @@ export function drawTags(g, e, x, y, p, clock) {
 }
 const FLOOR = {
   koz(g, f, p, clock) {
-    const fade = Math.min(1, f.t / 0.2, (FIELDS.koz.time - f.t) / 0.5);
+    const fade = Math.min(1, f.t / 0.2, (f.time - f.t) / 0.5);
     g.beginPath(); g.arc(f.x, f.y, f.r, 0, TAU); g.fillStyle = `rgba(255,96,28,${0.2 * fade})`; g.fill(); g.lineWidth = 2.6; g.strokeStyle = `rgba(255,150,74,${0.85 * fade})`; g.stroke();
     for (let i = 0; i < (p.trim ? 14 : 7); i++) { const a = i * 2.399, d = f.r * Math.sqrt((i + 0.5) / 14) * 0.92, k = 0.55 + 0.45 * Math.sin(clock * 5 + i * 1.7); g.fillStyle = `rgba(${i % 3 ? '255,140,52' : '255,220,130'},${k * fade})`; g.beginPath(); g.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 2.4 + 1.6 * k, 0, TAU); g.fill(); }
+  },
+  siginak(g, f, p, clock) {
+    const fade = Math.min(1, f.t / 0.25, (f.time - f.t) / 0.5), r = f.r * Math.min(1, 0.5 + f.t * 2);
+    g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fillStyle = `rgba(110,190,255,${0.16 * fade})`; g.fill(); g.lineWidth = 4; g.strokeStyle = `rgba(196,232,255,${0.9 * fade})`; g.stroke();
+    g.beginPath(); g.arc(f.x, f.y, r - 9, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, 1 - f.t / f.time)); g.lineWidth = 3; g.strokeStyle = `rgba(255,214,120,${0.85 * fade})`; g.stroke(); // kalan süre
+    if (!p.trim) return;
+    g.lineWidth = 1.6; g.strokeStyle = `rgba(196,232,255,${0.4 * fade})`; for (let i = 0; i < 6; i++) { const a = clock * 0.35 + i / 6 * TAU, b = a + TAU / 3; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r * 0.86, f.y + Math.sin(a) * r * 0.86); g.lineTo(f.x + Math.cos(b) * r * 0.86, f.y + Math.sin(b) * r * 0.86); g.stroke(); }
   }
 };
 export function drawFields(g, w, p, clock) { for (const f of w.fields) FLOOR[f.kind](g, f, p, clock); }

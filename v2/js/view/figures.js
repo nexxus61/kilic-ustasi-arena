@@ -4,6 +4,8 @@
  * ==========================================================================*/
 import { HERO, ROLES } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
+import { WINDUP } from '../core/ulti.js';
+import { stormTurn } from './surges.js';
 
 const EDGE = '#141017';
 const BIG = 1.22;  // gövde, çarpıştığı daireden biraz büyük çizilir: kıl payı kaçışlar oyuncudan yana görünür
@@ -31,6 +33,7 @@ function swordPose(h) {
     return { a: mix(-side * end, side > 0 ? -0.75 : REST, k * 0.8), out: mix(21, 15, k) };
   }
   if (h.act === 'spin') { const s = h.kit.spin; if (h.t < s.windup) return { a: mix(REST, 2.3, ease(h.t / s.windup)), out: 14 }; if (h.t < s.windup + s.active) return { a: 2.3 - TAU * 1.3 * (h.t - s.windup) / s.active, out: 24 }; return { a: mix(2.3 - TAU * 1.3, REST - TAU, ease((h.t - s.windup - s.active) / s.recover)), out: 16 }; }
+  if (h.act === 'ulti') { const t = h.t - WINDUP, { id } = h.kit.ulti; if (t < 0) return { a: mix(REST, 2.9, ease(h.t / WINDUP)), out: mix(15, 5, ease(h.t / WINDUP)) }; return id === 'firtina' ? { a: stormTurn(t), out: 24 } : id === 'yargi' ? { a: 0, out: mix(44, 16, ease(t / 0.5)) } : { a: 0, out: 12 }; }
   if (h.act === 'dash') return { a: 2.5, out: 14 };
   return { a: h.chain > 0 && h.step !== 1 ? mix(REST, -0.75, h.chain / HERO.chainKeep) : REST, out: 15 };
 }

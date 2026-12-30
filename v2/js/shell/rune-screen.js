@@ -27,16 +27,17 @@ export function showRunes({ onBack }) {
     }
   };
 }
-function socket(s) {
+/* sign(ad): takılı olanın ikonu. Aynı yuva, tılsım sayfasında da çizilir. */
+export function socket(s, sign = rune) {
   const b = pickable(button('', s.run, `seg slot-pick${s.open ? '' : ' shut'}`), s.on, `yuva-${s.id}`);
-  b.replaceChildren(s.el ? rune(s.el) : icon(s.open ? 'usta' : 'kilit', 'ico hole'), el('b', { textContent: s.text }), el('small', { textContent: s.ad })); return b;
+  b.replaceChildren(s.el ? sign(s.el) : icon(s.open ? 'usta' : 'kilit', 'ico hole'), el('b', { textContent: s.text }), el('small', { textContent: s.ad })); return b;
 }
 function gem(e) {
   const b = pickable(button('', e.run, `seg gem${e.worn ? ' worn' : ''}${e.lock === 'yol' ? ' shut' : ''}`), e.on, `el-${e.id}`);
   b.replaceChildren(rune(e.id), el('b', { textContent: e.ad }), e.lock === 'yol' ? icon('kilit', 'ico lock') : e.lock ? coin(e.price) : el('small', { textContent: e.text }));
   if (e.lock === 'yol') b.append(el('span', { className: 'sr', textContent: e.text })); return b;
 }
-const deal = p => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon('kilit'), el('span', { textContent: p.text }), p.price ? coin(p.price) : null), p.off), 'tak');
+export const deal = (p, k = 'tak') => keyed(off(el('button', { type: 'button', className: `btn buy${p.off || p.quiet ? '' : ' primary'}`, onclick: p.run }, p.off && !p.price && icon(p.done ? 'tamam' : 'kilit'), el('span', { textContent: p.text }), p.price ? coin(p.price) : null), p.off), k);
 function meld(r) {
   const b = pickable(button('', r.run, `seg meld${r.live ? ' live' : ''}`), r.on, `tepkime-${r.id}`);
   b.replaceChildren(el('span', { className: 'duo', 'aria-hidden': 'true' }, ...r.of.map(id => rune(id))), el('b', { textContent: r.ad }), el('small', { textContent: r.ne })); if (r.live) b.append(el('span', { className: 'sr', textContent: ' Takılı rünlerinle çıkar.' })); return b;
