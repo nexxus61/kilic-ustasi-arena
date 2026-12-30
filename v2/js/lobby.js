@@ -25,6 +25,7 @@ import { kitOf } from './core/forge.js';
 import { gearOf } from './core/gear.js';
 import { TRAITS } from './core/traits.js';
 import { forgeName, shardsOf } from './core/embers.js';
+import { BETRAYAL, atGate, crossGate } from './core/story.js';
 import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
@@ -110,9 +111,15 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       });
     }
   }
+  /* Büyük Kapı'nın ardına bir kez sorularak geçilir: Demirci değişir, yol sertleşir. */
+  async function gate() {
+    if (!await ask('Büyük Kapı açıldı', 'Kapının ardında rakipler çok daha sert. Demirci\'nin gücü bir yerde biter; orada Yasak Ocak\'ın kırılımları yol açar. Geride bıraktığın her bölüme dönebilirsin.', 'Kapıdan geç', 'primary')) return false;
+    crossGate(getSave()); persist(); log('yol: Büyük Kapı geçildi'); return true;
+  }
   async function fresh(act) {
     const { kosu } = getSave();
     if (kosu && kosu.bolum > firstOf(actOf(kosu.bolum)) && !await ask('Kaldığın yer silinsin mi?', `Bölüm ${kosu.bolum} seni bekliyor. Perde ${act} baştan başlarsa oraya bu canla dönemezsin. Altının, Demirci'n ve ustalığın kalır.`, 'Evet, baştan başla')) return;
+    if (firstOf(act) > BETRAYAL && atGate(getSave()) && !await gate()) return;
     playRoad(act, firstOf(act), 1);
   }
 
@@ -158,7 +165,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
       onLost() { getSave().kosu = null; first = firstOf(act); life = 1; settle(); },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', n = w.plan.rooms[w.room].bolum, more = won && act < ACTS, can = shop.ready(s), left = pointsLeft(s);
-        const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
+        const next = [more ? `Sonraki Perde • ${act + 1}` : 'Perdeyi Tekrarla', () => { if (more && atGate(s) && firstOf(act + 1) > BETRAYAL) return leave(() => { open(); fresh(act + 1); }); if (more) act++; first = firstOf(act); life = 1; again(); }, 'kilic'], retry = ['Yeniden Dene', again, 'yenile'];
         const smith = [forgeName(s), () => leave(shop.openForge), 'ors'], learn = left ? ['Ustalık', () => leave(shop.openMastery), 'usta'] : null;
         return {
           heading: won ? `Perde ${act} bitti` : 'Yenildin', record: won && act === ACTS ? 'Bin bölümü geçtin. Yolun sonundasın.' : '',

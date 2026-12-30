@@ -7,7 +7,8 @@ import { ACT, CURVES, actPlan, budgetAt, goldAt, growthAt, helpersAt, pressureAt
 import { PARTS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade } from '../core/forge.js';
 import { freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
-import { COST, emberOpen, shardsOf } from '../core/embers.js';
+import { COST, emberOpen, forgeName, shardsOf } from '../core/embers.js';
+import { crossGate } from '../core/story.js';
 import { ELEMENTS, REACTIONS, SLOTS, TRAP_RUNE, reactionOf, setRune, slotOpen } from '../core/runes.js';
 import { CHARM, CHARMS, setCharm } from '../core/charms.js';
 import { ULTIS, activeUlti, raiseUlti, setUlti } from '../core/ulti.js';
@@ -38,7 +39,7 @@ export const NODES = Object.freeze([
   { id: 'can', ad: 'Can', ico: 'can', yer: [0, 3], ne: 'On oda boyunca taşınır. Kalkan canından önce kırılır.', islev: ['combat.strikeHero', 'combat.soften', 'combat.heal', 'combat.guardUp', 'hero.createHero'], hesap: ['can', 'yara', 'iyiles', 'kalkan'] },
   { id: 'denge', ad: 'Denge', ico: 'balcak', yer: [1, 3], ne: 'Her rakibin gizli ikinci canı. Bitince sersemler, sonra daha sert kurulur.', islev: ['combat.hitEnemy', 'combat.stagger'], hesap: ['denge'] },
   { id: 'rakipler', ad: 'Rakipler', ico: 'uyari', yer: [2, 3], ne: 'İzle, kilitlen, vur, açık kal: her saldırı bu dört adımdan geçer. Darbeleri birbirine de değer.', islev: ['enemies.stepEnemy', 'enemies.giveTurns', 'enemies.roam', 'enemies.stalk', 'enemies.hurtFriends'], hesap: ['uyari', 'alan', 'onu', 'dost'] },
-  { id: 'boss', ad: 'Boss', ico: 'kafa', yer: [3, 3], ne: 'Her onuncu bölüm. Yarı canında öfkelenir, azaldıkça yardım çağırır.', islev: ['battle.watchBoss', 'enemies.movesFor', 'road.helpersAt'], hesap: ['boss'] },
+  { id: 'boss', ad: 'Boss', ico: 'kafa', yer: [3, 3], ne: 'Her onuncu bölüm; her ellincisi adı olan bir büyük boss. Yarı canında öfkelenir, azaldıkça yardım çağırır.', islev: ['battle.watchBoss', 'enemies.movesFor', 'road.helpersAt'], hesap: ['boss'] },
   { id: 'bolum', ad: 'Bölüm', ico: 'yol', yer: [0, 4], ne: 'Yolun tek sayısı. Zorluk, oda, altın ve sınırların hepsi bundan türer.', islev: ['road.roomPlan', 'road.actPlan', 'save.clearRoom'], hesap: ['oda', 'sinir'] },
   { id: 'baski', ad: 'Baskı', ico: 'hedef', yer: [1, 4], ne: 'Zorluğun tek düğmesi. Sekiz ayarı birlikte sıkıştırır.', islev: ['road.pressureAt', 'tuning.axesAt', 'tuning.mix'], hesap: ['baski'] },
   { id: 'guc', ad: 'Rakip gücü', ico: 'agiz', yer: [2, 4], ne: 'Rakibin canı, dengesi ve darbesi, senden beklenen güç kadar büyür.', islev: ['road.growthAt', 'enemies.createEnemy'], hesap: ['guc'] },
@@ -53,6 +54,7 @@ export const NODES = Object.freeze([
   { id: 'gorev', ad: 'Günlük Görev', ico: 'gorev', yer: [3, 6], ne: 'Her gün üç iş. Savaşın haberlerini dinler, savaşa hiçbir şey eklemez.', islev: ['daily.rollDaily', 'daily.tasksOf', 'daily.joinDaily', 'daily.collectDaily'], hesap: ['gorev'] },
   { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', yer: [0, 7], ne: 'İz, parıltı, amblem ve unvan. Yalnızca görünür; hiçbir hesap onu okumaz.', islev: ['showcase.pieceLock', 'showcase.buyPiece', 'showcase.wearPiece', 'showcase.styleOf'], hesap: ['vitrin'] },
   { id: 'ocak', ad: 'Yasak Ocak', ico: 'oz', yer: [1, 7], ne: 'Kalıcı güç 550\'de biter. Sonrası beş parçanın kırılımlarıdır: düz güç değil, yeni bir davranış.', islev: ['embers.forgeEmber', 'embers.setEmber', 'embers.activeEmbers', 'embers.joinEmbers'], hesap: ['ocak'] },
+  { id: 'hikaye', ad: 'Hikâye', ico: 'kitap', yer: [3, 7], ne: 'İki kitap, on çağ, sahnelerin sırası ve dört final. Metin tutmaz, güce dokunmaz.', islev: ['story.epochOf', 'story.crossGate', 'story.dueScene', 'story.seeScene', 'story.chooseEnding', 'story.cleanStory'], hesap: [] },
   { id: 'nitelik', ad: 'Nitelik', ico: 'kafa', yer: [2, 7], ne: 'İlk çağdan sonra bazı rakipler bir huyla gelir. Huyu başındaki mühürden okunur; uyarısı kısalmaz.', islev: ['traits.traitsAt', 'traits.markWaves', 'traits.wearTrait', 'traits.paceOf'], hesap: ['huy'] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
@@ -151,8 +153,10 @@ export const LINKS = Object.freeze([
   { a: 'ayna', b: 'vitrin', ne: 'Yendiğin kademeler ayna işlemeli parçaları açar.', kanit: () => ({ yap: '3. kademeyi yen', ad: 'Ayna izi', once: openOf('iz', 'ayna', {}), sonra: openOf('iz', 'ayna', { ayna: 3 }) }) },
   { a: 'gorev', b: 'vitrin', ne: 'Biten görevlerin toplamı da parça açar.', kanit: () => ({ yap: 'On beşinci görevi bitir', ad: 'Gün Doğumu izi', once: openOf('iz', 'gunes', { gorev: 14 }), sonra: openOf('iz', 'gunes', { gorev: 15 }) }) },
   { a: 'bolum', b: 'ocak', ne: '500\'ü geçince ocak yanar; sonraki her boss Çatlak Özü bırakır, büyük bosslar iki tane.', kanit: () => ({ yap: 'Bölüm 500 → 550', ad: 'Çatlak Özü', once: shardsOf(500), sonra: shardsOf(550) }) },
-  { a: 'altin', b: 'ocak', ne: 'Demirci dolunca altının işi kırılımlardır.', kanit: () => ({ yap: '500. bölümü geç', ad: 'Ocak', once: emberOpen({ enBolum: 499 }) ? 'Yanıyor' : 'Sönük', sonra: emberOpen({ enBolum: 500 }) ? 'Yanıyor' : 'Sönük' }) },
+  { a: 'altin', b: 'ocak', ne: 'Demirci dolunca altının işi kırılımlardır.', kanit: () => { const s = owned(500), say = () => (emberOpen(s) ? 'Yanıyor' : 'Sönük'), once = say(); crossGate(s); return { yap: 'Büyük Kapı\'dan geç', ad: 'Ocak', once, sonra: say() }; } },
   { a: 'ocak', b: 'takim', ne: 'Seçtiğin kırılımlar takımla savaşa girer; hazır sayıların değişmez.', kanit: () => ({ yap: 'Çelik Yankısı\'nı üçüncü kademeye çıkar', ad: '3. savuruşun götürdüğü', once: lab.measureFracture(base, 0), sonra: lab.measureFracture(base, 3) }) },
+  { a: 'bolum', b: 'hikaye', ne: 'Yüz bölüm bir çağdır. İkinci Kitap, 500\'den sonra Büyük Kapı\'dan geçilince açılır.', kanit: () => { const s = owned(500), once = s.hikaye.kitap; crossGate(s); return { yap: '500\'ü geç, Büyük Kapı\'dan yürü', ad: 'Kitap', once, sonra: s.hikaye.kitap }; } },
+  { a: 'hikaye', b: 'ocak', ne: 'İkinci Kitap Demirci\'yi Yasak Ocak yapar. Seviyelerin, damgaların ve altının aynen kalır.', kanit: () => { const s = owned(500), once = forgeName(s); crossGate(s); return { yap: 'İkinci Kitap\'ı aç', ad: 'Örsün başında', once, sonra: forgeName(s) }; } },
   { a: 'bolum', b: 'nitelik', ne: `Altı nitelik ${TRAITS.cevik.from} ile ${TRAITS.kindar.from} arasında açılır, payları yol boyunca artar.`, kanit: () => { const n = act => actPlan(act).rooms.reduce((s, r) => s + (r.marks || []).flat().filter(Boolean).length, 0); return { yap: 'Perde 10 → 100', ad: 'Perdedeki nitelikli', once: n(10), sonra: n(100) }; } },
   { a: 'nitelik', b: 'rakipler', ne: 'Rakibin sayısını değil davranışını değiştirir: hızlanır, direnir, yineler veya öç alır.', kanit: () => { const { once, sonra } = lab.measureWard(); return { yap: 'Siperli Hamleci\'ye iki savuruş', ad: 'İşleyen hasar', once, sonra }; } },
   { a: 'kirik', b: 'ocak', ne: 'İkinci ve üçüncü kademe altınla birlikte Kırık da ister.', kanit: () => ({ yap: 'Birinci yerine üçüncü kademeyi kır', ad: 'İstediği Kırık', once: COST.kirik[0], sonra: COST.kirik[2] }) },

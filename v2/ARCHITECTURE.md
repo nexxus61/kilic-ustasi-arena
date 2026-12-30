@@ -15,7 +15,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 6 | Paket 1: Tuzaklar, Rünler, Tılsımlar, Ulti | Yazıldı |
 | 7 | Paket 2: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin | Yazıldı |
 | 8 | Hikâye, Dilim 0: kayıt alanları, dövüş kontratı, metin ve müzik klasörleri. Oyunda görünen değişiklik yok ([STORY.md](STORY.md)) | Yazıldı |
-| 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak | Yazılıyor |
+| 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak, üç rakip, altı nitelik, Ayna'nın yansımaları | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -326,9 +326,9 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
 
-- **Beş bölüm.** *Bağlar*: 29 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+- **Beş bölüm.** *Bağlar*: 32 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
   senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
-- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz altı hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
+- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz sekiz hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
 - **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
 - **Ayrı yüklenir.** `atlas-room.js` `import()` ile gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
 - **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,
@@ -343,26 +343,27 @@ v          şema sürümü (8)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
-enBolum    geçilen en ileri bölüm (0–100)
+enBolum    geçilen en ileri bölüm (0–1000)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
-demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
+demirci    { seviye: { parça: 0–65 }, damga: { parça: kimlik veya '' }, agirlik }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
 runler     { acik: [altınla alınan elementler], yuva: [element, element, element] }   boş yuva ''
 tilsim     { acik: [altınla alınan tılsımlar], yuva: [tılsım, tılsım] }
 ulti       { acik: [altınla alınan ultiler], secili: ulti veya '', altin: { ulti: 0–3 }, kirik: { ulti: 0–5 } }
 kirik      eldeki Kırık
-ayna       { gecti: 0–6, gun, bugun: [ödülü alınan kademeler], kac }
+ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
 kostum     { secili, seviye: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
-hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, sahne, dna }   alanları STORY.md'de
+hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, sahne, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
-tanidik    tanıtım kartı gösterilmiş rakipler ve tuzaklar; kart "Savaşa Başla" ile kapanınca yazılır
+tanidik    tanıtılmış rakipler, tuzaklar ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
+- **Hikâye yerleri hazırdır.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur; hikâye dalı şema göçü istemez. İkinci Kitap'ı bölüm sayısı değil Büyük Kapı açar (`story.js` → `crossGate`): Yasak Ocak da onunla yanar.
 - Şema 7 yolu 100 bölümde bitiriyordu: ilerleme aynen taşınır, geçilmiş Ayna kademeleri korunur. O sürüm yeni kaydı açmaz, yoksa 100'den ilerisini kırpardı.
 - Şema 6'da hikâye yoktu: ilerleme aynen taşınır, kahraman seçilmemiş gelir.
 - Şema 5'te Ayna, kostüm, görev ve Vitrin yoktu: ilerleme ve varsa Kırık aynen taşınır, yeni alanlar baştan başlar. Senin olmayan kostüm ve parça ilkine döner.

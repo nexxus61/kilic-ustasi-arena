@@ -20,6 +20,7 @@ import { gearOf } from '../core/gear.js';
 import { imbue } from '../core/runes.js';
 import { EMBERS, EMBER_PARTS, emberBlocked, forgeEmber, shardsLeft } from '../core/embers.js';
 import { freshSave } from '../core/save.js';
+import { crossGate } from '../core/story.js';
 
 const FAR = 1e6, EVEN = Object.freeze({ hp: 1, dmg: 1, poise: 1 });
 const HERE = Object.freeze({ x: ARENA.w / 2, y: ARENA.h / 2 });
@@ -160,7 +161,7 @@ export function measureUlti(kit, id, power = 1) {
 }
 /* Yasak Ocak: o bölüme gelmiş, altını ve Kırık'ı bol bir oyuncu özünü bitirene kadar en ucuz kademeyi kırar. */
 export function measureEmber(bolum) {
-  const s = Object.assign(freshSave(), { enBolum: bolum, altin: 1e9, kirik: 1e6 }), start = shardsLeft(s); let kademe = 0;
+  const s = Object.assign(freshSave(), { enBolum: bolum, altin: 1e9, kirik: 1e6 }), start = shardsLeft(s); let kademe = 0; crossGate(s);
   for (;;) { const p = EMBER_PARTS.filter(x => !emberBlocked(s, x)).sort((a, b) => s.kirilim.kademe[a] - s.kirilim.kademe[b])[0]; if (!p || !forgeEmber(s, p)) return { oz: start, kalan: shardsLeft(s), kademe }; kademe++; }
 }
 /* Kırılımın takıma kattığı: üçüncü savuruşun bir rakipten götürdüğü toplam can. tier 0: kırılımsız */

@@ -7,7 +7,7 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 
 | | Alaz | Sera |
 |---|---|---|
-| Kimlik | `alaz`, erkek savaşçı | `sera`, kadın savaşçı |
+| Kimlik | `alaz`, erkek savaşçı (`cinsiyet: 'erkek'`) | `sera`, kadın savaşçı (`cinsiyet: 'kadin'`) |
 | Stil | Kor Kesimi: ağır, geniş, kırıcı | Gümüş Akış: seri, uzun, akışkan |
 | Simge | **Kor Kırığı**: dört köşeli kırık yıldız, yalnızca düz çizgi, kor altını ve koyu kızıl | **Gümüş Girdap**: çift sarmal halka, yalnızca kavis, ay gümüşü ve buz camgöbeği |
 
@@ -55,6 +55,8 @@ Oyuncu üç ultiden (Kılıç Fırtınası, Yargı, Sığınak) birini seçer; Y
 
 - **Büyük bosslar** her çağın 50. ve 100. odasındadır (`bossAt`). Aradaki perde bossları şimdiki gibi kalır.
 - **Kitabı bölüm sayısı değil sahne açar.** 500 temizlenir, ihanet sahnesi biter, `kitap` 2 ve `lobiDurumu` `bos` olur. 500'ü yenip oyunu kapatan sahneyi dönünce görür; görmeden 501'e giremez.
+- **Köprü.** İhanet sahnesi henüz yazılmadı. O gelene kadar 501'e `crossGate` geçirir: menü bir kez "Büyük Kapı açıldı" diye sorar, ihanetten söz etmez. Kitap 2 olur, `kopru` yanar. Sahne geldiğinde
+  `dueScene` onu 640'a varmış oyuncuya da sorar; `seeScene` borcu kapatır. Sahnenin dalında kapı sorusu kalkar, `kopru` alanı eski kayıtlar için durur.
 - **Geçilmiş bölümü yeniden oynamak** hikâyeyi geri almaz: sahne bir kez oynar, kitap değişmez.
 - **Yenilgi** iki kitapta da perdenin ilk odasına döndürür; değişen, seni kimin çektiğidir (`BOOKS` → `ceken`). Birinci Kitap'ta Sevgili'nin elidir. İkinci Kitap'ta bir insan değil, göğsündeki **Kırık Yemin Mührü**'dür:
   Çember yarım kalmış yeminin sahibini, hesap kapanmadan ölüme bırakmaz. Oyuncu boş sığınağın soğuk taşında, kül öksürerek tek başına uyanır; sıcak karşılama ve teselli sözü yoktur.
@@ -128,12 +130,14 @@ kitap             1 | 2
 lobiDurumu        'sicak' | 'bos'             her zaman kitapla birlikte değişir
 acilanAnilar      [açılan anılar]
 finalSecimi       null | 'affet' | 'infaz' | 'muhurle' | 'reddet'
+kopru             true: 501'e ihanet sahnesi izlenmeden geçildi, sahne borçtur
 sahne             { sahne: görüldü mü }       ihanet500: 500/501 geçişi • lobi501: sığınağın ilk dönüşümü
 dna               { ornek, kacis: −1…1, ritim: 0…1, tereddut: 0…1 }
 ```
 
 - Şema 6 ve öncesi hikâyesiz gelir: ilerleme aynen kalır, kahraman ilk savaştan önce sorulur.
-- Yolun yetişmediği kitap, sahne, anı ve final onarımda düşer. Yol bugün 100. bölümde bittiği için gerçek kayıtta İkinci Kitap açılamaz.
+- Yolun yetişmediği kitap, sahne, anı ve final onarımda düşer. 501 ve sonrası her zaman İkinci Kitap'tır; ihaneti görmemiş kayıtta `kopru` yanar.
+- **Cinsiyet ayrı alan değildir:** seçilen kahramandan okunur (`HEROES[id].cinsiyet`), kayıtta ikisi ayrışamaz.
 - **Admin önizlemesi.** `previewStory(kayıt, bölüm, kahraman)` o bölüme gelinmiş gibi bir kopya kurar: öncekiler görülmüş, o bölümün sahnesi bekler. `storyOf(kayıt)` Hikâye Durumu ekranının özetidir. Kopya hiçbir zaman saklanmaz.
 
 ## Metin ve müzik

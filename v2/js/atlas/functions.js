@@ -389,7 +389,7 @@ export const BOOK = Object.freeze({
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
   } },
-  'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, anılar, finaller ve kayıttaki izleri.', islev: {
+  'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, Büyük Kapı, anılar, finaller ve kayıttaki izleri.', islev: {
     'story.locked': 'Tabloyu içindekilerle birlikte kilitler: oyun sürerken kimse değiştiremez.',
     'story.isHero': 'Bu ad iki kahramandan biri mi?',
     'story.epochOf': 'Bölümün hangi çağda olduğunu bulur.',
@@ -401,6 +401,9 @@ export const BOOK = Object.freeze({
     'story.phaseOf': 'Sığınaktaki konuşmaların kaçıncı evresindesin?',
     'story.sceneReady': 'Yolun bu sahneye yetti mi?',
     'story.dueScene': 'O anda oynaması gereken, görülmemiş ilk sahne.',
+    'story.owed': 'Bu sahne hâlâ oynamayı bekliyor mu? Köprüden geçen, ihaneti henüz izlememiştir.',
+    'story.atGate': '500 geçildi ama İkinci Kitap daha açılmadı mı?',
+    'story.crossGate': 'Büyük Kapı\'dan geçirir: İkinci Kitap\'ı açar, ihanet sahnesini borç yazar.',
     'story.seeScene': 'Sahneyi görüldü yazar; ihanet sahnesi İkinci Kitap\'ı açar.',
     'story.memoryReady': 'Yolun bu anıya yetti mi?',
     'story.dueMemory': 'Açılmayı bekleyen ilk anı.',
@@ -661,6 +664,7 @@ export const BOOK = Object.freeze({
     'lobby.openRoad': 'Bölümler sayfasını açar.',
     'lobby.openRoad.show': 'Perdeleri ve seçilenin ayrıntısını yeniler.',
     'lobby.cleared': 'Perdenin kaç odası geçildi?',
+    'lobby.gate': 'Büyük Kapı\'nın ardına geçmeden önce bir kez sorar, sonra kaydı yazar.',
     'lobby.fresh': 'Perdeyi baştan başlatır. Yarıda kalan yer varsa sorar.',
     'lobby.best': 'Antrenmanın en iyi sonucunu yazıya çevirir.',
     'lobby.openTraining': 'Antrenman sayfasını açar.',

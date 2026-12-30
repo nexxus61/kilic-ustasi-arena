@@ -42,8 +42,8 @@ export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / 
 const paid = tier => COST.oz.slice(0, tier).reduce((a, b) => a + b, 0);
 export const shardsSpent = k => EMBER_PARTS.reduce((sum, p) => sum + paid(k.kademe[p]), 0);
 export const shardsLeft = save => shardsOf(save.enBolum) - shardsSpent(save.kirilim);
-/* İlk özünü 510'un bossu verir. Demirci'nin adı da ocakla değişir. */
-export const emberOpen = save => save.enBolum >= GATE;
+/* Ocağı bölüm sayısı değil İkinci Kitap yakar (story.js → crossGate, seeScene); ilk özünü 510'un bossu verir. Demirci'nin adı da ocakla değişir. */
+export const emberOpen = save => save.hikaye.kitap === 2;
 export const forgeName = save => (emberOpen(save) ? 'Yasak Ocak' : 'Demirci');
 
 /* ==================== KAYIT ==================== */

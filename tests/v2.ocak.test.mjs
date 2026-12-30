@@ -11,6 +11,7 @@ import { COST, EMBER, EMBERS, EMBER_PARTS, GATE, TIERS, activeEmbers, emberBlock
 import { MAX_LEVEL, kitOf, opensAt, takeApart } from '../v2/js/core/forge.js';
 import { gearOf } from '../v2/js/core/gear.js';
 import { SCHEMA, freshSave, openSave } from '../v2/js/core/save.js';
+import { crossGate } from '../v2/js/core/story.js';
 import { createBattle, step } from '../v2/js/core/battle.js';
 import { createEnemy } from '../v2/js/core/enemies.js';
 import { hitEnemy, kill, strikeHero } from '../v2/js/core/combat.js';
@@ -19,7 +20,7 @@ import { freezeOf, soundOf } from '../v2/js/view/reactions.js';
 
 const near = (a, b, t = 0.01) => assert.ok(Math.abs(a - b) <= t, `${a} ≈ ${b}`);
 const RULES = EMBER_PARTS.flatMap(p => EMBERS[p].map(r => r.id));
-const rich = (n = OPEN) => Object.assign(freshSave(), { enBolum: n, altin: 1e7, kirik: 1e4 });
+const rich = (n = OPEN) => { const s = Object.assign(freshSave(), { enBolum: n, altin: 1e7, kirik: 1e4 }); crossGate(s); return s; }; // 500'ü geçen, Büyük Kapı'dan da geçmiştir
 /* Boş arenada bir kırılım: rakipler elle konur, kendi başlarına davranmaz. */
 function ring(embers, foes = [['hamleci', 70, 0]], kit = {}) {
   const w = createBattle({ seed: 4, kit: { ...kitOf(), crit: 0, runes: ['', '', ''], charms: ['', ''], embers, ...kit } }), h = w.hero;

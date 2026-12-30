@@ -357,7 +357,7 @@ export const MACHINES = Object.freeze([
     ayar: [tier, level('namlu'), level('kabza'), points('vur'), agirlik], bas: s => ({ kademe: Math.min(LADDER.length, s.ayna.gecti + 1), ...fromSave(s, 'namlu', 'kabza', 'p_vur', 'agirlik') }),
     hesap(v) {
       const kit = gearOf(v), i = v.kademe - 1, might = mightOf(kit).dmg, zincir = [ilk('Ayna', ROLES.ayna.hp, 0), carp(LADDER[i].ad, LADDER[i].can), carp('Kesme gücün', might ** DUEL.bend)], x = total(zincir), bare = ROLES.ayna.hp * LADDER[i].can;
-      return { zincir, birim: 'can', yani: might > 1.01 ? `Çıplak takıma göre ${tr(might)} kat sert kesiyorsun, Ayna ise ${tr(x / bare)} kat dayanıklı: aradaki fark senindir.` : 'Ayna\'nın gücü takımından okunur; bölümünden değil.', motor: { ad: 'Doğan Ayna\'nın canı', beklenen: x, olculen: lab.measureMirror(kit, i).hp, pay: 0.01 }, cizim: { tip: 'sira', ad: 'Kademe kademe canı', kutu: LADDER.map((t, k) => ({ ad: t.ad, x: x / LADDER[i].can * t.can, on: k === i })).filter((_, k) => k < 6 || k === i || k === LADDER.length - 1) } };
+      return { zincir, birim: 'can', yani: might > 1.01 ? `Çıplak takıma göre ${tr(might)} kat sert kesiyorsun, Ayna ise ${tr(x / bare)} kat dayanıklı: aradaki fark senindir.` : 'Ayna\'nın gücü takımından okunur; bölümünden değil.', motor: { ad: 'Doğan Ayna\'nın canı', beklenen: x, olculen: lab.measureMirror(kit, i).hp, pay: 0.01 }, cizim: { tip: 'sira', ad: 'Kademe kademe canı', kutu: LADDER.map((t, k) => ({ ad: t.ad, x: x / LADDER[i].can * t.can, on: k === i })).filter((_, k) => (i < 6 ? k < 6 : [0, 5, i, LADDER.length - 1].includes(k))) } };
     }
   },
   {

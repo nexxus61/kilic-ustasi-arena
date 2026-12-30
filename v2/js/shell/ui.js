@@ -55,12 +55,12 @@ export function toast(text) {
   toastEl.textContent = text; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
-/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. */
-export function ask(title, text, yes) {
+/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. look: silmeyen, ilerleten soruda 'primary' */
+export function ask(title, text, yes, look = 'danger') {
   if (typeof HTMLDialogElement === 'undefined') return Promise.resolve(window.confirm(`${title}\n\n${text}`)); // iOS 15.3 ve öncesi
   return new Promise(resolve => {
     const box = el('dialog', { className: 'ask', 'aria-label': title }), end = answer => () => box.close(answer);
-    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), 'btn danger'))));
+    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), `btn ${look}`))));
     box.onclick = e => { if (e.target === box) box.close(''); };
     box.onclose = () => { box.remove(); resolve(box.returnValue === 'yes'); };
     document.body.append(box);

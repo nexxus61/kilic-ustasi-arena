@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { BETRAYAL, BOOKS, ENDINGS, EPOCHS, HEROES, LAST_SEAL, LOVER_AT, MEMORIES, MUSIC, NAME, PHASES, SCENES, THRONE, bossAt, chooseEnding, chooseHero, cleanName, cleanStory, dueMemory, dueScene, endingShelf, epochOf, freshStory, namesOf, openMemory, phaseOf, previewStory, sceneReady, seeScene, storyOf } from '../v2/js/core/story.js';
+import { BETRAYAL, atGate, crossGate, BOOKS, ENDINGS, EPOCHS, HEROES, LAST_SEAL, LOVER_AT, MEMORIES, MUSIC, NAME, PHASES, SCENES, THRONE, bossAt, chooseEnding, chooseHero, cleanName, cleanStory, dueMemory, dueScene, endingShelf, epochOf, freshStory, namesOf, openMemory, phaseOf, previewStory, sceneReady, seeScene, storyOf } from '../v2/js/core/story.js';
 import { FIGHTER_KITS, SHARED, oathOf } from '../v2/js/core/fighter-kits.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 import { ARENA, FAIR, HERO, ROLES } from '../v2/js/core/tuning.js';
@@ -106,6 +106,23 @@ test('ihanet: 500 geçilince kitap değişmez, sahne bitince kitap ve sığınak
   for (const id of ['cag2', 'cag3', 'cag4', 'cag5']) seeScene(s, id); assert.equal(dueScene(s, 'temiz'), 'ihanet500'); // oyun kapanıp açıldı
   assert.ok(seeScene(s, 'ihanet500')); assert.deepEqual([s.hikaye.kitap, s.hikaye.lobiDurumu, dueScene(s, 'lobi'), storyOf(s).bolum, storyOf(s).cag.ad], [2, 'bos', 'lobi501', 501, 'Kırık Eşik']); assert.ok(seeScene(s, 'lobi501')); assert.equal(dueScene(s, 'lobi'), '');
 });
+test('köprü: sahne yazılana kadar 501\'e Büyük Kapı\'dan geçilir; ihanet borç kalır, sahne gelince bir kez sorulur', () => {
+  const s = at(499); assert.ok(!atGate(s) && !crossGate(s)); s.enBolum = 500; assert.ok(atGate(s)); assert.ok(crossGate(s)); assert.ok(!atGate(s) && !crossGate(s));
+  assert.deepEqual([s.hikaye.kitap, s.hikaye.lobiDurumu, s.hikaye.kopru, dueScene(s, 'temiz', 500)], [2, 'bos', true, 'ihanet500']); s.enBolum = 640; for (const id of ['cag2', 'cag3', 'cag4', 'cag5']) seeScene(s, id);
+  const o = openSave(copy(s)); assert.equal(o.durum, 'tamam'); assert.equal(dueScene(o.save, 'temiz'), 'ihanet500'); assert.ok(seeScene(o.save, 'ihanet500')); assert.equal(o.save.hikaye.kopru, false); assert.equal(dueScene(o.save, 'temiz'), 'cag7'); assert.equal(openSave(copy(o.save)).save.hikaye.kopru, false);
+});
+test('köprü: bozuk alan onarılır; bayraksız ama 500\'ü aşmış kayıt ihaneti borçlu sayılır, birinci kitapta köprü yoktur', () => {
+  const h = (n, raw) => { const x = repair(n, raw); return [x.kitap, x.kopru]; };
+  assert.deepEqual([h(300, { kopru: true }), h(500, { kopru: true }), h(500, { kitap: 2 }), h(620, null), h(620, { kopru: 'evet', sahne: { ihanet500: true } }), h(620, { kopru: true, sahne: { ihanet500: true } })], [[1, false], [1, false], [2, true], [2, true], [2, false], [2, true]]);
+  const old = copy(freshSave(1)); Object.assign(old, { v: 7, enBolum: 100, altin: 77 }); delete old.hikaye.kopru; delete old.kirilim; const o = openSave(old); assert.equal(o.durum, 'yukseldi'); assert.equal(o.save.hikaye.kopru, false); assert.deepEqual([o.save.enBolum, o.save.altin], [100, 77]);
+  const mid = at(500); crossGate(mid); mid.kosu = { bolum: 503, can: 0.5 }; mid.enBolum = 502; assert.deepEqual(openSave(copy(mid)), { durum: 'tamam', save: mid, sorunlar: [] });
+});
+test('cinsiyet kayda yazılmaz: seçilen kahramandan okunur, Sevgili hep ötekidir', () => {
+  assert.deepEqual([HEROES.alaz.cinsiyet, HEROES.sera.cinsiyet], ['erkek', 'kadin']); for (const h of Object.values(HEROES)) assert.notEqual(h.cinsiyet, HEROES[h.es].cinsiyet); assert.ok(!('cinsiyet' in freshStory()));
+});
+test('uçtan uca: 1000 bölüm ve dört finalin her biri kayıtta gidip gelir', () => {
+  for (const id of Object.keys(ENDINGS)) { const s = at(500); crossGate(s); s.enBolum = THRONE; assert.equal(seeScene(s, 'final1000'), false); assert.ok(chooseEnding(s, id)); assert.ok(seeScene(s, 'final1000')); const o = openSave(copy(s)); assert.equal(o.durum, 'tamam'); assert.deepEqual(o.save, s); assert.equal(endingShelf(o.save).filter(x => x.durum === 'muhurlendi')[0].id, id); }
+});
 test('final: yalnızca 1000 geçilince, bir kez seçilir; dört ödülün kimliği Vitrin ve Kostümler ile çakışmaz', () => {
   const s = at(999, { kitap: 2 }); assert.equal(chooseEnding(s, 'affet'), false); s.enBolum = THRONE; assert.equal(chooseEnding(s, 'yok'), false); assert.ok(chooseEnding(s, 'affet')); assert.equal(chooseEnding(s, 'infaz'), false); assert.equal(s.hikaye.finalSecimi, 'affet');
   assert.deepEqual(Object.keys(ENDINGS), ['affet', 'infaz', 'muhurle', 'reddet']); const ids = Object.values(ENDINGS).flatMap(e => [e.odul.unvan[0], e.odul.giysi[0]]); assert.equal(new Set(ids).size, 8);
@@ -169,9 +186,9 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
     for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
   }
 });
-test('hikâyeyi yalnızca yol, boss adları, kayıt ve çağ adları okur; savaş, çizim ve ekran okumaz', () => {
+test('hikâyeyi yalnızca yol, boss adları, kayıt, çağ adları ve Büyük Kapı okur; savaş, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/road.js', 'js/core/save.js', 'js/lore.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/road.js', 'js/core/save.js', 'js/lobby.js', 'js/lore.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */
