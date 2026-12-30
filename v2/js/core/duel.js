@@ -8,6 +8,7 @@ import { ACTS } from './road.js';
 import { passed } from './unlock.js';
 import { turnDay } from './day.js';
 import { MINDS } from './mirror.js';
+import { crushOf } from './costumes.js';
 
 /* odul: Kırık • baski: uyarıların hızı (tuning.js → axesAt) • can, darbe, denge: senin gücünün katı */
 export const TIERS = Object.freeze([
@@ -40,7 +41,7 @@ const cutRate = kit => { let dmg = 0, poise = 0, time = 0; for (const s of kit.s
 const BARE = cutRate(kitOf());
 export function mightOf(kit) {
   const c = cutRate(kit), { rule, rune, charm, ulti, costume } = DUEL.gear, n = list => list.filter(Boolean).length;
-  return { dmg: c.dmg / BARE.dmg * (1 + n(Object.values(kit.has)) * rule + n(kit.runes) * rune + (kit.ulti ? ulti * kit.ulti.power : 0) + (kit.costume ? costume : 0)), hp: kit.hp / HERO.hp * (1 + n(kit.charms) * charm), poise: c.poise / BARE.poise };
+  return { dmg: c.dmg / BARE.dmg * (1 + n(Object.values(kit.has)) * rule + n(kit.runes) * rune + (kit.ulti ? ulti * kit.ulti.power : 0) + (kit.costume ? costume * kit.costume.power : 0)), hp: kit.hp / HERO.hp * (1 + n(kit.charms) * charm), poise: c.poise / BARE.poise / crushOf(kit) }; // Dağ Kürkü'nün denge kırışı Ayna'ya geçmez: kostümün işi odur
 }
 /* Ayna'nın canı senin kesme gücünden, darbesi senin canından, dengesi senin denge kırışından türer: düello her güçte aynı uzunluktadır. */
 export function mirrorGrowth(kit, i) { const m = mightOf(kit), t = tierOf(i), up = x => x ** DUEL.bend; return { hp: t.can * up(m.dmg), dmg: t.darbe * up(m.hp), poise: t.denge * up(m.poise) }; }

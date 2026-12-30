@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { TAU, clamp } from '../core/geometry.js';
 import { RULES } from '../core/mastery.js';
+import { GUISE } from '../core/costumes.js';
 import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEcho, drawEnemy, drawHero, drawSlash } from './figures.js';
@@ -68,6 +69,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
+      if (h.guise > 0 && h.kit.costume?.id === 'gece') { g.beginPath(); g.arc(h.dx_, h.dy_, 30, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.guise / GUISE.gece.time)); g.strokeStyle = 'rgba(127,212,255,0.8)'; g.lineWidth = 2.5; g.stroke(); }
       drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_); drawSurge(g, h, h.dx_, h.dy_, profile); for (const e of w.enemies) drawEcho(g, e, e.dx_, e.dy_);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);

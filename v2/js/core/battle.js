@@ -17,6 +17,7 @@ import { stepFields } from './fields.js';
 import { joinRunes } from './runes.js';
 import { joinCharms } from './charms.js';
 import { joinUlti } from './ulti.js';
+import { joinCostume } from './costumes.js';
 
 /* Antrenman: takım ve altın yoktur, herkes aynı güçle oynar. */
 export const pressureOf = (level, room, rooms) => LEVELS[level].base + ROOM.ramp * (rooms > 1 ? room / (rooms - 1) : 0);
@@ -38,7 +39,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
     tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0 } // trapped: tuzağın vurduğu rakip
   };
   w.hero = createHero(kit, life);
-  joinRunes(w); joinCharms(w); joinUlti(w);
+  joinRunes(w); joinCharms(w); joinUlti(w); joinCostume(w);
   enterRoom(w, 0);
   return w;
 }

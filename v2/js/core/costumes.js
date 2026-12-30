@@ -1,0 +1,116 @@
+/* ============================================================================
+ * costumes.js — Kostümler: altı oynayış, eşit güç. Kostüm hazır sayıları büyütmez, bir hamleyi ödüllendirir: üçüncü savuruş,
+ * kusursuz kaçınma, denge, tepkime, DÖN veya kalkan. Kırık ile açılır ve güçlenir. Savaşa yalnızca hooks.js üzerinden bağlanır;
+ * can ve kalkan combat.js'in tavanlarından geçer, yürüyüş hızına hiçbiri dokunmaz.
+ * ==========================================================================*/
+import { HERO } from './tuning.js';
+import { lineDistance } from './geometry.js';
+import { alive, guardUp, hitEnemy, tell } from './combat.js';
+import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
+import { listen } from './hooks.js';
+
+/* dmg: ilk savuruşun katı • poise: Balçak ile büyür • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
+export const GUISE = Object.freeze({
+  kizil: Object.freeze({ len: 250, half: 46, dmg: 0.95, poise: 8, push: 120 }),
+  gece: Object.freeze({ wide: 0.06, time: 2.6, dmg: 0.55, poise: 4, push: 0 }),
+  dag: Object.freeze({ crush: 1.1, r: 120, rest: 0.4, dmg: 0.7, poise: 12, push: 200 }),
+  simya: Object.freeze({ every: 5, dmg: 0.4, poise: 6, push: 40 }),
+  kaftan: Object.freeze({ time: 0.35, dmg: 0.8, poise: 6, push: 0 }),
+  sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
+});
+const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`;
+/* tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
+export const COSTUMES = Object.freeze({
+  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Üçüncü savuruş', ne: 'Üçüncü savuruşun değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => `Yarım ay ${pct(GUISE.kizil.dmg * k)} hasar` }),
+  gece: Object.freeze({ ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => `İkinci bıçak ${pct(GUISE.gece.dmg * k)} hasar` }),
+  dag: Object.freeze({ ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => `Sarsıntı ${pct(GUISE.dag.dmg * k)} hasar` }),
+  simya: Object.freeze({ ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => `Her tepkime ${pct(GUISE.simya.dmg * k)} ek hasar` }),
+  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: 'Her isabetin DÖN\'ü erken getirir. DÖN\'den sonraki ilk savuruşun hemen üçüncüsüdür.', guc: k => `Her isabet ${sn(Math.round(GUISE.kaftan.time * k * 100) / 100)} sn` }),
+  sur: Object.freeze({ ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'si. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => `Karşı darbe ${pct(GUISE.sur.dmg * k)} hasar` })
+});
+/* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
+export const STEPS = Object.freeze({ max: 3, per: 0.3, price: Object.freeze([4, 5, 8]) }); // açılış, ikinci ve üçüncü basamak
+export const FIRST = 'kizil';
+
+/* ==================== KAYIT ==================== */
+export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])) }); // seviye 0: senin değil
+export const isCostume = id => typeof id === 'string' && Object.hasOwn(COSTUMES, id);
+export const costumePower = level => 1 + (Math.max(1, level) - 1) * STEPS.per;
+/* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'kirik' yetmiyor */
+export function costumeBlocked(save, id) { const n = save.kostum.seviye[id]; return n >= STEPS.max ? 'son' : save.kirik < STEPS.price[n] ? 'kirik' : ''; }
+export function raiseCostume(save, id) { if (!isCostume(id) || costumeBlocked(save, id)) return false; save.kirik -= STEPS.price[save.kostum.seviye[id]++]; return true; }
+export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; return true; }
+/* Savaşa giren kostüm: { id, power } */
+export const activeCostume = save => { const { secili: id, seviye } = save.kostum; return { id, power: costumePower(seviye[id]) }; };
+
+/* ==================== TAKIMA İŞLEME ==================== */
+/* Yalnızca iki kostüm takımın sayısına dokunur: Gece Kuşağı'nın kusursuz aralığı ve Dağ Kürkü'nün denge kırışı. */
+export const crushOf = kit => (kit.costume?.id === 'dag' ? GUISE.dag.crush : 1);
+export function dressed(kit, costume) {
+  const next = { ...kit, costume, look: { ...kit.look, costume: costume.id } }, crush = crushOf(next);
+  if (crush > 1) { next.swing = kit.swing.map(s => ({ ...s, poise: s.poise * crush })); next.spin = { ...kit.spin, poise: kit.spin.poise * crush }; }
+  if (costume.id === 'gece') { const perfect = kit.dash.perfect + GUISE.gece.wide; next.dash = { ...kit.dash, perfect, safe: Math.max(kit.dash.safe, perfect) }; }
+  return next;
+}
+
+/* ==================== SAVAŞ ==================== */
+/* Kostümün darbesi takımın gücüyle büyür; kritik, rün ve ulti dolumu tetiklemez. from: itişin geldiği yer */
+function strike(w, e, c, from, through) {
+  const { swing, costume } = w.hero.kit;
+  return hitEnemy(w, e, { dmg: c.dmg * costume.power * swing[0].dmg, poise: c.poise * costume.power * swing[0].poise / HERO.swing[0].poise, push: c.push, x: from.x, y: from.y, kind: 'kostum', heavy: false, through });
+}
+/* Yerden yayılan darbe: kalkan tutmaz. */
+function shock(w, x, y, c) {
+  for (const e of w.enemies) if (alive(e) && Math.hypot(e.x - x, e.y - y) < c.r + e.r) strike(w, e, c, { x, y }, true);
+}
+const show = (w, x, y, data) => tell(w, 'kostum', x, y, { id: w.hero.kit.costume.id, ...data });
+/* Her savaş kendi sayacını tutar. hero.guise: kostümün saati (Gece'nin avı, Dağ'ın dinlenmesi) */
+const HOOKS = {
+  kizil() {
+    let last = -1; const c = GUISE.kizil;
+    const wave = (w, n) => {
+      const h = w.hero; if (n.kind !== 'vur' || h.step !== 2 || last === h.strike) return; last = h.strike;
+      const x = h.x + Math.cos(h.aim) * c.len, y = h.y + Math.sin(h.aim) * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
+      for (const e of w.enemies) if (alive(e) && lineDistance(h.x, h.y, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false);
+    };
+    return { isabet: wave, blok: wave, olum: wave };
+  },
+  gece() {
+    const c = GUISE.gece;
+    return {
+      kusursuz(w) { w.hero.guise = c.time * w.hero.kit.costume.power; show(w, w.hero.x, w.hero.y, {}); },
+      isabet(w, n) { if (w.hero.guise > 0 && (n.kind === 'vur' || n.kind === 'don') && alive(n.foe)) strike(w, n.foe, c, w.hero, false); }
+    };
+  },
+  dag() {
+    const c = GUISE.dag;
+    return { sersem(w, n) { const h = w.hero; if (h.guise > 0) return; h.guise = c.rest; show(w, n.x, n.y, { r: c.r }); shock(w, n.x, n.y, c); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
+  },
+  simya() {
+    let hits = 0, next = 0; const c = GUISE.simya, bottles = Object.keys(ELEMENTS);
+    const pour = (w, n) => {
+      if (n.kind !== 'vur' || ++hits % c.every || !alive(n.foe)) return;
+      if (n.foe.sign === bottles[next]) next = (next + 1) % bottles.length; // aynı element tepkime vermez
+      const el = bottles[next]; next = (next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
+    };
+    return {
+      isabet(w, n) { pour(w, n); if (n.kind === 'tuzak' && !w.hero.kit.runes.some(Boolean)) imbue(w, n.foe, TRAP_RUNE[n.trap]); }, blok: pour,
+      tepkime(w, n) { if (alive(n.foe)) strike(w, n.foe, c, w.hero, true); }
+    };
+  },
+  kaftan() {
+    const c = GUISE.kaftan;
+    return {
+      isabet(w, n) { const h = w.hero; if (n.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - c.time); else if (n.kind === 'don' && alive(n.foe)) strike(w, n.foe, c, h, false); },
+      don(w) { w.hero.reap = true; show(w, w.hero.x, w.hero.y, {}); }
+    };
+  },
+  sur() {
+    const c = GUISE.sur;
+    return {
+      isabet(w, n) { const h = w.hero; if (n.kind === 'vur' || n.kind === 'don') guardUp(w, Math.min(c.ward, Math.max(0, c.most - h.shield / h.hpMax))); },
+      yara(w, n) { if (!(n.held > 0) || w.hero.hp <= 0) return; show(w, w.hero.x, w.hero.y, { r: c.r }); shock(w, w.hero.x, w.hero.y, c); }
+    };
+  }
+};
+export function joinCostume(w) { const { costume } = w.hero.kit; if (costume) listen(w, HOOKS[costume.id]()); }
