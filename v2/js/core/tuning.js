@@ -28,31 +28,45 @@ export const HERO = freeze({
   dash: { time: 0.18, dist: 180, safe: 0.21, rest: 0.85, perfect: 0.15 },
   perfect: { slow: 0.3, time: 0.55, gap: 1.2 },      // kusursuz kaçınma: rakipler yavaşlar, ATIL geri gelir
   /* DÖN: çevreyi tarar, kalkan kırar, havadaki oku düşürür */
-  spin: { windup: 0.17, active: 0.2, recover: 0.17, reach: 130, dmg: 18, poise: 45, push: 330, rest: 5, walk: 0.55 }
+  spin: { windup: 0.17, active: 0.2, recover: 0.17, reach: 130, dmg: 18, poise: 45, push: 330, rest: 5, walk: 0.55 },
+  crit: { chance: 0.05, mul: 1.8 },
+  shield: 0.2                                        // kalkan (canından önce kırılan mavi halka) en çok canın bu payı kadar birikir
 });
 
 /* ==================== RAKİPLER ==================== */
 /* track: uyarı seni izler • lock: uyarı kilitlenir, kaçış süren budur • recover: ıskaladıktan sonra açık kaldığı süre
- * rest: iki saldırı arası • poise: denge; bitince sersemler • mass: itilmeye direnç */
+ * rest: iki saldırı arası • poise: denge; bitince sersemler • mass: itilmeye direnç • cost: odanın bütçesindeki ve altındaki payı
+ * kind: saldırının biçimi; uyarı ve vuruş enemies.js'te bu ada göre seçilir */
 export const ROLES = freeze({
   hamleci: {
-    ad: 'Hamleci', hp: 58, r: 18, speed: 158, turn: 8, poise: 36, mass: 1, near: 120, far: 205,
-    attack: { range: 215, track: 0.42, lock: 0.38, len: 262, half: 24, strike: 0.25, recover: 0.8, dmg: 14, rest: 1.7 }
+    ad: 'Hamleci', cost: 1, hp: 58, r: 18, speed: 158, turn: 8, poise: 36, mass: 1, near: 120, far: 205,
+    attack: { kind: 'hamle', range: 215, track: 0.42, lock: 0.38, len: 262, half: 24, strike: 0.25, recover: 0.8, dmg: 14, rest: 1.7 }
   },
   okcu: {
-    ad: 'Okçu', hp: 36, r: 16, speed: 172, turn: 9, poise: 20, mass: 0.8, near: 170, far: 238,
-    attack: { range: FAIR, track: 0.62, lock: 0.32, speed: 560, half: 5, recover: 0.45, dmg: 9, rest: 2 }
+    ad: 'Okçu', cost: 1, hp: 36, r: 16, speed: 172, turn: 9, poise: 20, mass: 0.8, near: 170, far: 238,
+    attack: { kind: 'ok', range: FAIR, track: 0.62, lock: 0.32, speed: 560, half: 5, recover: 0.45, dmg: 9, rest: 2 }
   },
   kalkanli: {
-    ad: 'Kalkanlı', hp: 92, r: 22, speed: 112, turn: 2.4, poise: 66, mass: 2.4, near: 0, far: 74,
+    ad: 'Kalkanlı', cost: 1.6, hp: 92, r: 22, speed: 112, turn: 2.4, poise: 66, mass: 2.4, near: 0, far: 74,
     guard: { half: 1.15, dmg: 0.1, poise: 0.4 },     // önden gelen VUR'un geçen payı
-    attack: { range: 98, track: 0.5, lock: 0.42, reach: 122, half: 0.95, strike: 0.12, recover: 1, dmg: 20, rest: 1.3 }
+    attack: { kind: 'darbe', range: 98, track: 0.5, lock: 0.42, reach: 122, half: 0.95, strike: 0.12, recover: 1, dmg: 20, rest: 1.3 }
+  },
+  /* İlk boss. Her perdede aynı kişidir ama yeni hamle öğrenir. from: bu perdeden itibaren • min, range: hamleyi seçtiği uzaklık */
+  bekci: {
+    ad: 'Zindan Bekçisi', boss: true, cost: 1, hp: 470, r: 34, speed: 128, turn: 3, poise: 150, mass: 9, near: 0, far: 96, calm: 5, stun: 1.7,
+    moves: {
+      savur: { kind: 'darbe', from: 1, min: 0, range: 170, track: 0.5, lock: 0.44, reach: 172, half: 1.15, strike: 0.14, recover: 0.95, dmg: 18, rest: 0.75 },
+      atla: { kind: 'atla', from: 1, min: 130, range: FAIR, track: 0.55, lock: 0.42, r: 94, strike: 0.32, recover: 1.25, dmg: 22, rest: 0.8 },
+      halka: { kind: 'halka', from: 2, min: 0, range: FAIR, track: 0.6, lock: 0.4, reach: 430, speed: 500, band: 24, strike: 0.78, recover: 0.7, dmg: 15, rest: 0.8 },
+      yarik: { kind: 'yarik', from: 3, min: 100, range: FAIR, track: 0.5, lock: 0.46, gap: 0.62, len: 430, half: 22, strike: 0.16, recover: 0.95, dmg: 17, rest: 0.75 }
+    },
+    rage: { at: 0.5, rest: 0.55, speed: 1.15, combo: 0.5 }   // canı yarıya inince: daha az bekler, bazı hamleleri ardı ardına bağlar
   }
 });
 export const STAGGER = freeze({ time: 1.25, dmg: 1.35, harden: 1.3, calm: 2.2 }); // harden: her sersemlemede denge büyür, sonsuz kilit olmaz
 export const FRIENDLY = freeze({ dmg: 0.6, poise: 24, push: 240 });               // rakibin saldırısı yoldaşına da değer
 export const WALL_STUN = 0.95;                                                     // hamlesi duvara çarpan rakip sersemler
-export const SPAWN = freeze({ time: 0.75, away: 225, margin: 60 });
+export const SPAWN = freeze({ time: 0.75, boss: 1.3, away: 225, margin: 60 });
 
 /* ==================== BASKI ==================== */
 /* Zorluğun tek girdisi 0–1 arası baskıdır. Rakip canı artmaz: sıklaşır, birlikte gelir, önünü keser ve kaçış süren kısalır.
@@ -75,4 +89,4 @@ export const TRIALS = freeze({
   okcu: { ad: 'Yalnız Okçu', rooms: [[[O]], [[O, O]], [[O, O], [O, O, O]], [[O, O, O], [O, O, O, O]]] },
   kalkanli: { ad: 'Yalnız Kalkanlı', rooms: [[[K]], [[K, K]], [[K, K], [K, K]], [[K, K, K], [K, K]]] }
 });
-export const ROOM = freeze({ ramp: 0.25, heal: 18, intro: 0.7, clear: 1.5, next: 1 }); // ramp: son odanın ek baskısı • next: bu kadar rakip kalınca yeni dalga gelir
+export const ROOM = freeze({ ramp: 0.25, heal: 0.18, intro: 0.7, clear: 1.5, next: 1 }); // ramp: son odanın ek baskısı • heal: canın payı • next: bu kadar rakip kalınca yeni dalga gelir

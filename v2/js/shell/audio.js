@@ -34,6 +34,13 @@ const RECIPES = {
   sersem: { parts: [['triangle', 620, 380, 0.22, 0.040, 0, 0.004]] },
   olum: { parts: [['noise', 1100, 180, 0.22, 0.080, 0, 0.003], ['triangle', 240, 62, 0.20, 0.070, 0, 0.003]] },
   temiz: { urgent: true, parts: [['triangle', 523, 523, 0.30, 0.050], ['triangle', 659, 659, 0.32, 0.050, 0.09], ['triangle', 784, 784, 0.46, 0.055, 0.18]] },
+  altin: { urgent: true, parts: [['sine', 1568, 1568, 0.10, 0.045], ['sine', 2093, 2093, 0.24, 0.045, 0.07], ['triangle', 784, 784, 0.34, 0.040, 0.02]] },
+  dovme: { urgent: true, parts: [['noise', 4800, 2800, 0.05, 0.110, 0, 0.001], ['sine', 1180, 1170, 0.42, 0.055, 0, 0.002], ['sine', 1870, 1860, 0.30, 0.035, 0, 0.002], ['sine', 150, 60, 0.14, 0.090, 0, 0.003]] },
+  cakil: { urgent: true, parts: [['sine', 82, 30, 0.42, 0.170, 0, 0.003], ['noise', 520, 140, 0.30, 0.120, 0, 0.003]] },
+  halka: { urgent: true, parts: [['sine', 70, 34, 0.55, 0.150, 0, 0.004], ['noise', 300, 1700, 0.60, 0.075, 0, 0.05]] },
+  ofke: { urgent: true, parts: [['sawtooth', 92, 58, 0.70, 0.060, 0, 0.05], ['sawtooth', 139, 86, 0.62, 0.040, 0.03, 0.05], ['noise', 420, 180, 0.60, 0.090, 0, 0.04]] },
+  cagri: { urgent: true, parts: [['triangle', 196, 196, 0.34, 0.060, 0, 0.03], ['triangle', 294, 294, 0.44, 0.060, 0.16, 0.03]] },
+  boss_olum: { urgent: true, parts: [['sine', 120, 28, 0.90, 0.170, 0, 0.003], ['noise', 900, 110, 0.80, 0.120, 0, 0.004], ['triangle', 392, 392, 0.40, 0.045, 0.30], ['triangle', 587, 587, 0.60, 0.045, 0.44]] },
   yenilgi: { urgent: true, parts: [['triangle', 330, 311, 0.34, 0.060], ['triangle', 262, 247, 0.40, 0.060, 0.18], ['sine', 98, 60, 0.70, 0.110, 0.32]] }
 };
 export const SOUNDS = Object.freeze(Object.keys(RECIPES));

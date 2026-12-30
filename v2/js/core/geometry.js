@@ -17,8 +17,12 @@ export function lineDistance(x1, y1, x2, y2, x, y) {
   const k = len ? clamp(((x - x1) * dx + (y - y1) * dy) / len, 0, 1) : 0;
   return Math.hypot(x - x1 - dx * k, y - y1 - dy * k);
 }
-/* Alan: { kind: 'lane', x, y, x2, y2, half } • { kind: 'cone', x, y, face, half, reach }. pad: dokunulan gövdenin yarıçapı. */
+/* Alan: { kind: 'lane', x, y, x2, y2, half } • { kind: 'cone', x, y, face, half, reach } • { kind: 'disc', x, y, r }
+ *       { kind: 'ring', x, y, rad, band } büyüyen halka • { kind: 'fan', lanes }. pad: dokunulan gövdenin yarıçapı. */
 export function touches(s, x, y, pad) {
+  if (s.kind === 'fan') return s.lanes.some(l => touches(l, x, y, pad));
+  if (s.kind === 'disc') return Math.hypot(x - s.x, y - s.y) <= s.r + pad;
+  if (s.kind === 'ring') return Math.abs(Math.hypot(x - s.x, y - s.y) - s.rad) <= s.band / 2 + pad;
   if (s.kind === 'lane') return lineDistance(s.x, s.y, s.x2, s.y2, x, y) <= s.half + pad;
   const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy);
   if (d > s.reach + pad) return false;

@@ -2,24 +2,40 @@
  * warnings.js — Saldırı uyarıları. Alan kuralların kullandığı şeklin kendisidir. Üç katman: koyu alt, dolan kırmızı, açık kenar.
  * İzlerken soluk ve ince; kilitlenince parlak ve beyaz kenarlıdır: "şimdi kaç" anı renkten değil, değişimden okunur.
  * ==========================================================================*/
-import { ROLES } from '../core/tuning.js';
-
 function trace(g, s, k = 1, grow = 0) {
   g.beginPath();
+  if (s.kind === 'fan') { for (const l of s.lanes) lane(g, l, k, grow); return; }
+  if (s.kind === 'disc') { g.arc(s.x, s.y, s.r * k + grow, 0, Math.PI * 2); return; }
   if (s.kind === 'cone') { g.moveTo(s.x, s.y); g.arc(s.x, s.y, s.reach * k + grow, s.face - s.half, s.face + s.half); g.closePath(); return; }
+  lane(g, s, k, grow);
+}
+function lane(g, s, k, grow) {
   const a = s.a, x2 = s.x + (s.x2 - s.x) * k, y2 = s.y + (s.y2 - s.y) * k, r = s.half + grow;
-  g.arc(x2, y2, r, a - Math.PI / 2, a + Math.PI / 2); g.arc(s.x, s.y, r, a + Math.PI / 2, a + Math.PI * 1.5); g.closePath();
+  g.moveTo(x2 + Math.cos(a - Math.PI / 2) * r, y2 + Math.sin(a - Math.PI / 2) * r); g.arc(x2, y2, r, a - Math.PI / 2, a + Math.PI / 2); g.arc(s.x, s.y, r, a + Math.PI / 2, a + Math.PI * 1.5); g.closePath();
 }
 export function drawWarning(g, w, e) {
   const s = e.shape;
-  if (!s || (e.state !== 'windup' && !(e.state === 'strike' && e.role !== 'okcu'))) return;
-  const cfg = ROLES[e.role].attack, track = cfg.track * w.axes.track, lock = cfg.lock * w.axes.lock;
+  if (!s || (e.state !== 'windup' && !(e.state === 'strike' && e.move.kind !== 'ok'))) return;
+  const track = e.move.track * w.axes.track, lock = e.move.lock * w.axes.lock;
   const late = e.locked ? Math.min(1, (e.t - track) / lock) : 0, struck = e.state === 'strike';
-  if (e.role === 'okcu') { sight(g, s, e.locked, late); return; }
+  if (s.kind === 'ring') { wave(g, s, e, late); return; }
+  if (e.move.kind === 'ok') { sight(g, s, e.locked, late); return; }
   trace(g, s, 1, 3); g.fillStyle = 'rgba(12,2,4,0.34)'; g.fill();
   trace(g, s); g.fillStyle = struck ? 'rgba(255,96,70,0.62)' : e.locked ? 'rgba(255,52,40,0.34)' : 'rgba(255,70,50,0.13)'; g.fill();
   if (e.locked && !struck) { trace(g, s, 0.08 + 0.92 * late); g.fillStyle = 'rgba(255,60,44,0.42)'; g.fill(); }
   trace(g, s); g.lineWidth = e.locked ? 3.4 : 2; g.strokeStyle = e.locked ? '#fff1ea' : 'rgba(255,130,104,0.75)'; g.stroke();
+}
+/* Büyüyen halka: önce varacağı yer soluk çemberlerle görünür, sonra halkanın kendisi gelir. */
+function wave(g, s, e, late) {
+  const circle = (r, width, color) => { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.arc(s.x, s.y, r, 0, Math.PI * 2); g.stroke(); };
+  if (e.state === 'windup') {
+    for (const k of [0.4, 0.7, 1]) circle(s.reach * k, 2, `rgba(255,130,104,${(e.locked ? 0.6 : 0.3) * (1.2 - k * 0.6)})`);
+    g.beginPath(); g.arc(s.x, s.y, e.r + 26, 0, Math.PI * 2); g.fillStyle = `rgba(255,60,44,${0.16 + 0.4 * late})`; g.fill();
+    if (e.locked) circle(e.r + 26, 3.4, '#fff1ea');
+    return;
+  }
+  const fade = Math.min(1, (e.time - e.t) / 0.12);
+  circle(s.rad, s.band + 8, `rgba(12,2,4,${0.4 * fade})`); circle(s.rad, s.band, `rgba(255,86,60,${0.8 * fade})`); circle(s.rad + s.band / 2 - 1.5, 3, `rgba(255,241,234,${fade})`);
 }
 /* Okçunun nişanı: ince çizgi. Kilitlenince kalınlaşır. */
 function sight(g, s, locked, late) {

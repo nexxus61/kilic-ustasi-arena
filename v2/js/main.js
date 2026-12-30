@@ -1,6 +1,6 @@
 /* ============================================================================
- * main.js — v2'nin giriş noktası: kapı, kayıt, menü ve savaşın açılıp kapanması. Kabuğu (shell/) ve çekirdeği (core/)
- * yalnızca bu dosya ile fight.js birlikte tanır. Kapı açılmadan menü kurulmaz ve cihaza hiçbir şey yazılmaz.
+ * main.js — v2'nin giriş noktası: kapı, kayıt, ayarlar ve sayfanın yaşam döngüsü. Kabuğu (shell/) ve çekirdeği (core/)
+ * yalnızca bu dosya, lobby.js ve fight.js birlikte tanır. Kapı açılmadan menü kurulmaz ve cihaza hiçbir şey yazılmaz.
  * ==========================================================================*/
 import { SAVE_KEY } from './shell/config.js';
 import { SESSION_KEY, checkAdmin, sameUser } from './shell/gate.js';
@@ -13,9 +13,8 @@ import { bindLifecycle } from './shell/lifecycle.js';
 import { within } from './shell/wait.js';
 import { createPreview } from './shell/preview.js';
 import { LEVEL_NAME, ask, showChecking, showLocked, showPanel, showRemoved, toast } from './shell/screens.js';
-import { LEVELS, TRIALS } from './core/tuning.js';
-import { openSave, recordKey, recordResult, resetSave } from './core/save.js';
-import { startFight } from './fight.js';
+import { openSave, resetSave } from './core/save.js';
+import { createLobby } from './lobby.js';
 
 const SCOPE = new URL('./', window.location.href).href;
 const sw = navigator.serviceWorker; // desteklenmiyorsa veya bağlantı güvenli değilse undefined
@@ -42,7 +41,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) reload(); });
 /* ==================== KABUK ==================== */
 async function startShell(userId) {
   const worker = installWorker(sw, SCOPE);
-  let save = null, panel = null, preview = null, fight = null, alive = true; // alive: v2 bu sayfada hâlâ kurulu
+  let save = null, panel = null, preview = null, lobby = null, alive = true; // alive: v2 bu sayfada hâlâ kurulu
   let ahead = false; // kaydı daha yeni bir v2 yazmış: sıfırlanmadıkça üstüne yazılmaz
 
   const store = createStore({
@@ -55,7 +54,7 @@ async function startShell(userId) {
   window.addEventListener('unhandledrejection', e => log.write('hata', e.reason?.message || e.reason));
 
   const audio = createAudio(), input = createInput();
-  const quality = createQuality({ settings: store.settings, onChange() { fight?.restyle(); preview?.refresh(); showQuality(); } });
+  const quality = createQuality({ settings: store.settings, onChange() { lobby?.fight()?.restyle(); preview?.refresh(); showQuality(); } });
   let stats = { fps: null, ratio: 1, count: 0 };
   const showQuality = () => panel?.quality(quality.choice(), quality.profile().id, quality.guarded(), stats);
   const showSave = () => panel?.save({ stamp: store.stamp(), bytes: store.diag.bytes, local: store.diag.local, idb: store.diag.idb, note: ahead ? 'kayıt daha yeni bir sürümden, salt okunur' : '' });
@@ -66,34 +65,13 @@ async function startShell(userId) {
     log.write('kayit', opened.sorunlar.length ? `onarıldı: ${opened.sorunlar.slice(0, 8).join(', ')}` : opened.durum);
     return opened;
   }
-  function adopt(data) { save = open(data).save; showSave(); panel?.refresh(); }
+  function adopt(data) { save = open(data).save; showSave(); lobby?.refresh(); }
 
   const [newest] = await store.load();
   const opened = open(newest);
   save = opened.save;
   const persist = (force = false) => !ahead && store.save(save, force);
   if (opened.durum !== 'tamam') persist();
-
-  /* ==================== SAVAŞ ==================== */
-  function play({ trial, level }) {
-    preview?.stop(); preview = panel = null;
-    window.scrollTo(0, 0);
-    log.write('savas', `${trial} ${level} başladı`);
-    fight = startFight({
-      trial, level, seed: Date.now() % 2147483647, input, audio, quality,
-      onResult(w) {
-        const better = recordResult(save, w); persist();
-        log.write('savas', `${trial} ${level} ${w.phase === 'won' ? 'bitti' : `oda ${w.room + 1}`} • ${Math.round(w.time)} sn • darbe ${JSON.stringify(w.tally.by)} • kusursuz ${w.tally.perfect}`);
-        return better && !ahead ? 'Yeni en iyi sonucun!' : '';
-      },
-      onLeave() { fight = null; openPanel(); }
-    });
-  }
-  const best = (trial, level) => {
-    const r = save.deneme[recordKey(trial, level)], rooms = TRIALS[trial].rooms.length;
-    return !r?.oda ? `${rooms} oda` : r.sure ? `Bitti • ${(r.sure / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn` : `En iyi: ${r.oda} / ${rooms} oda`;
-  };
-  const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
 
   /* ==================== MENÜ ==================== */
   async function testAudio() {
@@ -107,7 +85,7 @@ async function startShell(userId) {
     ahead = false;
     save = resetSave(save, Date.now()); persist(true);
     log.write('kayit', 'baştan başlatıldı');
-    showSave(); panel?.refresh(); toast('Test baştan başladı.');
+    showSave(); lobby.refresh(); toast('Test baştan başladı.');
   }
   async function remove() {
     if (!await askRemove()) return;
@@ -116,24 +94,23 @@ async function startShell(userId) {
     showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
   function choose(id) { quality.choose(id); log.write('kalite', LEVEL_NAME[id]); }
-  function stop() { alive = false; fight?.stop(); preview?.stop(); fight = panel = preview = null; audio.suspend(); }
+  function stop() { alive = false; lobby?.stop(); preview?.stop(); lobby = panel = preview = null; audio.suspend(); }
 
-  function openPanel() {
-    const names = list => Object.fromEntries(Object.entries(list).map(([id, v]) => [id, v.ad]));
-    panel = showPanel({
-      trials: names(TRIALS), levels: names(LEVELS), record: best,
-      picked: { trial: known(TRIALS, store.settings.get('deneme'), 'karma'), level: known(LEVELS, store.settings.get('zorluk'), 'kolay') },
-      actions: { play, pick(p) { store.settings.set('deneme', p.trial); store.settings.set('zorluk', p.level); }, choose, testAudio, restart, remove, readLog: () => log.read(20) }
-    });
-    preview = createPreview(panel.canvas, quality, s => { stats = s; showQuality(); });
-    showQuality(); showSave(); panel.audio(audio.state());
-  }
-  openPanel();
+  lobby = createLobby({
+    getSave: () => save, persist, frozen: () => ahead, settings: store.settings, input, audio, quality, log: text => log.write('oyun', text),
+    home(cards) {
+      panel = showPanel({ cards, actions: { choose, testAudio, restart, remove, readLog: () => log.read(20) } });
+      preview = createPreview(panel.canvas, quality, s => { stats = s; showQuality(); });
+      showQuality(); showSave(); panel.audio(audio.state());
+    },
+    onAway() { preview?.stop(); preview = panel = null; }
+  });
+  lobby.open();
 
   /* ==================== YAŞAM DÖNGÜSÜ ==================== */
-  input.listen(window, () => !!fight?.active()); // menüde ve duraklatmada tuşlar sayfanındır
+  input.listen(window, () => !!lobby?.fight()?.active()); // menüde ve duraklatmada tuşlar sayfanındır
   bindLifecycle({
-    onHide() { fight?.pause(); input.clear(); audio.suspend(); store.flush(); },
+    onHide() { lobby?.fight()?.pause(); input.clear(); audio.suspend(); store.flush(); },
     onLeave() { audio.suspend(); store.leave(); },
     onShow() {
       if (!alive) return;

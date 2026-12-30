@@ -1,0 +1,69 @@
+/* ============================================================================
+ * road.js — Yol: bölüm numarasından oda, rakip, baskı ve altın türer; bölüm listesi tutulmaz. 10 oda bir perdedir ve her
+ * perdenin sonunda boss vardır. Aynı bölüm herkese aynı odayı verir, ezberlenebilir.
+ * ==========================================================================*/
+import { ROLES } from './tuning.js';
+import { clamp, createRandom } from './geometry.js';
+
+export const ACT = 10, OPEN = 100;                       // bir perdenin odası • şimdilik açık olan son bölüm
+export const ACTS = OPEN / ACT;
+export const HEAL = 0.1;                                  // iki oda arasında dönen can payı: perde boyunca yıpranırsın
+export const actOf = n => Math.ceil(n / ACT);
+export const roomOf = n => (n - 1) % ACT + 1;            // 1–10
+export const isBoss = n => n % ACT === 0;
+export const lastAct = enBolum => actOf(Math.min(OPEN, enBolum + 1)); // girilebilen en ileri perde
+
+/* ==================== EĞRİLER ==================== */
+/* Baskı başta çabuk artar, sonra yavaşlar; perde içinde de hafifçe tırmanır ki yeni perde kısa bir nefes olsun. */
+export const pressureAt = n => clamp(0.02 + 0.57 * (n / OPEN) ** 0.78 + 0.08 * (roomOf(n) - 1) / (ACT - 1), 0, 1);
+/* Rakibin canı, dengesi ve darbesi yalnızca Demirci'den beklenen güç kadar büyür: yatırım yapan aynı sürede keser, yapmayan geride kalır. */
+export const growthAt = n => { const u = (n - 1) / (OPEN - 1); return { hp: 1 + 1.1 * u, dmg: 1 + 0.46 * u, poise: 1 + 0.7 * u }; };
+
+/* ==================== ALTIN ==================== */
+export const actGold = act => 90 + 65 * act;
+export const goldAt = (n, again = false) => Math.round(actGold(actOf(n)) * (isBoss(n) ? 0.37 : 0.07) * (again ? 0.5 : 1)); // geçilmiş bölüm yarısını verir
+
+/* ==================== ODALAR ==================== */
+const H = 'hamleci', O = 'okcu', K = 'kalkanli', B = 'bekci';
+/* İlk perde elle kurulur: her rakip önce tek başına öğrenilir. */
+const FIRST = [[[H]], [[H, H]], [[H], [H, H]], [[O], [H, O]], [[H, H], [H, O]], [[O, H], [O, O, H]], [[K]], [[K, H], [H, H]], [[K, O], [H, H, O]]];
+/* Sonrası: odanın kurgusu ve bütçesi. from: ilk çıktığı bölüm. */
+const MIXES = [
+  { from: 11, mix: [H, H, O] }, { from: 11, mix: [H] }, { from: 12, mix: [K, H] }, { from: 13, mix: [O, O, H] }, { from: 15, mix: [K, O] },
+  { from: 22, mix: [K, H, O] }, { from: 25, mix: [O, O, K] }, { from: 32, mix: [K, K, O] }, { from: 41, mix: [H, H, K] }, { from: 52, mix: [K, K, H, H] }
+];
+export const budgetAt = n => 2.6 + 0.036 * n + 0.24 * (roomOf(n) - 1);
+function wavesAt(n) {
+  if (isBoss(n)) return [[B]];
+  if (n < ACT) return FIRST[n - 1];
+  const R = createRandom(n * 7919 + 17), open = MIXES.filter(m => m.from <= n), last = createRandom((n - 1) * 7919 + 17)() * MIXES.filter(m => m.from <= n - 1).length | 0;
+  let pick = R() * open.length | 0;
+  if (pick === last) pick = (pick + 1) % open.length; // arka arkaya aynı kurgu gelmez
+  const { mix } = open[pick], list = [];
+  for (let left = budgetAt(n), i = 0; left > 0.4; i++) { const role = mix[i % mix.length]; list.push(role); left -= ROLES[role].cost; }
+  const parts = list.length < 4 ? 1 : list.length < 7 ? 2 : 3, waves = Array.from({ length: parts }, () => []);
+  list.forEach((role, i) => waves[Math.min(parts - 1, i * parts / list.length | 0)].push(role));
+  return waves;
+}
+/* Bossun canı azalınca gelen yardımcılar. at: can payı */
+export function helpersAt(act) {
+  if (act === 1) return [{ at: 0.5, list: [H] }];
+  if (act <= 3) return [{ at: 0.5, list: [H, H] }];
+  if (act <= 6) return [{ at: 0.66, list: [H, O] }, { at: 0.33, list: [H, H] }];
+  return [{ at: 0.66, list: [O, O] }, { at: 0.33, list: [K, H] }];
+}
+/* Odanın altını rakiplere tam sayı olarak bölünür; toplamı şaşmaz. */
+function share(gold, waves) {
+  const all = waves.flat(), total = all.reduce((s, r) => s + ROLES[r].cost, 0); let seen = 0, paid = 0;
+  return waves.map(list => list.map(r => { seen += ROLES[r].cost; const now = Math.round(gold * seen / total) - paid; paid += now; return now; }));
+}
+export function roomPlan(n, enBolum = 0) {
+  const waves = wavesAt(n);
+  return { bolum: n, waves, coins: share(goldAt(n, n <= enBolum), waves), pressure: pressureAt(n), growth: growthAt(n), boss: isBoss(n), helpers: isBoss(n) ? helpersAt(actOf(n)) : [] };
+}
+/* Bir perdenin odaları. first: başlanan bölüm; yarıda kalan perde oradan sürer. */
+export function actPlan(act, enBolum = 0, first = (act - 1) * ACT + 1) {
+  const rooms = [];
+  for (let n = first; n <= act * ACT; n++) rooms.push(roomPlan(n, enBolum));
+  return { act, rooms, heal: HEAL };
+}

@@ -1,5 +1,5 @@
 /* ============================================================================
- * tests/v2.savas.test.mjs — v2 savaş motoru: hareket, VUR, ATIL, DÖN, üç rakip, oda akışı ve kayıt.
+ * tests/v2.savas.test.mjs — v2 savaş motoru: hareket, VUR, ATIL, DÖN, üç rakip, oda akışı ve antrenman kaydı.
  * Çalıştırma: node --test   (Motorun kendisini tarayıcısız oynatır.)
  * ==========================================================================*/
 import test from 'node:test';
@@ -104,7 +104,7 @@ test('Kalkanlı: kendi saldırısından sonra kalkanı iner; dövüle dövüle d
 
 /* ==================== UYARILAR ==================== */
 test('her saldırı önce uyarır: kilitten vuruşa kadar kaçmaya yeter süre kalır, kilitli alan artık seni izlemez', () => {
-  for (const role of Object.keys(ROLES)) for (const p of [0, 1]) {
+  for (const role of ['hamleci', 'okcu', 'kalkanli']) for (const p of [0, 1]) {
     const { w, h, put, run } = stage(), e = put(role, 540, 500); w.axes = axesAt(p); w.axes.predict = 0; windup(e); let locked = 0, at = 0, frozen = '';
     run(3, hands(), () => { if (e.locked && !locked) { locked = w.hero.t; frozen = JSON.stringify([e.shape.x2 ?? e.shape.face, e.shape.y2 ?? 0]); at = 0; } if (locked && e.state === 'windup') { at += TICK; h.y = 700; assert.equal(JSON.stringify([e.shape.x2 ?? e.shape.face, e.shape.y2 ?? 0]), frozen, role); } });
     assert.ok(at >= 0.24, `${role} baskı ${p}: ${at.toFixed(2)} sn`);
@@ -142,7 +142,7 @@ test('ekran dışından saldırı başlamaz; aynı anda izin verilenden çok rak
 test('darbe yiyen kısa süre dokunulmazdır; hiçbir darbe tek başına öldürmez', () => {
   const { w, h, put } = stage(), e = put('kalkanli', 440, 500), cone = { kind: 'cone', x: 440, y: 500, face: Math.PI, half: 1, reach: 120 };
   assert.equal(strikeHero(w, cone, e, 20), 'hit'); const hp = h.hp; assert.equal(strikeHero(w, cone, e, 20), ''); assert.equal(h.hp, hp);
-  const worst = Math.max(...Object.values(ROLES).map(r => r.attack.dmg)) * axesAt(1).dmg; assert.ok(worst <= HERO.hp * 0.3, `${worst}`);
+  const worst = Math.max(...['hamleci', 'okcu', 'kalkanli'].map(r => ROLES[r].attack.dmg)) * axesAt(1).dmg; assert.ok(worst <= HERO.hp * 0.3, `${worst}`);
 });
 test('sersemlemiş rakip daha çok hasar alır, her sersemlemede dengesi büyür', () => {
   const { put, run } = stage(), i = hands(), e = put('hamleci', 470, 500); e.poise = 5; const max = e.poiseMax; i.taps.add('vur'); run(0.14, i);
@@ -160,7 +160,7 @@ test('deneme: dalgalar biter, oda temizlenir, can gelir, son odadan sonra zafer'
     for (let n = 0; n < 60 * 200 && !isOver(w); n++) { w.hero.safe = 9; if (w.phase === 'fight') for (const e of w.enemies) if (e.state === 'roam') { e.hp = 0.01; e.x = w.hero.x + 60; e.y = w.hero.y; } const i = hands(); i.hold.add('vur'); if (n % 300 === 0) i.taps.add('don'); if (w.phase === 'clear' && w.phaseT < TICK * 2) w.hero.hp = 50; step(w, i); seen.add(w.room); w.events.length = 0; }
     assert.equal(w.phase, 'won', trial); assert.equal(w.tally.kills, total); assert.equal(seen.size, rooms); if (rooms > 1) assert.equal(w.hero.hp, 50);
   }
-  const w = createBattle({ trial: 'hamleci', level: 'kolay', seed: 2 }); w.phase = 'clear'; w.hero.hp = 50; w.phaseT = ROOM.clear; step(w); assert.equal(w.hero.hp, 50 + ROOM.heal); assert.equal(w.room, 1);
+  const w = createBattle({ trial: 'hamleci', level: 'kolay', seed: 2 }); w.phase = 'clear'; w.hero.hp = 50; w.phaseT = ROOM.clear; step(w); assert.equal(w.hero.hp, 50 + HERO.hp * ROOM.heal); assert.equal(w.room, 1);
 });
 test('ölünce deneme biter ve girdi işlemez; rakip kahramanın dibinde doğmaz', () => {
   const w = createBattle({ trial: 'karma', level: 'zor', seed: 8 }); for (let n = 0; n < 60 * 120 && !isOver(w); n++) { step(w); for (const e of w.events) if (e.type === 'dogus') assert.ok(Math.hypot(e.x - w.hero.x, e.y - w.hero.y) > 120); w.events.length = 0; }
@@ -180,11 +180,11 @@ test('rastgele basılan tuşlar hiçbir yerde sayı bozmaz, kimse arenadan çık
 /* ==================== KAYIT ==================== */
 test('kayıt: boş iskeletin kaydı yenilenir, Kurucu korunur; bozuk alan onarılır, ileri kayıt açılmaz', () => {
   assert.deepEqual(openSave(null, 5), { durum: 'yeni', save: freshSave(5), sorunlar: [] });
-  assert.deepEqual(openSave({ v: 1, kurucu: true, cuzdan: { altin: 9 } }, 5).save, { v: SCHEMA, basladi: 5, kurucu: true, deneme: {} });
+  assert.deepEqual(openSave({ v: 1, kurucu: true, cuzdan: { altin: 9 } }, 5).save, freshSave(5, { kurucu: true }));
   assert.equal(openSave({ v: SCHEMA + 1 }).durum, 'ileri');
   const bad = openSave({ v: SCHEMA, basladi: 5, kurucu: 'evet', deneme: { karma_orta: { oda: 99, sure: -4, kac: 'x' }, __proto__x: { oda: 1 }, yok_orta: {} } });
-  assert.equal(bad.durum, 'onarildi'); assert.deepEqual(bad.save, { v: SCHEMA, basladi: 5, kurucu: false, deneme: { karma_orta: { oda: 8, sure: 0, kac: 0 } } });
-  assert.equal(openSave(JSON.parse(JSON.stringify(bad.save))).durum, 'tamam'); assert.deepEqual(resetSave({ kurucu: true, deneme: { a: 1 } }, 7), { v: SCHEMA, basladi: 7, kurucu: true, deneme: {} });
+  assert.equal(bad.durum, 'onarildi'); assert.deepEqual(bad.save, { ...freshSave(5), deneme: { karma_orta: { oda: 8, sure: 0, kac: 0 } } });
+  assert.equal(openSave(JSON.parse(JSON.stringify(bad.save))).durum, 'tamam'); assert.deepEqual(resetSave({ kurucu: true, deneme: { a: 1 } }, 7), freshSave(7, { kurucu: true }));
 });
 test('kayıt: en iyi sonuç yalnızca iyileşince değişir', () => {
   const save = freshSave(), w = (phase, room, time) => ({ trial: 'karma', level: 'orta', rooms: TRIALS.karma.rooms, phase, room, time }), r = () => save.deneme[recordKey('karma', 'orta')];

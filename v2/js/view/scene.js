@@ -2,7 +2,6 @@
  * scene.js — Bir karenin çizimi. Dünyayı yalnızca okur; iki adım arasını yumuşatır ki 120 Hz ekranda da akıcı görünsün.
  * Kalite seviyesi yalnızca buradaki süsleri değiştirir: yakınlık, uyarılar ve karakterler her seviyede aynıdır.
  * ==========================================================================*/
-import { HERO } from '../core/tuning.js';
 import { TAU, clamp } from '../core/geometry.js';
 import { createCamera } from './camera.js';
 import { WALL, paintArena } from './arena.js';
@@ -10,7 +9,7 @@ import { drawArrow, drawBars, drawEnemy, drawHero, drawSlash } from './figures.j
 import { drawSpawn, drawWarning } from './warnings.js';
 import { createEffects } from './effects.js';
 
-const SHAKE = { yara: 0.75, kalkan_kir: 0.6, duvar: 0.5, yere_vur: 0.45, olum: 0.38, yenilgi: 1 };
+const SHAKE = { yara: 0.75, kalkan_kir: 0.6, duvar: 0.5, yere_vur: 0.45, olum: 0.38, yenilgi: 1, cakil: 0.7, halka: 0.5, yarik: 0.5, ofke: 0.8 };
 const GHOSTS = 5;
 
 export function createScene(canvas, { calm = false } = {}) {
@@ -41,8 +40,8 @@ export function createScene(canvas, { calm = false } = {}) {
     /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
     draw(w, k, dt) {
       const h = w.hero, scale = camera.scale * ratio;
-      clock += dt; fx.step(dt); hurt = Math.max(0, hurt - dt * 2.2);
-      at(h, k); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
+      clock += dt; hurt = Math.max(0, hurt - dt * 2.2);
+      at(h, k); fx.step(dt, h.dx_, h.dy_); for (const e of w.enemies) at(e, k); for (const a of w.arrows) at(a, k);
       camera.follow(h.dx_, h.dy_, h.vx, h.vy, snap ? -1 : dt); snap = false;
       const ox = Math.round(camera.left() * ratio), oy = Math.round(camera.top() * ratio); // tam piksel: zemin bulanıklaşmaz
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -51,11 +50,12 @@ export function createScene(canvas, { calm = false } = {}) {
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
       for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); }
-      trail(h, dt);
-      if (h.act === 'spin' && h.t < HERO.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, HERO.spin.reach * (0.5 + 0.5 * h.t / HERO.spin.windup), 0, TAU); g.stroke(); }
+      fx.drawCoins(g); trail(h, dt);
+      if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
       order.sort((a, b) => a.dy_ - b.dy_);
       for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim); g.globalAlpha = 1; }
+      if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       drawSlash(g, h, h.dx_, h.dy_);
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       fx.draw(g, profile.light);

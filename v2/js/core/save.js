@@ -1,17 +1,22 @@
 /* ============================================================================
- * save.js — v2 kaydının içi. Şimdilik yalnızca denemelerin en iyi sonucu; her yeni sistem kendi alanını getirir.
- * Depolamayı bilmez, saate bakmaz. Bozuk alan yalnızca kendisi onarılır.
+ * save.js — v2 kaydının içi: yol, altın, Demirci ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
-import { LEVELS, TRIALS } from './tuning.js';
+import { LEVELS, ROLES, TRIALS } from './tuning.js';
+import { MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, freshForge } from './forge.js';
+import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 2; // 1: boş iskeletin kaydı. İçinde ilerleme yoktu, yalnızca Kurucu bayrağı taşınır
+export const SCHEMA = 3; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci
+export const GOLD_CAP = 1e7;
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
-export function freshSave(now = 0, { kurucu = false } = {}) { return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, deneme: {} }; }
+export function freshSave(now = 0, { kurucu = false } = {}) {
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), tanidik: [], deneme: {} };
+}
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
 
@@ -20,15 +25,49 @@ export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.k
 export function openSave(raw, now = 0) {
   if (!isObject(raw)) return { durum: 'yeni', save: freshSave(now), sorunlar: [] };
   if (Number.isInteger(raw.v) && raw.v > SCHEMA) return { durum: 'ileri', save: freshSave(now), sorunlar: [] };
-  if (raw.v !== SCHEMA) return { durum: 'yeni', save: resetSave(raw, now), sorunlar: [] };
+  if (raw.v !== SCHEMA && raw.v !== 2) return { durum: 'yeni', save: resetSave(raw, now), sorunlar: [] };
   const save = freshSave(raw.basladi, { kurucu: raw.kurucu });
   for (const [key, rooms] of KEYS) {
     const r = isObject(raw.deneme) ? raw.deneme[key] : undefined;
     if (isObject(r)) save.deneme[key] = { oda: whole(r.oda, rooms), sure: whole(r.sure, 1e9), kac: whole(r.kac, 1e6) };
   }
-  const sorunlar = JSON.stringify(save) === JSON.stringify(raw) ? [] : ['kayıt'];
+  if (raw.v === SCHEMA) {
+    save.altin = whole(raw.altin, GOLD_CAP); save.enBolum = whole(raw.enBolum, OPEN);
+    const d = isObject(raw.demirci) ? raw.demirci : {}, level = isObject(d.seviye) ? d.seviye : {}, stamp = isObject(d.damga) ? d.damga : {};
+    for (const p of Object.keys(PARTS)) {
+      save.demirci.seviye[p] = whole(level[p], MAX_LEVEL);
+      if (save.demirci.seviye[p] >= STAMP_AT && PARTS[p].damga.some(s => s.id === stamp[p])) save.demirci.damga[p] = stamp[p];
+    }
+    if (typeof d.agirlik === 'string' && Object.hasOwn(WEIGHTS, d.agirlik)) save.demirci.agirlik = d.agirlik;
+    if (Array.isArray(raw.tanidik)) save.tanidik = Object.keys(ROLES).filter(r => raw.tanidik.includes(r));
+    if (isObject(raw.kosu)) {
+      const bolum = whole(raw.kosu.bolum, OPEN), can = typeof raw.kosu.can === 'number' && raw.kosu.can > 0 ? Math.min(1, raw.kosu.can) : 0;
+      if (bolum && can && actOf(bolum) <= lastAct(save.enBolum) && bolum <= save.enBolum + 1) save.kosu = { bolum, can };
+    }
+  }
+  if (raw.v === 2) return { durum: 'yukseldi', save, sorunlar: [] };
+  const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };
 }
+/* Alanların sırası önemsizdir. */
+function sameData(a, b) {
+  if (!isObject(a) && !Array.isArray(a)) return Object.is(a, b);
+  if (!b || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const x = Object.keys(a), y = Object.keys(b);
+  return x.length === y.length && x.every(k => Object.hasOwn(b, k) && sameData(a[k], b[k]));
+}
+
+/* ==================== YOL ==================== */
+export const earn = (save, gold) => { save.altin = Math.min(GOLD_CAP, save.altin + Math.max(0, Math.floor(gold) || 0)); };
+/* Oda temizlendi: ilerleme işlenir, perde sürüyorsa kaldığın yer sonraki odadır. life: sonraki odaya girerkenki can payı */
+export function clearRoom(save, bolum, life) {
+  save.enBolum = Math.max(save.enBolum, Math.min(OPEN, bolum));
+  save.kosu = isBoss(bolum) ? null : { bolum: bolum + 1, can: life };
+}
+/* Odadan çıkıldı: aynı odaya, en çok çıktığı canla dönülür. Çıkıp girmek can yenilemez. */
+export function leaveRoom(save, bolum, life) { save.kosu = { bolum, can: Math.max(0.01, Math.min(1, life)) }; }
+
+/* ==================== ANTRENMAN ==================== */
 /* Sonucu işler. oda: temizlenen oda • sure: en kısa zafer (ms), 0: henüz bitmedi. Rekor kırıldıysa true. */
 export function recordResult(save, w) {
   const key = recordKey(w.trial, w.level), rooms = w.rooms.length, won = w.phase === 'won', cleared = won ? rooms : w.room;

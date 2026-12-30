@@ -24,7 +24,7 @@ function references(file) {
 }
 
 test('klasör beklenen dosyaları içeriyor', () => {
-  for (const f of ['index.html', 'sw.js', 'ARCHITECTURE.md', 'js/main.js', 'js/fight.js', 'css/shell.css', 'css/fight.css']) assert.ok(files.includes(f), f);
+  for (const f of ['index.html', 'sw.js', 'ARCHITECTURE.md', 'js/main.js', 'js/lobby.js', 'js/fight.js', 'css/shell.css', 'css/fight.css']) assert.ok(files.includes(f), f);
 });
 
 test('(a) hiçbir dosya v2/ dışından kod, stil veya görsel almaz', () => {
@@ -77,7 +77,7 @@ test('(c) sunucuya yazan hiçbir çağrı yok: yalnızca iki GET adresi', () => 
   assert.deepEqual(code.filter(f => /\bfetch\(/.test(bare(f))).sort(), [GATE, 'sw.js']);
 });
 
-test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; hepsini yalnızca main.js ve fight.js bağlar', () => {
+test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; hepsini yalnızca main.js, lobby.js ve fight.js bağlar', () => {
   for (const file of files.filter(f => f.startsWith('js/core/'))) {
     for (const ref of references(file)) assert.match(ref, /^\.\/[\w-]+\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /\b(document|window|navigator|localStorage|indexedDB|caches|performance|setTimeout|setInterval|requestAnimationFrame|Date|Math\.random)\b/, file);
@@ -86,7 +86,7 @@ test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; 
     for (const ref of references(file)) assert.match(ref, /^(\.\/|\.\.\/core\/)[\w-]+\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /shadowBlur|\.filter\s*=/, `${file}: kare başına pahalı çizim`);
   }
-  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/fight.js', 'js/main.js']);
+  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/fight.js', 'js/lobby.js', 'js/main.js']);
   for (const file of files.filter(f => f.startsWith('js/shell/'))) {
     for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+\.js|sw\.js|\.\.\/)$/, `${file} → ${ref}`);
   }

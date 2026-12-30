@@ -7,16 +7,16 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 |---|---|---|
 | 1 | Hareket, VUR, ATIL, Hamleci | Yazıldı, oynanmayı bekliyor |
 | 2 | DÖN, Okçu, Kalkanlı | Yazıldı, oynanmayı bekliyor |
-| 3 | Bölüm akışı ve ilk boss | Sırada |
-| 4 | Altın ve Demirci | |
+| 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı, oynanmayı bekliyor |
+| 4 | Altın ve Demirci | Yazıldı, oynanmayı bekliyor |
 | 5 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ustalık, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
 
 | Karar | Kural |
 |---|---|
-| Bölüm yapısı | 1000 bölüm = 100 perde × 10 oda. Oda yaklaşık 15–20 sn. Her 10. oda ara boss, her 50. oda büyük boss: 80 ara + 20 büyük |
-| Yenilgi | Perdenin ilk odasına döndürür. Örnek: 547'de yenilen 541'den başlar |
+| Bölüm yapısı | Hedef 1000 bölüm = 100 perde × 10 oda. Oda yaklaşık 10–15 sn, her 10. oda boss. Şimdi ilk 100 bölüm açık (`road.js` → `OPEN`); büyük bosslar sonraki parçalarda gelir |
+| Yenilgi | Perdenin ilk odasına döndürür. Örnek: 47'de yenilen 41'den başlar. Kazanılan altın kalır |
 | Ana final | 500. bölüm. 501–1000 arası "Usta Yolu"dur |
 | Güç tavanı | Kalıcı güç 550'de tavana oturur. 551–1000 yalnızca beceri sınamasıdır |
 | Zorluk | Rakip canı şişirilerek veya kaçılamaz tek darbeyle artmaz. Hep aynı yöne koşarak vurmak kazandırmaz |
@@ -30,8 +30,9 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 js/core/*     kurallar. Tarayıcıya ait hiçbir ada dokunmaz (document, window, Date, Math.random …)
 js/view/*     çizim. Çekirdeği yalnızca okur; hiçbir kuralı değiştirmez, kabuğu tanımaz
 js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği ve çizimi tanımaz
-js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar
-js/main.js    giriş: kapı, kayıt, menü, savaşın açılıp kapanması
+js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
+js/lobby.js   savaş dışındaki oyun: yol, Demirci, antrenman. Savaşı açar, sonucunu kayda işler
+js/main.js    giriş: kapı, kayıt, ayarlar, sayfanın yaşam döngüsü
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
@@ -39,11 +40,13 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | Dosya | Görevi |
 |---|---|
 | `core/tuning.js` | Savaşın **bütün sayıları**. Başka yere ikinci kez sayı yazılmaz; çizim de uyarı boyunu buradan okur |
-| `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ trial, level, seed })`, `step(w, input)`, `isOver(w)` |
+| `core/road.js` | Bölüm numarasından oda, baskı, rakip gücü ve altın. Bölüm listesi tutulmaz |
+| `core/forge.js` | Demirci: parçalar, damgalar, ağırlık, bedeller ve bunlardan çıkan savaş takımı (`kitOf`) |
+| `core/battle.js` | Dünya, oda ve dalga akışı, tek adım: `createBattle({ plan, kit, life, seed })`, `step(w, input)`, `isOver(w)` |
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma |
-| `core/save.js` | Kayıt şeması, onarım, en iyi sonuç |
+| `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
 
 ## Motorun sözleri
@@ -73,23 +76,49 @@ seni izlemez; kaçış süren budur ve hiçbir baskıda 0,24 sn'nin altına inme
 - **Kusursuz kaçınma.** Darbeden hemen önceki ATIL rakipleri yavaşlatır ve ATIL'ı geri verir.
 
 **Baskı.** Zorluğun tek girdisi 0–1 arası baskıdır (`axesAt`). Saldıran sayısını, bekleme ve boşluğu, izleme ve kilit süresini, darbeyi, hızı ve önünü kesme olasılığını
-birlikte sıkıştırır. Rakip canı değişmez. Bölümler gelince baskı bölüm numarasından türeyecek; şimdilik Kolay, Orta ve Zor denemeleri verir.
+birlikte sıkıştırır; rakibin canına dokunmaz. Yolda bölüm numarasından türer (`pressureAt`); antrenmanda Kolay, Orta ve Zor verir.
+Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
+
+**Hasar alanı.** Yeni saldırı biçimi eklenince `geometry.js` → `touches`, `enemies.js` → `AIM` ve `STRIKE`, `warnings.js` birlikte değişir. Uyarı ile vuruş aynı `shape` nesnesidir.
+
+## Yol ve boss
+
+- **Odalar.** İlk perde elle kuruludur: her rakip önce tek başına öğrenilir. Sonrası `MIXES` kurgularından, bölümün bütçesiyle ve tohumla kurulur: aynı bölüm herkese aynı odadır, arka arkaya aynı kurgu gelmez.
+- **Rakip gücü.** `growthAt` can, denge ve darbeyi yalnızca Demirci'den beklenen güç kadar büyütür: yatırım yapan aynı sürede keser, yapmayan geride kalır.
+- **Can.** Odalar arasında canın onda biri döner. Duraklatıp çıkan aynı odaya **çıktığı canla** döner; çıkıp girmek iyileştirmez, yenilgiden kurtarmaz (yenilgi, sonuç ekranı beklenmeden yazılır).
+- **Zindan Bekçisi.** Savurma ve atlama; 2. perdede büyüyen halka, 3. perdede üç yarık öğrenir. Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri
+  ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce yardımcıları da düşer. Hiçbir hamlesi tek başına öldürmez.
+
+## Altın ve Demirci
+
+- **Altın** yalnızca temizlenen odadan gelir: düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 65 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
+- **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 20 seviyedir, bedel `12 + 5 × seviye`. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
+- **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
+- **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici.
+- **Sökme** harcanan altının tamamını verir. Denemek cezalandırılmaz.
+- **Takım.** Savaş seviyeleri değil `kitOf()` çıktısını okur; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
+- **Antrenman** takımı ve altını saymaz: herkes aynı güçle oynar.
 
 ## Kayıt: `kua2_save`
 
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (2)
+v          şema sürümü (3)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti; hiçbir güce bağlanmaz, sıfırlamada korunur
+altin      eldeki altın
+enBolum    geçilen en ileri bölüm (0–100)
+kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
+demirci    { seviye: { parça: 0–20 }, damga: { parça: kimlik veya '' }, agirlik }
+tanidik    ipucu gösterilmiş rakipler
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
-- Şema 1, içinde ilerleme olmayan boş iskeletti: açılınca yenilenir, yalnızca `kurucu` taşınır.
-- Kayıt yalnızca savaş bitince yazılır; savaş içinde yazma yoktur.
+- Şema 2'de yalnızca antrenman sonuçları vardı, taşınır. Şema 1 boş iskeletti: açılınca yenilenir, yalnızca `kurucu` taşınır.
+- Kayıt oda temizlenince, duraklatınca, yenilince ve Demirci'de yazılır; dövüşün içinde yazma yoktur. Oda altını, ilerleme ve kaldığın yer tek yazmada gider: biri olmadan öteki kalmaz.
 
 ## Kabuğun sözleri
 

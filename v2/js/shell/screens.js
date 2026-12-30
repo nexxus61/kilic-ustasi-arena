@@ -17,7 +17,7 @@ export function el(tag, props = {}, ...children) {
 }
 export const button = (text, onclick, className = 'btn') => el('button', { type: 'button', textContent: text, className, onclick });
 const back = (className = 'btn primary') => el('a', { href: '../', className, textContent: 'v1.3.4\'e Dön' });
-const card = (title, ...children) => el('section', { className: 'card' }, el('h2', { textContent: title }), ...children);
+export const card = (title, ...children) => el('section', { className: 'card' }, el('h2', { textContent: title }), ...children);
 export const line = (text, className = 'note') => el('p', { textContent: text, className });
 
 let toastTimer = 0;
@@ -83,9 +83,8 @@ const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['au
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
 const AUDIO_TEXT = { yok: 'Bu tarayıcı Web Audio desteklemiyor.', bekliyor: 'Hazır; ilk dokunuşta açılır.', calisiyor: 'Ses açık.', askida: 'Askıda; bir sonraki dokunuşta açılır.' };
 
-/* trials, levels: { kimlik: ad } • picked: { trial, level } • record(trial, level): en iyi sonuç metni
- * actions: { play, pick, choose, testAudio, restart, remove, readLog } */
-export function showPanel({ trials, levels, picked, record, actions }) {
+/* cards: oyunun kendi kartları • actions: { choose, testAudio, restart, remove, readLog } */
+export function showPanel({ cards, actions }) {
   const canvas = el('canvas', { className: 'preview', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' });
   const picks = CHOICES.map(([id, name]) => button(name, () => actions.choose(id), 'seg'));
   const active = line('', 'val'), sound = line('', 'val'), save = line('', 'val'), saveNote = line('');
@@ -95,25 +94,13 @@ export function showPanel({ trials, levels, picked, record, actions }) {
     const list = await actions.readLog();
     rows.replaceChildren(...list.map(r => el('li', { textContent: `${new Date(r.an).toLocaleTimeString('tr-TR')} • ${r.tur} • ${r.metin}` })));
   };
-  const best = Object.fromEntries(Object.keys(trials).map(id => [id, el('small')]));
-  const trialPicks = Object.entries(trials).map(([id, name]) => { const b = button('', () => choosePlay({ trial: id }), 'seg'); b.append(name, best[id]); return [id, b]; });
-  const levelPicks = Object.entries(levels).map(([id, name]) => [id, button(name, () => choosePlay({ level: id }), 'seg')]);
-  function choosePlay(next) { Object.assign(picked, next); if (Object.keys(next).length) actions.pick(picked); showPlay(); }
-  function showPlay() {
-    for (const [list, on] of [[trialPicks, picked.trial], [levelPicks, picked.level]]) for (const [id, b] of list) { b.classList.toggle('on', id === on); b.setAttribute('aria-pressed', id === on); }
-    for (const id of Object.keys(trials)) best[id].textContent = record(id, picked.level);
-  }
-  showPlay();
-
   app.replaceChildren(el('div', { className: 'panel' },
     el('header', {},
       el('h1', { textContent: 'Kılıç Ustası: Arena' }),
       el('p', { className: 'ver', textContent: `v${V2_VERSION} (${V2_PHASE})` }),
       line('Admin doğrulandı. Burası v1.3.4\'ten ayrı bir test alanıdır.')),
     back('btn'),
-    card('Dövüş Denemesi', el('div', { className: 'trials', role: 'group', 'aria-label': 'Deneme' }, ...trialPicks.map(p => p[1])), el('div', { className: 'segs three', role: 'group', 'aria-label': 'Zorluk' }, ...levelPicks.map(p => p[1])),
-      button('Savaşa Gir', () => actions.play(picked), 'btn primary'),
-      el('ul', { className: 'keys' }, ...['VUR: basılı tut. Üçüncü savuruş en sertidir.', 'ATIL: darbeden hemen önce atılırsan rakipler yavaşlar ve ATIL geri gelir.', 'DÖN: çevreni keser, kalkanı kırar, okları düşürür.'].map(textContent => el('li', { textContent })))),
+    ...cards,
     card('Grafik Kalitesi', canvas, el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,
       line('Otomatik: cihaza uygun seviyeyle başlar, kareler yavaşlarsa kaliteyi kendisi düşürür. Elle seçilen seviye değişmez.')),
     card('Ses', sound, button('Ses Testi', actions.testAudio), line('Vuruş, kritik ve kılıç çarpışması sırayla çalar. Ses gelmiyorsa telefonun sessiz anahtarını ve ses düzeyini kontrol et.')),
@@ -122,7 +109,7 @@ export function showPanel({ trials, levels, picked, record, actions }) {
   ));
 
   return {
-    canvas, refresh: showPlay,
+    canvas,
     quality(choice, level, guarded, { fps, ratio, count }) {
       picks.forEach((b, i) => { const on = CHOICES[i][0] === choice; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
       active.textContent = `Etkin: ${LEVEL_NAME[level]}${guarded ? ' (koruma indirdi)' : ''} • ${ratio.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}× çözünürlük • ${count} parçacık${fps === null ? '' : ` • ${fps} FPS`}`;

@@ -5,10 +5,13 @@
 import { ARENA, HERO } from './tuning.js';
 import { TAU, clamp, turnBy, turnTo } from './geometry.js';
 import { alive, hitEnemy, tell } from './combat.js';
+import { STAMPS } from './forge.js';
 
-export function createHero() {
+/* kit: Demirci'den çıkan takım • life: canın payı (yarıda kalan perde) */
+export function createHero(kit, life = 1) {
+  const hp = kit.hp * clamp(life, 0.01, 1);
   return {
-    x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, r: HERO.r, hp: HERO.hp, hpMax: HERO.hp,
+    kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, r: HERO.r, hp, hpMax: kit.hp,
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0
   };
@@ -16,7 +19,7 @@ export function createHero() {
 const begin = (h, act) => { h.act = act; h.t = 0; };
 /* ATIL yolunun aşılan payı: hızlı çıkar, yumuşak durur; adım nereye denk gelirse gelsin toplam yol aynıdır. */
 const dashed = t => { const u = clamp(t / HERO.dash.time, 0, 1); return u * (1.4 - 0.4 * u); };
-const spinning = h => h.act === 'spin' && h.t >= HERO.spin.windup && h.t < HERO.spin.windup + HERO.spin.active;
+const spinning = h => h.act === 'spin' && h.t >= h.kit.spin.windup && h.t < h.kit.spin.windup + h.kit.spin.active;
 
 /* Yön çubuğu bir yere bakıyorsa oradaki, bakmıyorsa en yakın rakip. */
 export function pickTarget(w, mx, my) {
@@ -34,8 +37,8 @@ export function pickTarget(w, mx, my) {
 
 function startSwing(w, mx, my) {
   const h = w.hero, target = pickTarget(w, mx, my);
-  h.step = h.chain > 0 ? (h.step + 1) % HERO.swing.length : 0;
-  const cut = HERO.swing[h.step];
+  h.step = h.chain > 0 ? (h.step + 1) % h.kit.swing.length : 0;
+  const cut = h.kit.swing[h.step];
   h.lunge = 0;
   if (target) {
     const gap = Math.hypot(target.x - h.x, target.y - h.y);
@@ -51,14 +54,14 @@ function startDash(w, mx, my) {
   const h = w.hero, still = Math.hypot(mx, my) < 0.2, a = still ? h.face + Math.PI : Math.atan2(my, mx); // yön yoksa geri sıçrar
   h.dx = Math.cos(a); h.dy = Math.sin(a); h.fromX = h.x; h.fromY = h.y;
   if (!still) h.face = a;
-  h.safe = Math.max(h.safe, HERO.dash.safe); h.dashRest = HERO.dash.time + HERO.dash.rest;
+  h.safe = Math.max(h.safe, HERO.dash.safe); h.dashRest = h.kit.dash.time + h.kit.dash.rest;
   begin(h, 'dash');
   w.tally.dashes++;
   tell(w, 'atil', h.x, h.y, { a });
 }
 function startSpin(w) {
   const h = w.hero;
-  h.strike++; h.spinRest = HERO.spin.rest;
+  h.strike++; h.spinRest = h.kit.spin.rest;
   begin(h, 'spin');
   w.tally.spins++;
   tell(w, 'don_hazir', h.x, h.y);
@@ -73,8 +76,13 @@ function sweep(w, reach, half, hit) {
     if (d > reach + e.r) continue;
     if (half < Math.PI && d > e.r && Math.abs(turnTo(h.aim, Math.atan2(dy, dx))) > half + Math.asin(Math.min(1, e.r / d))) continue;
     e.mark = h.strike;
-    const result = hitEnemy(w, e, { ...hit, x: h.x, y: h.y });
-    h.landed++; w.tally.landed++;
+    const { has, crit: chance } = h.kit, behind = has.jilet && Math.abs(turnTo(e.face, Math.atan2(-dy, -dx))) > 2, crit = behind || w.random() < chance; // jilet: sırtından vurdun
+    let dmg = hit.dmg * (crit ? HERO.crit.mul : 1);
+    if (has.uzun && hit.kind === 'vur' && d > reach * STAMPS.tipFrom) dmg *= STAMPS.tip;
+    const result = hitEnemy(w, e, { ...hit, dmg, crit, x: h.x, y: h.y });
+    h.landed++; w.tally.landed++; if (crit) w.tally.crits++;
+    if (crit && has.testere && result === 'hit') { e.bleed = STAMPS.bleedTime; e.bleedBy = dmg * STAMPS.bleed / STAMPS.bleedTime; }
+    if (has.tel && hit.kind === 'vur') h.spinRest = Math.max(0, h.spinRest - STAMPS.wire);
     if (result === 'block' && !h.recoil) {
       h.recoil = HERO.recoil.time;
       const a = Math.atan2(-dy, -dx); h.kx += Math.cos(a) * HERO.recoil.push; h.ky += Math.sin(a) * HERO.recoil.push;
@@ -96,18 +104,18 @@ export function stepHero(w, input, dt) {
 
   let walk = 1, forceX = 0, forceY = 0;
   if (h.act === 'swing') {
-    const cut = HERO.swing[h.step], live = cut.windup + cut.active;
+    const cut = h.kit.swing[h.step], live = cut.windup + cut.active;
     walk = h.t < live ? HERO.swingWalk : HERO.recoverWalk;
     h.face = turnBy(h.face, h.aim, HERO.turn * 2 * dt);
     if (h.t < live) { forceX = Math.cos(h.aim) * h.lunge / live; forceY = Math.sin(h.aim) * h.lunge / live; }
-    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur' });
+    if (h.t >= cut.windup && h.t < live) sweep(w, cut.reach, cut.arc / 2, { dmg: cut.dmg, poise: cut.poise, push: cut.push, kind: 'vur', heavy: h.step === 2 });
     if (h.t >= live + cut.recover + h.recoil) { begin(h, 'free'); h.chain = HERO.chainKeep; if (!h.landed) w.tally.missed++; }
   } else if (h.act === 'spin') {
-    const s = HERO.spin;
+    const s = h.kit.spin;
     walk = s.walk;
     if (spinning(h)) {
       if (h.t - dt < s.windup) tell(w, 'don', h.x, h.y);
-      sweep(w, s.reach, Math.PI, { dmg: s.dmg, poise: s.poise, push: s.push, kind: 'don' });
+      sweep(w, s.reach, Math.PI, { dmg: s.dmg, poise: s.poise, push: s.push, kind: 'don', heavy: true });
       for (const a of w.arrows) if (!a.gone && Math.hypot(a.x - h.x, a.y - h.y) < s.reach) { a.gone = true; w.tally.cut++; tell(w, 'ok_kes', a.x, a.y); }
     }
     if (h.t >= s.windup + s.active + s.recover) begin(h, 'free');
