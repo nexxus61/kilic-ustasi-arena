@@ -2,6 +2,8 @@
  * warnings.js — Saldırı uyarıları. Alan kuralların kullandığı şeklin kendisidir. Üç katman: koyu alt, dolan kırmızı, açık kenar.
  * İzlerken soluk ve ince; kilitlenince parlak ve beyaz kenarlıdır: "şimdi kaç" anı renkten değil, değişimden okunur.
  * ==========================================================================*/
+import { clamp } from '../core/geometry.js';
+
 export function trace(g, s, k = 1, grow = 0) {
   g.beginPath();
   if (s.kind === 'fan') { for (const l of s.lanes) lane(g, l, k, grow); return; }
@@ -16,8 +18,8 @@ function lane(g, s, k, grow) {
 export function drawWarning(g, w, e) {
   const s = e.shape;
   if (!s || (e.state !== 'windup' && !(e.state === 'strike' && e.move.kind !== 'ok' && e.move.kind !== 'yaylim'))) return;
-  const track = e.move.track * w.axes.track, lock = e.move.lock * w.axes.lock;
-  const late = e.locked ? Math.min(1, (e.t - track) / lock) : 0, struck = e.state === 'strike';
+  const track = e.move.track * w.axes.track * (e.quick ?? 1), lock = e.move.lock * w.axes.lock; // enemies.js → prepare ile aynı süre
+  const late = e.locked ? clamp((e.t - track) / lock, 0, 1) : 0, struck = e.state === 'strike';
   if (s.kind === 'ring') { wave(g, s, e, late); return; }
   if (e.move.kind === 'ok') { sight(g, s, e.locked, late); return; }
   trace(g, s, 1, 3); g.fillStyle = 'rgba(12,2,4,0.34)'; g.fill();

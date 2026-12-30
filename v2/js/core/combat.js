@@ -68,7 +68,7 @@ export function hitEnemy(w, e, hit) {
 }
 export function stagger(w, e, time) {
   const { has } = w.hero.kit;
-  e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax;
+  e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax; e.chain = false; // kesilen zincir sürmez: kalkar kalkmaz vurmaz
   setState(e, 'stagger', time * (has.cengel ? STAMPS.hook : 1));
   if (has.kanat) guardUp(w, STAMPS.wing);
   tell(w, 'sersem', e.x, e.y, { foe: e });
