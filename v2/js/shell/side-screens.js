@@ -49,12 +49,24 @@ export function showEndings({ title, onBack }) {
   return { show(v) { main.replaceChildren(card('Son Mühür', line(v.note), el('ul', { className: 'moves' }, ...v.shelf.map(x => el('li', {}, icon(x.on ? 'tamam' : 'kilit', 'ico move'), el('p', {}, el('b', { textContent: x.ad }), el('span', { textContent: x.text }))))))); } };
 }
 
+/* ==================== TEST MODU ==================== */
+/* t: { on, set: { bolum, kahraman, tam, son }, heroes: [[id, ad]], ends: [[id, ad]], start(set), stop } */
+function testCard(t) {
+  const set = { ...t.set }, room = keyed(el('input', { type: 'number', id: 'test-bolum', min: 1, max: 1000, value: set.bolum, inputMode: 'numeric' }), 'test-bolum'); room.onchange = () => { room.value = set.bolum = Math.max(1, Math.min(1000, Math.floor(+room.value) || 1)); };
+  const picks = (label, key, list) => { const row = el('div', { className: 'segs trial-row', role: 'group', 'aria-label': label }), show = () => row.replaceChildren(...list.map(([id, ad]) => pickable(button(ad, () => { set[key] = id; show(); }, 'seg'), set[key] === id, `test-${key}-${id || 'yok'}`))); show(); return row; };
+  const jump = el('div', { className: 'segs trial-row', role: 'group', 'aria-label': 'Hazır bölümler' }, ...[1, 50, 300, 500, 501, 750, 1000].map(n => keyed(button(String(n), () => { room.value = set.bolum = n; }, 'seg'), `test-git-${n}`)));
+  return card('Test Modu', line('Kaydının bir kopyasıyla istediğin bölümden başla. Bol altın ve Kırık verilir, hiçbir şey kaydedilmez; çıkınca gerçek kaydın geri gelir.'), t.on && line('Test Modu şu an açık.', 'ver'),
+    el('label', { className: 'named', htmlFor: 'test-bolum' }, el('b', { textContent: 'Bölüm' }), room), jump, picks('Kahraman', 'kahraman', t.heroes), picks('Final', 'son', [['', 'Final yok'], ...t.ends]),
+    switcher('Tam güç', 'Demirci, kostüm, rün, tılsım ve ulti o bölümün izin verdiği en yüksekte.', set.tam, on => { set.tam = on; }),
+    el('div', { className: 'row' }, keyed(button(t.on ? 'Bu Ayarla Yeniden Başlat' : 'Teste Başla', () => t.start({ ...set }), 'btn primary', 'oyna'), 'test-basla'), t.on && keyed(button('Testten Çık', t.stop, 'btn'), 'test-cik')));
+}
+
 /* ==================== AYARLAR ==================== */
 const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['auto', 'Otomatik']];
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
 /* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı) }
  * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), atlas (Motor Odası), restart, remove, readLog } — olmayan işlev çizilmez */
-export function showSettings({ feel, about, actions, onBack }) {
+export function showSettings({ feel, about, test: trial, actions, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' }), active = line('', 'note val'), save = line('', 'val'), saveNote = line(''), rows = el('ol', { className: 'log' });
   const picks = CHOICES.map(([id, name]) => pickable(button(name, () => actions.choose(id), 'seg'), false, `kalite-${id}`));
   const sound = switcher('Ses', '', feel.sound, on => { actions.set('ses', on); test.disabled = !on; }), test = keyed(button('Sesi Dene', actions.testAudio, 'btn small', 'ses'), 'ses-dene'); test.disabled = !feel.sound; keyed(sound, 'ses');
@@ -66,6 +78,7 @@ export function showSettings({ feel, about, actions, onBack }) {
   };
   page('settings', 'Ayarlar', onBack,
     actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: 'Motor Odası' }), line('Oynamak yerine oyunun içini gör: neyin neye bağlı olduğunu, bütün hesapları, düğmeleri ve zorluğu.')), keyed(button('Motor Odasına Geç', actions.atlas, 'btn primary', 'motor'), 'motor')),
+    trial && testCard(trial),
     card('Ses ve his', sound, keyed(switcher('Ekran sarsıntısı', 'Sert darbelerde ekran sarsılır.', feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
       feel.buzz === null ? null : keyed(switcher('Titreşim', 'Darbe yediğinde telefon titrer.', feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button('Tam Ekran', actions.full, 'btn small', 'tam'), 'tam'))),
     card('Grafik', el('div', { className: 'stage' }, canvas), el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,

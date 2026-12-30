@@ -36,3 +36,16 @@ ARCHITECTURE.md:295 figures.js'ten söz eder; dosya listesi ve yeni dosyalar gü
 
 ## Araçlar
 `python3 -m http.server 8777 --bind 127.0.0.1 --directory /` → `tests/gecici/*.html` (yollar `/home/user/kilic-ustasi-arena/...`). `shot.cjs url out.png w h`. `game.mjs`: `open(save,{w,h})`, `make(bolum, kahraman, düzenle)`; Supabase'i taklit eder. Paralel çalıştır: `node --test` parametresiz, kökten.
+
+## Test Modu (YAPILDI, sahibinin sonradan istediği)
+Yer: v2 → Ayarlar → "Test Modu" kartı (v2'yi zaten yalnızca admin açabilir, ek yetki denetimi yok). Dosyalar: `core/testbed.js` (`testSave(save, {bolum, kahraman, tam, son})`), `main.js` (`real`/`trial`, startTest, endTest, testPanel; `persist` açıkken yazmaz), `settings.js` (`test` alanı), `shell/side-screens.js` (`testCard`), `menu.css` `.trial-row`.
+Denendi (`node tests/gecici/test-modu.mjs`, 390×844 ve 320×568): 777. bölüm Sera ile açılıyor, final seçiliyor, çıkışta ve sayfa yenilenince gerçek kayıt bayt bayt aynı, 0 konsol hatası.
+Kalan: `tests/v2.anlati.test.mjs`'e birim testi; atlas/functions.js'e testSave, testCard, startTest, endTest, testPanel; ARCHITECTURE.md'ye satır; `testbed.js` hikâyeyi okuduğu için test 153'ün listesine ve main.js de (ENDINGS, HEROES importu) aynı listeye girer.
+İsteğe bağlı ek: tek dokunuşla Ayna Düellosu veya belirli bir bossu açmak (şimdilik bölüm numarasıyla).
+
+## Birleştirme
+Sahibine önerim: iş bitmeden birleştirme (main'in testleri kırmızı olur). Birleştirdiyse sorun değil: `git fetch origin main && git checkout -B claude/loving-gauss-8umk3k origin/main` ile aynı adla devam et, yeni taslak PR aç.
+Taslak PR açıldı; kota bitmesin diye izlemeye abone OLUNMADI. Devam edince `subscribe_pr_activity` çağır.
+
+## Devam ederken ilk adım
+Bu dosyayı ve `ISTEM.md`'yi oku → `git status`, `git log -3` → KALAN 0'dan başla. Çizimlere yeniden başlama, onlar bitti.

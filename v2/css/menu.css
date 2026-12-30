@@ -204,3 +204,5 @@ details { border-top: 1.5px solid var(--rim); margin-top: 4px; } details[open] {
 .hero.alaz .ico { color: #ff9a52; } .hero.sera .ico { color: #9fd6ff; } .hero.on .ico { color: inherit; } .chooser .watch p { min-height: 0; display: block; }
 .named { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .named b { font: 700 19px/1 var(--title); }
 .named input { min-width: 0; min-height: 46px; padding: 8px 14px; font: 700 18px/1.2 var(--title); color: var(--text); background: #120d16; border: 1.5px solid var(--trim); border-radius: 0; } .named input::placeholder { color: #8d7f88; }
+/* Test Modu: çok seçenekli sıra dar ekranda alta iner. */
+.trial-row { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
