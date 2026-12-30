@@ -60,6 +60,7 @@ assets/audio/ iki özel müziğin yeri (şimdilik boş)
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
+Bu belgedeki sayıları `tests/v2.belge.test.mjs` koddan okur. `tests/v2.duman.mjs` v2'yi başsız tarayıcıda açar: Yemin'i eder, bir oda oynar, Çırak düellosunu 20 sn sürdürür; konsola düşen tek hata CI'yı kırar.
 Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `tests/v2.cephanelik.test.mjs` farklı kayıtlarla kurar ve her düğmesine basar.
 
 | Dosya | Görevi |

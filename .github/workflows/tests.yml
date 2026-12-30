@@ -23,3 +23,16 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+
+  # v2'yi başsız tarayıcıda açar: yetki sahtedir, sunucuya istek gitmez. Playwright depoya değil, yalnızca bu makineye kurulur.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/arac" playwright@1.63.0
+      - run: npx --prefix "$RUNNER_TEMP/arac" playwright install --with-deps --only-shell chromium
+      - run: NODE_PATH="$RUNNER_TEMP/arac/node_modules" node tests/v2.duman.mjs
