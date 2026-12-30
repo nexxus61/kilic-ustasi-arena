@@ -5,12 +5,13 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 
 | Parça | İçerik | Durum |
 |---|---|---|
-| 1 | Hareket, VUR, ATIL, Hamleci | Yazıldı, oynanmayı bekliyor |
-| 2 | DÖN, Okçu, Kalkanlı | Yazıldı, oynanmayı bekliyor |
-| 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı, oynanmayı bekliyor |
-| 4 | Altın ve Demirci | Yazıldı, oynanmayı bekliyor |
-| 5 | Ustalık | Yazıldı, oynanmayı bekliyor |
-| – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı, oynanmayı bekliyor |
+| 1 | Hareket, VUR, ATIL, Hamleci | Yazıldı |
+| 2 | DÖN, Okçu, Kalkanlı | Yazıldı |
+| 3 | Bölüm akışı (ilk 100 bölüm) ve ilk boss | Yazıldı |
+| 4 | Altın ve Demirci | Yazıldı |
+| 5 | Ustalık | Yazıldı |
+| – | Arayüz: menü, sayfalar, savaş ekranı, ses ve his ayarları. Yeni kural yok | Yazıldı |
+| – | Motor Odası: motorun içini gösteren admin bölümü. Yeni kural yok | Yazıldı |
 | 6 | Kalan sistemler, her seferinde bir tane: Tılsımlar, Rünler, Kostümler, Ulti, Ayna Düellosu, Tuzaklar, Günlük Görevler, Vitrin | |
 
 ## Kilitli kararlar
@@ -31,6 +32,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 ```
 js/core/*     kurallar. Tarayıcıya ait hiçbir ada dokunmaz (document, window, Date, Math.random …)
 js/view/*     çizim. Çekirdeği yalnızca okur; hiçbir kuralı değiştirmez, kabuğu tanımaz
+js/atlas/*    Motor Odası'nın bilgisi ve ölçüleri. Yalnızca çekirdeği ve olay tablosunu (view/reactions.js) okur; tarayıcıyı tanımaz
 js/shell/*    tarayıcı: ses, kalite, girdi, kayıt, kapı, ekran. Çekirdeği ve çizimi tanımaz
 js/fight.js   savaş oturumu: kare döngüsü. Çekirdeği, çizimi ve kabuğu birbirine bağlar; kaydı bilmez
 js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, sonucunu kayda işler
@@ -38,6 +40,8 @@ js/workshop.js Demirci ve Ustalık sayfaları: kuralı çekirdekten okur, seçim
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
+js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
+js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 ```
 
@@ -55,11 +59,16 @@ Bu sınırları `tests/v2.isolation.test.mjs` denetler.
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
+| `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
 | `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
+| `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
+| `atlas/machines.js`, `difficulty.js`, `systems.js`, `buttons.js`, `functions.js` | Hesaplar, zorluk, parçalar ve bağları, düğmeler, işlevlerin birer cümlesi |
+| `atlas/calls.js` | Kim kimi çağırır. Elle yazılmaz, `tests/v2.source.mjs` kaynak koddan üretir |
+| `shell/atlas-screen.js`, `atlas-views.js`, `atlas-lab.js`, `atlas-parts.js`, `css/atlas.css` | Motor Odası'nın ekranı. Bilgiyi `atlas-room.js`'ten alır |
 
 ## Motorun sözleri
 
@@ -129,6 +138,18 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Görünüm.** Renkler ve ölçüler `shell.css` başındadır. Köşesi kesik levha tek biçimdir (`--edge`, `--fill`, `--c`, `--w`). Basılan her öğe en az 44 px'dir. Canlı tuvalin üstünde `backdrop-filter` yoktur.
 - **Yazı.** Başlıklar Grenze ve Grenze Gotisch'tir (`fonts/`, SIL OFL 1.1), yalnızca Türkçe ve Latin harfleri taşır. Yeni harf gerekirse dosya yeniden üretilir.
 - **Ayarlar cihazındır** (`kua2_ayar`): `gfx`, `ses`, `sarsinti`, `titresim`, son seçilen antrenman. İlerleme sıfırlanınca kalır. Hareketi azaltan cihazda sarsıntı kapalı başlar, menü sahnesi durur.
+
+## Motor Odası
+
+Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
+
+- **Beş bölüm.** *Bağlar*: parçaların haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+  senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
+- **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Her hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
+- **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
+- **Ayrı yüklenir.** `atlas-room.js` `import()` ile gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
+- **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,
+  yeni formül `machines.js`'e gelir. Eksik kalırsa `tests/v2.motor.test.mjs` hata verir.
 
 ## Kayıt: `kua2_save`
 

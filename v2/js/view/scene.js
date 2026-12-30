@@ -84,7 +84,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     for (const s of ghosts) if (s.life > 0) { s.life -= dt; g.globalAlpha = Math.max(0, s.life / 0.2 * 0.4); g.fillStyle = '#9fd0ff'; g.beginPath(); g.ellipse(s.x, s.y, 15, 18, s.face, 0, TAU); g.fill(); }
     g.globalAlpha = 1;
   }
-  /* Ekran dışındaki rakibin yönü. Kilitlenmiş olan kırmızı yanar. */
+  /* Ekran dışındaki rakibin yönü. Saldırıya hazırlanan kırmızı yanar. */
   function pointers(w) {
     const s = camera.scale, l = camera.left(), t = camera.top(), x0 = camera.midX - camera.freeW * s / 2 + 20, x1 = camera.midX + camera.freeW * s / 2 - 20, y0 = camera.midY - camera.freeH * s / 2 + 20, y1 = camera.midY + camera.freeH * s / 2 - 20;
     for (const e of w.enemies) {

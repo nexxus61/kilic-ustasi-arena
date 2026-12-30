@@ -17,6 +17,7 @@ import { AXES, axisAt, balance, bestKit, raceResult } from '../v2/js/atlas/diffi
 import { BOOK, LAYERS, fileOf, layerOf, nameOf } from '../v2/js/atlas/functions.js';
 import { GROUPS, MACHINES, outcome, turn } from '../v2/js/atlas/machines.js';
 import { EVENTS, LINKS, NODES, STEPS, echoOf, linksOf, spread } from '../v2/js/atlas/systems.js';
+import { BUFFER_MS } from '../v2/js/shell/input.js';
 
 const read = f => readFileSync(new URL(`../v2/${f}`, import.meta.url), 'utf8');
 const graph = readGraph(), by = Object.fromEntries(graph.map(f => [f.id, f]));
@@ -54,6 +55,10 @@ test('her düğme gerçek işlevleri, gerçekten çağrıldıkları sırayla gö
       before.push(...part);
     }
   }
+});
+test('yazıdaki bekletme süresi girdinin gerçek süresidir (oda kabuğu import edemez, sayı burada denetlenir)', () => {
+  const texts = [...LINKS.map(l => l.ne), ...SCREENS.flatMap(s => s.dugme.map(b => b.ne))].filter(t => / ms bekletilir/.test(t));
+  assert.equal(texts.length, 2); for (const t of texts) assert.ok(t.includes(`${BUFFER_MS} ms`), t);
 });
 test('düğmenin önce / sonra örneği her kayıtta gerçekten değişir', () => {
   for (const [ad, save] of Object.entries(saves)) for (const s of SCREENS) for (const b of s.dugme) {

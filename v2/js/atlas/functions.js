@@ -172,7 +172,7 @@ export const BOOK = Object.freeze({
     'scene.pointers': 'Ekran dışındaki rakibi gösteren oklar.'
   } },
   'view/figures.js': { ad: 'Karakterler', ico: 'kafa', ne: 'Kahraman, kılıç, rakipler ve üstlerindeki çubuklar.', islev: {
-    'figures.ink': 'Çizginin rengini ve kalınlığını kurar.',
+    'figures.ink': 'Vurulduğu an gövdeyi beyaza çevirir, yoksa kendi rengini verir.',
     'figures.ease': 'Hareketi yumuşatır.',
     'figures.mix': 'İki değerin arasını bulur.',
     'figures.blob': 'Konturlu yuvarlak parça çizer.',
@@ -240,7 +240,7 @@ export const BOOK = Object.freeze({
     'arena.ring': 'Tek bir çember çizgisi.',
     'arena.walls': 'Çevredeki duvarlar ve lambalar.',
     'arena.brick': 'Tek bir tuğla.',
-    'arena.shade': 'Köşelere doğru koyulaşan gölge.'
+    'arena.shade': 'Lambaların ışığı ve köşelere doğru koyulaşan gölge.'
   } },
 
   /* ==================== OYUN ==================== */
