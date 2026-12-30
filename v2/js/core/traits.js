@@ -3,6 +3,7 @@
  * işaretten okunur. Hiçbir nitelik uyarıyı kısaltmaz ve hiçbiri boss'a gelmez. Kimin nitelikli olduğu bölümden türer.
  * ==========================================================================*/
 import { createRandom } from './geometry.js';
+import { laySeal } from './ground.js';
 
 /* from: ilk çıktığı bölüm • speed: yürüyüşü • hp, poise, push: canı, dengesi ve itilişi • rest: bekleyişi • at: canı bu paya inince • time: öfkesinin süresi (sn) */
 export const TRAITS = Object.freeze({
@@ -11,7 +12,8 @@ export const TRAITS = Object.freeze({
   ofkeli: Object.freeze({ ad: 'Öfkeli', from: 251, speed: 1.15, rest: 0.5, at: 0.5, ne: 'Canı yarıya inince sık saldırır. Başladığın işi bitir.' }),
   siperli: Object.freeze({ ad: 'Siperli', from: 351, ne: 'Yediği ilk darbe işlemez. Siperini hafif bir savuruşla düşür.' }),
   ikili: Object.freeze({ ad: 'İki Vuruşlu', from: 451, ne: 'Saldırısını hemen yineler. İkincisinden sonra vur.' }),
-  kindar: Object.freeze({ ad: 'Kindar', from: 551, speed: 1.35, time: 3, ne: 'Yoldaşı düşünce hemen saldırır. Önce onu indir.' })
+  kindar: Object.freeze({ ad: 'Kindar', from: 551, speed: 1.35, time: 3, ne: 'Yoldaşı düşünce hemen saldırır. Önce onu indir.' }),
+  muhurlu: Object.freeze({ ad: 'Mühürlü', from: 801, muhur: Object.freeze({ r: 76, warn: 1, live: 0.12, dmg: 14 }), ne: 'Düştüğü yer patlar, yoldaşlarını da yakar. Son vuruşu yap ve çekil.' })
 });
 export const isTrait = id => Object.hasOwn(TRAITS, id);
 /* share: odada nitelikli rakibin payı, [ilk, yolun sonunda] • pair: bu bölümden sonra bir odada iki ayrı nitelik • most: yürüyüşe eklenenlerin tavanı */
@@ -44,5 +46,8 @@ export function paceOf(e) {
 }
 export const restOf = e => (e.mad ? TRAITS.ofkeli.rest : 1);
 export const pushOf = e => TRAITS[e.trait]?.push || 1;
-/* Düşenin kindar yoldaşları hemen sıraya girer. */
-export function avenge(w, fallen) { for (const e of w.enemies) if (e !== fallen && e.trait === 'kindar' && e.state !== 'dead') { e.grudge = TRAITS.kindar.time; e.rest = Math.min(e.rest, 0); } }
+/* Düşen: kindar yoldaşları hemen sıraya girer, mühürlüyse düştüğü yer uyarıp patlar. */
+export function avenge(w, fallen) {
+  if (fallen.trait === 'muhurlu') laySeal(w, fallen.x, fallen.y, { ...TRAITS.muhurlu.muhur, role: fallen.role, foe: true });
+  for (const e of w.enemies) if (e !== fallen && e.trait === 'kindar' && e.state !== 'dead') { e.grudge = TRAITS.kindar.time; e.rest = Math.min(e.rest, 0); }
+}

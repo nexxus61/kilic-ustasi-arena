@@ -13,7 +13,7 @@ export const BRANCH_MAX = GATES[GATES.length - 1];
 export const RULES = Object.freeze({
   arc: 6, arcReach: 1.12, thrust: Object.freeze({ arc: 0.75, reach: 1.5, dmg: 1.2, push: 1.25, step: 1.5 }), open: 1.4, rhythm: Object.freeze({ step: 0.03, max: 5, keep: 2.5 }), crush: 1.5,
   twin: 1.15, far: 1.3, farSafe: 0.09, riposte: 3, shadow: Object.freeze({ dmg: 1.8, poise: 18, push: 60, half: 24 }), cool: Object.freeze({ perfect: 0.24, slow: 1 }), guard: 0.04,
-  ring: 1.32, quick: 0.35, pull: Object.freeze({ range: 230, force: 1700, push: 0.8 }), fling: Object.freeze({ push: 3.2, time: 0.45, dmg: 1.6, poise: 60 }), back: Object.freeze({ dmg: 2.2, speed: 1.35 }), wind: 1
+  ring: 1.32, quick: 0.35, pull: Object.freeze({ range: 230, force: 1700, push: 0.8 }), fling: Object.freeze({ push: 3.2, time: 0.45, dmg: 1.6, poise: 60 }), back: Object.freeze({ dmg: 2.2, speed: 1.35 }), wind: Object.freeze({ back: 1, most: 0.5 }) // most: bir DÖN'ün geri kazanabileceği en çok pay
 });
 const pct = n => Math.round(n * 100), sn = n => n.toLocaleString('tr-TR');
 /* per: puan başına küçük kazanç • kat: her kapıda sunulan iki kural */
@@ -31,7 +31,7 @@ export const MASTERY = Object.freeze({
   don: { ad: 'DÖN', per: 0.04, etki: n => `%${n * 4} daha çabuk dolar`, kat: [
     [{ id: 'cember', ad: 'Geniş Çember', ne: `Dönüşün %${pct(RULES.ring - 1)} daha uzağa yetişir.` }, { id: 'cabuk', ad: 'Çabuk Dönüş', ne: 'Hazırlığı üçte birine iner: saldıran rakibi son anda durdurursun.' }],
     [{ id: 'girdap', ad: 'Girdap', ne: 'Dönmeden önce çevrendeki rakipleri dibine çeker.' }, { id: 'savurma', ad: 'Savurma', ne: 'Rakipleri uzağa fırlatır. Duvara veya birbirine çarpan ezilir ve sarsılır.' }],
-    [{ id: 'siper', ad: 'Siper Dönüş', ne: 'Dönerken darbe işlemez, oklar sahibine geri döner.' }, { id: 'yel', ad: 'Çelik Yel', ne: `Kestiği her rakip DÖN'ü ${sn(RULES.wind)} saniye erken doldurur.` }]
+    [{ id: 'siper', ad: 'Siper Dönüş', ne: 'Dönerken darbe işlemez, oklar sahibine geri döner.' }, { id: 'yel', ad: 'Çelik Yel', ne: `Kestiği her rakip DÖN'ü ${sn(RULES.wind.back)} saniye erken doldurur; bir dönüş en çok bekleyişin yarısını geri kazanır.` }]
   ] }
 });
 export const BRANCHES = Object.freeze(Object.keys(MASTERY));
@@ -75,7 +75,7 @@ export function trained(kit, m = freshMastery()) {
 export function withRules(kit, ids) {
   const has = { ...kit.has }, swing = kit.swing.map(s => ({ ...s })), dash = { ...kit.dash }, spin = { ...kit.spin }, last = swing.at(-1), wide = has.enli ? STAMPS.arc : 0, { pay } = kit;
   for (const id of ids) has[id] = true;
-  if (has.yay) last.arc = Math.min(TAU - 0.1, RULES.arc + wide);
+  if (has.yay) last.arc = Math.min(TAU - 0.1, last.arc + (RULES.arc - last.arc) * Math.min(1, pay.vurus) + wide); // ağır bitiricinin yayı biraz dar açılır: kalabalıkta iki stil de aynı payı alsın
   if (has.yay) last.reach *= RULES.arcReach;
   if (has.saplama) { const t = RULES.thrust; last.thrust = true; last.arc = t.arc + wide; last.reach *= t.reach; last.dmg *= 1 + (t.dmg - 1) * pay.vurus; last.push *= t.push; last.step *= t.step; }
   if (has.belkir) last.poise *= 1 + (RULES.crush - 1) * pay.sarsma;

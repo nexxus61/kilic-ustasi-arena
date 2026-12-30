@@ -9,16 +9,16 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../v2/js/', import.meta.url);
 export const FILES = ['core/', 'view/', '', 'shell/'].flatMap(d => readdirSync(new URL(d, root)).filter(f => f.endsWith('.js') && !/^atlas/.test(f)).sort().map(f => d + f));
 /* Veri tablolarının küçük işlevleri: her biri tek satırlık bir değerdir, işlev sayılmaz. */
-const TABLES = ['SOUND', 'ON', 'DEMOS', 'MEET', 'PARTS', 'MASTERY', 'IDLE', 'SHOWS', 'BOONS', 'HOOKS', 'SWING', 'DEFAULTS', 'AXES'];
-/* Nesne üzerinden çağrılan işlevler hangi dosyada? '*' her dosyada aynı adla anılır. */
-const HANDLES = {
-  '*': { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings', mirror: 'duel-room', closet: 'wardrobe', quests: 'quests', vitrine: 'showroom' },
-  fight: { screen: 'fight-screen' }, lobby: { screen: 'side-screens' }, settings: { screen: 'side-screens' }, workshop: { screen: ['forge-screen', 'mastery-screen'] }, arsenal: { screen: ['rune-screen', 'boon-screen'] }, 'duel-room': { screen: 'duel-screen' }, wardrobe: { screen: 'wardrobe-screen' }, quests: { screen: 'quest-screen' }, showroom: { screen: 'showcase-screen' }
+const TABLES = ['SOUND', 'ON', 'DEMOS', 'MEET', 'PARTS', 'MASTERY', 'IDLE', 'SHOWS', 'BOONS', 'SWING', 'DEFAULTS', 'AXES'];
+/* Kural tabloları: her satırı bir kuraldır ve ağda yer alır; kuralın dinlediği olaylar o satırın parçası sayılır. */
+const RULE_TABLES = ['HOOKS'];
+/* Nesne üzerinden çağrılan işlevler hangi dosyada? Her dosyada aynı adla anılırlar; `screen` bunlardan değildir, çağıranın kapsamından bulunur (screenOf). */
+const HANDLES = { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings', mirror: 'duel-room', closet: 'wardrobe', quests: 'quests', vitrine: 'showroom'
 };
 const SHORT = 60; // bundan kısa iç ok işlevi, işlev sayılmaz
 const WORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'new', 'of', 'in', 'super', 'do', 'else']);
 /* Yerinde yazılmış küçük geri çağrılar: içini saran işlevin parçası sayılır. */
-const INLINE = new Set(['workshop.run', 'practice.held', 'practice.consume', 'lobby.onSound', 'lobby.onPick']);
+const INLINE = new Set(['workshop.run', 'practice.held', 'practice.consume', 'lobby.onSound', 'lobby.onPick', 'fight.play', 'scenes.kit', 'showroom.kit', 'ui.onerror']);
 
 /* Yorum, metin ve desenlerin içi boşlukla dolar; konumlar değişmez. Şablon metnin ${…} bölümü kalır. */
 export function blank(src) {
@@ -72,11 +72,17 @@ function functionsIn(t, base) {
   for (const f of list) {
     const own = tables.find(x => x.from < f.from && f.to <= x.to), up = kept.filter(k => k.from < f.from && f.to <= k.to).at(-1);
     if (own && TABLES.includes(own.name) && !(up && up.from > own.from)) continue;
+    if (own && RULE_TABLES.includes(own.name)) { if (!(up && up.from > own.from)) kept.push({ ...f, up, own: own.name }); continue; }
     if (!f.full && (up || own || f.table) && f.to - f.from < SHORT) continue;
     if (f.table && (INLINE.has(`${base}.${f.name}`) || !up && !own)) continue;
     kept.push({ ...f, up, own: own && !(up && up.from > own.from) ? own.name : '' });
   }
   return kept;
+}
+
+/* `screen` hangi ekran? İşlevin kendisinden dışarı doğru ilk `screen = showX(` satırı söyler: aynı dosyada iki ekran açan iki işlev karışmaz. */
+function screenOf(t, f, imports) {
+  for (let k = f; ; k = k.up) { const text = k ? t.slice(k.from, k.to) : t, found = [...text.matchAll(/(?<![\w$.])screen\s*=\s*([\w$]+)\(/g)].map(m => imports[m[1]]?.split('.')[0]).filter(Boolean); if (found.length || !k) return [...new Set(found)]; }
 }
 
 const TEXTS = {}, RAW = {};
@@ -107,11 +113,10 @@ export function readGraph() {
       const id = local ? local.id : imports[name]; if (id && ids.has(id) && (local?.up === f || !hidden.has(name))) found.add(id);
     }
     for (const m of own.matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)\??\.(?:fight\(\)\??\.)?([\w$]+)/g)) {
-      const at = HANDLES[b]?.[m[1]] || HANDLES['*'][m[1]]; if (!at || (at === b && m[1] !== 'camera')) continue;
-      const file = /fight\(\)/.test(m[0]) ? 'fight' : at;
-      for (const x of [file].flat()) if ((!Array.isArray(file) || f.up?.name === (x === 'forge-screen' ? 'openForge' : 'openMastery') || f.name === (x === 'forge-screen' ? 'openForge' : 'openMastery'))) for (const id of ids) if (id === `${x}.${m[2]}` || (id.startsWith(`${x}.create`) || id.startsWith(`${x}.show`) || id.startsWith(`${x}.open`)) && id.endsWith(`.${m[2]}`) && id.split('.').length === 3) found.add(id);
+      const at = m[1] === 'screen' ? screenOf(t, f, imports) : [HANDLES[m[1]]].filter(x => x && (x !== b || m[1] === 'camera'));
+      for (const x of /fight\(\)/.test(m[0]) && at.length ? ['fight'] : at) for (const id of ids) if (id === `${x}.${m[2]}` || (id.startsWith(`${x}.create`) || id.startsWith(`${x}.show`) || id.startsWith(`${x}.open`)) && id.endsWith(`.${m[2]}`) && id.split('.').length === 3) found.add(id);
     }
-    for (const m of own.matchAll(/\b([A-Z][A-Z_]+)\[/g)) for (const k of list) if (k.own === m[1]) found.add(k.id);
+    for (const m of own.matchAll(/\b([A-Z][A-Z_]+)(?:\[|\.([\w$]+)\()/g)) for (const k of list) if (k.own === m[1] && (!m[2] || k.name === m[2])) found.add(k.id);
     found.delete(f.id); calls[f.id] = [...found];
   }
   function contains(a, b) { return a.from <= b.from && b.to <= a.to; }

@@ -68,7 +68,7 @@ export function hitEnemy(w, e, hit) {
 }
 export function stagger(w, e, time) {
   const { has } = w.hero.kit;
-  e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax;
+  e.poiseMax *= STAGGER.harden; e.poise = e.poiseMax; e.chain = false; // kesilen zincir sürmez: kalkar kalkmaz vurmaz
   setState(e, 'stagger', time * (has.cengel ? STAMPS.hook : 1));
   if (has.kanat) guardUp(w, STAMPS.wing);
   tell(w, 'sersem', e.x, e.y, { foe: e });
@@ -135,5 +135,5 @@ function perfect(w) {
   if (h.kit.has.kalkanadim) guardUp(w, RULES.guard, true);
   w.tally.perfect++;
   if (w.time - w.slowAt >= HERO.perfect.gap) { w.slow = h.kit.dash.slow; w.slowAt = w.time; }
-  tell(w, 'kusursuz', h.x, h.y);
+  tell(w, 'kusursuz', h.x, h.y, { n: ++h.slips }); // n: bu atılışta kaçıncı darbe
 }

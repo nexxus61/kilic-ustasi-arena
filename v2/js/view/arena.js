@@ -10,6 +10,9 @@ export const WALL = 56; // duvar kalınlığı, arena dışında
 
 export const WHOLE = Object.freeze({ x: -WALL, y: -WALL, w: ARENA.w + WALL * 2, h: ARENA.h + WALL * 2 });
 
+/* Saklanan zeminin en çok pikseli. 13 inç iPad'de bütün arena bunun üstüne çıkar ve iOS sayfanın tuval belleğini boşaltabilirdi: ölçek iner, çizerken büyütülür. */
+export const FLOOR_MAX = 8e6;
+export const floorScale = (scale, area = WHOLE) => Math.min(scale, Math.sqrt(FLOOR_MAX / (area.w * area.h)));
 /* area: çizilecek parça (arena birimi). Yakından bakan menü sahnesi yalnızca gördüğünü saklar, yoksa tablet belleği taşar.
  * dress: zeminin giysisi { ayna: düello arenası, amblem: ortadaki işaret (Vitrin), cag: yolun çağı } */
 export function paintArena(scale, trim, area = WHOLE, { ayna = false, amblem = 'kilic', cag = 1 } = {}) {

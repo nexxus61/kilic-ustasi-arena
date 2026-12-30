@@ -96,3 +96,23 @@ html:has(.ask[open]) { background: #050407; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #toast, .switch i, .switch i::after { transition: none; } .wait::before { animation: none; } }
 @media (forced-colors: active) { .plate, .btn, .seg, .tool, .card { border: 1px solid; } }
+
+/* ==================== HİKÂYE ==================== */
+/* Sahne her şeyin üstündedir. Metin değişince düğmeler yerinden oynamaz; dar ve alçak ekranda yalnızca sözler kayar. */
+.tale {
+  --ink: #ffb070; position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; background: radial-gradient(120% 70% at 50% 24%, #35201f, #140d17 70%);
+  padding: calc(20px + var(--pt)) calc(20px + var(--pr)) calc(18px + var(--pb)) calc(20px + var(--pl)); animation: dawn .35s ease-out;
+}
+.tale.kirik { --ink: #ff8f7a; background: radial-gradient(120% 70% at 50% 24%, #2c1219, #0a0609 70%); } .tale.soguk { --ink: #9fc4e6; background: radial-gradient(120% 70% at 50% 24%, #17222f, #0a0c12 70%); }
+.tale .scroll { overflow: auto; overscroll-behavior: contain; display: grid; align-content: safe center; justify-items: center; gap: 16px; width: min(620px, 100%); margin: 0 auto; text-align: center; }
+.tale h2 { color: var(--ink); font-size: 25px; } .speech { display: grid; gap: 8px; width: 100%; min-height: 9.2em; align-content: start; }
+.speech .voice { font: 700 19px/1.1 var(--title); color: var(--ink); overflow-wrap: anywhere; } .words { font-size: 19px; line-height: 1.5; text-wrap: pretty; overflow-wrap: break-word; } .tale[data-kim="anlatici"] .words { color: #d9ccc0; font-style: italic; }
+.tale .foot { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; width: min(520px, 100%); margin: 0 auto; } .tale .foot.picks { grid-template-columns: 1fr 1fr; } .tale .foot.picks > :last-child { grid-column: 1 / -1; }
+.oath { display: flex; justify-content: center; } .oath .ico { width: 62px; height: 62px; } .oath .kor { color: #ff9a52; margin-right: -9px; } .oath .girdap { color: #9fd6ff; margin-left: -9px; }
+.kirik .oath .kor { transform: translate(-10px, 5px) rotate(-14deg); } .kirik .oath .girdap { transform: translate(12px, -7px) rotate(16deg); opacity: .75; } .kirik .oath .ico { transition: transform 1.6s ease-in; }
+.soguk .oath .girdap { opacity: .22; filter: grayscale(1); } .soguk .oath .kor { filter: saturate(.55); }
+@keyframes dawn { from { opacity: 0; } }
+@media (min-width: 700px) and (min-height: 700px) { .words { font-size: 23px; } .tale h2 { font-size: 32px; } .oath .ico { width: 92px; height: 92px; } .speech .voice { font-size: 23px; } }
+@media (max-height: 480px) { .tale { gap: 8px; padding-top: calc(10px + var(--pt)); padding-bottom: calc(10px + var(--pb)); } .tale .scroll { gap: 8px; } .oath .ico { width: 36px; height: 36px; } .speech { min-height: 6em; } .words { font-size: 17px; line-height: 1.4; } .tale .foot.picks { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(760px, 100%); } .tale .foot.picks .btn { font-size: 16px; min-height: 44px; } }
+@media (max-width: 359px) { .words { font-size: 17.5px; } }
+@media (prefers-reduced-motion: reduce) { .tale { animation: none; } .kirik .oath .ico { transition: none; } }

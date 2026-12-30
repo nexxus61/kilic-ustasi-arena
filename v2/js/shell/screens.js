@@ -13,6 +13,7 @@ const LOCKED = {
   yetkisiz: ['Bu alan kilitli', 'v2 yalnızca admin testine açık. Bu hesabın admin yetkisi yok.'],
   cevrimdisi: ['İnternet bağlantısı yok', 'Admin yetkisi her girişte sunucudan doğrulanır. Bağlantı gelince tekrar dene.'],
   ulasilamadi: ['Sunucuya ulaşılamadı', 'Admin yetkisi doğrulanamadı. Biraz sonra tekrar dene.'],
+  kayit_bozuk: ['Kaydın açılamadı', 'Bu cihazdaki kopyaların hiçbiri okunamadı. Hiçbiri silinmedi: ham hâlleri ayrıca saklandı. Sayfayı yenileyip yeniden deneyebilirsin.'],
   acilamadi: ['v2 açılamadı', 'Beklenmeyen bir hata oluştu. Tekrar dene; düzelmezse v2\'yi bu cihazdan kaldırıp yeniden gir.']
 };
 export const logo = () => el('h1', { className: 'logo', textContent: 'Kılıç Ustası ' }, el('span', { textContent: 'Arena' }));

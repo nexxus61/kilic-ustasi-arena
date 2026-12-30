@@ -14,7 +14,8 @@ const SEALS = Object.freeze({
   ofkeli: ['#ffb066', g => fill(g, [0, -7], [4.6, 0], [3, 5.6], [-3, 5.6], [-4.6, 0], [-1.4, -1])],
   siperli: ['#bfe4ff', g => { g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, 1.6, 0, TAU); g.fill(); }],
   ikili: ['#ffe08a', g => { line(g, [-5.4, 5], [-0.4, -5]); line(g, [0.4, 5], [5.4, -5]); }],
-  kindar: ['#e2b6ff', g => { fill(g, [0, 6], [-6, -0.6], [-3.6, -5], [0, -2.4], [3.6, -5], [6, -0.6]); g.strokeStyle = '#1a141d'; g.lineWidth = 1.6; line(g, [0.6, -3], [-1.4, 0], [1.2, 1.6], [0, 5]); }]
+  kindar: ['#e2b6ff', g => { fill(g, [0, 6], [-6, -0.6], [-3.6, -5], [0, -2.4], [3.6, -5], [6, -0.6]); g.strokeStyle = '#1a141d'; g.lineWidth = 1.6; line(g, [0.6, -3], [-1.4, 0], [1.2, 1.6], [0, 5]); }],
+  muhurlu: ['#ff9d8a', g => { g.beginPath(); g.arc(0, 0, 5.6, 0.7, TAU - 0.7); g.stroke(); g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.fill(); }]
 });
 export function drawSeal(g, id, x, y, size = 1) {
   const [color, shape] = SEALS[id];

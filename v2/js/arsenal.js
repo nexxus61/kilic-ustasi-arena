@@ -3,8 +3,7 @@
  * ekran metnine çevirir, seçimi kayda işler.
  * ==========================================================================*/
 import { HERO, TRAPS } from './core/tuning.js';
-import { kitOf } from './core/forge.js';
-import { gearOf } from './core/gear.js';
+import { gearOf, plainOf } from './core/gear.js';
 import { buy, passed } from './core/unlock.js';
 import { ELEMENTS, REACTIONS, SLOTS, TRAP_RUNE, activeRunes, reachable, reactionOf, runeLock, setRune, slotOpen } from './core/runes.js';
 import { CHARMS, CHARM_SLOTS, charmLock, charmSlotOpen, setCharm } from './core/charms.js';
@@ -23,7 +22,7 @@ const priced = lock => lock === 'al' || lock === 'altin', short = (s, price, par
 /* 501'den sonraki kademe satırı (awaken.js): üç sütunda da aynı görünür. Kapı geçilmeden yoktur. */
 export function wakeRow(s, kol, id, run) {
   if (!awakeOpen(s)) return null;
-  const w = WAKES[kol], n = w.of(s)[id], stop = awakeBlocked(s, kol, id), end = n >= RANKS, { ad, ne } = w.liste[id];
+  const w = WAKES[kol], n = w.of(s)[id], stop = awakeBlocked(s, kol, id), end = n >= RANKS, { ad } = w.liste[id], ne = k => w.liste[id].ne(k, s.hikaye.seciliKarakter);
   const why = end ? 'Son kademede.' : stop === 'kilit' ? 'Önce senin olmalı.' : stop === 'yol' ? `Sonraki kademe Bölüm ${RANK_AT[n] + 1}'de açılır.` : stop === 'altin' ? short(s, w.altin[n]) : stop === 'kirik' ? short(s, w.kirik[n], 'kirik') : n ? `Sonraki: ${ne(n)}` : 'Yeni bir özellik açar.';
   return { k: `uyanis-${kol}`, ad: `${w.ad} • ${ad}`, steps: Array.from({ length: RANKS }, (_, i) => i < n), ne: ne(Math.max(0, n - 1)), why, text: end ? 'Tamam' : n ? 'Derinleştir' : 'Uyandır', price: end ? 0 : w.kirik[n], gold: end ? 0 : w.altin[n], shard: true, off: !!stop, done: end, run };
 }
@@ -44,7 +43,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
     const s0 = getSave(), faces = Object.keys(TRAP_RUNE).map(kind => ({ face: portrait(kind, 40), ad: TRAPS[kind].ad, el: TRAP_RUNE[kind], elAd: ELEMENTS[TRAP_RUNE[kind]].ad }));
     let slot = Math.max(0, emptySlot(s0)), looked = s0.runler.yuva[slot] || Object.keys(ELEMENTS).find(id => runeLock(s0, id) === 'al') || 'kor', watched = reachable(activeRunes(s0))[0] || 'buhar';
     const screen = showRunes({ onBack });
-    visit(show, runRune(screen.canvas, quality, () => ({ id: watched, kit: kitOf(getSave().demirci) }))); show();
+    visit(show, runRune(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }))); show();
 
     function show() {
       const s = getSave(), { yuva } = s.runler, live = reachable(activeRunes(s)), kit = gearOf(s), lock = runeLock(s, looked), e = ELEMENTS[looked], open = slotOpen(s, slot), here = yuva[slot] === looked;
@@ -81,7 +80,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
   function openBoons() {
     const s0 = getSave(); let tab = noUlti(s0) && freeHole(s0) < 0 ? 'ulti' : 'tilsim', hole = Math.max(0, freeHole(s0)), charm = s0.tilsim.yuva[hole] || firstOf(CHARMS, charmLock, s0), ulti = s0.ulti.secili || firstOf(ULTIS, ultiLock, s0);
     const screen = showBoons({ onBack });
-    visit(draw, runBoon(screen.canvas, quality, () => { const s = getSave(), id = tab === 'ulti' ? ulti : charm; return { id, kit: kitOf(s.demirci), power: powerOf(s.ulti.altin[ulti], s.ulti.kirik[ulti]) }; })); draw();
+    visit(draw, runBoon(screen.canvas, quality, () => { const s = getSave(), id = tab === 'ulti' ? ulti : charm; return { id, kit: () => plainOf(s), power: powerOf(s.ulti.altin[ulti], s.ulti.kirik[ulti]) }; })); draw();
 
     function draw() {
       const s = getSave(), isUlti = tab === 'ulti', id = isUlti ? ulti : charm, x = (isUlti ? ULTIS : CHARMS)[id];

@@ -1,10 +1,10 @@
 /* ============================================================================
  * workshop.js — Demirci (501'den sonra Yasak Ocak) ve Ustalık: güçlenmenin iki sayfası. Kuralların sayılarını ekran metnine çevirir, seçimi kayda işler.
  * ==========================================================================*/
-import { CORE, DEEP, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, shardPrice, shardsIn, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
+import { CORE, DEEP, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, opensAt, priceOf, shardPrice, shardsIn, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
 import { COST, EMBERS, EMBER_PARTS, TIERS, emberBlocked, emberOpen, forgeEmber, forgeName, setEmber, shardsLeft } from './core/embers.js';
 import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
-import { gearOf } from './core/gear.js';
+import { gearOf, plainOf } from './core/gear.js';
 import { ask, toast } from './shell/ui.js';
 import { showForge } from './shell/forge-screen.js';
 import { showMastery } from './shell/mastery-screen.js';
@@ -63,7 +63,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
     const s0 = getSave(), pickOf = b => s0.ustalik.secim[b].find(Boolean) || MASTERY[b].kat[0][0].id;
     let tab = BRANCHES.find(b => waits(s0, b)) || BRANCHES[0], watched = pickOf(tab); // seçim bekleyen hamle öne gelir
     const screen = showMastery({ onBack });
-    visit(show, runDemo(screen.canvas, quality, () => ({ id: watched, kit: kitOf(getSave().demirci) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)));
+    visit(show, runDemo(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)));
     show();
 
     function show() {

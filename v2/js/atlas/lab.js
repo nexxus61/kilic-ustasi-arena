@@ -36,6 +36,7 @@ export function bench({ kit = kitOf(), pressure = 0, growth = EVEN, at = HERE } 
 export function dummy(w, role, dx, dy = 0, { state = 'roam', hp = FAR, poise = FAR, face = Math.atan2(-dy, -dx) } = {}) {
   const e = createEnemy(w, role, w.hero.x + dx, w.hero.y + dy);
   Object.assign(e, { hp, hpMax: hp, poise, poiseMax: poise, face });
+  if (e.move?.sonra) e.move = { ...e.move, sonra: null }; // ölçülen rakip bağlı hamlesini yapmaz
   setState(e, state, 99); e.hopRest = 99; w.enemies.push(e); // hopRest: okçu ölçülürken sıçramaz
   return e;
 }
@@ -152,9 +153,9 @@ export function measureGuard(kit, { ward = false, cut = 0, shelter = false }) {
   if (shelter) { dummy(w, 'hamleci', 300); h.ult = 1; step(w, hand({ tap: 'ulti' })); run(w, hand(), () => h.act === 'free'); }
   return h.shield;
 }
-/* Yerinde tutulan rakibe bir ultinin ettiği, okunan hazırlığı ve basıştan sonra kalan dolum. */
+/* Yerinde tutulan rakibe bir ultinin ettiği, okunan hazırlığı ve basıştan sonra kalan dolum. Kritiğin beklenen payı darbenin içindedir (ulti.js → edgeOf). */
 export function measureUlti(kit, id, power = 1) {
-  const w = bench({ kit: { ...kit, crit: 0, ulti: { id, power } } }), h = w.hero, e = dummy(w, 'hamleci', 70); let windup = 0;
+  const w = bench({ kit: { ...kit, ulti: { id, power } } }), h = w.hero, e = dummy(w, 'hamleci', 70); let windup = 0;
   h.ult = 1; step(w, hand({ tap: 'ulti' })); const left = h.ult;
   run(w, hand(), (_, n) => { e.x = h.x + 70; e.y = h.y; e.kx = e.ky = 0; if (seen(w, 'ulti')) windup ||= n * TICK; return h.act === 'free'; });
   return { dmg: FAR - e.hp, poise: FAR - e.poise, windup, left, shield: h.shield };
@@ -187,7 +188,7 @@ export const measureWindow = (kit, id) => dressed(kit, { id, power: 1 }).dash.pe
 export function measureCharge({ vur = 0, don = 0, kusursuz = 0, olum = 0 }) {
   const w = bench({ kit: { ...kitOf(), ulti: { id: 'yargi', power: 1 } } }), h = w.hero, e = dummy(w, 'hamleci', 300); step(w);
   for (const [kind, n] of [['vur', vur], ['don', don]]) for (let i = 0; i < n; i++) { hitEnemy(w, e, { dmg: 0, poise: 0, push: 0, x: h.x, y: h.y, kind }); step(w); }
-  for (let i = 0; i < kusursuz; i++) { h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); step(w); }
+  for (let i = 0; i < kusursuz; i++) { h.since = 0; h.slips = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 1); step(w); }
   for (let i = 0; i < olum; i++) { kill(w, dummy(w, 'hamleci', 400), 'vur'); step(w); }
   return h.ult;
 }
@@ -225,8 +226,8 @@ export function measureEvade() {
   run(w, hand({ tap: 'don' }), () => e.state === 'hop', 60); return { once, sonra: e.mind.charges };
 }
 /* İlk gün k kademeyi yenen, sonra her gün yeniden yenen kesedeki Kırık. */
-export function measureShards(k, days) {
-  const s = Object.assign(freshSave(), { enBolum: OPEN }); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
+export function measureShards(k, days, late = false) {
+  const s = Object.assign(freshSave(), { enBolum: OPEN }); if (late) crossGate(s); for (let d = 0; d <= days; d++) for (let i = 0; i < k; i++) winDuel(s, i, 1 + d);
   return s.kirik;
 }
 
@@ -283,8 +284,8 @@ export function measureFriend(role, dmg) {
   return { dmg: FAR - e.hp, poise: FAR - e.poise };
 }
 /* Bossun canı bu paya inene dek kaç kez yardım çağırdığı ve öfkelenip öfkelenmediği. */
-export function measureBoss(act, share) {
-  const w = createBattle({ plan: actPlan(act, 0, act * 10), seed: 3 }), h = w.hero; let calls = 0, boss = null;
+export function measureBoss(act, share, kit = kitOf()) {
+  const w = createBattle({ plan: actPlan(act, 0, act * 10), kit, seed: 3 }), h = w.hero; let calls = 0, boss = null;
   for (let n = 0; n < 420; n++) {
     h.hp = h.hpMax; step(w);
     boss ||= w.enemies.find(e => e.cfg.boss);

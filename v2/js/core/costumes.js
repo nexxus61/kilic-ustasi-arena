@@ -9,6 +9,7 @@ import { alive, guardUp, hitEnemy, tell } from './combat.js';
 import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
 import { listen } from './hooks.js';
 import { isComboFinisher } from './forge.js';
+import { passed } from './unlock.js';
 
 /* dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür • from: arkandakine değmesin diye önünde başlar • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
 export const GUISE = Object.freeze({
@@ -20,25 +21,28 @@ export const GUISE = Object.freeze({
   sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
 });
 const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, share = (ad, n) => `${ad}: temel gücünün %${Math.round(n * 100)} kadarı`;
-/* tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
+/* perde: bossu bu kostümü açan perde; sırayla gelirler ki her birini denemeye vakit olsun • tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
 export const COSTUMES = Object.freeze({
-  kizil: Object.freeze({ ad: 'Kızıl Pelerin', tarz: 'Son savuruş', ne: 'Zincirin son savuruşu değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
-  gece: Object.freeze({ ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => share('İkinci bıçak', GUISE.gece.dmg * k) }),
-  dag: Object.freeze({ ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => share('Sarsıntı', GUISE.dag.dmg * k) }),
-  simya: Object.freeze({ ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => share('Her tepkime', GUISE.simya.dmg * k) }),
-  kaftan: Object.freeze({ ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen zincirin sonuncusudur.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
-  sur: Object.freeze({ ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'i kadar. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => share('Karşı darbe', GUISE.sur.dmg * k) })
+  kizil: Object.freeze({ perde: 0, ad: 'Kızıl Pelerin', tarz: 'Son savuruş', ne: 'Zincirin son savuruşu değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
+  gece: Object.freeze({ perde: 2, ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => share('İkinci bıçak', GUISE.gece.dmg * k) }),
+  dag: Object.freeze({ perde: 4, ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => share('Sarsıntı', GUISE.dag.dmg * k) }),
+  simya: Object.freeze({ perde: 6, ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => share('Her tepkime', GUISE.simya.dmg * k) }),
+  kaftan: Object.freeze({ perde: 8, ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen zincirin sonuncusudur.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
+  sur: Object.freeze({ perde: 10, ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'i kadar. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => share('Karşı darbe', GUISE.sur.dmg * k) })
 });
 /* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
-export const STEPS = Object.freeze({ max: 3, per: 0.3, price: Object.freeze([4, 5, 8]) }); // açılış, ikinci ve üçüncü basamak
+/* price: açılış ve sonraki dört basamak • perde: basamağın açıldığı perde. Kostüm bir kez alınıp bitmez: Ayna'dan gelen Kırık yolun ilk yarısı boyunca onu büyütür. */
+export const STEPS = Object.freeze({ max: 5, per: 0.3, price: Object.freeze([3, 4, 5, 6, 8]), perde: Object.freeze([0, 0, 0, 20, 35]) });
 export const FIRST = 'kizil';
 
 /* ==================== KAYIT ==================== */
 export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
 export const isCostume = id => typeof id === 'string' && Object.hasOwn(COSTUMES, id);
 export const costumePower = level => 1 + (Math.max(1, level) - 1) * STEPS.per;
-/* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'kirik' yetmiyor */
-export function costumeBlocked(save, id) { const n = save.kostum.seviye[id]; return n >= STEPS.max ? 'son' : save.kirik < STEPS.price[n] ? 'kirik' : ''; }
+/* Sıradaki basamağı açan perde. Kostümün kendi perdesi yalnızca açılışta sorulur: eskiden açılmış kostüm senin kalır ve güçlenmeye devam eder. */
+export const costumeAct = (save, id) => { const n = save.kostum.seviye[id]; return n ? STEPS.perde[n] || 0 : COSTUMES[id].perde; };
+/* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'yol' perdesi geçilmedi • 'kirik' yetmiyor */
+export function costumeBlocked(save, id) { const n = save.kostum.seviye[id]; return n >= STEPS.max ? 'son' : passed(save) < costumeAct(save, id) ? 'yol' : save.kirik < STEPS.price[n] ? 'kirik' : ''; }
 export function raiseCostume(save, id) { if (!isCostume(id) || costumeBlocked(save, id)) return false; save.kirik -= STEPS.price[save.kostum.seviye[id]++]; return true; }
 export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; return true; }
 /* Savaşa giren kostüm: { id, power } */

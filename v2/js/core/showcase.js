@@ -4,8 +4,9 @@
  * Ayna'nın ve görevlerin nişanıdır. Kurucu unvanı satılmaz, yalnızca kayıttaki bayrakla gelir.
  * ==========================================================================*/
 import { passed } from './unlock.js';
+import { ENDINGS } from './story.js';
 
-/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • hiçbiri yoksa baştan senindir */
+/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • hiçbiri yoksa baştan senindir */
 const shelf = items => Object.freeze(Object.fromEntries(Object.entries(items).map(([id, x]) => [id, Object.freeze(x)])));
 export const SHELVES = Object.freeze({
   iz: Object.freeze({ ad: 'Kılıç İzi', ne: 'Savuruşunun ve DÖN\'ünün ardında kalan ışık.', liste: shelf({
@@ -18,19 +19,23 @@ export const SHELVES = Object.freeze({
     kilic: { ad: 'Çapraz Kılıç' }, ay: { ad: 'Ay', altin: 500 }, gunes: { ad: 'Güneş', altin: 1200 }, zirve: { ad: 'Zirve', perde: 7 }, kirik: { ad: 'Kırık Ayna', ayna: 4 }, cark: { ad: 'Çark', gorev: 45 }
   }) }),
   unvan: Object.freeze({ ad: 'Unvan', ne: 'Ana menüde adının yerine geçen söz.', liste: shelf({
-    cirak: { ad: 'Kılıç Çırağı' }, kese: { ad: 'Kesesi Dolu', altin: 1500 }, yolacan: { ad: 'Yol Açan', perde: 2 }, sampiyon: { ad: 'Arena Şampiyonu', perde: 10 }, kiran: { ad: 'Ayna Kıran', ayna: 6 }, gunler: { ad: 'Günlerin Ustası', gorev: 60 }, kurucu: { ad: 'Kurucu', kurucu: true }
+    cirak: { ad: 'Kılıç Çırağı' }, kese: { ad: 'Kesesi Dolu', altin: 1500 }, yolacan: { ad: 'Yol Açan', perde: 2 }, sampiyon: { ad: 'Arena Şampiyonu', perde: 10 }, kiran: { ad: 'Ayna Kıran', ayna: 6 }, gunler: { ad: 'Günlerin Ustası', gorev: 60 }, kurucu: { ad: 'Kurucu', kurucu: true },
+    ...Object.fromEntries(Object.entries(ENDINGS).map(([final, { odul: { unvan: [id, ad] } }]) => [id, { ad, final }]))
   }) })
 });
 const KINDS = Object.keys(SHELVES), first = kind => Object.keys(SHELVES[kind].liste)[0];
 
 /* ==================== KAYIT ==================== */
 export const freshShowcase = () => ({ secili: Object.fromEntries(KINDS.map(k => [k, first(k)])), acik: Object.fromEntries(KINDS.map(k => [k, []])) }); // acik: altınla alınanlar
+/* Final unvanları seçimden önce rafta görünmez: finalleri ele vermez. */
+export const onShelf = (save, kind) => Object.entries(SHELVES[kind].liste).filter(([, x]) => !x.final || save.hikaye.finalSecimi);
 export const isPiece = (kind, id) => typeof id === 'string' && Object.hasOwn(SHELVES, kind) && Object.hasOwn(SHELVES[kind].liste, id);
-/* Dönen: '' senin • 'al' alınabilir • 'altin' yetmiyor • 'perde' | 'ayna' | 'gorev' | 'kurucu' koşulu bekliyor */
+/* Dönen: '' senin • 'al' alınabilir • 'altin' yetmiyor • 'perde' | 'ayna' | 'gorev' | 'kurucu' | 'final' koşulu bekliyor */
 export function pieceLock(save, kind, id) {
   const x = SHELVES[kind].liste[id];
   if (x.altin) return save.vitrin.acik[kind].includes(id) ? '' : save.altin < x.altin ? 'altin' : 'al';
   if (x.kurucu) return save.kurucu ? '' : 'kurucu';
+  if (x.final) return save.hikaye.finalSecimi === x.final ? '' : 'final';
   return x.perde > passed(save) ? 'perde' : x.ayna > save.ayna.gecti ? 'ayna' : x.gorev > save.gunluk.toplam ? 'gorev' : '';
 }
 export function buyPiece(save, kind, id) { if (!isPiece(kind, id) || pieceLock(save, kind, id) !== 'al') return false; save.altin -= SHELVES[kind].liste[id].altin; save.vitrin.acik[kind].push(id); return true; }

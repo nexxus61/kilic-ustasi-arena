@@ -2,14 +2,19 @@
  * duel-room.js — Ayna Düellosu sayfası: hangi kademenin açık olduğunu, ne ödediğini gösterir ve kazanılan Kırık'ı kayda işler.
  * Kademelerin kuralı core/duel.js'te, Ayna'nın aklı core/mirror.js'tedir.
  * ==========================================================================*/
-import { DUEL, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
-import { dayOf } from './core/day.js';
-import { gearOf } from './core/gear.js';
+import { DUEL, dailyCap, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
+import { clockOf } from './core/day.js';
+import { SHARD_STEPS } from './core/forge.js';
+import { awakeOpen } from './core/awaken.js';
+import { gearOf, plainOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
 import { runMeeting } from './practice.js';
 
-/* Cihazın takvim günü. Saate yalnızca burası bakar. */
-export const today = () => dayOf(Date.now(), new Date().getTimezoneOffset());
+/* Cihazın takvim günü ve o anki saati. Saate yalnızca burası bakar. */
+export const today = () => clockOf(Date.now(), new Date().getTimezoneOffset());
+
+/* Kırık'ın gittiği yerler; İkinci Kitap'ınkiler kitap açılınca anlatılır. */
+const USES = s => (awakeOpen(s) ? `Kostümler, ulti, Demirci'nin ${Object.keys(SHARD_STEPS)[0]}. seviyeden sonraki eşikleri, kırılımlar ve Uyanış onu ister.` : 'Kostümlerini açar ve güçlendirir, ultini yükseltir.');
 
 /* fight(ayarlar): savaşı açar (lobby.js) • visit, persist, onBack: öteki sayfalardaki gibi */
 export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack, log = () => {} }) {
@@ -19,7 +24,7 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
   function open(at = -1) {
     let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
     if (rollDuel(getSave(), today())) persist();
-    visit(show, runMeeting(screen.canvas, quality, () => 'ayna')); show();
+    visit(show, runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave()))); show();
 
     function show() {
       const s = getSave(), free = tierOpen(s, chosen), t = tierOf(chosen);
@@ -30,7 +35,7 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
           const x = tierOf(i), openNow = tierOpen(s, i), done = i < s.ayna.gecti, prize = shardsFor(s, i);
           return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; show(); } };
         }),
-        notes: [`Kırık yalnızca burada kazanılır; kostümleri ve ultini güçlendirir. Bir kademeyi ilk yenişin ${DUEL.first} kat öder.`, `Sonra her kademe günde bir kez, hepsi birlikte günde en çok ${DUEL.daily} Kırık öder. Bugün ${dailyLeft(s)} Kırık daha kazanabilirsin.`, 'Ödülü alınan kademeyle yine dövüşebilirsin. Yenilince hiçbir şey kaybetmezsin.']
+        notes: [`Kırık yalnızca burada kazanılır. ${USES(s)} Bir kademeyi ilk yenişin ${DUEL.first} kat öder ve günün payından düşmez.`, `Sonra her kademe günde bir kez, hepsi birlikte günde en çok ${dailyCap(s)} Kırık öder. Bugün ${dailyLeft(s)} Kırık daha kazanabilirsin.`, 'Ödülü alınan kademeyle yine dövüşebilirsin. Yenilince hiçbir şey kaybetmezsin.']
       });
     }
   }

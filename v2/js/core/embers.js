@@ -8,6 +8,7 @@ import { ACT, CURVES } from './road.js';
 import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
 import { listen } from './hooks.js';
 import { isComboFinisher } from './forge.js';
+import { GOLD_CAP } from './unlock.js';
 
 /* Her sayının üç kademesi vardır. dmg: ortak ölçünün katı (forge.js → base) (yanki: vuruşun kendisinin payı) */
 export const EMBER = Object.freeze({
@@ -22,9 +23,9 @@ export const EMBER = Object.freeze({
   sonkoz: Object.freeze({ at: 0.5, guard: [0.04, 0.06, 0.08] }),
   kulkabuk: Object.freeze({ r: 125, poise: 20, push: 280, dmg: [1, 1.5, 2] })
 });
-export const TIERS = 3, GATE = CURVES.climb.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
+export const TIERS = 3, GATE = CURVES.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
-export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([6000, 14000, 25000]), kirik: Object.freeze([0, 10, 20]) });
+export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 8, 16]) });
 const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `temel gücünün ${pct(n)} kadarı`;
 /* ne(k): k. kademenin cümlesi (0–2) */
 const rule = (id, ad, ne) => Object.freeze({ id, ad, ne });
@@ -38,8 +39,9 @@ export const EMBERS = Object.freeze({
 export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
 
 /* ==================== ÇATLAK ÖZÜ ==================== */
-/* Öz kayda yazılmaz, yoldan hesaplanır: 501 sonrasında geçilen her perde bir, her büyük boss iki öz. */
-export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / ACT) - GATE / ACT); return n + Math.floor(n / 5); };
+/* Öz kayda yazılmaz, yoldan hesaplanır: 501 sonrasında geçilen her perde bir, her büyük boss iki öz; 750'nin hesaplaşması iki öz daha. Böylece son kademe 1000'den önce kırılır, yolda da işe yarar. */
+export const EXTRA = Object.freeze({ at: 750, oz: 2 });
+export const shardsOf = enBolum => { const n = Math.max(0, Math.floor(enBolum / ACT) - GATE / ACT); return n + Math.floor(n / 5) + (enBolum >= EXTRA.at ? EXTRA.oz : 0); };
 const paid = tier => COST.oz.slice(0, tier).reduce((a, b) => a + b, 0);
 export const shardsSpent = k => EMBER_PARTS.reduce((sum, p) => sum + paid(k.kademe[p]), 0);
 export const shardsLeft = save => shardsOf(save.enBolum) - shardsSpent(save.kirilim);
@@ -62,11 +64,14 @@ export function forgeEmber(save, part) {
 export function setEmber(save, part, id) { if (!isEmber(part, id) || !save.kirilim.kademe[part]) return false; save.kirilim.secim[part] = id; return true; }
 /* Savaşa girenler: { kural: kademe }. Kırılmamış veya seçilmemiş parça hiçbir şey vermez. */
 export const activeEmbers = save => Object.fromEntries(EMBER_PARTS.filter(p => save.kirilim.kademe[p] && save.kirilim.secim[p]).map(p => [save.kirilim.secim[p], save.kirilim.kademe[p]]));
-/* Kayıttan okur: kazanılandan çok öz yazan kayıtta kademeler sıfırlanır, seçim durur. */
+/* Kayıttan okur: kazanılandan çok öz yazan kayıtta en yüksek kademe geri alınır, bedeli iade edilir; yetince durur. Seçim durur. */
 export function cleanEmbers(save, raw) {
-  const next = freshEmbers(), tier = raw?.kademe, pick = raw?.secim;
-  for (const p of EMBER_PARTS) { const n = tier?.[p]; next.kademe[p] = Number.isInteger(n) && n > 0 ? Math.min(TIERS, n) : 0; if (isEmber(p, pick?.[p])) next.secim[p] = pick[p]; }
-  if (shardsSpent(next) > shardsOf(save.enBolum)) next.kademe = freshEmbers().kademe;
+  const next = freshEmbers(), tiers = raw?.kademe, pick = raw?.secim;
+  for (const p of EMBER_PARTS) { const n = tiers?.[p]; next.kademe[p] = Number.isInteger(n) && n > 0 ? Math.min(TIERS, n) : 0; if (isEmber(p, pick?.[p])) next.secim[p] = pick[p]; }
+  while (shardsSpent(next) > shardsOf(save.enBolum)) {
+    const top = EMBER_PARTS.reduce((a, b) => (next.kademe[b] >= next.kademe[a] ? b : a)), tier = --next.kademe[top];
+    save.altin = Math.min(GOLD_CAP, save.altin + COST.altin[tier]); save.kirik = Math.min(GOLD_CAP, save.kirik + COST.kirik[tier]);
+  }
   save.kirilim = next;
 }
 

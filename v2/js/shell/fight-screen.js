@@ -27,12 +27,13 @@ export function showFight({ input, onPause, gold }) {
   const pad = el('div', { className: 'pad' }, stick, ...Object.values(keys).map(k => k.b)); pad.hidden = !touch;
   const ulti = keys.ulti.b; ulti.hidden = true; if (!touch) { ulti.classList.add('solo'); ulti.lastChild.textContent = 'Q'; } // dokunmatik değilse düğmesi tek başına durur: doluluğu oradan görünür
   const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, pad, !touch && ulti);
-  let sheet = null, resume = null, onShut = null, sayTimer = 0, last = {};
+  let sheet = null, resume = null, onShut = null, rest = null, sayTimer = 0, last = {};
   input.bindStick(canvas, {
     accepts: e => e.clientX < root.clientWidth * 0.55,
     show(s) {
+      if (!s) rest = null; else rest ||= [stick.offsetLeft + stick.offsetWidth / 2, stick.offsetTop + stick.offsetHeight / 2]; // parmak değince bir kez ölçülür: her harekette ölçmek düzeni yeniden hesaplatırdı
       stick.classList.toggle('on', !!s);
-      stick.style.transform = s ? `translate(${s.x - stick.offsetLeft - stick.offsetWidth / 2}px, ${s.y - stick.offsetTop - stick.offsetHeight / 2}px)` : '';
+      stick.style.transform = s ? `translate(${s.x - rest[0]}px, ${s.y - rest[1]}px)` : '';
       knob.style.transform = s ? `translate(${s.dx}px, ${s.dy}px)` : '';
     }
   });
@@ -99,10 +100,12 @@ export function showFight({ input, onPause, gold }) {
         [button('Devam Et', onResume, 'btn primary', 'oyna'), onRestart && button('Baştan Başla', onRestart, 'btn', 'yenile'), button('Menüye Dön', onLeave)]);
     },
     resume() { if (sheet) resume?.(); },
-    /* gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
-    result({ won, heading, record, gains, rows, notes, actions }) {
-      open(`end ${won ? 'won' : 'lost'}`, heading, [
-        el('div', { className: 'verdict' }, icon(won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
+    /* Son darbeden sonra ekran kararır; kutlama yoktur. */
+    hush() { root.classList.add('hush'); },
+    /* still: kutlamasız kart • gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
+    result({ won, still, heading, record, gains, rows, notes, actions }) {
+      root.classList.remove('hush'); open(`end ${still ? 'still' : won ? 'won' : 'lost'}`, heading, [
+        el('div', { className: 'verdict' }, icon(still ? 'kirik' : won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
         gains.length ? el('ul', { className: 'gains' }, ...gains.map(g => el('li', {}, g.ico === 'altin' ? coin(g.value) : el('b', { className: 'num' }, icon(g.ico), String(g.value)), el('small', { textContent: g.label })))) : null,
         ...notes.map(n => n && line(n)),
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))

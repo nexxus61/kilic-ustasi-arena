@@ -18,11 +18,17 @@ export const MOVES = Object.freeze({
   hamle: move({ kind: 'hamle', min: 120, len: 330, half: 34, strike: 0.36, recover: 1.05, dmg: 20, rest: 0.8 }),
   yaylim: move({ kind: 'yaylim', min: 110, gap: 0.3, lanes: 3, speed: 520, len: FAIR * 1.6, half: 5, recover: 0.8, dmg: 12 })
 });
-export const MOVE_NAMES = Object.freeze({ savur: 'Savurma', atla: 'Atlama', halka: 'Halka', yarik: 'Yarık', pence: 'Pençe', cark: 'Çark', ucurum: 'Uçurum', yelpaze: 'Yelpaze', zincir: 'Zincir', hamle: 'Hamle', yaylim: 'Yaylım' });
+export const MOVE_NAMES = Object.freeze({ savur: 'Savurma', atla: 'Atlama', halka: 'Halka', yarik: 'Yarık', pence: 'Pençe', cark: 'Çark', ucurum: 'Uçurum', yelpaze: 'Yelpaze', zincir: 'Zincir', hamle: 'Hamle', yaylim: 'Yaylım', kesik1: 'İlk kesik', kesik2: 'İkinci kesik', kesik3: 'Üçüncü kesik', don: 'Dönüş', don2: 'İkinci dönüş', atil: 'Atılış', yemin: 'Yemin' }); // kesik1 ve sonrası Sevgili'nindir (lover.js)
 const CODE = { s: 'savur', p: 'pence', c: 'cark', h: 'halka', a: 'atla', u: 'ucurum', y: 'yarik', e: 'yelpaze', z: 'zincir', m: 'hamle', o: 'yaylim' };
 /* Cüsse: iri olan ağır ve dayanıklı, çevik olan hızlı ve narindir. */
 const BUILD = { '+': { r: 38, speed: 114, hp: 1.1 }, '-': { r: 28, speed: 148, hp: 0.9 }, '': { r: BASE.r, speed: BASE.speed, hp: 1 } };
-const BIG = Object.freeze({ hp: 1.12, combo: 0.6 }); // büyük boss: biraz daha dayanıklı, öfkesinde daha çok bağlar
+/* big, combo: büyük boss biraz daha dayanıklıdır, öfkesinde daha çok bağlar • yol: yolun sonunda bütün bosslara eklenen can payı; düello sıradan rakipten uzun sürer
+ * darbe: yolun sonunda tek hamlesinden düşen pay; uzun düelloyu tek darbe değil biriken hata bitirir
+ * sevgili: iki yüzleşmenin can katı; teke tek ve yardımcısızdır, yolun en uzun dövüşleri olmalıdır */
+export const TOUGH = Object.freeze({ big: 1.12, combo: 0.6, yol: 0.55, darbe: 0.2, sevgili: Object.freeze({ [LOVER_AT[0]]: 1.9, [LOVER_AT[1]]: 1.8 }) });
+export const toughAt = n => 1 + TOUGH.yol * Math.sqrt(n / 1000);
+/* Hamlenin bu bossa yakışan darbesi; Sevgili'nin hamleleri de buradan geçer (lover.js). */
+export const eased = (m, n) => Object.freeze({ ...m, dmg: Math.round(m.dmg * (1 - TOUGH.darbe * n / 1000) * 10) / 10 });
 
 /* Çağ başına sekiz perde bossu: [ad, hamleleri, silahı]. Hamlelerin sonuncusu imzasıdır, ipucu onu anlatır. */
 const MID = [
@@ -50,8 +56,8 @@ function build(n) {
   const size = BUILD[code.match(/[+-]/)?.[0] || ''], list = [...code].filter(c => CODE[c]).map(c => CODE[c]), pilot = i < PILOT, big = great && !pilot;
   const known = pilot && !great ? Object.keys(BASE.moves).filter(k => BASE.moves[k].from <= i + 1) : [...new Set(list)];
   return Object.freeze({
-    ...BASE, no: n, ad: VEILED[n] || bossAt(n) || name, buyuk: great, sevgili: lover, imza: known.at(-1), hp: BASE.hp * size.hp * (big ? BIG.hp : 1), r: lover ? 24 : size.r, mass: lover ? 5 : BASE.mass, speed: lover ? 168 : size.speed,
-    moves: Object.freeze(Object.fromEntries(known.map(k => [k, MOVES[k]]))), rage: big ? Object.freeze({ ...BASE.rage, combo: BIG.combo }) : BASE.rage, look: Object.freeze({ cag: epochOf(n).no, silah: arm, tac: great, golge: lover })
+    ...BASE, no: n, ad: VEILED[n] || bossAt(n) || name, buyuk: great, sevgili: lover, imza: known.at(-1), hp: BASE.hp * size.hp * (big ? TOUGH.big : 1) * (lover ? TOUGH.sevgili[n] : 1) * toughAt(n), r: lover ? 24 : size.r, mass: lover ? 5 : BASE.mass, speed: lover ? 168 : size.speed,
+    moves: Object.freeze(Object.fromEntries(known.map(k => [k, pilot ? MOVES[k] : eased(MOVES[k], n)]))), rage: big ? Object.freeze({ ...BASE.rage, combo: TOUGH.combo }) : BASE.rage, look: Object.freeze({ cag: epochOf(n).no, silah: arm, tac: great, golge: lover })
   });
 }
 export const CHIEFS = Object.freeze(Array.from({ length: 100 }, (_, i) => build((i + 1) * 10)));

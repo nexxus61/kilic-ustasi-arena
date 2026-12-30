@@ -2,6 +2,7 @@
  * effects.js — Kıvılcım, toz, halka ve kısa yazılar. Hepsi sabit boyutlu havuzdan gelir: savaşta yeni nesne üretilmez.
  * Olayları yalnızca burası efekte çevirir; kurallara geri dönen bir şey yoktur.
  * ==========================================================================*/
+import { ROLES } from '../core/tuning.js';
 import { TAU } from '../core/geometry.js';
 import { REACTIONS } from '../core/runes.js';
 import { GUISE } from '../core/costumes.js';
@@ -11,7 +12,7 @@ import { SPARK } from './styles.js';
 
 const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24;
 const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'];
-const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], mizrakci: ['#3f7f94', '#2c5a6b', '#e6f3f5'], davulcu: ['#b98a3e', '#7a4a86', '#f3e3bb'], akinci: ['#8e8f9a', '#4a4652', '#ded6c4'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
+const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], mizrakci: ['#3f7f94', '#2c5a6b', '#e6f3f5'], davulcu: ['#b98a3e', '#7a4a86', '#f3e3bb'], akinci: ['#8e8f9a', '#4a4652', '#ded6c4'], kancaci: ['#8a7a4a', '#5a4a2c', '#dfe6ee'], havanci: ['#8a5668', '#4c5466', '#ffb347'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
 
 const RUNE = Object.fromEntries(Object.entries(INK).map(([id, c]) => [id, ['#ffffff', `rgb(${c})`, `rgb(${c})`]])), UPPER = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [id, r.ad.toLocaleUpperCase('tr-TR')]));
 
@@ -48,13 +49,15 @@ export function createEffects() {
     sersem(e) { ring(e.x, e.y, 10, 54, 0.28, '255,228,92'); },
     duvar(e) { burst(18, e.x, e.y, { speed: 260, size: 5, life: 0.5, colors: DUST }); word(e.x, e.y - 42, 'DUVARA ÇARPTI', '#ffe45c', 17); },
     olum(e) {
-      burst(e.boss ? 70 : 24, e.x, e.y, { speed: e.boss ? 520 : 330, size: e.boss ? 7 : 5, life: e.boss ? 1 : 0.6, colors: SKIN[e.role] }); ring(e.x, e.y, 10, e.boss ? 240 : 78, e.boss ? 0.6 : 0.32, '255,220,170', e.boss ? 12 : 6);
+      burst(e.boss ? 70 : 24, e.x, e.y, { speed: e.boss ? 520 : 330, size: e.boss ? 7 : 5, life: e.boss ? 1 : 0.6, colors: SKIN[ROLES[e.role].soy || e.role] }); ring(e.x, e.y, 10, e.boss ? 240 : 78, e.boss ? 0.6 : 0.32, '255,220,170', e.boss ? 12 : 6);
       if (e.gold) drop(e.gold, e.x, e.y);
     },
     temiz(e) { for (const c of coins) c.home = c.on; if (e.gold) word(e.x, e.y - 52, `+${e.gold} altın`, '#ffd166', 22, 1.3); },
     oda() { for (const c of coins) c.on = false; },
     cakil(e) { burst(34, e.x, e.y, { speed: 400, size: 6, life: 0.6, colors: DUST }); ring(e.x, e.y, 20, e.r + 14, 0.3, '255,190,150', 10); },
     halka(e) { burst(24, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: DUST }); },
+    /* Çekiş: zincirin gerildiği yön boyunca kısa çizgiler. */
+    cekti(e) { burst(12, e.x, e.y, { a: e.a, spread: 0.7, speed: 460, line: true, size: 2.8, life: 0.35, colors: COLD }); word(e.x, e.y - 44, 'ÇEKTİ', '#ffd2a8', 18, 0.8); },
     yarik(e) { for (let d = 60; d <= e.len; d += 74) burst(4, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { speed: 210, size: 5, life: 0.5, colors: DUST }); },
     ofke(e) { ring(e.x, e.y, 30, 210, 0.55, '255,90,54', 12); burst(40, e.x, e.y, { speed: 420, size: 5, life: 0.7, colors: WOUND }); word(e.x, e.y - 74, 'ÖFKELENDİ', '#ff8a5c', 24, 1.4); },
     davul(e) { ring(e.x, e.y, 26, e.r, 0.7, '233,196,120', 3); ring(e.x, e.y, 14, 60, 0.3, '255,226,160', 5); },

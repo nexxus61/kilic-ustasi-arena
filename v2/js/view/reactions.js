@@ -2,14 +2,14 @@
  * reactions.js — Olayın karşılığı: hangi ses çalar, savaş ne kadar donar veya ağırlaşır, ekran ne kadar sarsılır.
  * Savaş, çizim ve Motor Odası aynı tablodan okur.
  * ==========================================================================*/
-const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka' };
+const START = { hamle: 'hamle', atla: 'hamle', halka: 'halka', kanca: 'hamle', havan: 'hamle' };
 const MELD = { buhar: 'patla', kivilcim: 'catirti', erime: 'eri', koz: 'eri', kirilma: 'catirti', kiragi: 'don_buz', sis: 'don_buz', miknatis: 'cekim', cakim: 'cekim', curume: 'eri' }; // tepkimenin tınısı
 const SURGE = { firtina: 'firtina', yargi: 'yargi', siginak: 'siginak' };
 const GARB = { kizil: 'savurus_agir', gece: 'kritik', dag: 'yere_vur', simya: 'catirti', kaftan: 'savurus', sur: 'savustur' }; // kostümün tınısı
 const FORGE = { infaz: 'agir', yanki: 'vurus', sicrama: 'catirti', akis: 'ulti_basla', deprem: 'yere_vur', sonkoz: 'kalkan', kulkabuk: 'patla' }; // kırılımın tınısı
 const INBORN = { isindi: 'kalkan', kor: 'agir', yuk: '', kanama: 'kritik' }; // pasifin tınısı
 const WAKEN = { kizil: 'vurus', kor: 'eri', ayaz: 'don_buz', simsek: 'catirti', pas: 'eri', kul: 'savustur', yemin: 'ulti_basla' }; // uyanışın tınısı
-const QUIET = ['koz', 'firtina', 'kostum', 'kirilim', 'uyanis']; // savaşı dondurmayan darbeler: senin savuruşun değildir
+const QUIET = ['koz', 'firtina', 'kostum', 'kirilim', 'uyanis', 'pasif', 'tuzak', 'rakip']; // savaşı dondurmayan darbeler: senin savuruşun değildir
 const SOUND = { isabet: e => (e.crit ? 'kritik' : e.heavy ? 'agir' : 'vurus'), blok: () => 'blok', kalkan_kir: () => 'kalkan_kir', savurus: e => (e.son ? 'savurus_agir' : 'savurus'), atil: () => 'atil', sicra: () => 'atil', iyiles: () => 'iyiles', tuzak_uyari: () => 'tetik', tuzak: e => e.trap, tepkime: e => MELD[e.id], kalkan: () => 'kalkan', ulti_hazir: () => 'ulti_hazir', ulti_basla: () => 'ulti_basla', ulti: e => SURGE[e.id], kostum: e => GARB[e.id], kirilim: e => FORGE[e.id], pasif: e => INBORN[e.id], uyanis: e => WAKEN[e.id], kacis: () => 'boss_olum', faz: () => 'ofke', muhur_uyari: () => 'tetik', muhur: () => 'patla', kusursuz: () => 'kusursuz', don: () => 'don',
   kilit: e => (e.kind === 'ok' || e.kind === 'yaylim' ? 'kilit_ok' : 'kilit'), saldiri: e => START[e.kind] || '', yere_vur: () => 'yere_vur', cakil: () => 'cakil', yarik: () => 'cakil', ok_at: () => 'ok_at', ok_kes: () => 'blok', yara: () => 'yara', sersem: () => 'sersem', duvar: () => 'yere_vur', carpti: () => 'yere_vur', siper: () => 'savustur',
   olum: e => (e.boss ? 'boss_olum' : 'olum'), ofke: () => 'ofke', kizdi: () => 'ofke', davul: () => 'davul', siper_dustu: () => 'blok', cagri: () => 'cagri', temiz: e => (e.gold ? 'altin' : 'temiz'), yenilgi: () => 'yenilgi' };

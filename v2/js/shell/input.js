@@ -1,20 +1,22 @@
 /* ============================================================================
  * input.js — Klavye, dokunmatik ve fare girişi tek modelde: hamle basışları, basılı tutma ve yön.
  * Kuralı bilmez: "vur" ne yapar, sırası gelmiş mi, çekirdek karar verir. Erken basış 120 ms saklanır ki bekleme
- * bitmeden gelen dokunuş yutulmasın.
+ * bitmeden gelen dokunuş yutulmasın; çekirdek bir hamle için daha uzun isteyebilir. Süre savaşın saatiyle sayılır (tick):
+ * vuruş donması ve ağır çekim basışı eskitmez.
  * ==========================================================================*/
 export const BUFFER_MS = 120;
 /* Yalnızca fiziksel tuş konumu: harfe bakılsaydı F klavyede hareket tuşları yer değiştirirdi. */
 const KEY_ACTION = { Space: 'vur', ShiftLeft: 'atil', ShiftRight: 'atil', KeyE: 'don', KeyQ: 'ulti' };
 const KEY_MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
-export function createInput({ now = () => performance.now() } = {}) {
-  const pressedAt = new Map(); // hamle → son basış anı
+export function createInput() {
+  let clock = 0;               // savaşın saati (ms); adım atıldıkça ilerler
+  const pressedAt = new Map(); // hamle → son basış anı (savaşın saatiyle)
   const holds = new Map();     // kaynak (tuş kodu veya 'p' + pointerId) → hamle
   const keys = new Set();      // basılı yön tuşları
   const stick = { x: 0, y: 0 };
 
-  function press(action, source) { pressedAt.set(action, now()); if (source) holds.set(source, action); }
+  function press(action, source) { pressedAt.set(action, clock); if (source) holds.set(source, action); }
   function release(source) { holds.delete(source); }
   /* Ekran değişirken yürüme tuşu korunur; keepMove = false yalnızca bırakışı kaçırdığımız durumlarda (odak gitti). */
   function clear(keepMove = false) {
@@ -23,12 +25,14 @@ export function createInput({ now = () => performance.now() } = {}) {
   }
   const api = {
     press, release, clear,
+    /* Savaşın her adımından önce çağrılır. */
+    tick(ms) { clock += ms; },
     /* within: bu hamlenin erken basışı ne kadar saklanır; savuruş zinciri daha uzun ister. */
     consume(action, within = BUFFER_MS) {
       const t = pressedAt.get(action);
       if (t === undefined) return false;
       pressedAt.delete(action);
-      return now() - t <= within;
+      return clock - t <= within;
     },
     held(action) { for (const a of holds.values()) if (a === action) return true; return false; },
     move() {

@@ -14,7 +14,10 @@ export const BOOK = Object.freeze({
   'core/tuning.js': { ad: 'Sayı defteri', ico: 'carpan', ne: 'Savaşın bütün sayıları tek yerde.', islev: {
     'tuning.freeze': 'Sayıları kilitler: oyun sürerken kimse değiştiremez.',
     'tuning.mix': 'Kolay ile sert ucun arasını, baskıya göre düz bir çizgiyle doldurur.',
-    'tuning.axesAt': 'Baskıyı alır, zorluğun sekiz ayarını birden verir.'
+    'tuning.axesAt': 'Baskıyı alır, zorluğun sekiz ayarını birden verir.',
+    'tuning.born': 'İkinci Kitap\'ın Yeminsiz rakibini tanıdığın rakipten türetir.',
+    'tuning.reap': 'Yeminsizlerin çevre biçişi: ortak sayılar tek yerde.',
+    'tuning.movesOf': 'Rakibin saldırılarını, tek de olsa çok da olsa, aynı biçimde verir.'
   } },
   'core/battle.js': { ad: 'Savaşın akışı', ico: 'hedef', ne: 'Dünyayı kurar, oda ve dalgaları yönetir, savaşı bir adım yürütür.', islev: {
     'battle.pressureOf': 'Antrenmandaki odanın baskısı: zorluk seviyesi, sonraki odalarda biraz daha.',
@@ -45,6 +48,9 @@ export const BOOK = Object.freeze({
     'hero.stepHero': 'Kahramanın bir adımı: basışı alır, hamleyi seçer, yürütür.'
   } },
   'core/enemies.js': { ad: 'Rakiplerin aklı', ico: 'kafa', ne: 'Yaklaşma, saldırı sırası, uyarı, vuruş ve açık kalma.', islev: {
+    'enemies.havan': 'Gülle düştüğü anda yalnızca çizilen dairenin içini vurur.',
+    'enemies.kanca': 'Zincir değerse seni atanın önüne çeker.',
+    'enemies.bindNext': 'Öfkeli veya İki Vuruşlu rakibin saldırısını yinelemesine karar verir.',
     'enemies.pickMove': 'Sıradaki hamleyi seçer. Ağırlık yalnızca Sevgili\'de vardır.',
     'enemies.createEnemy': 'Rakibi kurar. Canı ve dengesi bölümün gücüyle çarpılır.',
     'enemies.stalk': 'Kılıcın değmeden koşup durduğun süreyi sayar ve av baskısını çıkarır.',
@@ -106,6 +112,7 @@ export const BOOK = Object.freeze({
     'mirror.yemle': 'Menziline girip çıkarak seni boşa savurtma isteği.',
     'mirror.ceza': 'Boşa giden VUR veya DÖN\'ün ardından üstüne gelme isteği.',
     'mirror.kac': 'Uzaklaşma isteği: ultin hazırlanırken, darbe yiyince ve sana vurduktan sonra.',
+    'mirror.follow': 'Ara vermeden aynı ritimle kesenin ritmini sayar; altıncı kesikte bir kaçış hakkı kazanır.',
     'mirror.decide': 'Beş niyeti puanlar, en ağır basanı seçer; alt kademeler daha dalgın seçer.',
     'mirror.rangeFor': 'Niyetinin istediği uzaklık.',
     'mirror.walk': 'İstediği uzaklığa yürür, orada çevrende dolanır, köşeye sıkışmaz.',
@@ -115,6 +122,7 @@ export const BOOK = Object.freeze({
     'mirror.react': 'Aynı hamlene bir kez zar atar; tutarsa ve hakkı varsa atılır.',
     'mirror.pick': 'Bu uzaklıkta işe yarayan hamlelerinden birini seçer.',
     'mirror.weigh': 'Bir hamlenin bu uzaklıktaki ağırlığı.',
+    'mirror.chain': 'Zincirin devamı: yakındaysan kesik, atılıp kaçtıysan peşinden hamle.',
     'mirror.attack': 'Seçtiği hamlenin uyarısını başlatır, iştahını sıfırlar.',
     'mirror.stepMirror': 'Ayna\'nın bir adımı: görür, karar verir, yürür, saldırır veya kaçar.'
   } },
@@ -157,7 +165,8 @@ export const BOOK = Object.freeze({
     'forge.upgrade': 'Altını alır, parçayı bir seviye yükseltir.',
     'forge.setStamp': '5. seviyeden sonra parçanın damgasını seçer.',
     'forge.setWeight': 'Kılıcın ağırlığını değiştirir. Bedavadır.',
-    'forge.spentOn': 'Parçalara bugüne dek harcanan altın.',
+    'forge.worthOf': 'Bir parçayı bu seviyeye çıkarmak bugünkü fiyatla kaç altın?',
+    'forge.spentOn': 'Parçalara gerçekten verilen altın; kayıtta parça parça yazılıdır.',
     'forge.takeApart': 'Parçaları söker, altının tamamını geri verir.'
   } },
   'core/mastery.js': { ad: 'Ustalık', ico: 'usta', ne: 'Puanlar ve hamlelere eklenen kurallar.', islev: {
@@ -181,6 +190,8 @@ export const BOOK = Object.freeze({
   'core/bosses.js': { ad: 'Yüz boss', ico: 'kafa', ne: 'On çağın yirmi büyük bossu ve seksen perde bossu.', islev: {
     'bosses.move': 'Bir boss hamlesini ortak sayılarla tamamlar.',
     'bosses.build': 'Bossun adını, cüssesini, hamlelerini ve görünüşünü bir araya getirir.',
+    'bosses.toughAt': 'Bossun yol ilerledikçe eklenen can payı.',
+    'bosses.eased': 'Hamlenin yolun sonunda yumuşayan darbesi: tek vuruş öldürmez.',
     'bosses.chiefAt': 'Bu bölümün bossu kim? Boss odası değilse hiç kimse.'
   } },
   'core/road.js': { ad: 'Yol', ico: 'yol', ne: 'Bölüm numarasından oda, rakip, baskı ve altın çıkarır.', islev: {
@@ -189,7 +200,10 @@ export const BOOK = Object.freeze({
     'road.isBoss': 'Onuncu odalar boss odasıdır.',
     'road.lastAct': 'Girebildiğin en ileri perde.',
     'road.pressureAt': 'Bölümün baskısı. Zorluk eğrisinin kendisi.',
-    'road.climbAt': 'İlk çağdan sonraki tırmanış: 500\'e kadar dikleşir, 500–600 duvardır, sonra yavaşlar.',
+    'road.curve': 'Bir eğrinin payları: taban, yatık parabol, dik parabol ve duvar.',
+    'road.sharesAt': 'Eğrinin üç payı bu bölümde ne kadar?',
+    'road.climb': 'Payların toplamı: zorluğun 1\'den 1000\'e tek parça tırmanışı.',
+    'road.oathlessAt': 'Bu rolün kaçta kaçı artık Yeminsiz gelir?',
     'road.growthAt': 'Rakiplerin o bölümdeki canı, dengesi ve darbesi kaç kat?',
     'road.actGold': 'Perdenin toplam altını.',
     'road.goldAt': 'Bölümün altını. Tekrar oynanan bölüm yarısını verir.',
@@ -234,6 +248,16 @@ export const BOOK = Object.freeze({
     'embers.flare': 'Kırılımın işlediğini ekrana ve sese haber verir.',
     'embers.near': 'Bir noktanın çevresindeki ayakta rakipler.',
     'embers.swung': 'Darbe kılıcın kendisinden mi geldi?',
+    'embers.infaz': 'İnfaz: canı sınırın altına inen rakibi tek kesikte bitirir.',
+    'embers.yanki': 'Çelik Yankısı: zincirin son savuruşu bir kez daha işler.',
+    'embers.kivilcimli': 'Kızgın Ağız: kritik vuruş ultiyi doldurur.',
+    'embers.sicrama': 'Sıçrayan Kesik: kritik vuruş yandaki rakibe de sıçrar.',
+    'embers.akis': 'Kor Akışı: kusursuz kaçınmadan sonra savuruş hızlanır.',
+    'embers.soluk': 'Derin Soluk: son savuruş değince atılış erken dolar.',
+    'embers.deprem': 'Çatlak Zemin: sersemleyen rakip yanındakilerin dengesini sarsar.',
+    'embers.ezici': 'Örs Darbesi: sersem rakibe kesikler daha derin işler.',
+    'embers.sonkoz': 'Son Köz: can azken düşen rakip kalkan verir.',
+    'embers.kulkabuk': 'Kül Kabuğu: darbe yiyince çevreyi savurur ve yakar.',
     'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
   } },
   'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
@@ -244,7 +268,7 @@ export const BOOK = Object.freeze({
     'traits.paceOf': 'Nitelik ve davul yürüyüşünü kaç kat hızlandırır? Tavanı vardır.',
     'traits.restOf': 'Yaralı Öfkeli saldırılar arasında daha az bekler.',
     'traits.pushOf': 'Demir rakip aynı darbeyle daha az itilir.',
-    'traits.avenge': 'Yoldaşı düşen Kindar hemen saldırı sırasına girer.'
+    'traits.avenge': 'Kindar\'ı öne sürer; düşen Mühürlü ise yere mühür koyar.'
   } },
   'core/fields.js': { ad: 'Yerdeki alanlar', ico: 'kor', ne: 'Savaşta serilen ve sana dokunmayan geçici alanlar.', islev: {
     'fields.layField': 'Yere bir alan serer; sınır aşılırsa en eskisi söner.',
@@ -287,6 +311,11 @@ export const BOOK = Object.freeze({
     'charms.charmSlotOpen': 'Tılsım yuvasının perdesi geçildi mi?',
     'charms.setCharm': 'Yuvaya tılsım takar; başka yuvadaysa oradan taşır.',
     'charms.activeCharms': 'Savaşa giren tılsımlar: açık yuvada duran, senin olanlar.',
+    'charms.muska': 'Kale Muskası: her oda kalkanla başlar.',
+    'charms.tuy': 'Ak Tüy: kusursuz kaçınma can verir.',
+    'charms.kan': 'Kan Taşı: düşen her rakip can verir.',
+    'charms.cark': 'Demir Çark: dönüşün kestiği her rakip kalkan verir.',
+    'charms.nefes': 'Son Nefes: can azalınca odada bir kez kalkan ve kısa bir dokunulmazlık verir.',
     'charms.joinCharms': 'Takılı tılsımları bekledikleri olaylara bağlar.'
   } },
   'core/ulti.js': { ad: 'Ulti', ico: 'ulti', ne: 'Dolum, hazırlık ve üç ultinin işi.', islev: {
@@ -301,6 +330,9 @@ export const BOOK = Object.freeze({
     'ulti.activeUlti': 'Savaşa giren ulti ve gücü.',
     'ulti.joinUlti': 'Dolumu isabet, blok, kusursuz ve ölüm olaylarına bağlar.',
     'ulti.add': 'Dolumu artırır, dolunca haber verir.',
+    'ulti.kusursuz': 'Kusursuz kaçınmanın dolumu: aynı atılıştaki ikinci kaçınma az doldurur.',
+    'ulti.edgeOf': 'Kritiğin ve savuruş hızının ultiye geçen beklenen kazancı.',
+    'ulti.canBreak': 'Fırtına, hazırlığı bitince ATIL ile bırakılabilir mi?',
     'ulti.strike': 'Ultinin bir rakibe indirdiği darbe; takımın gücüyle büyür.',
     'ulti.stormReach': 'Fırtına çemberinin genişliği: DÖN menzilinle büyür.',
     'ulti.firtina': 'Kılıç Fırtınası: çevrendekini aralıkla keser, okları düşürür.',
@@ -315,6 +347,7 @@ export const BOOK = Object.freeze({
     'costumes.freshCostumes': 'Yeni kayıt: yalnızca Kızıl Pelerin senindir ve üstündedir.',
     'costumes.isCostume': 'Böyle bir kostüm var mı?',
     'costumes.costumePower': 'Basamağın kostüm darbesine verdiği kat.',
+    'costumes.costumeAct': 'Kostümün sıradaki basamağı kaçıncı perdeden sonra açılır?',
     'costumes.costumeBlocked': 'Kostüm neden açılamıyor veya güçlenemiyor?',
     'costumes.raiseCostume': 'Kırık ile kostümü açar veya bir basamak güçlendirir.',
     'costumes.wearCostume': 'Senin olan bir kostümü giydirir.',
@@ -324,6 +357,12 @@ export const BOOK = Object.freeze({
     'costumes.strike': 'Kostümün darbesi. Kritik, rün veya ulti dolumu tetiklemez.',
     'costumes.shock': 'Yerden yayılan darbe: çevredeki herkese değer.',
     'costumes.show': 'Kostümün işlediğini ekrana ve sese haber verir.',
+    'costumes.kizil': 'Kızıl Pelerin: zincirin son savuruşu önüne bir dalga salar.',
+    'costumes.gece': 'Gece Kuşağı: kusursuz kaçınmadan sonraki kesikler daha derin işler.',
+    'costumes.dag': 'Dağ Zırhı: sersemleyen rakip yeri sarsar.',
+    'costumes.simya': 'Simya Cübbesi: birkaç vuruşta bir rakibe sıradaki elementi sürer.',
+    'costumes.kaftan': 'Yel Kaftanı: vuruşlar dönüşü doldurur, dönüş ikinci kez keser.',
+    'costumes.sur': 'Sur Pelerini: vuruşlar kalkan biriktirir, kalkana gelen darbe çevreyi sarsar.',
     'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
   } },
   'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, dokuz yansıma, Ayna\'nın gücü ve Kırık.', islev: {
@@ -331,10 +370,12 @@ export const BOOK = Object.freeze({
     'duel.tierOpensAt': 'Bir kademeyi hangi perdenin bossu açar?',
     'duel.roman': 'Uzun yoldaki kademelerin Roma rakamı.',
     'duel.tierOf': 'Kademenin adı, ödülü ve gücü. Altıncıdan sonrası Gerçek Ayna\'nın güçlenen hâlidir.',
+    'duel.dailyCap': 'Bir günün Kırık tavanı; İkinci Kitap başlayınca büyür.',
     'duel.dailyLeft': 'Bugün düellodan daha kaç Kırık kazanılabilir?',
     'duel.tierOpen': 'Kademe açık mı? Perdesi geçilmiş ve önceki kademe yenilmiş olmalı.',
     'duel.cutRate': 'Takımın saniyede ne kadar can ve denge götürdüğü.',
     'duel.mightOf': 'Takımının çıplak takıma göre kaç kat güçlü olduğu: kesme, can ve denge kırma.',
+    'duel.all': 'Bir kademe tablosunun toplamı.',
     'duel.mirrorGrowth': 'Ayna\'nın canını senin kesme gücünden, darbesini senin canından türetir.',
     'duel.duelPlan': 'Düelloyu tek odalık bir savaşa çevirir: tuzak yok, altın yok, yalnızca Ayna.',
     'duel.freshDuel': 'Hiç düello yapmamış kaydın alanı.',
@@ -348,11 +389,15 @@ export const BOOK = Object.freeze({
     'daily.any': 'Bu haberin her gelişini sayan ölçü.',
     'daily.clean': 'Odayı darbe yemeden bitirdin mi?',
     'daily.duelOver': 'Bir düello sonuna kadar oynandı mı?',
+    'daily.worn': 'Üstünde uyanmış bir güç var mı? Yoksa o görev verilmez.',
+    'daily.burning': 'Yasak Ocak\'ta kırılmış ve seçilmiş bir parçan var mı?',
     'daily.five': 'Altını beşin katına yuvarlar.',
     'daily.taskGold': 'Bir görevin ödülü, ulaştığın perdeye göre.',
     'daily.bonusGold': 'Üç görev de bitince eklenen prim.',
     'daily.freshDaily': 'Henüz görev almamış defter.',
     'daily.tasksOf': 'O günün üç görevini seçer; yapamayacağını vermez.',
+    'daily.taskText': 'Görevin adı ve sözü; İkinci Kitap\'ta bir ize dönüşür.',
+    'daily.dailyName': 'Sayfanın adı: Günlük Görevler veya Takip İzleri.',
     'daily.rollDaily': 'Yeni gün başladıysa görevleri değiştirir, kalan ödülü öder.',
     'daily.taskDone': 'Görev hedefine vardı mı?',
     'daily.taskReady': 'Ödülü alınmayı bekliyor mu?',
@@ -367,6 +412,7 @@ export const BOOK = Object.freeze({
     'showcase.first': 'Rafın baştan senin olan ilk parçası.',
     'showcase.freshShowcase': 'Yeni kaydın Vitrin\'i: her rafın ilk parçası takılı.',
     'showcase.isPiece': 'Bu ad gerçekten bu raftaki bir parça mı?',
+    'showcase.onShelf': 'Rafta görünenler; final unvanları seçimden önce gizlidir.',
     'showcase.pieceLock': 'Parça senin mi, alınabilir mi, yoksa hangi koşulu bekliyor?',
     'showcase.buyPiece': 'Bedelini keseden alır, parçayı senin yapar.',
     'showcase.wearPiece': 'Senin olan parçayı takar.',
@@ -383,15 +429,18 @@ export const BOOK = Object.freeze({
   } },
   'core/gear.js': { ad: 'Takım', ico: 'zirh', ne: 'Kayıt ile savaş arasındaki tek köprü.', islev: {
     'gear.fighterOf': 'Seçilen kahramanın dövüş kontratı; seçim yoksa ortak kit.',
-    'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık, rünler, tılsımlar ve ulti birlikte.'
+    'gear.gearOf': 'Kayıttan savaş takımını çıkarır: Demirci, Ustalık, rünler, tılsımlar ve ulti birlikte.',
+    'gear.plainOf': 'Yalnızca Demirci ile kahramanın stili: menüdeki gösterimler bununla dövüşür.'
   } },
   'core/save.js': { ad: 'Kaydın içi', ico: 'tamam', ne: 'İlerlemenin alanları, onarımı ve işlenmesi.', islev: {
+    'save.PAID9': 'Eski kaydın parçaya ne ödediğini o günün fiyatıyla sayar.',
     'save.isObject': 'Gelen şey gerçekten bir kayıt mı?',
     'save.whole': 'Sayıyı tam sayıya indirir, sınırın dışına taşırmaz.',
     'save.recordKey': 'Antrenman sonucunun kayıttaki adı.',
     'save.freshSave': 'Sıfırdan kayıt.',
     'save.resetSave': 'İlerlemeyi siler, yalnızca Kurucu işareti kalır.',
     'save.openSave': 'Kaydı okur, bozuk alanı onarır, eski biçimi taşır.',
+    'save.openBest': 'Kopyaları yeniden eskiye dener, açılan ilk sağlamı seçer.',
     'save.sameData': 'İki kayıt aynı mı?',
     'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
@@ -429,7 +478,12 @@ export const BOOK = Object.freeze({
     'instinct.swung': 'Bu haber kendi savuruşundan veya DÖN\'ünden mi geldi?',
     'instinct.show': 'Pasifin işini ekrana ve sese bildirir.',
     'instinct.power': 'Pasifin gücü: kostümün desteğiyle birlikte.',
+    'instinct.kalkanKir': 'Alaz\'ın pasifi: ölçülü vuruş kılıcı ısıtır, sıradaki savuruş kalkanı kırar.',
+    'instinct.gumusKanama': 'Sera\'nın pasifi: darbesiz zincirler gümüş biriktirir, dolunca kestiği rakip kanar.',
     'instinct.joinPassive': 'Takımdaki kahramanın pasifini savaşa bağlar; kahraman yoksa hiçbir şey yapmaz.'
+  } },
+  'core/seals.js': { ad: 'Mühürler', ico: 'uyari', ne: 'Yerde uyarıp patlayan daireler: Sevgili\'nin ve Mühürlü\'nün.', islev: {
+    'seals.stepSeals': 'Mühürlerin süresini yürütür; dolanı patlatır, sönenleri kaldırır.'
   } },
   'core/lover.js': { ad: 'Sevgili', ico: 'kafa', ne: '750 ve 1000\'in bossu: seçmediğin kahramanın kiti, alışkanlığına uyarlanma, kaçış ve iki faz.', islev: {
     'lover.movesOf': 'Karşıt kahramanın zincirini, DÖN\'ünü ve Yemin\'ini uyarılı boss hamlelerine çevirir.',
@@ -438,9 +492,8 @@ export const BOOK = Object.freeze({
     'lover.readyLover': 'Doğan Sevgili\'nin can eşiğini kurar.',
     'lover.flee': 'Eşikte savaşı keser: Sevgili kaçar, zafer ve altın senindir.',
     'lover.crown': 'İkinci faz: can yenilenmez, kısa bir dokunulmazlık ve seni iten bir dalga gelir.',
-    'lover.laySeals': 'Üç mührü yere serer; biri durduğun yerdedir.',
-    'lover.stepSeals': 'Mühürlerin saatini yürütür: uyarır, patlatır, siler.',
-    'lover.stepLover': 'Sevgili\'nin bir adımı: eşik, zincirin devamı, rakiplerin ortak adımı ve mühürler.'
+    'lover.laySeals': 'Dört mührü yere serer; biri durduğun yerdedir.',
+    'lover.stepLover': 'Sevgili\'nin bir adımı: eşik, rakiplerin ortak adımı ve mühürler.'
   } },
   'core/dna.js': { ad: 'Savaş DNA\'sı', ico: 'bag', ne: 'Dört alışkanlığın ölçülür: ATIL sıklığı, DÖN oranı, mesafe ve ulti zamanlaması.', islev: {
     'dna.unit': 'Sayıyı 0 ile 1 arasına çeker.',
@@ -465,10 +518,19 @@ export const BOOK = Object.freeze({
     'awaken.awaken': 'Kademeyi yükseltir; altını ve Kırık\'ı birlikte düşer.',
     'awaken.cleanAwake': 'Kayıttan gelen kademeleri onarır; yolun açmadığı alınmaz.',
     'awaken.awakened': 'Takılı olanların kademelerini takıma işler. Can ve saldırı artmaz.',
+    'awaken.wokenOf': 'Savaşa götürdüğün kaç parça uyanmış: kostüm, rünler ve ulti.',
     'awaken.show': 'Uyanışın işini ekrana ve sese bildirir.',
     'awaken.strike': 'Uyanışın darbesi: ortak ölçüyle büyür, başka yetenek tetiklemez.',
     'awaken.near': 'Bir noktanın yakınındaki ayakta rakipler.',
     'awaken.closing': 'Bu haber zincirin son savuruşundan mı geldi?',
+    'awaken.kizil': 'Uyanmış Kızıl Pelerin: son savuruş açık kalan rakibe bir kez daha işler.',
+    'awaken.sur': 'Uyanmış Sur Pelerini: darbeden sonraki dokunulmaz an uzar.',
+    'awaken.kor': 'Kor Aşımı: yanarken düşen rakip izini yanındakilere sıçratır.',
+    'awaken.ayaz': 'Ayaz Aşımı: son savuruş üşüyen rakibi dondurur.',
+    'awaken.simsek': 'Şimşek Aşımı: izli rakibe kritik vuruş yandakine de çakar.',
+    'awaken.pas': 'Pas Aşımı: son savuruş paslı kalkanı kırar ve derin işler.',
+    'awaken.kul': 'Kül Aşımı: kusursuz kaçınma yakındaki izli rakiplerin elini hafifletir.',
+    'awaken.yemin': 'Kırık Yemin: ultinin değdiği rakibin zırhını parçalar, üst kademede ardında bir etki bırakır.',
     'awaken.joinAwake': 'Açılmış kademelerin tetiklerini savaşa bağlar.'
   } },
   'core/fighter-kits.js': { ad: 'Dövüş kontratı', ico: 'terazi', ne: 'İki kahramanın stili ve ortak bütçesi. Takım buradan kurulur.', islev: {
@@ -482,13 +544,15 @@ export const BOOK = Object.freeze({
   } },
   'core/day.js': { ad: 'Takvim', ico: 'yenile', ne: 'Günün sayısı. Yalnızca ileri gider, sunucu istemez.', islev: {
     'day.dayOf': 'Saatten takvim gününün sayısını çıkarır; cihazın saat dilimiyle.',
-    'day.turnDay': 'Yeni gün başladı mı? Saat geri alınırsa bugün yeniden başlamaz.'
+    'day.clockOf': 'Cihazın saatinden günün sayısını ve gece yarısını çıkarır.',
+    'day.turnDay': 'Yeni gün başladı mı? Saati geri almak veya saat dilimini değiştirmek yetmez.'
   } },
   'core/ground.js': { ad: 'Zemin', ico: 'dag', ne: 'Tuzakların yeri: aynı bölüm herkese aynı zemindir.', islev: {
     'ground.areaOf': 'Tuzağın yaktığı alan. Çizim, uyarı ve vuruş aynısını okur.',
     'ground.reachOf': 'Bir noktanın tuzağa uzaklığı; içindeyse eksi.',
     'ground.pointsOf': 'Uzun alanı uzaklık ölçmek için noktalara böler.',
     'ground.gapOf': 'İki tuzağın arasında kalan geçit.',
+    'ground.laySeal': 'Yere süresi dolunca patlayacak bir mühür koyar.',
     'ground.byWall': 'Duvar dibinde bir yer ve oradan içeri bakan yön.',
     'ground.layTraps': 'Tuzakları yerleştirir: ilki duvar dibine, hepsi başlangıç noktasından uzağa, araları geçilir.'
   } },
@@ -563,6 +627,8 @@ export const BOOK = Object.freeze({
     'figures.kalkanli': 'Kalkanlının gövdesi ve kalkanı.',
     'figures.mizrakci': 'Mızraklının gövdesi ve ileri sürdüğü uzun mızrağı.',
     'figures.davulcu': 'Davulcunun gövdesi, davulu ve inip kalkan tokmakları.',
+    'figures.kancaci': 'Kancacının gövdesi, gerilen zinciri ve çengeli.',
+    'figures.havanci': 'Havancının gövdesi, kısa namlusu ve geri tepmesi.',
     'figures.akinci': 'Akıncının açılan postu ve iki kısa kaması.',
     'figures.bekci': 'Bossun gövdesi: renkleri çağından, silahı kendinden gelir.',
     'figures.golge': 'Yüzü örtülü rakip: kahraman boyunda, karanlık pelerinli.',
@@ -574,6 +640,10 @@ export const BOOK = Object.freeze({
     'figures.drawArrow': 'Uçan oku yönüne çevirip çizer.',
     'figures.drawEnemy': 'Role göre doğru gövdeyi seçer; vurulunca beyaz, sersemken sallanır.',
     'figures.drawEcho': 'Ayna\'nın savuruşunun mor izi.',
+    'figures.brokenOath': 'Yeminsiz\'in kopuk halkası ve omuzlarındaki kırık parçalar.',
+    'figures.drawShell': 'Havadaki gülle ve düşeceği yere kayan gölgesi.',
+    'figures.duskOf': 'Yeminsiz\'in kararmış rengi; her renk bir kez hesaplanır.',
+    'figures.at': 'Karartılan rengin tek kanalı.',
     'figures.stars': 'Sersemleyenin başındaki yıldızlar.',
     'figures.drawBars': 'Rakibin can ve denge çubuğu.'
   } },
@@ -621,7 +691,7 @@ export const BOOK = Object.freeze({
     'snares.yildirim': 'Plaka ve dolum halkası; dolunca basılabilir.',
     'snares.ates': 'Duvardaki ağız ve ondan çıkan alev.',
     'snares.at': 'Alev yolunun üstünde bir nokta.',
-    'snares.drawSeals': 'Bozuk Tutulma mühürlerini uyarı çizgisiyle çizer.',
+    'snares.drawSeals': 'Yerdeki mühürleri uyarı çizgisiyle çizer.',
     'snares.drawTraps': 'Bütün tuzakları ve dolan uyarılarını çizer. Uyarı her grafik seviyesinde aynıdır.',
     'snares.drawTrap': 'Kart ve seçim ekranı için tek tuzağın resmi.'
   } },
@@ -673,6 +743,7 @@ export const BOOK = Object.freeze({
   } },
   'view/arena.js': { ad: 'Arena', ico: 'yol', ne: 'Zemin ve duvarlar. Bir kez çizilip saklanır.', islev: {
     'arena.paintArena': 'Zemini, halkayı, duvarları ve ışığı tek resimde birleştirir.',
+    'arena.floorScale': 'Büyük tablette zemini belleğe sığan ölçeğe indirir.',
     'arena.floor': 'Taş döşeme.',
     'arena.slab': 'Köşesi yuvarlak tek taş.',
     'arena.crack': 'Taştaki çatlak.',
@@ -696,8 +767,8 @@ export const BOOK = Object.freeze({
     'main.onWiped': 'v2 başka sekmede silindiyse burayı da kapatır.',
     'main.onChange': 'Grafik seviyesi değişince savaşa ve Ayarlar\'a haber verir.',
     'main.saveState': 'Ayarlar\'da yazan kayıt durumu.',
-    'main.open': 'Kaydı çekirdeğe açtırır, sonucu günlüğe yazar.',
-    'main.adopt': 'Yeni gelen kaydı oyuna geçirir.',
+    'main.take': 'Açılan kaydı kullanır, sonucu günlüğe yazar.',
+    'main.adopt': 'Yeni gelen kaydı oyuna geçirir; açılamayan kopyayı almaz.',
     'main.persist': 'Kaydı cihaza yazar. Daha yeni bir sürümün kaydıysa yazmaz.',
     'main.restart': 'Önce sorar, sonra ilerlemeyi sıfırlar.',
     'main.openAtlas': 'Motor Odası\'nı indirir ve açar.',
@@ -721,9 +792,8 @@ export const BOOK = Object.freeze({
     'lobby.openRoad': 'Bölümler sayfasını açar.',
     'lobby.openRoad.show': 'Perdeleri ve seçilenin ayrıntısını yeniler.',
     'lobby.cleared': 'Perdenin kaç odası geçildi?',
-    'lobby.openSeal': 'Son Mühür sayfası: Taht\'tan sonra dört seçim, seçince raf.',
-    'lobby.openSeal.show': 'Seçim bekliyorsa dört yolu, seçildiyse rafı çizer.',
-    'lobby.seal': 'Final seçimini bir kez daha sorar ve kalıcı yazar.',
+    'lobby.openSeal': 'Son Mühür kapısı: seçim bekliyorsa final sahnesi, seçildiyse raf.',
+    'lobby.openSeal.show': 'Dört yolun rafını çizer: seçtiğin mühürlü, ötekiler kapalı.',
     'lobby.fresh': 'Perdeyi baştan başlatır. Yarıda kalan yer varsa sorar.',
     'lobby.best': 'Antrenmanın en iyi sonucunu yazıya çevirir.',
     'lobby.openTraining': 'Antrenman sayfasını açar.',
@@ -737,7 +807,7 @@ export const BOOK = Object.freeze({
     'lobby.onPause': 'Yarıda çıkarsan yerini ve canını yazar.',
     'lobby.onLost': 'Yenilgide kaldığın yeri siler, perde başına döner.',
     'lobby.playRoad.onResult': 'Sonuç ekranının kazancını ve düğmelerini seçer.',
-    'lobby.plainKit': 'Antrenmanın takımı: güçsüz, yalnızca kostümün görünüşüyle.',
+    'lobby.plainKit': 'Antrenmanın takımı: güçsüz; yalnızca kahramanının stili ve görünüşün.',
     'lobby.playTrial': 'Antrenman savaşını başlatır.',
     'lobby.playTrial.onResult': 'Antrenmanın sonucunu ve rekorunu gösterir.',
     'lobby.onKey': 'Menüde Esc bir geri çıkarır.',
@@ -760,16 +830,43 @@ export const BOOK = Object.freeze({
     'fight.react': 'Olayları sese, donmaya, titreşime ve kayda çevirir.',
     'fight.enter': 'Oda adını ve ipucunu gösterir; tanımadığın rakip varsa tanıtır.',
     'fight.greet': 'Odanın adını ve ipucunu ekranda belirtir.',
+    'fight.meet': 'Tanımadığın biri varsa kartını açar, yoksa odayı duyurur.',
+    'fight.aside': 'Araya bir hikâye sahnesi girer: savaş durur, sahne bitince sürer.',
     'fight.introduce': 'Savaşı durdurup yeni rakibin kartını açar.',
     'fight.onStart': 'Kart kapanınca savaşı sürdürür.',
     'fight.pause': 'Duraklatır ve yerini kaydettirir.',
     'fight.resume': 'Kaldığı yerden sürdürür.',
     'fight.again': 'Aynı savaşı baştan başlatır.',
     'fight.leave': 'Savaşı kapatıp istenen sayfaya geçer.',
-    'fight.finish': 'Savaşı bitirir ve sonuç ekranını doldurur.',
+    'fight.finish': 'Savaşı bitirir; bölümün hikâyesi varsa sonuçtan önce onu oynatır.',
+    'fight.verdict': 'Sahne de bittiyse sonuç ekranını doldurur.',
     'fight.stop': 'Döngüyü, dinleyicileri ve ekranı kapatır.',
     'fight.onKey': 'Savaşta Esc ve P duraklatır.',
     'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.'
+  } },
+  'scenes.js': { ad: 'Sahne Yönetmeni', ico: 'kitap', ne: 'Hikâyenin dört anını oyuna bağlar, görüleni kayda yazar.', islev: {
+    'scenes.mine': 'Bu söz seçtiğin kahramana mı yazılmış?',
+    'scenes.beats': 'Sözlere adları koyar ve konuşanı belirtir.',
+    'scenes.told': 'Düz cümleleri anlatıcının sözüne çevirir.',
+    'scenes.linesOf': 'Bir sahnenin veya sahnedeki bir anın sözleri.',
+    'scenes.memoryOf': 'Bir anının sözleri; iki kahramanınki ayrıdır.',
+    'scenes.unveiled': 'Sevgili\'nin yüzü artık açık mı?',
+    'scenes.bossName': 'Bossun ekrandaki adı: ihanetten önce Sevgili tanınmaz.',
+    'scenes.createScenes': 'Sahne Yönetmeni\'ni kurar.',
+    'scenes.toneOf': 'Sahnenin rengi: sıcak, kırılan veya soğuk.',
+    'scenes.play': 'Sözleri ekrana verir, bitince haber alır.',
+    'scenes.seen': 'Sahneyi kayda görüldü diye yazar.',
+    'scenes.run': 'Bir sahneyi oynatır; biterse de atlanırsa da borç kapanır.',
+    'scenes.remember': 'Bir anıyı oynatır ve açılmış sayar.',
+    'scenes.finale': 'Son Mühür\'ü sorar; ertelersen kapı açık kalır.',
+    'scenes.seal': 'Final seçimini bir kez daha sorar ve kalıcı yazar.',
+    'scenes.gate': 'İlk savaştan önce kahramanını sorar, seçilmişse geçirir.',
+    'scenes.choose': 'Kahraman seçim sayfasını canlı gösterimle açar.',
+    'scenes.start': 'Kahramanı ve adını onaylatıp kayda yazar.',
+    'scenes.interlude': 'Bu odanın bir sahnesi varsa savaşa verir, yoksa boş döner.',
+    'scenes.menu': 'Ana menüde bekleyen sahneleri sırayla oynatır.',
+    'scenes.fallen': 'Yenilgi kartındaki söz: seni kimin geri çektiğini söyler.',
+    'scenes.fled': '750\'de kaçan Sevgili\'nin son sözü.'
   } },
   'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler ile Tılsım ve Ulti sayfalarının aklı.', islev: {
     'arsenal.tr': 'Sayıyı Türkçe yazar.',
@@ -816,6 +913,7 @@ export const BOOK = Object.freeze({
   } },
   'duel-room.js': { ad: 'Düello odası', ico: 'ayna', ne: 'Ayna Düellosu sayfasının aklı ve düellonun sonucu.', islev: {
     'duel-room.today': 'Cihazın takvim günü. Saate yalnızca burası bakar.',
+    'duel-room.USES': 'Kırık bugün nerelerde harcanır? İkinci Kitap yeni yerler ekler.',
     'duel-room.createDuelRoom': 'Düello sayfasını kurar ve lobiye bağlar.',
     'duel-room.next': 'Sıradaki açık kademe; hepsi bittiyse sonuncusu.',
     'duel-room.why': 'Kapalı kademenin neden kapalı olduğunu söyler.',
@@ -873,6 +971,8 @@ export const BOOK = Object.freeze({
   'practice.js': { ad: 'Canlı sahneler', ico: 'hedef', ne: 'Menüdeki sahneler. Hepsi gerçek motoru oynatır.', islev: {
     'practice.calm': 'Cihazda "hareketi azalt" açık mı?',
     'practice.runScene': 'Bir tuvalde sürekli dönen sahne kurar.',
+    'practice.renew': 'Kayıt yazıldı der: açık sahne takımını yeniden okur.',
+    'practice.watchKit': 'Takımı yalnızca kayıt değişince yeniden okur, her karede değil.',
     'practice.runScene.frame': 'Sahnenin her karesi.',
     'practice.stepAll': 'Geçen süre kadar motor adımı atar, olayları sahneye verir.',
     'practice.runHall': 'Ana menüde talim yapan kahraman.',
@@ -880,11 +980,15 @@ export const BOOK = Object.freeze({
     'practice.runAnvil': 'Demirci\'de savrulan kılıç.',
     'practice.runAnvil.frame': 'Örs sahnesinin her karesi.',
     'practice.circle': 'Rakipleri çevrene dizer.',
+    'practice.N': 'Rolün Yeminsiz hâlinin adı.',
+    'practice.first': 'Yeminsiz\'in ilk hamlesinin indiği an.',
     'practice.chain': 'Üç savuruşun kaç saniyede bittiği.',
+    'practice.fell': 'Biçme gösteriminde ilk rakibin düştüğü an.',
     'practice.three': 'VUR\'un üç savuruş boyunca basılı kaldığı aralık.',
     'practice.LOCK': 'Uyarının başından darbeye kadar geçen süre.',
     'practice.twice': 'İlk iki savuruşun bittiği an.',
     'practice.both': 'VUR\'un iki savuruş boyunca basılı kaldığı aralık.',
+    'practice.lateFor': 'Sis gösteriminde rakibin saldırıya başladığı an.',
     'practice.swarm': 'İki yana birer hamleci koyar.',
     'practice.weak': 'İlk savuruşlarda sersemleyecek kadar denge.',
     'practice.perform': 'Bir gösterinin dünyasını ve betiğini kurar.',
@@ -919,10 +1023,21 @@ export const BOOK = Object.freeze({
   } },
   'lore.js': { ad: 'Öğreten metinler', ico: 'kitap', ne: 'Rakip, hamle ve ipucu yazıları.', islev: {
     'lore.bossTip': 'Bossun en belirgin hamlesinden nasıl kaçılır?',
+    'lore.habitLine': 'Sevgili\'nin senden öğrendiği alışkanlığı tek cümleyle söyler.',
     'lore.moveTexts': 'Hamle açıklamalarını dokunmatiğe veya klavyeye göre yazar.'
   } },
 
   /* ==================== KABUK ==================== */
+  'shell/scene-screen.js': { ad: 'Sahne ekranı', ico: 'kitap', ne: 'Sözlü sahneler ve kahraman seçimi.', islev: {
+    'scene-screen.seal': 'İki simgeden kurulan mühür; ihanette ikiye ayrılır.',
+    'scene-screen.showTale': 'Sözlü sahneyi her şeyin üstünde açar.',
+    'scene-screen.step': 'Sıradaki söze veya seçime geçer.',
+    'scene-screen.close': 'Sahneyi kaldırır, alttaki ekranı geri verir.',
+    'scene-screen.end': 'Sahneyi kapatır ve bir kez haber verir.',
+    'scene-screen.skip': 'Sahneyi atlar; atlanan da görülmüş sayılır.',
+    'scene-screen.showHeroes': 'Kahraman seçim sayfasını kurar.',
+    'scene-screen.show': 'Seçili kahramanın kartını ve sözlerini yeniler.'
+  } },
   'shell/fight-screen.js': { ad: 'Savaş ekranı', ico: 'can', ne: 'Can, altın, düğmeler ve pencereler.', islev: {
     'fight-screen.showFight': 'Tuvali, üst çubuğu ve düğmeleri kurar.',
     'fight-screen.showFight.show': 'Yön çubuğunu parmağın altında gösterir.',
@@ -1048,6 +1163,7 @@ export const BOOK = Object.freeze({
     'ui.switcher': 'Aç / kapat anahtarı.',
     'ui.page': 'Alt sayfaların kalıbı: geri düğmesi, ad ve gövde.',
     'ui.toast': 'Altta beliren kısa bildirim.',
+    'ui.loadStyle': 'Bir sayfanın biçim dosyasını ilk açılışta indirir.',
     'ui.ask': 'Onay penceresi.',
     'ui.asking': 'Şu an onay bekleniyor mu?'
   } },
@@ -1116,7 +1232,9 @@ export const BOOK = Object.freeze({
     'store.drop': 'Veritabanı bağlantısını kapatır.',
     'store.begin': 'Bir veritabanı işlemi başlatır ve izler.',
     'store.transact': 'İşlemi yapar; bağlantı koptuysa bir kez daha dener.',
-    'store.load': 'İki kopyayı okur, yenisini seçer.',
+    'store.load': 'İki kopyayı okur ve yeniden eskiye sıralar. Hiçbir şey yazmaz.',
+    'store.keep': 'Açılan kopyayı asıl yapar, ötekini ona uydurur.',
+    'store.setAside': 'Açılamayan kaydın ham hâlini ayrı bir yerde saklar.',
     'store.readBackup': 'Yedek kopyayı okur.',
     'store.takeLate': 'Geç gelen yedek daha yeniyse onu alır.',
     'store.backup': 'Kaydın yedeğini veritabanına yazar.',

@@ -13,7 +13,9 @@ import { styleOf } from './showcase.js';
 import { FIGHTER_KITS } from './fighter-kits.js';
 import { awakened } from './awaken.js';
 
-/* Seçilen kahramanın kontratı; seçim ekranı gelene kadar oyuncunun kahramanı yoktur ve ortak kitle dövüşür. */
+/* Seçilen kahramanın kontratı. Seçmemiş eski kayıt, yarıda kalan perdesini ortak kitle bitirir. */
 export const fighterOf = save => FIGHTER_KITS[save.hikaye.seciliKarakter] || null;
+/* Yalnızca kılıç ve kahraman: menü sahneleri bir kuralı tek başına gösterirken bunu kullanır. */
+export const plainOf = save => kitOf(save.demirci, fighterOf(save));
 /* style: Vitrin'in görünüşü. Savaş onu hiç okumaz, yalnızca çizime taşır. */
-export const gearOf = save => awakened(dressed({ ...trained(kitOf(save.demirci, fighterOf(save)), save.ustalik), runes: activeRunes(save), charms: activeCharms(save), ulti: activeUlti(save), embers: activeEmbers(save), style: styleOf(save) }, activeCostume(save)), save);
+export const gearOf = save => awakened(dressed({ ...trained(plainOf(save), save.ustalik), runes: activeRunes(save), charms: activeCharms(save), ulti: activeUlti(save), embers: activeEmbers(save), style: styleOf(save) }, activeCostume(save)), save);

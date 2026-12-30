@@ -6,14 +6,14 @@ import { icon } from './icons.js';
 
 const claim = (text, run, gold, className = 'btn primary') => { const b = button(text, run, className); if (gold) b.append(coin(gold)); return b; };
 const marks = tasks => el('span', { className: 'marks', 'aria-hidden': 'true' }, ...tasks.map(t => el('i', { className: t.done ? 'on' : '' }, t.done && icon('tamam'))));
-/* Şerit: soluna dokunmak sayfayı açar, bitmiş görev varsa sağındaki düğme ödülü toplar. s: { tasks, text, gold, open, collect } */
+/* Şerit: soluna dokunmak sayfayı açar, bitmiş görev varsa sağındaki düğme ödülü toplar. s: { title, tasks, text, gold, open, collect } */
 export function questStrip(s) {
-  const face = keyed(el('button', { type: 'button', className: 'plate quest-strip', onclick: s.open, 'aria-label': `Günlük Görevler: ${s.text}` }, icon('gorev'), el('b', { textContent: s.gold ? 'Görevler' : 'Günlük Görevler' }), marks(s.tasks)), 'gorevler');
+  const face = keyed(el('button', { type: 'button', className: 'plate quest-strip', onclick: s.open, 'aria-label': `${s.title}: ${s.text}` }, icon('gorev'), el('b', { textContent: s.gold ? s.title.split(' ').at(-1) : s.title }), marks(s.tasks)), 'gorevler');
   return el('div', { className: `quest-row${s.gold ? ' ready' : ''}` }, face, s.gold ? keyed(claim('Topla', s.collect, s.gold, 'btn primary take'), 'topla') : null);
 }
 
-export function showQuests({ onBack }) {
-  const side = el('div', { className: 'side' }), main = el('div', { className: 'branch' }), purse = page('mastery duel', 'Günlük Görevler', onBack, side, main);
+export function showQuests({ title, onBack }) {
+  const side = el('div', { className: 'side' }), main = el('div', { className: 'branch' }), purse = page('mastery duel', title, onBack, side, main);
   return {
     /* v: { gold, sum: { heading, text }, take: { text, gold, off, run }, tasks: [{ id, ico, ad, ne, now, goal, done, paid, gold }], bonus: { text, gold, paid }, notes: [metin] } */
     show(v) {

@@ -13,10 +13,12 @@ import { bindLifecycle } from './shell/lifecycle.js';
 import { within } from './shell/wait.js';
 import { createFeel } from './shell/feel.js';
 import { createBack } from './shell/back.js';
-import { ask, toast } from './shell/ui.js';
+import { ask, loadStyle, toast } from './shell/ui.js';
 import { showChecking, showLocked, showRemoved } from './shell/screens.js';
 import { openSettings } from './settings.js';
-import { openSave, resetSave } from './core/save.js';
+import { openBest, openSave, resetSave } from './core/save.js';
+import { plainOf } from './core/gear.js';
+import { renew } from './practice.js';
 import { createLobby } from './lobby.js';
 
 const SCOPE = new URL('./', window.location.href).href;
@@ -51,7 +53,7 @@ async function startShell(userId) {
 
   const store = createStore({
     storage, idb: window.indexedDB,
-    onExternal(data) { adopt(data); toast('Daha yeni kayıt yüklendi.'); },
+    onExternal(data) { const taken = adopt(data); if (taken) toast('Daha yeni kayıt yüklendi.'); return taken; },
     onWiped() { stop(); showRemoved({ sw: true, onbellek: true, yerel: true, veritabani: true }, reload); }
   });
   const { log } = store;
@@ -63,18 +65,24 @@ async function startShell(userId) {
   const feel = createFeel({ settings: store.settings, audio });
   const saveState = () => ({ stamp: store.stamp(), note: ahead ? AHEAD : '', detail: `Kayıt ${store.diag.bytes} bayt • localStorage: ${store.diag.local} • IndexedDB: ${store.diag.idb} • ses: ${audio.state()}` });
 
-  function open(raw) {
-    const opened = openSave(raw, Date.now());
+  function take(opened) {
     ahead = opened.durum === 'ileri';
     log.write('kayit', opened.sorunlar.length ? `onarıldı: ${opened.sorunlar.slice(0, 8).join(', ')}` : opened.durum);
-    return opened;
+    return opened.save;
   }
-  function adopt(data) { save = open(data).save; panel?.showSave(); lobby?.refresh(); }
+  /* Açılamayan kopya alınmaz: bellekteki ilerleme kalır. */
+  function adopt(data) { const opened = openSave(data, Date.now()); if (opened.durum === 'yeni') return false; save = take(opened); renew(); panel?.showSave(); lobby?.refresh(); return true; }
 
-  const [newest] = await store.load();
-  const opened = open(newest);
-  save = opened.save;
-  const persist = (force = false) => !ahead && store.save(save, force);
+  const opened = openBest(await store.load(), Date.now());
+  const broken = opened.sira !== 0 && store.setAside(); // üstüne yazılmadan önce
+  store.keep(opened.sira);
+  if (broken) { // en yeni kopya bozuk: ham hâli saklanır, sağlam yedek yoksa oyuncuya sorulur
+    log.write('kayit', opened.sira > 0 ? 'son kopya bozuk, yedekten açıldı' : 'hiçbir kopya açılamadı');
+    if (opened.sira > 0) toast('Kaydının son kopyası bozuktu, sağlam yedeğinden açıldı.');
+    else if (!await ask('Kaydın açılamadı', 'Bu cihazdaki kopyaların hiçbiri okunamadı. Ham hâli saklandı. Yeni bir kayıtla başlamak ister misin?', 'Yeni kayıtla başla') && !save) { store.leave(); await lock('kayit_bozuk', reload); return; }
+  }
+  save ||= take(opened); // soru açıkken geç gelen yedek okunduysa asıl kayıt odur
+  const persist = (force = false) => { renew(); return !ahead && store.save(save, force); };
   if (opened.durum !== 'tamam') persist();
 
   /* ==================== OYUN ==================== */
@@ -88,12 +96,12 @@ async function startShell(userId) {
   /* Motor Odası ancak istenince iner: oyunun açılışını ağırlaştırmaz, oradaki bir hata oyunu durduramaz. */
   async function openAtlas() {
     try {
-      const { openRoom } = await import('./atlas-room.js');
+      const [{ openRoom }] = await Promise.all([import('./atlas-room.js'), loadStyle('./css/atlas.css')]);
       if (panel) openRoom({ getSave: () => save, quality, audio, feel, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
     } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
   }
   function openSettingsPage() {
-    panel = openSettings({ quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {

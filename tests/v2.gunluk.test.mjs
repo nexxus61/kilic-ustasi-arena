@@ -20,7 +20,7 @@ const DAY = 20000, copy = x => JSON.parse(JSON.stringify(x)), at = (enBolum, mor
 const finish = (s, ...which) => { for (const i of which) s.gunluk.sayac[i] = TASKS[s.gunluk.gorev[i]].hedef; };
 /* Yalnızca bu görevleri taşıyan kayda bağlı bir savaş; say(): haberi doğrudan verir */
 function hooked(ids, { plan = actPlan(2), save = at(20) } = {}) {
-  const done = []; save.gunluk.gorev = ids; const w = createBattle({ kit: kitOf(), plan }); joinDaily(w, save, t => done.push(t.ad));
+  const done = []; save.gunluk.gorev = ids; const w = createBattle({ kit: kitOf(), plan }); joinDaily(w, save, id => done.push(TASKS[id].ad));
   return { w, save, done, say(type, data = {}, times = 1) { for (let i = 0; i < times; i++) { tell(w, type, 0, 0, data); hear(w); } return save.gunluk.sayac; } };
 }
 
@@ -30,7 +30,9 @@ test('günde üç görev: biri yoldan, biri hünerden, biri araçtan; aynı gün
     const list = tasksOf(s, d), next = tasksOf(s, d + 1); assert.deepEqual(list, tasksOf(s, d)); list.forEach((id, i) => { assert.equal(TASKS[id].grup, GROUPS[i]); assert.ok(!TASKS[id].acik || TASKS[id].acik(s), id); });
     for (const i of [0, 1]) assert.notEqual(list[i], next[i], `${d} ${i}`);
   }
-  const seen = new Set(); const s = at(OPEN); s.ulti.secili = 'firtina'; s.runler.yuva = ['kor', 'kor', '']; for (let d = DAY; d < DAY + 90; d++) tasksOf(s, d).forEach(id => seen.add(id)); assert.equal(seen.size, Object.keys(TASKS).length - 1); assert.ok(!seen.has('tepkime')); // tek element tepkime çıkarmaz
+  const seen = new Set(); const s = at(OPEN); s.ulti.secili = 'firtina'; s.runler.yuva = ['kor', 'kor', '']; for (let d = DAY; d < DAY + 90; d++) tasksOf(s, d).forEach(id => seen.add(id)); const late = ['kirilan', 'uyanan']; assert.deepEqual(Object.keys(TASKS).filter(id => !seen.has(id)).sort(), ['kirilan', 'tepkime', 'uyanan']); // tek element tepkime çıkarmaz; Ocak ve Uyanış birinci kitapta yoktur
+  s.enBolum = 640; s.hikaye.kitap = 2; seen.clear(); const all = () => { for (let d = DAY; d < DAY + 120; d++) tasksOf(s, d).forEach(id => seen.add(id)); }; all(); for (const id of late) assert.ok(!seen.has(id), `${id}: kırılım ve uyanış yokken verilmez`);
+  s.kirilim.kademe.namlu = 1; s.kirilim.secim.namlu = 'infaz'; s.ulti.yemin.firtina = 1; all(); for (const id of late) assert.ok(seen.has(id), id);
 });
 test('yeni oyuncuya yapamayacağı görev verilmez', () => { for (let d = DAY; d < DAY + 30; d++) for (const id of tasksOf(at(0), d)) assert.ok(!['boss', 'tepkime', 'tuzak', 'ulti', 'ayna'].includes(id), id); });
 test('gün yalnızca ileri gider: aynı gün, geri alınan saat ve düzeltilen saat görev yenilemez', () => {
@@ -75,6 +77,6 @@ test('gunluk alanı: gidiş dönüş aynı, bozuğu onarılır, toplam korunur',
   const s = at(40); rollDaily(s, DAY); finish(s, 0); collectDaily(s); s.gunluk.sayac[1] = 1; const back = openSave(copy(s)); assert.equal(back.durum, 'tamam'); assert.deepEqual(back.save.gunluk, s.gunluk);
   const bad = g => openSave({ ...copy(s), gunluk: g }).save.gunluk; for (const g of [null, 5, [], 'x']) assert.deepEqual(bad(g), freshDaily());
   assert.deepEqual(bad({ ...s.gunluk, gorev: ['oda', 'oda', 'don'], toplam: 7 }), { ...freshDaily(), toplam: 7 }); assert.deepEqual(bad({ ...s.gunluk, gorev: ['__proto__', 'kusursuz', 'don'] }).gorev, ['', '', '']);
-  const g = cleanDaily({ gun: 5.9, gorev: ['oda', 'kusursuz', 'don'], sayac: [999, -3, 'a'], alindi: [true, true, 1], toplam: 1e99 }); assert.deepEqual(g, { gun: 5, gorev: ['oda', 'kusursuz', 'don'], sayac: [6, 0, 0], alindi: [true, false, false], toplam: 1e6 });
+  const g = cleanDaily({ gun: 5.9, gorev: ['oda', 'kusursuz', 'don'], sayac: [999, -3, 'a'], alindi: [true, true, 1], toplam: 1e99 }); assert.deepEqual(g, { gun: 5, an: 0, gorev: ['oda', 'kusursuz', 'don'], sayac: [6, 0, 0], alindi: [true, false, false], toplam: 1e6 });
 });
 test('eski şemalar görevsiz gelir, ilk açılışta görev alır', () => { for (const v of [2, 3, 4, 5]) { const old = { ...copy(at(20)), v }; delete old.gunluk; const { save, durum } = openSave(old); assert.equal(durum, 'yukseldi'); assert.equal(save.v, SCHEMA); assert.deepEqual(save.gunluk, freshDaily()); assert.equal(rollDaily(save, DAY).fresh, true); assert.ok(save.gunluk.gorev.every(id => TASKS[id])); } });

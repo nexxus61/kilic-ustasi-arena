@@ -30,6 +30,7 @@ const { createDuelRoom } = await import('../v2/js/duel-room.js');
 const { createWorkshop } = await import('../v2/js/workshop.js');
 const { createBattle } = await import('../v2/js/core/battle.js');
 const { freshSave } = await import('../v2/js/core/save.js');
+const { COSTUMES, costumeBlocked } = await import('../v2/js/core/costumes.js');
 const { ELEMENTS } = await import('../v2/js/core/runes.js');
 const { CHARMS } = await import('../v2/js/core/charms.js');
 const { ULTIS } = await import('../v2/js/core/ulti.js');
@@ -60,8 +61,10 @@ for (const page of ['openRunes', 'openBoons']) for (const [name, make] of Object
   });
 }
 for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
-  const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); assert.equal(room.mark(save), kirik ? '!' : '');
-  for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); } assert.equal(save.kirik < kirik, kirik > 0); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
+  const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); const opens = Object.keys(COSTUMES).some(id => ['', 'kirik'].includes(costumeBlocked(save, id))); assert.equal(room.mark(save), kirik && opens ? '!' : '');
+  for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); }
+  for (const id of Object.keys(COSTUMES)) for (const k of [`kostum-${id}`, 'tak']) live().find(b => b.dataset.k === k)?.onclick(); // kapalı olana dokununca düğmesi söner
+  assert.equal(save.kirik < kirik, kirik > 0 && opens); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
 });
 for (const [name, make] of Object.entries(SAVES)) for (const kurucu of [false, true]) test(`Vitrin: "${name}" kaydı${kurucu ? ', Kurucu' : ''}`, () => {
   const save = Object.assign(make(), { kurucu }), before = save.altin; const room = createShowroom({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} }); room.open();

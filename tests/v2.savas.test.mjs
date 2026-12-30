@@ -9,7 +9,8 @@ import { ARENA, FAIR, HERO, HUNT, LEVELS, ROLES, ROOM, TICK, TRIALS, VIEW_SHORT,
 import { ahead, createRandom, touches, turnTo } from '../v2/js/core/geometry.js';
 import { createBattle, isOver, pressureOf, step } from '../v2/js/core/battle.js';
 import { createEnemy, foresee, predictOf, urge } from '../v2/js/core/enemies.js';
-import { breathe, guardUp, guarding, heal, healLeft, strikeHero } from '../v2/js/core/combat.js';
+import { breathe, guardUp, guarding, heal, healLeft, stagger, strikeHero } from '../v2/js/core/combat.js';
+import { freezeOf } from '../v2/js/view/reactions.js';
 import { actPlan } from '../v2/js/core/road.js';
 import { SCHEMA, freshSave, openSave, recordKey, recordResult, resetSave } from '../v2/js/core/save.js';
 
@@ -149,6 +150,15 @@ test('darbe yiyen kısa süre dokunulmazdır; hiçbir darbe tek başına öldür
 test('sersemlemiş rakip daha çok hasar alır, her sersemlemede dengesi büyür', () => {
   const { put, run } = stage(), i = hands(), e = put('hamleci', 470, 500); e.poise = 5; const max = e.poiseMax; i.taps.add('vur'); run(0.14, i);
   assert.equal(e.state, 'stagger'); assert.ok(e.poiseMax > max); const hp = e.hp; i.taps.add('vur'); run(0.36, i); assert.ok(hp - e.hp > HERO.swing[1].dmg * 1.3);
+});
+
+test('zinciri sersemlemeyle kesilen rakip kalkar kalkmaz vurmaz', () => {
+  const { w, put, run } = stage(), i = hands(), e = put('hamleci', 470, 500); e.chain = true; e.state = 'recover'; e.t = 0; e.time = 9; stagger(w, e, 0.3); assert.equal(e.chain, false);
+  i.x = -1; run(0.32, i); assert.equal(e.state, 'roam'); assert.ok(e.rest > 0.1, `${e.rest}`);
+});
+test('vuruş donması: senin savuruşun olmayan darbe savaşı dondurmaz', () => {
+  for (const kind of ['tuzak', 'rakip', 'pasif', 'koz', 'firtina', 'kostum', 'kirilim', 'uyanis']) for (const more of [{}, { heavy: true }, { crit: true }]) assert.equal(freezeOf({ type: 'isabet', kind, ...more }), 0, kind);
+  for (const kind of ['vur', 'don']) assert.ok(freezeOf({ type: 'isabet', kind, heavy: true }) > 0, kind);
 });
 
 /* ==================== CAN VE KALKAN TAVANI ==================== */

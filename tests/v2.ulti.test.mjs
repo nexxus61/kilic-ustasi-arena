@@ -13,7 +13,7 @@ import { FIELDS } from '../v2/js/core/fields.js';
 import { CHARGE, RANK, ULTIS, WINDUP, activeUlti, freshUlti, powerOf, raiseUlti, rankBlocked, setUlti, stormReach, ultiLock } from '../v2/js/core/ulti.js';
 import { buy } from '../v2/js/core/unlock.js';
 import { gearOf } from '../v2/js/core/gear.js';
-import { kitOf } from '../v2/js/core/forge.js';
+import { MAX_LEVEL, PARTS, kitOf } from '../v2/js/core/forge.js';
 import { freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 import { createInput } from '../v2/js/shell/input.js';
 import { ICON_NAMES } from '../v2/js/shell/icons.js';
@@ -41,13 +41,37 @@ test('dolmadan, rakip yokken veya takılı değilken basış işe yaramaz ve dol
   const empty = stage('yargi'); empty.hero.ult = 1; const j = hands(); j.taps.add('ulti'); step(empty, j); assert.equal(empty.hero.ult, 1); assert.notEqual(empty.hero.act, 'ulti');
   const none = stage(null); foe(none, 70); none.hero.ult = 1; const k = hands(); k.taps.add('ulti'); step(none, k); assert.notEqual(none.hero.act, 'ulti');
 });
-test('hazırlık okunur: süresi dolmadan hiçbir ulti iş yapmaz, nişan başta kilitlenir, darbe onu bozmaz, ATIL kaçırmaz', () => {
+test('hazırlık okunur: süresi dolmadan hiçbir ulti iş yapmaz, nişan başta kilitlenir, darbe onu bozmaz, hazırlıkta ATIL kaçırmaz', () => {
   for (const id of IDS) {
     const w = stage(id), e = foe(w, 80), i = fire(w), h = w.hero, aim = h.aim; assert.ok(w.events.some(x => x.type === 'ulti_basla' && x.id === id)); let first = 0;
-    e.y += 160; run(w, i, WINDUP + 0.1, t => { if (!first && w.events.some(x => x.type === 'ulti')) first = t; if (!first) assert.ok(e.hp === 5000 && !w.fields.length && !h.shield, id); i.taps.add('atil'); });
+    e.y += 160; run(w, i, WINDUP + 0.1, t => { if (!first && w.events.some(x => x.type === 'ulti')) first = t; if (!first) assert.ok(e.hp === 5000 && !w.fields.length && !h.shield, id); if (t < WINDUP - 0.02 || id !== 'firtina') i.taps.add('atil'); else i.taps.delete('atil'); });
     assert.ok(first >= 0.35 && first <= 0.5, `${id}: ${first}`); assert.equal(h.aim, aim); assert.equal(w.tally.dashes, 0, id); assert.equal(w.tally.ultis, 1);
   }
   const w = stage('yargi'), e = foe(w, 80), i = fire(w); w.hero.safe = 0; strikeHero(w, { kind: 'disc', x: w.hero.x, y: w.hero.y, r: 60 }, e, 5); assert.equal(w.hero.act, 'ulti'); run(w, i, 0.6); assert.ok(e.hp < 5000);
+});
+test('Fırtına hazırlığı bitince ATIL ile bırakılır: atılış ultiyi bitirir ve korur; ötekiler bırakılmaz', () => {
+  for (const id of IDS) {
+    const w = stage(id); foe(w, 80); const i = fire(w); run(w, i, WINDUP + 0.05); i.x = 1; i.taps.add('atil'); run(w, i, 0.05);
+    if (id === 'firtina') { assert.equal(w.hero.act, 'dash'); assert.ok(w.hero.safe > 0); } else assert.equal(w.tally.dashes, 0, id); w.events.length = 0; run(w, i, 1); if (id === 'firtina') assert.ok(!w.events.some(e => e.kind === 'firtina'), 'bırakılan fırtına kesmez');
+  }
+});
+test('ulti kritiğin ve hızın kazancını taşır: takım büyüdükçe VUR\'un gerisinde kalmaz', () => {
+  const most = { seviye: Object.fromEntries(Object.keys(PARTS).map(p => [p, MAX_LEVEL])), damga: {}, agirlik: 'denge' };
+  const cut = (kit, n, sec, id) => { // n: önünde ve çevresinde duran rakip
+    const w = createBattle({ kit: { ...kit, ulti: id ? { id, power: 1 } : null }, seed: 5 }), h = w.hero; w.phase = 'deney'; w.enemies = [];
+    const list = Array.from({ length: n }, (_, k) => { const e = createEnemy(w, 'hamleci', 0, 0); Object.assign(e, { state: 'roam', hp: 1e9, hpMax: 1e9, poise: 1e9, poiseMax: 1e9, at: (k - (n - 1) / 2) * 0.5 }); w.enemies.push(e); return e; });
+    const i = hands(); if (id) { h.ult = 1; i.taps.add('ulti'); } else i.held = k => k === 'vur';
+    for (let t = 0; t < Math.round(sec * 60); t++) { for (const e of list) { Object.assign(e, { x: h.x + Math.cos(e.at) * 72, y: h.y + Math.sin(e.at) * 72, kx: 0, ky: 0, rest: 99 }); } step(w, i); w.events.length = 0; }
+    return list.reduce((s, e) => s + 1e9 - e.hp, 0);
+  };
+  for (const forge of [undefined, most]) {
+    const kit = kitOf(forge), gain = (id, n) => { const { live, end } = ULTIS[id], sec = WINDUP + live + end; return cut(kit, n, sec, id) / (cut(kit, n, 60) / 60 * sec); };
+    assert.ok(gain('yargi', 1) > 1.2, `Yargı tek rakipte: ${gain('yargi', 1)}`); assert.ok(gain('firtina', 3) > 1.2, `Fırtına üç rakipte: ${gain('firtina', 3)}`);
+  }
+});
+test('dolum: aynı atılışta geçilen ikinci darbe az doldurur', () => {
+  const w = stage('yargi'), h = w.hero, e = foe(w, 300), pass = () => { const was = h.ult; h.since = 0; strikeHero(w, { kind: 'disc', x: h.x, y: h.y, r: 60 }, e, 5); step(w, hands()); return h.ult - was; }; h.ult = 0; h.slips = 0;
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`); near(pass(), CHARGE.kusursuz); near(pass(), CHARGE.ard); near(pass(), CHARGE.ard); assert.ok(CHARGE.kusursuz + CHARGE.ard * 2 < 0.25);
 });
 test('Kılıç Fırtınası: yürürken çevresini art arda keser, okları düşürür, menzilinin dışına değmez', () => {
   const w = stage('firtina'), inn = foe(w, 90), out = foe(w, 330), i = fire(w), x = w.hero.x; let hits = 0; w.arrows.push({ x: w.hero.x + 60, y: w.hero.y, px: 0, py: 0, vx: 0, vy: 0, a: 0, t: 0, owner: inn, gone: false, back: false });

@@ -2,7 +2,7 @@
  * quests.js — Günlük Görevler'in aklı: günü çevirir, sayaçları savaşa bağlar, biteni haber verir ve ödülü toplar.
  * Görevlerin kuralı core/daily.js'tedir; saate duel-room.js bakar, günü dışarıdan alır.
  * ==========================================================================*/
-import { GROUPS, PRIZE, TASKS, bonusGold, collectDaily, joinDaily, readyGold, rollDaily, taskDone, taskGold } from './core/daily.js';
+import { GROUPS, PRIZE, TASKS, bonusGold, collectDaily, dailyName, joinDaily, readyGold, rollDaily, taskDone, taskGold, taskText } from './core/daily.js';
 import { toast } from './shell/ui.js';
 import { questStrip, showQuests } from './shell/quest-screen.js';
 
@@ -17,14 +17,14 @@ export function createQuests({ getSave, persist, audio, visit, onBack, today, lo
   }
   function tasks() {
     const s = getSave(), { gorev, sayac, alindi } = s.gunluk;
-    return GROUPS.map((_, i) => { const t = TASKS[gorev[i]]; return { id: gorev[i], ico: t.ico, ad: t.ad, ne: t.ne, now: sayac[i], goal: t.hedef, done: taskDone(s, i), paid: alindi[i], gold: taskGold(s) }; });
+    return GROUPS.map((_, i) => { const t = TASKS[gorev[i]]; return { id: gorev[i], ico: t.ico, ...taskText(s, gorev[i]), now: sayac[i], goal: t.hedef, done: taskDone(s, i), paid: alindi[i], gold: taskGold(s) }; });
   }
   function collect(then) {
     const { gold, count, all } = collectDaily(getSave()); if (!count) return;
     persist(); audio.play('altin'); toast(all ? `Bugünün üç görevi de bitti: ${tr(gold)} altın` : `${tr(gold)} altın toplandı`); then();
   }
   function open() {
-    const screen = showQuests({ onBack }); visit(show); show();
+    const screen = showQuests({ title: dailyName(getSave()), onBack }); visit(show); show();
     function show() {
       turn(); const s = getSave(), list = tasks(), done = list.filter(t => t.done).length, gold = readyGold(s), paid = s.gunluk.alindi.every(Boolean);
       screen.show({
@@ -37,8 +37,8 @@ export function createQuests({ getSave, persist, audio, visit, onBack, today, lo
   return {
     open,
     /* Ana menünün şeridi. refresh(): ödül toplanınca menü yeniden çizilir */
-    strip(refresh) { turn(); const list = tasks(); return questStrip({ tasks: list, text: `${list.filter(t => t.done).length} / 3 bitti`, gold: readyGold(getSave()), open, collect: () => collect(refresh) }); },
+    strip(refresh) { turn(); const list = tasks(); return questStrip({ tasks: list, title: dailyName(getSave()), text: `${list.filter(t => t.done).length} / 3 bitti`, gold: readyGold(getSave()), open, collect: () => collect(refresh) }); },
     /* Yeni başlayan savaşa bağlanır. */
-    join(w) { turn(); joinDaily(w, getSave(), t => { persist(); audio.play('ulti_hazir'); toast(`Görev tamam: ${t.ad}`); }); }
+    join(w) { turn(); joinDaily(w, getSave(), id => { persist(); audio.play('ulti_hazir'); toast(`${getSave().hikaye.kitap === 2 ? 'İz bulundu' : 'Görev tamam'}: ${taskText(getSave(), id).ad}`); }); }
   };
 }

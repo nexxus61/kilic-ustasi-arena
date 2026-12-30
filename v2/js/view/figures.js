@@ -11,8 +11,14 @@ import { FOE, ageOf, traceOf } from './styles.js';
 
 const EDGE = '#141017';
 const BIG = 1.22;  // gövde, çarpıştığı daireden biraz büyük çizilir: kıl payı kaçışlar oyuncudan yana görünür
-let white = false; // darbe anında bütün gövde beyaz parlar
-const ink = c => (white ? '#ffffff' : c);
+let white = false, dusk = false; // white: darbe anında bütün gövde beyaz parlar • dusk: Yeminsiz'in kararmış renkleri
+const DUSK = new Map(); // renk → karartılmışı; her renk bir kez hesaplanır
+function duskOf(c) {
+  let d = DUSK.get(c); if (d) return d;
+  const v = parseInt(c.slice(1), 16), at = (s, to) => Math.round(((v >> s) & 255) * 0.62 + to * 0.38); d = c[0] === '#' && c.length === 7 ? `rgb(${at(16, 26)},${at(8, 34)},${at(0, 52)})` : c;
+  DUSK.set(c, d); return d;
+}
+const ink = c => (white ? '#ffffff' : dusk ? duskOf(c) : c);
 const ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 const mix = (a, b, k) => a + (b - a) * k;
 
@@ -34,7 +40,7 @@ function swordPose(h) {
     const k = ease((h.t - cut.windup - cut.active) / cut.recover);
     return { a: mix(-side * end, side > 0 ? -0.75 : REST, k * 0.8), out: mix(21, 15, k) };
   }
-  if (h.act === 'spin') { const s = h.kit.spin; if (h.t < s.windup) return { a: mix(REST, 2.3, ease(h.t / s.windup)), out: 14 }; if (h.t < s.windup + s.active) return { a: 2.3 - TAU * 1.3 * (h.t - s.windup) / s.active, out: 24 }; return { a: mix(2.3 - TAU * 1.3, REST - TAU, ease((h.t - s.windup - s.active) / s.recover)), out: 16 }; }
+  if (h.act === 'spin') { const s = h.kit.spin, n = s.tur || 1, all = TAU * (n + 0.3); if (h.t < s.windup) return { a: mix(REST, 2.3, ease(h.t / s.windup)), out: 14 }; if (h.t < s.windup + s.active) return { a: 2.3 - all * (h.t - s.windup) / s.active, out: 24 }; return { a: mix(2.3 - all, REST - TAU * n, ease((h.t - s.windup - s.active) / s.recover)), out: 16 }; }
   if (h.act === 'ulti') { const t = h.t - WINDUP, { id } = h.kit.ulti; if (t < 0) return { a: mix(REST, 2.9, ease(h.t / WINDUP)), out: mix(15, 5, ease(h.t / WINDUP)) }; return id === 'firtina' ? { a: stormTurn(t), out: 24 } : id === 'yargi' ? { a: 0, out: mix(44, 16, ease(t / 0.5)) } : { a: 0, out: 12 }; }
   if (h.act === 'dash') return { a: 2.5, out: 14 };
   return { a: h.chain > 0 && h.step !== 1 ? mix(REST, -0.75, h.chain / HERO.chainKeep) : REST, out: 15 };
@@ -136,7 +142,9 @@ export function drawSlash(g, h, x, y) {
   } else if (h.act === 'spin') {
     const s = h.kit.spin, k = (h.t - s.windup) / s.active;
     if (k < 0 || k > 1.6) return;
-    from = h.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75); to = h.face + 2.3 - TAU * 1.3 * Math.min(1, k); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = traceOf(h.kit)[2];
+    const n = s.tur || 1, i = Math.min(n - 1, Math.floor(k * n)), part = k * n - i, at = q => h.face + 2.3 - TAU * 1.3 * q; // motor her turu ayrı keser (hero.js): her turun kendi hilali vardır
+    if (i && part < 0.5) crescent(g, x, y, at(0.25), at(1), s.reach * 0.94, traceOf(h.kit)[0], 0.6 * (1 - part * 2)); // önceki kesik sönerken yenisi açılır
+    from = at(Math.max(0, part - 0.75)); to = at(Math.min(1, part)); reach = s.reach; fade = k < 1 ? 1 : 1 - (k - 1) / 0.6; color = traceOf(h.kit)[i % 2 ? 1 : 2];
   } else return;
   crescent(g, x, y, from, to, reach, color, fade);
 }
@@ -258,6 +266,30 @@ const BODY = {
     g.fillStyle = ink('#4d7fc4'); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 3; g.stroke();
     g.beginPath(); g.arc(-6, 0, 30.5, -0.92, 0.92); g.strokeStyle = ink('#dbe8ff'); g.lineWidth = 3; g.stroke(); blob(g, 23.5, 0, 4.4, 6, '#f5c451', 2); g.restore();
   },
+  /* Kancacı: kolunda sarılı zincir, ucunda çengel. Atarken zincir hattın sonuna kadar gerilir. */
+  kancaci(g, e, detail) {
+    const w = strain(e), hit = e.state === 'strike' ? ease(e.t / Math.max(0.01, e.time)) : e.state === 'recover' ? 1 - ease(e.t / e.time * 1.6) : 0, thrown = e.move?.kind === 'kanca' ? hit : 0, far = mix(30, e.move?.len || 60, thrown) / (e.r / 18 * BIG), spin = e.move?.kind === 'cark' && e.state === 'strike' ? TAU * clamp(e.t / Math.max(0.01, e.time), 0, 1) : 0;
+    feet(g, e.walked, Math.hypot(e.vx, e.vy) > 25, 18, '#241a14');
+    poly(g, [3, -12, -16, -14, -21, -3, -16, 0, -21, 3, -16, 14, 3, 12], '#5a4a2c', 2.2);
+    g.save(); g.rotate(spin); const x = thrown ? far : mix(26, 6, w), y = thrown ? 0 : mix(12, 19, w);
+    if (thrown) { g.strokeStyle = EDGE; g.lineWidth = 5; g.beginPath(); g.moveTo(14, 4); g.lineTo(x, y); g.stroke(); g.setLineDash([5, 3]); g.strokeStyle = ink('#b9c3d4'); g.lineWidth = 2.6; g.stroke(); g.setLineDash([]); }
+    g.beginPath(); g.arc(x + 6, y, 8, -2.2, 1.7); g.strokeStyle = EDGE; g.lineWidth = 7; g.stroke(); g.strokeStyle = ink('#dfe6ee'); g.lineWidth = 3.6; g.stroke();
+    arm(g, 0, 12, thrown ? 20 : x - 2, thrown ? 4 : y, '#8a7a4a'); arm(g, 0, -12, 14, -9 + w * 4, '#8a7a4a'); g.restore();
+    blob(g, 0, 0, 11.5, 16, '#8a7a4a');
+    if (detail) { g.strokeStyle = ink('#b9c3d4'); g.lineWidth = 2.6; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(-6, -13); g.lineTo(6, 12); g.moveTo(-9, -8); g.lineTo(2, 14); g.stroke(); g.setLineDash([]); }
+    blob(g, 2, 0, 9.4, 9.4, '#3a3020'); poly(g, [3, -8.6, 11, -3, 11, 3, 3, 8.6], '#b9c3d4', 1.8); g.fillStyle = ink('#ffcf7a'); g.fillRect(8, -4.4, 2.4, 8.8);
+  },
+  /* Havancı: sırtında taşıdığı kısa namlulu havan. Doldururken çömelir, atınca geri tepmeyle sarsılır. */
+  havanci(g, e, detail) {
+    const w = strain(e), kick = e.state === 'strike' ? 1 - ease(e.t / Math.max(0.01, e.time)) : 0, x = -w * 5 - kick * 9;
+    feet(g, e.walked, Math.hypot(e.vx, e.vy) > 18, 21, '#1e1a22');
+    g.save(); g.translate(x, 0);
+    blob(g, -10, 0, 12, 15, '#5b4152', 2.2); if (detail) for (const s of [-1, 1]) blob(g, -15, s * 7, 4.4, 4.4, '#23202a', 1.8);
+    blob(g, 0, 0, 13, 17.5, '#8a5668'); arm(g, 0, -14, 17, -9, '#8a5668'); arm(g, 0, 14, 17, 9, '#8a5668');
+    poly(g, [8, -10, 30, -12, 34, -8, 34, 8, 30, 12, 8, 10], '#4c5466', 2.4); blob(g, 32, 0, 5.4, 9.6, '#1a1c24', 2.2); if (w > 0.3 || kick) blob(g, 32, 0, 3.4, 6 * Math.max(w, kick), '#ffb347', 0);
+    if (detail) lines(g, '#8f9bb0', 2, [14, -10.6, 14, 10.6], [24, -11.4, 24, 11.4]);
+    blob(g, -1, 0, 9.4, 9.4, '#c98f6a'); poly(g, [-10, -7, 3, -9, 6, 0, 3, 9, -10, 7], '#4c5466', 1.8); lines(g, '#ffb347', 1.8, [4, -5, 5.6, 0], [5.6, 0, 4, 5]); g.restore();
+  },
   /* Zindan Bekçisi: geniş omuzlar, boynuzlu miğfer, iki elli balta. Öfkelenince gözleri ve zırhının dikişleri yanar. */
   bekci(g, e, detail) {
     const w = strain(e), kind = e.move?.kind, hit = e.state === 'strike' ? 1 : e.state === 'recover' ? 1 - ease(e.t / e.time) : 0, { cag = 1, silah = 'balta', tac = false } = e.cfg.look || {}, [fur, body, metal, seam, horn] = ageOf(cag).boss, hot = e.rage ? '#ff5a36' : seam;
@@ -287,6 +319,18 @@ export function drawArrow(g, m, x, y) {
   g.save(); g.translate(x, y); g.rotate(m.a); g.strokeStyle = 'rgba(255,240,210,0.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-52, 0); g.lineTo(-18, 0); g.stroke();
   poly(g, [-24, -5, -16, 0, -24, 5, -20, 0], '#e8553d', 1.2); arrow(g, -20); g.restore();
 }
+/* Yeminsiz'in nişanı: çevresinde kopuk bir halka, omuzlarında kırık yemin parçaları. Uyarının kırmızısını kullanmaz. */
+function brokenOath(g, r) {
+  g.strokeStyle = 'rgba(126,226,208,0.85)'; g.lineWidth = 2; for (const a of [0.5, 2.5, 4.6]) { g.beginPath(); g.arc(0, 0, r, a, a + 1.25); g.stroke(); }
+  for (const s of [-1, 1]) { poly(g, [-3, s * 13, 5, s * 16, 1, s * 25], '#a6f0dc', 1.8); poly(g, [-10, s * 11, -5, s * 15, -13, s * 21], '#6fc9b6', 1.6); }
+}
+/* Havadaki gülle: gölgesi düşeceği yere kayar, kendisi yükselip iner. */
+export function drawShell(g, e, x, y) {
+  if (e.state !== 'strike' || e.move.kind !== 'havan' || e.done) return;
+  const k = clamp(e.t / e.move.strike, 0, 1), sx = mix(x, e.shape.x, k), sy = mix(y, e.shape.y, k), up = Math.sin(Math.PI * k) * 120 + 12 * (1 - k);
+  g.fillStyle = 'rgba(0,0,0,0.36)'; g.beginPath(); g.ellipse(sx, sy, 10, 7, 0, 0, TAU); g.fill();
+  blob(g, sx, sy - up, 9, 9, '#3a3c48', 2.4); blob(g, sx - 2.6, sy - up - 3, 2.6, 2.6, '#ffb347', 0);
+}
 /* twin: Ayna'nın yansıttığı takım (yalnızca düelloda) */
 export function drawEnemy(g, e, x, y, detail, clock, twin) {
   let alpha = 1, size = 1;
@@ -298,14 +342,15 @@ export function drawEnemy(g, e, x, y, detail, clock, twin) {
   if (e.move?.kind === 'atla') { if (e.state === 'windup') size *= 1 - 0.1 * strain(e); else if (e.state === 'strike') { const lift = Math.sin(Math.PI * Math.min(1, e.t / e.time)); y -= lift * 78; size *= 1 + lift * 0.28; } }
   white = e.flash > 0.03;
   g.save(); g.translate(x, y); g.rotate(e.face + (e.state === 'stagger' ? Math.sin(clock * 9) * 0.22 : e.state === 'dead' ? e.t * 3 * e.side : 0));
-  const k = size * e.r / 18 * (e.role === 'kalkanli' ? 0.9 : 1) * BIG; g.scale(k, k);
-  (e.cfg.look?.golge ? BODY.golge : BODY[e.role])(g, e, detail, twin);
-  g.restore(); white = false; g.globalAlpha = 1;
+  const kin = e.cfg.soy || e.role, k = size * e.r / 18 * (kin === 'kalkanli' ? 0.9 : 1) * BIG; g.scale(k, k);
+  dusk = !!e.cfg.soy; if (e.move?.kind === 'cark' && e.state === 'strike' && dusk && kin !== 'kancaci') g.rotate(TAU * clamp(e.t / Math.max(0.01, e.time), 0, 1)); // çevresini biçerken bütün gövde döner
+  (e.cfg.look?.golge ? BODY.golge : BODY[kin])(g, e, detail, twin);
+  dusk = false; if (e.cfg.soy) brokenOath(g, 27); g.restore(); white = false; g.globalAlpha = 1;
   if (e.state === 'stagger') stars(g, x, y - e.r * BIG - 8, e.r / 18, clock);
 }
 /* Ayna'nın savuruşunun izi: seninkiyle aynı hilal, mor. */
 export function drawEcho(g, e, x, y) {
-  const cut = e.role === 'ayna' && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
+  const cut = (e.role === 'ayna' || e.cfg.sevgili) && (e.state === 'strike' || e.state === 'recover') && e.move; if (!cut || cut.kind !== 'darbe' && cut.kind !== 'cark') return;
   const live = e.state === 'strike', k = live ? clamp(e.t / Math.max(0.01, e.time), 0, 1) : 1, fade = live ? 1 : 1 - e.t / 0.12; if (fade <= 0) return;
   if (cut.kind === 'darbe') crescent(g, x, y, e.face + cut.half, e.face + cut.half - 2 * cut.half * k, cut.reach, FOE, fade);
   else crescent(g, x, y, e.face + 2.3 - TAU * 1.3 * Math.max(0, k - 0.75), e.face + 2.3 - TAU * 1.3 * k, cut.r, FOE, fade);

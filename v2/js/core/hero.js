@@ -8,7 +8,7 @@ import { alive, hitEnemy, sendBack, tell } from './combat.js';
 import { STAMPS, isComboFinisher } from './forge.js';
 import { RULES } from './mastery.js';
 import { EMBER } from './embers.js';
-import { stepUlti } from './ulti.js';
+import { canBreak, stepUlti } from './ulti.js';
 
 /* kit: savaşa götürülen takım (gear.js) • life: canın payı (yarıda kalan perde) */
 export function createHero(kit, life = 1) {
@@ -17,7 +17,7 @@ export function createHero(kit, life = 1) {
     kit, shield: 0, x: ARENA.w / 2, y: ARENA.h * 0.62, px: ARENA.w / 2, py: ARENA.h * 0.62, vx: 0, vy: 0, kx: 0, ky: 0, veer: 0, haste: 1, r: HERO.r, hp, hpMax: kit.hp, // veer: koşunun dönüş hızı • haste: yürüyüşün zemindeki payı
     face: -Math.PI / 2, act: 'free', t: 0, step: 0, chain: 0, strike: 0, // strike: savuruş numarası; bir savuruş aynı rakibe bir kez değer
     aim: 0, lunge: 0, dx: 0, dy: 0, fromX: 0, fromY: 0, safe: 0, dashRest: 0, spinRest: 0, flash: 0, walked: 0, recoil: 0, landed: 0, turn: 0, yuk: 0, // turn: DÖN'ün kaçıncı turu • yuk: pasifin yükü (instinct.js)
-    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0, surge: 0 // surge: Kor Akışı'nın süresi (embers.js) • ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
+    since: 9, spare: 1, rhythm: 0, rhythmT: 0, reap: false, riposte: 0, sure: -1, ult: 0, guise: 0, surge: 0, spinBack: 0, slips: 0 // spinBack: bu DÖN'ün Çelik Yel'den geri aldığı süre • slips: bu atılışta geçilen darbe • surge: Kor Akışı'nın süresi (embers.js) • ult: ultinin dolumu (0–1) • guise: kostümün saati (costumes.js) • Ustalık: son ATIL'dan beri geçen süre • ikinci adım • ritim • Biçme • Karşılık ve işlediği savuruş
   };
 }
 const begin = (h, act) => { h.act = act; h.t = 0; };
@@ -58,7 +58,7 @@ function startDash(w, mx, my) {
   const h = w.hero, still = Math.hypot(mx, my) < 0.2, a = still ? h.face + Math.PI : Math.atan2(my, mx); // yön yoksa geri sıçrar
   h.dx = Math.cos(a); h.dy = Math.sin(a); h.fromX = h.x; h.fromY = h.y;
   if (!still) h.face = a;
-  h.safe = Math.max(h.safe, h.kit.dash.safe); h.since = 0; h.strike++; // strike: Gölge İzi bir atılışta aynı rakibi bir kez keser
+  h.safe = Math.max(h.safe, h.kit.dash.safe); h.since = 0; h.slips = 0; h.strike++; // strike: Gölge İzi bir atılışta aynı rakibi bir kez keser
   if (h.dashRest > 0) h.spare = 0; else h.dashRest = h.kit.dash.time + h.kit.dash.rest;
   begin(h, 'dash');
   w.tally.dashes++;
@@ -66,7 +66,7 @@ function startDash(w, mx, my) {
 }
 function startSpin(w) {
   const h = w.hero;
-  h.strike++; h.spinRest = h.kit.spin.rest;
+  h.strike++; h.spinRest = h.kit.spin.rest; h.spinBack = 0;
   begin(h, 'spin');
   w.tally.spins++;
   tell(w, 'don_hazir', h.x, h.y);
@@ -102,7 +102,10 @@ function sweep(w, reach, half, hit) {
     if (has.ritim && hit.kind === 'vur' && result !== 'block') { h.rhythm = Math.min(RULES.rhythm.max, h.rhythm + hit.pay); h.rhythmT = RULES.rhythm.keep; }
     if (has.bicme && result === 'kill') h.reap = true;
     if (hit.kind === 'don') {
-      if (has.yel) { h.spinRest = Math.max(0, h.spinRest - RULES.wind * hit.pay); tell(w, 'doldu', e.x, e.y); }
+      if (has.yel) { // geri kazanç bekleyişin payıyla sınırlıdır, yoksa kalabalıkta DÖN hiç bitmezdi
+        const back = Math.min(RULES.wind.back * hit.pay, h.kit.spin.rest * RULES.wind.most - h.spinBack);
+        if (back > 0) { h.spinBack += back; h.spinRest = Math.max(0, h.spinRest - back); tell(w, 'doldu', e.x, e.y); }
+      }
       if (has.savurma && hit.push && result !== 'kill' && e.cfg.mass < 5) e.flung = RULES.fling.time;
     }
     if (result === 'block' && !h.recoil) {
@@ -140,9 +143,9 @@ export function stepHero(w, input, dt) {
   if (h.dashRest <= 0) h.spare = 1;
   if (h.rhythmT <= 0) h.rhythm = 0;
 
-  /* Geçişler. ATIL her hamleyi keser; yalnızca kılıç dönerken ve darbe anında beklenir. */
+  /* Geçişler. ATIL her hamleyi keser; yalnızca kılıç dönerken, ulti hazırlanırken ve darbe anında beklenir. */
   if (h.act === 'hurt' && h.t >= HERO.hurt.stun) begin(h, 'free');
-  if ((h.dashRest <= 0 || has.cift && h.spare) && h.act !== 'dash' && h.act !== 'hurt' && h.act !== 'ulti' && !spinning(h) && input.consume('atil')) startDash(w, mx, my);
+  if ((h.dashRest <= 0 || has.cift && h.spare) && h.act !== 'dash' && h.act !== 'hurt' && !(h.act === 'ulti' && !canBreak(h)) && !spinning(h) && input.consume('atil', HERO.dashBuffer)) startDash(w, mx, my);
   else if (h.ult >= 1 && h.kit.ulti && (h.act === 'free' || h.act === 'swing') && w.enemies.some(alive) && input.consume('ulti')) startUlti(w, mx, my);
   else if (h.spinRest <= 0 && (h.act === 'free' || h.act === 'swing') && input.consume('don')) startSpin(w);
   else if (h.act === 'free') { const tap = input.consume('vur', HERO.tapBuffer); if (tap || input.held('vur')) startSwing(w, mx, my); }

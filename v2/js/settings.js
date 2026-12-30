@@ -5,10 +5,9 @@
 import { LEVEL_NAME, showSettings } from './shell/side-screens.js';
 import { toast } from './shell/ui.js';
 import { runHall } from './practice.js';
-import { kitOf } from './core/forge.js';
 
-/* saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • actions: { atlas, restart, remove, readLog } */
-export function openSettings({ quality, audio, feel, saveState, version, old = false, onBack, actions, log = () => {} }) {
+/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • actions: { atlas, restart, remove, readLog } */
+export function openSettings({ kit, quality, audio, feel, saveState, version, old = false, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({
     feel: { sound: feel.on('ses'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old }, onBack,
@@ -23,7 +22,7 @@ export function openSettings({ quality, audio, feel, saveState, version, old = f
     }
   });
   const showQuality = () => screen.quality(quality.choice(), quality.profile().id, quality.guarded(), fps), showSave = () => screen.save(saveState());
-  const stop = runHall(screen.canvas, quality, kitOf, {
+  const stop = runHall(screen.canvas, quality, kit, {
     view: 400, lazy: false,
     onFrame(ms) {
       if (!(ms > 0) || ms > 250) return;

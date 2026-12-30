@@ -2,28 +2,28 @@
  * showroom.js — Vitrin'in aklı: rafları ekran diline çevirir, alınan ve takılan görünüşü kayda işler.
  * Neyin nasıl açıldığı core/showcase.js'te, renkler view/styles.js'tedir. Burada satılan hiçbir şey güç vermez.
  * ==========================================================================*/
-import { SHELVES, buyPiece, pieceLock, styleOf, titleOf, wearPiece } from './core/showcase.js';
+import { SHELVES, buyPiece, onShelf, pieceLock, styleOf, titleOf, wearPiece } from './core/showcase.js';
 import { gearOf } from './core/gear.js';
 import { showShowcase } from './shell/showcase-screen.js';
 import { runStyle, swatch } from './practice.js';
 
 const tr = n => n.toLocaleString('tr-TR');
 /* Koşulun kart ve düğme metni */
-const needOf = x => (x.altin ? 'Altınla' : x.perde ? `${x.perde}. perdeyi geç` : x.ayna ? `Ayna'nın ${x.ayna}. kademesini yen` : x.gorev ? `${x.gorev} günlük görev bitir` : x.kurucu ? 'Yalnızca Kurucuların' : 'Baştan senin');
-const leftOf = (s, x, stop) => (stop === 'altin' ? `${tr(x.altin - s.altin)} altın daha gerekiyor.` : stop === 'gorev' ? `Şimdiye kadar ${s.gunluk.toplam} görev bitirdin.` : stop === 'kurucu' ? 'Bu unvan satılmaz.' : stop === 'al' ? 'Alınca hemen takılır.' : `${needOf(x)}, kendiliğinden açılır.`);
+const needOf = x => (x.altin ? 'Altınla' : x.perde ? `${x.perde}. perdeyi geç` : x.ayna ? `Ayna'nın ${x.ayna}. kademesini yen` : x.gorev ? `${x.gorev} günlük görev bitir` : x.kurucu ? 'Yalnızca Kurucuların' : x.final ? 'Son Mühür' : 'Baştan senin');
+const leftOf = (s, x, stop) => (stop === 'altin' ? `${tr(x.altin - s.altin)} altın daha gerekiyor.` : stop === 'gorev' ? `Şimdiye kadar ${s.gunluk.toplam} görev bitirdin.` : stop === 'kurucu' ? 'Bu unvan satılmaz.' : stop === 'final' ? 'Seçilmeyen Yol. Bu kayıtta açılmaz.' : stop === 'al' ? 'Alınca hemen takılır.' : `${needOf(x)}, kendiliğinden açılır.`);
 
 export function createShowroom({ getSave, persist, audio, quality, visit, onward, onBack }) {
   function open() {
     let kind = 'iz', looked = getSave().vitrin.secili.iz; const screen = showShowcase({ onBack }), faces = {};
     const face = id => (kind === 'unvan' ? null : faces[kind + id] ||= swatch(kind, id, 46));
-    visit(show, runStyle(screen.canvas, quality, () => { const s = getSave(), kit = gearOf(s), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { kind, kit: { ...kit, style } }; })); show();
+    visit(show, runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { ...gearOf(s), style }; } }))); show();
 
     function show() {
       const s = getSave(), { ad, ne, liste } = SHELVES[kind], x = liste[looked], stop = pieceLock(s, kind, looked), worn = s.vitrin.secili[kind] === looked;
       screen.show({
         gold: s.altin, fight: onward(s), watch: { ad: x.ad, ne: 'Vitrin yalnızca görünüştür: hasarına, canına ve hızına dokunmaz.' }, founder: s.kurucu && kind === 'unvan', title: ad, note: ne,
         tabs: Object.entries(SHELVES).map(([id, t]) => ({ id, ad: t.ad, on: id === kind, run() { kind = id; looked = getSave().vitrin.secili[id]; show(); } })),
-        items: Object.entries(liste).map(([id, p]) => { const lock = pieceLock(s, kind, id), mine = !lock, on = s.vitrin.secili[kind] === id; return { id, face: face(id), ad: p.ad, need: needOf(p), text: on ? 'Takılı' : mine ? 'Senin' : '', price: mine ? 0 : p.altin || 0, worn: on, shut: !mine && !p.altin, on: id === looked, run: () => look(id) }; }),
+        items: onShelf(s, kind).map(([id, p]) => { const lock = pieceLock(s, kind, id), mine = !lock, on = s.vitrin.secili[kind] === id; return { id, face: face(id), ad: p.ad, need: needOf(p), text: on ? 'Takılı' : mine ? 'Senin' : '', price: mine ? 0 : p.altin || 0, worn: on, shut: !mine && !p.altin, on: id === looked, run: () => look(id) }; }),
         pick: { ad: x.ad, why: worn ? 'Takılı.' : leftOf(s, x, stop), text: worn ? 'Takılı' : x.altin ? 'Al ve Tak' : 'Kilitli', price: stop === 'al' || stop === 'altin' ? x.altin : 0, off: stop !== 'al', done: worn, run: buy }
       });
     }

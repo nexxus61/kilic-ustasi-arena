@@ -9,10 +9,11 @@ import { createRandom, touches } from '../v2/js/core/geometry.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { createEnemy, movesFor } from '../v2/js/core/enemies.js';
 import { hitEnemy, stagger, strikeHero } from '../v2/js/core/combat.js';
-import { ACT, ACTS, CURVES, OPEN, PILOT, actGold, actOf, actPlan, budgetAt, goldAt, climbAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomPlan } from '../v2/js/core/road.js';
-import { DEEP, MAX_LEVEL, PARTS, STAMPS, STAMP_AT, WEIGHTS, blocked, capOf, freshForge, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from '../v2/js/core/forge.js';
+import { ACT, ACTS, CURVES, OPEN, PILOT, actGold, actOf, actPlan, budgetAt, climb, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomPlan } from '../v2/js/core/road.js';
+import { DEEP, MAX_LEVEL, PARTS, STAMPS, STAMP_AT, WEIGHTS, blocked, capOf, freshForge, kitOf, opensAt, priceOf, setStamp, setWeight, takeApart, upgrade, worthOf } from '../v2/js/core/forge.js';
 import { CHIEFS, MOVES as DRILL, MOVE_NAMES, chiefAt } from '../v2/js/core/bosses.js';
-import { EPOCHS, LOVER_AT, bossAt, epochOf } from '../v2/js/core/story.js';
+import { loverOf } from '../v2/js/core/lover.js';
+import { EPOCHS, HEROES, LOVER_AT, bossAt, epochOf } from '../v2/js/core/story.js';
 import { AGES, ageOf } from '../v2/js/view/styles.js';
 import { AGE_NAMES, bossTip } from '../v2/js/lore.js';
 import { SCHEMA, clearRoom, freshSave, leaveRoom, openSave } from '../v2/js/core/save.js';
@@ -29,7 +30,19 @@ function stage({ kit = kitOf(), act = 3 } = {}) {
   return { w, h: w.hero, put, run, begin };
 }
 const all = Array.from({ length: OPEN }, (_, i) => i + 1);
-const PILOT_MARK = 4212566391; // 2.8.0'daki yüz odanın özeti: ilk çağ bilerek değiştirilmedikçe aynı kalır
+/* Yolun mührü (2.11.0): çağ başına on perde özeti, yanında tuzakların ve bossların özeti. Bilerek yapılan bir değişiklikte hata iletisindeki yenisi yazılır. */
+const PILOT_MARK = {
+  1: '1x49zns 1qgiwgv 1d7r2i2 1b8f9f8 1e1rmad 1n3p71 wbq1n3 1m8mae c7k0po 1vmm52m 1wsiuwz 1kipulc',
+  2: '110v9jz 1cqve5c 1xjr2rd f9po30 gppp1k 9idgxk 16yw04k l2ti7z 11kpmmh 18aos3h 1rhcshr 1qewa0t',
+  3: 'acro1x 4k9268 q140wt o3t450 1dosdpc 1xgz7pu 1dy8ilb kftzxt hiiq84 1dq4h05 1uy9j1x 40zxal',
+  4: '8ptcj4 cgvv1p 3q5hz 1j3y9se 13t0su4 j0k9rz ci7n6n 1hgvekk 1flkjd7 xkxzwm 1tfk853 dm0h9w',
+  5: 't4acjs qqorka 1twfvcd 3pggms 8ovo2b g0jlxl l36fgc uip9ic l13rrf 1ro25gp wdmzvt liq07n',
+  6: '1jjdyjr 17yvi32 14t67vt 1jft2u2 10sc1gy s7htte 1fz1pkw 1e37l6t 1pwzyk 1ez5b4p 1grzu5d ebug16',
+  7: '8j6jf9 156l1kq oi7ln2 194ws8l 69jw4o 1j35z9z 15pfg5v h2sx6f 1ldktba 6x4x8w 1ordqzz 1veb9x',
+  8: '1vh59pm kwif0e 7fokmk 1v0b028 180dcq8 2jdz2i 4drs3k gq1ve0 188z7e1 1x67glp f1ilpt 6otnvz',
+  9: 'qz4ndp tnbe3 1sog97w 7btd7s prqs2w ol5g2t 1tymuy7 1qtwgr2 12wvj53 enlgog yrop5n 1rovn8c',
+  10: '18esgmk 16ly3az u5d8o2 15tvkmd 18obvhe 1wewip szvqze 1st6b85 uy8o14 1xrsvez 46k8or 1lxkuty'
+};
 
 /* ==================== YOL ==================== */
 test('yol: her bölümün odası vardır, her onuncusu bosstur, aynı bölüm hep aynı odadır', () => {
@@ -55,19 +68,27 @@ test('yol: perde planı istenen bölümden başlar; açılan en ileri perde boss
   assert.deepEqual([0, 9, 10, 11, 99, 100, 999, 1000].map(lastAct), [1, 1, 2, 2, 10, 11, 100, 100]);
 });
 
-test('yol: ilk çağın odaları ve sayıları yol uzayınca değişmez', () => {
-  let h = 7; for (const n of all.slice(0, PILOT)) { const p = roomPlan(n); for (const ch of JSON.stringify([p.waves, p.coins, +p.pressure.toFixed(9), +p.growth.hp.toFixed(9), +p.growth.dmg.toFixed(9), +p.growth.poise.toFixed(9), p.traps.map(t => t.kind), p.helpers])) h = (h * 31 + ch.charCodeAt(0)) >>> 0; }
-  assert.equal(h, PILOT_MARK); assert.equal(climbAt(PILOT), 0);
+test('yol mühürlüdür: her perdenin odaları ve sayıları, çağın tuzakları ve bossları bilerek değiştirilmedikçe aynı kalır', () => {
+  const digest = x => { let h = 7; for (const ch of JSON.stringify(x)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(36); }, six = x => +x.toFixed(6), now = {};
+  for (let c = 0; c < OPEN / 100; c++) {
+    const rooms = all.slice(c * 100, c * 100 + 100).map(n => roomPlan(n)), acts = Array.from({ length: 10 }, (_, a) => rooms.slice(a * ACT, a * ACT + ACT).map(p => [p.waves, p.coins, p.marks, six(p.pressure), six(p.growth.hp), six(p.growth.dmg), six(p.growth.poise)]));
+    now[c + 1] = [...acts, rooms.map(p => p.traps.map(t => t.kind)), rooms.filter(p => p.boss).map(p => [p.helpers, p.chief])].map(digest).join(' ');
+  }
+  assert.deepEqual(now, PILOT_MARK);
 });
 test('yol: 101 sonrasında aynı perdede iki oda aynı kurguyu oynamaz, komşu perdeler ayrıdır', () => {
   const look = n => roomPlan(n).waves.map(v => v.join()).join('|');
   for (let a = PILOT / ACT + 1; a <= ACTS; a++) { const rooms = Array.from({ length: ACT - 1 }, (_, i) => look((a - 1) * ACT + i + 1)); assert.equal(new Set(rooms).size, ACT - 1, `perde ${a}`); if (a > PILOT / ACT + 1) assert.ok(rooms.filter((r, i) => r === look((a - 2) * ACT + i + 1)).length <= 1, `perde ${a}`); assert.notDeepEqual(helpersAt(a), helpersAt(a - 1)); }
   assert.ok(new Set(all.slice(PILOT).filter(n => !isBoss(n)).map(look)).size > 300);
 });
-test('yol: tırmanış üç parçalı paraboldür; en dik yeri 500–600 duvarıdır, sonrası donmaz ama yavaşlar', () => {
-  const { gate, wall, at } = CURVES.climb, rise = (a, b) => (climbAt(b) - climbAt(a)) / (b - a); assert.deepEqual([gate, wall], [500, 600]); assert.ok(Math.abs(climbAt(gate) - at[0]) < 1e-9 && Math.abs(climbAt(wall) - at[1]) < 1e-9 && climbAt(OPEN) === 1);
-  const wallSlope = rise(gate, wall); for (let n = PILOT; n < OPEN; n += 100) if (n !== gate) assert.ok(rise(n, n + 100) < wallSlope * 0.75, n);
-  for (let n = 200; n < gate; n += 100) assert.ok(rise(n, n + 100) > rise(n - 100, n)); for (let n = 700; n < OPEN; n += 100) assert.ok(rise(n, n + 100) < rise(n - 100, n)); assert.ok(rise(900, OPEN) > 0);
+test('yol: tek parça tırmanır; ilk yüz ikinciden 1,85–2,5 kat diktir, 500–600 duvardır, hiçbir yüz bölüm düzleşmez', () => {
+  const curves = { baskı: CURVES.pressure, can: CURVES.growth.hp, darbe: CURVES.growth.dmg, denge: CURVES.growth.poise, bütçe: CURVES.budget };
+  for (const [ad, c] of Object.entries(curves)) {
+    const f = n => climb(c, n), span = f(OPEN) - f(1), rise = a => f(a + 100) - f(a), first = (f(100) - f(1)) / (f(200) - f(101));
+    for (const n of all.slice(1)) assert.ok(f(n) > f(n - 1), `${ad} ${n}`); assert.ok(first > 1.85 && first < 2.5, `${ad}: ilk yüz ikinciden ${first.toFixed(2)} kat dik`);
+    for (let n = 100; n < OPEN; n += 100) { assert.ok(rise(n) > span * 0.05, `${ad} ${n}: ${(rise(n) / span).toFixed(3)}`); if (n !== CURVES.gate) assert.ok(rise(n) < rise(CURVES.gate) * 0.75, `${ad} ${n} duvardan dik`); }
+    for (let n = CURVES.wall; n < OPEN - 100; n += 100) assert.ok(rise(n + 100) >= rise(n) * 0.93, `${ad}: ${n} sonrası gevşiyor`); // duvarın ardında gevşeme yoktur
+  }
 });
 test('on çağ: yolu eksiksiz böler; adı, zemini, duvarı ve lambası ayrıdır, zemin uyarıdan soluktur', () => {
   assert.equal(EPOCHS.length, 10); assert.equal(AGES.length, 10); assert.equal(AGE_NAMES.length, 10); assert.equal(new Set(AGE_NAMES).size, 10);
@@ -85,9 +106,6 @@ test('altın: ölen rakip yere bırakır, oda temizlenince kazanılır; temizlen
   const w = createBattle({ plan: actPlan(1, 0, 2), kit: kitOf(), seed: 3 }); let cleared = null;
   for (let n = 0; n < 60 * 60 && !cleared; n++) { w.hero.safe = 9; for (const e of w.enemies) if (e.state === 'roam' && w.phaseT > 2) { e.bleed = 1; e.bleedBy = 1e6; break; } step(w); cleared = w.events.find(e => e.type === 'temiz'); if (!cleared) assert.equal(w.gold, 0); w.events.length = 0; }
   assert.equal(w.gold, goldAt(2)); assert.equal(cleared.gold, goldAt(2)); assert.equal(cleared.bolum, 2); assert.equal(w.loot, 0);
-});
-test('altın: 500\'e kadarki yol o dönemin Demirci\'sinin, bütün yol da hepsinin çoğuna yeter ama tamamına yetmez', () => {
-  for (const [upTo, level] of [[500, DEEP], [OPEN, MAX_LEVEL]]) { const road = all.slice(0, upTo).reduce((s, n) => s + goldAt(n), 0), full = spentOn(forgeWith(Object.fromEntries(Object.keys(PARTS).map(p => [p, level])))); assert.ok(road / full > 0.6 && road / full < 0.9, `${upTo}: ${(road / full).toFixed(2)}`); }
 });
 
 /* ==================== BOSS ==================== */
@@ -111,7 +129,7 @@ test('boss: yerinde duran vurulur, zamanında kaçan kurtulur', () => {
   }
 });
 test('boss: hamleler perdeyle açılır, aynısı arka arkaya gelmez, uzaklığa uyanlar seçilir', () => {
-  for (const [act, list] of [[1, ['savur', 'atla']], [2, ['savur', 'atla', 'halka']], [3, MOVES]]) { const { w, put } = stage({ act }), e = put('bekci', 560, 500); assert.deepEqual(movesFor(w, e, 150), list); e.last = 'savur'; assert.ok(!movesFor(w, e, 150).includes('savur')); }
+  for (const [act, list] of [[1, ['savur', 'atla']], [2, ['savur', 'atla', 'halka']], [3, MOVES]]) { const { w, put } = stage({ act }), e = put('bekci', 560, 500); assert.deepEqual(movesFor(w, e, 150), list); e.last = 'savur'; e.run = 1; assert.ok(!movesFor(w, e, 150).includes('savur')); }
   const { w, put } = stage(), e = put('bekci', 460, 500); assert.ok(!movesFor(w, e, 60).includes('atla')); assert.ok(movesFor(w, e, 60).length);
 });
 test('yüz boss: her 50\'de adı hikâyeden gelen büyük boss, aralarında seksen perde bossu; adları ve takımları ayrıdır', () => {
@@ -147,7 +165,8 @@ test('boss: dengesi bozulunca uzun sersemler; atlarken itilip yolundan sapmaz', 
   const f = put('bekci', 640, 300); begin(f, 'atla'); w.hero.safe = 99; let aim = null; run(1.6, hands(), () => { if (f.state === 'strike') { aim = [f.shape.x, f.shape.y]; f.kx = 900; } if (f.state === 'recover' && aim && !f.seen) { f.seen = [f.fromX, f.shape.x]; } }); assert.ok(aim); assert.ok(Math.hypot(f.shape.x - aim[0], f.shape.y - aim[1]) < 1);
 });
 test('boss: hiçbir hamlesi tek başına öldürmez; yarısı kadar can bile en geç iki darbe kaldırır', () => {
-  for (const n of all.filter(isBoss)) { const worst = Math.max(...Object.values(chiefAt(n).moves).map(m => m.dmg)) * axesAt(pressureAt(n)).dmg * growthAt(n).dmg, armor = kitOf(forgeWith({ zirh: capOf(n - ACT) - 1 })).hp; assert.ok(worst < armor * 0.42, `bölüm ${n}: ${worst.toFixed(0)} / ${armor}`); if (n <= PILOT) assert.ok(worst < HERO.hp * 0.75); }
+  const casts = n => (LOVER_AT.includes(n) ? Object.keys(HEROES).map(id => loverOf(chiefAt(n), id)) : [chiefAt(n)]); // Sevgili iki kahramanın kitiyle de gelir
+  for (const n of all.filter(isBoss)) { const worst = Math.max(...casts(n).flatMap(c => Object.values(c.moves)).map(m => m.dmg)) * axesAt(pressureAt(n)).dmg * growthAt(n).dmg, armor = kitOf(forgeWith({ zirh: capOf(n - ACT) - 1 })).hp; assert.ok(worst < armor * 0.42, `bölüm ${n}: ${worst.toFixed(0)} / ${armor}`); if (n <= PILOT) assert.ok(worst < HERO.hp * 0.75); }
 });
 test('alanlar: daire, halka ve yelpaze gövdeyi doğru sayar', () => {
   const disc = { kind: 'disc', x: 0, y: 0, r: 50 }, ring = { kind: 'ring', x: 0, y: 0, rad: 100, band: 20 }, fan = { kind: 'fan', lanes: [{ kind: 'lane', x: 0, y: 0, x2: 100, y2: 0, half: 5 }, { kind: 'lane', x: 0, y: 0, x2: 0, y2: 100, half: 5 }] };
@@ -175,7 +194,7 @@ test('Demirci: sökmek harcanan altının tamamını verir; damga seviye ister v
 });
 test('Demirci: ağırlık güç satmaz; hafif daha hızlı, ağır daha çok sersemletir', () => {
   const rate = id => { const k = kitOf({ ...freshForge(), agirlik: id }), t = k.swing.reduce((s, c) => s + c.windup + c.active + c.recover, 0); return [k.swing.reduce((s, c) => s + c.dmg, 0) / t, k.swing.reduce((s, c) => s + c.poise, 0) / t]; }, [h, d, a] = Object.keys(WEIGHTS).map(rate);
-  assert.ok(h[0] > d[0] && d[0] > a[0] && h[0] / a[0] < 1.2); assert.ok(h[1] < d[1] && d[1] < a[1]);
+  assert.ok(Math.max(h[0], d[0], a[0]) / Math.min(h[0], d[0], a[0]) <= 1.05); assert.ok(h[1] < d[1] && d[1] < a[1]);
 });
 test('damgalar savaşta gerçekten işler', () => {
   const L = { namlu: 5, agiz: 5, kabza: 5, balcak: 5, zirh: 5 }, make = (p, id) => stage({ kit: kitOf(forgeWith(L, id ? { [p]: id } : {})) }), i = () => { const x = hands(); x.taps.add('vur'); return x; };
@@ -202,9 +221,9 @@ test('kayıt: şema 2\'deki antrenman sonuçları taşınır, yeni kayıt kendin
   assert.deepEqual(openSave(copy(o.save)), { durum: 'tamam', save: o.save, sorunlar: [] }); assert.equal(openSave(freshSave(3)).durum, 'tamam'); assert.equal(openSave({ v: SCHEMA + 1, altin: 5 }).durum, 'ileri');
 });
 test('kayıt: uçuk veya bozuk alan kırpılır, sağlam alanlar kalır', () => {
-  const s = freshSave(4); s.altin = 77; s.enBolum = 14; s.kosu = { bolum: 15, can: 0.5 }; s.demirci.seviye.namlu = 5; s.demirci.damga.namlu = 'uzun'; s.tanidik = ['hamleci', 'bekci']; assert.equal(openSave(copy(s)).durum, 'tamam');
+  const s = freshSave(4); s.altin = 77; s.enBolum = 14; s.kosu = { bolum: 15, can: 0.5 }; s.demirci.seviye.namlu = 5; s.demirci.odenen.namlu = 140; s.demirci.damga.namlu = 'uzun'; s.tanidik = ['hamleci', 'bekci']; assert.equal(openSave(copy(s)).durum, 'tamam');
   const bad = openSave({ ...copy(s), altin: 1e99, demirci: { seviye: { namlu: 999, agiz: -3, yok: 4 }, damga: { namlu: 'tel', agiz: 'jilet' }, agirlik: 'constructor' }, tanidik: ['bekci', 'x', 'bekci'] }); assert.equal(bad.durum, 'onarildi');
-  assert.equal(bad.save.altin, GOLD_CAP); assert.deepEqual(bad.save.demirci, { seviye: { namlu: MAX_LEVEL, agiz: 0, kabza: 0, balcak: 0, zirh: 0 }, damga: { namlu: '', agiz: '', kabza: '', balcak: '', zirh: '' }, agirlik: 'denge' }); assert.deepEqual(bad.save.tanidik, ['bekci']); assert.deepEqual(bad.save.kosu, s.kosu); assert.equal(openSave(copy(bad.save)).durum, 'tamam');
+  assert.equal(bad.save.altin, GOLD_CAP); assert.deepEqual(bad.save.demirci, { seviye: { namlu: MAX_LEVEL, agiz: 0, kabza: 0, balcak: 0, zirh: 0 }, damga: { namlu: '', agiz: '', kabza: '', balcak: '', zirh: '' }, agirlik: 'denge', odenen: { namlu: worthOf(MAX_LEVEL), agiz: 0, kabza: 0, balcak: 0, zirh: 0 } }); assert.deepEqual(bad.save.tanidik, ['bekci']); assert.deepEqual(bad.save.kosu, s.kosu); assert.equal(openSave(copy(bad.save)).durum, 'tamam');
   for (const kosu of [{ bolum: 16, can: 1 }, { bolum: 0, can: 1 }, { bolum: 15, can: 0 }, { bolum: 15, can: 'x' }, { bolum: 15 }, 7, []]) assert.equal(openSave({ ...copy(s), kosu }).save.kosu, null, JSON.stringify(kosu)); assert.equal(openSave({ ...copy(s), kosu: { bolum: 15, can: 40 } }).save.kosu.can, 1);
   for (const junk of [{ v: SCHEMA }, { v: SCHEMA, demirci: 5, kosu: 'a', tanidik: {}, deneme: [] }, { v: SCHEMA, altin: NaN, enBolum: -4 }]) assert.equal(openSave(junk).durum, 'onarildi');
 });

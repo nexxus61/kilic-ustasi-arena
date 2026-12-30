@@ -12,7 +12,7 @@ export const CHOICES = Object.freeze([...LEVELS, 'auto']);
 const PROFILES = Object.freeze({
   low:  Object.freeze({ id: 'low',  dpr: 1,   pixels: 0.95e6,   floor: 0.8, maxParticles: 56,  pMult: 0.30, light: false, halo: false, trim: false, body: 0, menuFps: 12 }),
   med:  Object.freeze({ id: 'med',  dpr: 1.5, pixels: 2.1e6,    floor: 1,   maxParticles: 150, pMult: 0.65, light: true,  halo: false, trim: true,  body: 1, menuFps: 24 }),
-  high: Object.freeze({ id: 'high', dpr: 2,   pixels: Infinity, floor: 1,   maxParticles: 260, pMult: 1,    light: true,  halo: true,  trim: true,  body: 2, menuFps: 30 })
+  high: Object.freeze({ id: 'high', dpr: 2,   pixels: 6e6,      floor: 1,   maxParticles: 260, pMult: 1,    light: true,  halo: true,  trim: true,  body: 2, menuFps: 30 })
 });
 
 /* ==================== DONANIM ÖNERİSİ ==================== */

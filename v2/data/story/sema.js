@@ -1,7 +1,7 @@
 /* ============================================================================
  * sema.js — Hikâye metinlerinin biçimi. Bu klasör yalnızca Türkçe metindir: kural, sayı ve kod taşımaz, hiçbir dosyayı import etmez.
- * Kimlikler js/core/story.js'tedir. Metni js/ kökündeki dosyalar import() ile alır; çekirdek ve kabuk bu klasörü tanımaz.
- * Biçimi ve kimlikleri tests/v2.hikaye.test.mjs denetler. Her havuzda belgeden alınmış örnek satırlar durur; gerisi kendi diliminde yazılır.
+ * Kimlikler js/core/story.js'tedir. Metni yalnızca js/scenes.js okur; çekirdek ve kabuk bu klasörü tanımaz.
+ * Biçimi, kimlikleri ve sahnesi eksik kalan anı tests/v2.hikaye.test.mjs denetler.
  *
  * Ortak kurallar
  *   {sen}, {sevgili}   oyuncunun ve Sevgili'nin adı. Ad oyuncunun yazdığı metindir: ekrana yalnızca textContent ile basılır.
@@ -19,6 +19,6 @@ export const POOLS = {
   lobi: { id: 'kimlik', evre: 'sayi', an: 'metin', icin: 'metin?', satir: 'konusma' },   // evre: story.js → phaseOf
   caglar: { cag: 'kimlik', satir: 'metinler' },                                           // cag: EPOCHS → no; en çok iki cümle
   anilar: { ani: 'kimlik', icin: 'metin?', satir: 'metinler' },                           // ani: MEMORIES; en çok iki satır
-  sahneler: { id: 'kimlik', sahne: 'metin', icin: 'metin?', satir: 'konusma' },           // sahne: SCENES
+  sahneler: { id: 'kimlik', sahne: 'metin', an: 'metin?', icin: 'metin?', satir: 'konusma' }, // sahne: SCENES • an: sahneyle birlikte oynamaz, bu adla sorulur
   ipuclari: { id: 'kimlik', ad: 'metin', alan: 'metin', olcu: 'metin', esik: 'sayi', ipucu: 'metin', satir: 'metinler' }
 };

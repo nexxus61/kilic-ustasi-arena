@@ -33,23 +33,20 @@ const cut = (w, e, more = {}) => { hitEnemy(w, e, { dmg: 20, poise: 0, push: 0, 
 const drop = (w, e) => { kill(w, e, 'vur'); hear(w); };
 const told = (w, id) => w.events.filter(n => n.type === 'kirilim' && (!id || n.id === id));
 
-test('öz yalnızca 501 sonrasının bosslarından gelir ve yolun sonunda her kademeye tam yeter', () => {
+test('öz yalnızca 501 sonrasının bosslarından gelir ve yol bitmeden her kademeye yeter', () => {
   assert.equal(GATE, 500); for (let n = 0; n <= 509; n++) assert.equal(shardsOf(n), 0, String(n));
   assert.equal(shardsOf(510), 1); assert.equal(shardsOf(540), 4); assert.equal(shardsOf(550), 6); assert.equal(shardsOf(549), 4);
-  assert.equal(shardsOf(OPEN), COST.oz.reduce((a, b) => a + b, 0) * EMBER_PARTS.length);
+  const all = COST.oz.reduce((a, b) => a + b, 0) * EMBER_PARTS.length; assert.equal(shardsOf(750) - shardsOf(740), 4, '750 iki öz daha bırakır'); assert.ok(shardsOf(980) < all && shardsOf(990) >= all && shardsOf(OPEN) - all <= 2, 'son kademe 1000\'den önce kırılır');
   for (let n = 510; n <= OPEN; n += ACT) assert.ok(shardsOf(n) > shardsOf(n - ACT), 'her perde öz bırakır: ilerleme donmaz');
 });
-test('demirci 1000\'e kadar sürer; 551 sonrasının altını kırılımların bedelini karşılar, ikisine birden yetmez', () => {
-  assert.equal(opensAt(MAX_LEVEL), 991); let gold = 0; for (let n = 551; n <= OPEN; n++) gold += goldAt(n, false);
-  const price = COST.altin.reduce((a, b) => a + b, 0) * EMBER_PARTS.length; assert.ok(price < gold && price > gold * 0.6, `${price} / ${gold}`);
-});
+test('demirci 1000\'e kadar sürer', () => assert.equal(opensAt(MAX_LEVEL), 991));
 test('kademe üç parayla kırılır, sırayla ilerler ve yetmeyen para söylenir', () => {
   const s = rich(550); assert.equal(emberBlocked(s, 'namlu'), ''); assert.ok(!setEmber(s, 'namlu', 'infaz'), 'kırılmamış parçaya kırılım seçilmez');
   assert.ok(forgeEmber(s, 'namlu')); assert.deepEqual([s.altin, s.kirik, shardsLeft(s)], [1e7 - COST.altin[0], 1e4, 5]); assert.deepEqual(activeEmbers(s), {});
   assert.ok(setEmber(s, 'namlu', 'infaz')); assert.ok(!setEmber(s, 'namlu', 'akis')); assert.deepEqual(gearOf(s).embers, { infaz: 1 });
   assert.ok(forgeEmber(s, 'namlu')); assert.equal(s.kirik, 1e4 - COST.kirik[1]); assert.equal(emberBlocked(s, 'namlu'), 'oz'); assert.ok(!forgeEmber(s, 'namlu'));
   assert.equal(emberBlocked(Object.assign(rich(), { altin: 0 }), 'zirh'), 'altin'); const poor = rich(); forgeEmber(poor, 'zirh'); poor.kirik = 0; assert.equal(emberBlocked(poor, 'zirh'), 'kirik');
-  const all = rich(); for (const p of EMBER_PARTS) for (let i = 0; i < TIERS; i++) assert.ok(forgeEmber(all, p)); assert.equal(shardsLeft(all), 0); assert.equal(emberBlocked(all, 'agiz'), 'son'); assert.ok(!forgeEmber(all, 'yok'));
+  const all = rich(); for (const p of EMBER_PARTS) for (let i = 0; i < TIERS; i++) assert.ok(forgeEmber(all, p)); assert.equal(shardsLeft(all), shardsOf(OPEN) - 60); assert.equal(emberBlocked(all, 'agiz'), 'son'); assert.ok(!forgeEmber(all, 'yok'));
   assert.ok(!forgeEmber(rich(499), 'namlu')); assert.ok(!emberOpen(rich(499)) && emberOpen(rich(500))); assert.deepEqual([forgeName(rich(499)), forgeName(rich(500))], ['Demirci', 'Yasak Ocak']);
 });
 test('parçaları sökmek kırılıma dokunmaz', () => { const s = rich(); forgeEmber(s, 'kabza'); setEmber(s, 'kabza', 'soluk'); takeApart(s); assert.deepEqual(activeEmbers(s), { soluk: 1 }); });
@@ -60,8 +57,14 @@ test('kayıt: kırılım gidip gelir, bozuk alan tek başına onarılır, kazan�
   for (const bad of [null, 7, 'x', [], {}, { kademe: 5, secim: 'a' }]) assert.deepEqual(open(bad).kirilim, empty);
   const odd = open({ kademe: { namlu: 2, agiz: -1, kabza: 1.5, balcak: '3', zirh: 1, baska: 3 }, secim: { namlu: 'yanki', agiz: 'infaz', zirh: 'constructor' } });
   assert.deepEqual(odd.kirilim, { kademe: { namlu: 2, agiz: 0, kabza: 0, balcak: 0, zirh: 1 }, secim: { namlu: 'yanki', agiz: '', kabza: '', balcak: '', zirh: '' } }); assert.equal(odd.altin, s.altin);
-  const cheat = openSave({ ...rich(520), kirilim: { kademe: { namlu: 3, zirh: 99 }, secim: { namlu: 'infaz' } } }).save; assert.equal(shardsSpent(cheat.kirilim), 0); assert.equal(cheat.kirilim.secim.namlu, 'infaz'); assert.deepEqual(activeEmbers(cheat), {});
+  const cheat = openSave({ ...rich(520), kirilim: { kademe: { namlu: 3, zirh: 99 }, secim: { namlu: 'infaz' } } }).save; assert.equal(shardsSpent(cheat.kirilim), shardsOf(520)); assert.deepEqual([cheat.kirilim.kademe.namlu, cheat.kirilim.kademe.zirh], [1, 1]); assert.equal(cheat.kirilim.secim.namlu, 'infaz');
   const old = openSave({ ...rich(100), v: 7, kirilim: undefined }).save; assert.equal(old.v, SCHEMA); assert.deepEqual(old.kirilim, empty); assert.equal(old.enBolum, 100);
+});
+
+test('kayıt: öz fazlaysa yalnızca fazla olan kademe düşer, altını ve Kırık\'ı geri verilir', () => {
+  const s = rich(OPEN); for (const p of EMBER_PARTS) forgeEmber(s, p); for (let i = 0; i < 2; i++) forgeEmber(s, 'namlu'); forgeEmber(s, 'zirh'); s.enBolum = 610; const have = shardsOf(610), spent = shardsSpent(s.kirilim); assert.ok(spent > have);
+  const { durum, save } = openSave(JSON.parse(JSON.stringify(s))); assert.equal(durum, 'onarildi'); assert.deepEqual(save.kirilim.kademe, { ...s.kirilim.kademe, namlu: 2 }, 'en yüksek kademe düşer, ötekiler durur'); assert.deepEqual([save.altin - s.altin, save.kirik - s.kirik], [COST.altin[2], COST.kirik[2]]); assert.ok(shardsLeft(save) >= 0);
+  assert.equal(openSave(JSON.parse(JSON.stringify(save))).durum, 'tamam', 'iade bir kez yapılır');
 });
 
 test('her kırılımın iki seçeneği, üç büyüyen kademesi, düz bir cümlesi ve sesi vardır', () => {

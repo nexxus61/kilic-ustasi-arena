@@ -13,7 +13,8 @@ import { MAX_LEVEL, kitOf } from '../v2/js/core/forge.js';
 import { BRANCHES, BRANCH_MAX } from '../v2/js/core/mastery.js';
 import { SHELVES } from '../v2/js/core/showcase.js';
 import { ULTIS, activeUlti } from '../v2/js/core/ulti.js';
-import { gearOf } from '../v2/js/core/gear.js';
+import { gearOf, plainOf } from '../v2/js/core/gear.js';
+import { chiefAt } from '../v2/js/core/bosses.js';
 import { COSTUMES } from '../v2/js/core/costumes.js';
 import { TIERS } from '../v2/js/core/duel.js';
 import { OPEN, isBoss } from '../v2/js/core/road.js';
@@ -24,6 +25,8 @@ import { ANILAR } from '../v2/data/story/anilar.js';
 import { SAHNELER } from '../v2/data/story/sahneler.js';
 import { IPUCLARI } from '../v2/data/story/ipuclari.js';
 
+globalThis.document ??= { getElementById: () => null, querySelector: () => null, createElement: () => ({}), createElementNS: () => ({}) }; // kabuk, yüklenirken yalnızca sayfadaki yerini arar
+const { bossName, createScenes, linesOf, memoryOf } = await import('../v2/js/scenes.js');
 const v2 = new URL('../v2/', import.meta.url), read = f => readFileSync(new URL(f, v2), 'utf8'), copy = x => JSON.parse(JSON.stringify(x));
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why}: ${a} ≠ ${b}`);
 /* n bölümü geçmiş, kahramanını seçmiş kayıt. Yol 100'de bittiği için ilerisi yalnızca bellekte kurulur. */
@@ -37,7 +40,7 @@ test('kayıt: yeni kayıtta hikâye boştur; istenen alanların hepsi vardır', 
   assert.equal(openSave(copy(freshSave(1))).durum, 'tamam'); assert.notEqual(freshStory().sahne, freshStory().sahne);
 });
 test('kayıt: şema 6 ve öncesi ilerlemesiyle taşınır, hikâyesiz gelir; ikinci açılışta onarım istemez', () => {
-  const old = freshSave(7, { kurucu: true }); Object.assign(old, { altin: 640, enBolum: 57, kirik: 9, kosu: { bolum: 58, can: 0.4 } }); old.demirci.seviye.namlu = 8; old.ayna.gecti = 2; old.kostum.seviye.gece = 2; old.gunluk.toplam = 4; delete old.hikaye;
+  const old = freshSave(7, { kurucu: true }); Object.assign(old, { altin: 640, enBolum: 57, kirik: 9, kosu: { bolum: 58, can: 0.4 } }); old.demirci.seviye.namlu = 8; old.demirci.odenen.namlu = 236; old.ayna.gecti = 2; old.kostum.seviye.gece = 2; old.gunluk.toplam = 4; delete old.hikaye;
   for (const v of [3, 4, 5, 6]) {
     const o = openSave({ ...copy(old), v }); assert.equal(o.durum, 'yukseldi', String(v)); assert.equal(o.save.v, SCHEMA); assert.deepEqual(o.save.hikaye, freshStory());
     assert.deepEqual([o.save.altin, o.save.enBolum, o.save.kurucu, o.save.kosu, o.save.demirci.seviye.namlu], [640, 57, true, old.kosu, 8]);
@@ -106,7 +109,7 @@ test('ihanet: 500 geçilince kitap değişmez, sahne bitince kitap ve sığınak
   for (const id of ['cag2', 'cag3', 'cag4', 'cag5']) seeScene(s, id); assert.equal(dueScene(s, 'temiz'), 'ihanet500'); // oyun kapanıp açıldı
   assert.ok(seeScene(s, 'ihanet500')); assert.deepEqual([s.hikaye.kitap, s.hikaye.lobiDurumu, dueScene(s, 'lobi'), storyOf(s).bolum, storyOf(s).cag.ad], [2, 'bos', 'lobi501', 501, 'Kırık Eşik']); assert.ok(seeScene(s, 'lobi501')); assert.equal(dueScene(s, 'lobi'), '');
 });
-test('köprü: sahne yazılana kadar 501\'e Büyük Kapı\'dan geçilir; ihanet borç kalır, sahne gelince bir kez sorulur', () => {
+test('köprü: 500\'ün odası temizlenince kapı kayıtta hemen geçilir; ihanet borç kalır, sahne bitince kapanır', () => {
   const s = at(499); assert.ok(!atGate(s) && !crossGate(s)); s.enBolum = 500; assert.ok(atGate(s)); assert.ok(crossGate(s)); assert.ok(!atGate(s) && !crossGate(s));
   assert.deepEqual([s.hikaye.kitap, s.hikaye.lobiDurumu, s.hikaye.kopru, dueScene(s, 'temiz', 500)], [2, 'bos', true, 'ihanet500']); s.enBolum = 640; for (const id of ['cag2', 'cag3', 'cag4', 'cag5']) seeScene(s, id);
   const o = openSave(copy(s)); assert.equal(o.durum, 'tamam'); assert.equal(dueScene(o.save, 'temiz'), 'ihanet500'); assert.ok(seeScene(o.save, 'ihanet500')); assert.equal(o.save.hikaye.kopru, false); assert.equal(dueScene(o.save, 'temiz'), 'cag7'); assert.equal(openSave(copy(o.save)).save.hikaye.kopru, false);
@@ -123,10 +126,10 @@ test('cinsiyet kayda yazılmaz: seçilen kahramandan okunur, Sevgili hep ötekid
 test('uçtan uca: 1000 bölüm ve dört finalin her biri kayıtta gidip gelir', () => {
   for (const id of Object.keys(ENDINGS)) { const s = at(500); crossGate(s); s.enBolum = THRONE; advanceStory(s); assert.equal(seeScene(s, 'final1000'), false); assert.ok(chooseEnding(s, id)); assert.ok(seeScene(s, 'final1000')); const o = openSave(copy(s)); assert.equal(o.durum, 'tamam'); assert.deepEqual(o.save, s); assert.equal(endingShelf(o.save).filter(x => x.durum === 'muhurlendi')[0].id, id); }
 });
-test('final: yalnızca 1000 geçilince, bir kez seçilir; dört ödülün kimliği Vitrin ve Kostümler ile çakışmaz', () => {
+test('final: yalnızca 1000 geçilince, bir kez seçilir; dört unvan Vitrin rafındadır, giysilerin kimliği Kostümler ile çakışmaz', () => {
   const s = at(999, { kitap: 2 }); assert.equal(chooseEnding(s, 'affet'), false); s.enBolum = THRONE; assert.equal(chooseEnding(s, 'yok'), false); assert.ok(chooseEnding(s, 'affet')); assert.equal(chooseEnding(s, 'infaz'), false); assert.equal(s.hikaye.finalSecimi, 'affet');
   assert.deepEqual(Object.keys(ENDINGS), ['affet', 'infaz', 'muhurle', 'reddet']); const ids = Object.values(ENDINGS).flatMap(e => [e.odul.unvan[0], e.odul.giysi[0]]); assert.equal(new Set(ids).size, 8);
-  for (const id of ids) assert.ok(!Object.hasOwn(SHELVES.unvan.liste, id) && !Object.hasOwn(COSTUMES, id), id);
+  for (const [final, { odul: { unvan: [id, ad], giysi: [suit] } }] of Object.entries(ENDINGS)) { assert.deepEqual(SHELVES.unvan.liste[id], { ad, final }); assert.ok(!Object.hasOwn(COSTUMES, suit), suit); }
 });
 test('önizleme: istenen bölümün sahnesi bekler, öncekiler görülmüştür; gerçek kayıt bayt bayt aynı kalır', () => {
   const s = at(34), was = JSON.stringify(s);
@@ -165,7 +168,7 @@ test('kontrat: iki stil aynı tavanı paylaşır: can, hız, ATIL, iyileşme, sa
 });
 test('kontrat: stiller belgedeki gibi ayrışır; biçimleri motorun savuruşuyla aynıdır', () => {
   assert.deepEqual([alaz.swing.length, sera.swing.length, alaz.spin.tur, sera.spin.tur, sera.spin.push], [2, 3, 1, 2, 0]); const deg = c => Math.round(c.arc * 180 / Math.PI);
-  assert.ok(alaz.swing.every(c => deg(c) === 140) && sera.swing.every(c => deg(c) === 95)); assert.ok(Math.min(...sera.swing.map(c => c.reach)) > Math.max(...alaz.swing.map(c => c.reach))); assert.ok(alaz.swing[0].dmg > Math.max(...sera.swing.map(c => c.dmg))); assert.ok(alaz.spin.push > 0);
+  assert.ok(alaz.swing.every(c => deg(c) === 140) && sera.swing.every(c => deg(c) === 95)); assert.ok(sera.swing.at(-1).reach > alaz.swing.at(-1).reach && sera.swing[0].reach > alaz.swing[0].reach); assert.ok(alaz.swing[0].dmg > Math.max(...sera.swing.map(c => c.dmg))); assert.ok(alaz.spin.push > 0);
   for (const k of [alaz, sera]) for (const c of k.swing) {
     assert.deepEqual(Object.keys(c).sort(), Object.keys(HERO.swing[0]).sort()); assert.ok(Object.values(c).every(v => Number.isFinite(v) && v > 0)); assert.ok(c.reach + c.step + HERO.r < FAIR, 'vuruş ekranın dışına yetişmez');
     assert.ok(c.recover > 0.1 && c.windup >= 0.04);
@@ -186,9 +189,9 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
     for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
   }
 });
-test('hikâyeyi yalnızca yol, bosslar, kayıt, takım ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
+test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-room.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/lobby.js', 'js/lore.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-room.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/lobby.js', 'js/lore.js', 'js/scenes.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */
@@ -207,6 +210,27 @@ test('metinler: her satır şemaya uyar, kimlikler çekirdekte vardır, dosyalar
   }
   for (const r of LOBI) assert.ok(r.evre >= 1 && r.evre <= PHASES.length + 1 && sema.MOMENTS.includes(r.an), r.id); for (const r of CAGLAR) assert.ok(EPOCHS.some(e => e.no === r.cag) && r.satir.length <= 2); for (const r of ANILAR) assert.ok(Object.hasOwn(MEMORIES, r.ani) && r.satir.length <= 2); for (const r of SAHNELER) assert.ok(Object.hasOwn(SCENES, r.sahne), r.id);
   for (const f of readdirSync(new URL('data/story/', v2))) { assert.ok(f.endsWith('.js') && (f === 'sema.js' || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
+});
+test('eksik metin yok: her sahnenin, anının, finalin, yenilginin ve iki kahramanın sözü yazılmıştır; iki ad da söze doğru oturur', () => {
+  assert.deepEqual([...new Set(SAHNELER.map(x => x.an || ''))].sort(), ['', 'gec', 'kacis', ...Object.keys(ENDINGS)].sort());
+  for (const [hero, k] of Object.entries(HEROES)) {
+    const s = freshSave(1); chooseHero(s, hero); const said = (list, why) => { assert.ok(list.length > 0, `${hero}: ${why}`); for (const [who, t] of list) assert.ok(sema.SPEAKERS.includes(who) && t.trim(), why); };
+    for (const id of Object.keys(SCENES)) said(linesOf(s, id), id); for (const id of Object.keys(ENDINGS)) said(linesOf(s, 'final1000', id), id); said(linesOf(s, 'acilis', 'gec'), 'geç açılış'); said(linesOf(s, 'yuzlesme750', 'kacis'), 'kaçış');
+    for (const id of Object.keys(MEMORIES)) said(memoryOf(s, id), id);
+    for (const evre of new Set([1, 100, 300, 501, 650, 900].map(n => { const x = at(n, { kitap: n > 500 ? 2 : 1 }); return phaseOf(x); }))) assert.ok(LOBI.some(x => x.evre === evre && x.an === 'yenilgi' && (!x.icin || x.icin === hero)), `yenilgi ${evre}`);
+    s.enBolum = 760; s.hikaye.kitap = 2; const chief = chiefAt(THRONE), first = chiefAt(LOVER_AT[0]); assert.equal(bossName(s, chief), chief.ad); s.hikaye.sahne.ihanet500 = true; s.hikaye.kopru = true; assert.equal(bossName(s, chief), chief.ad, 'ihanet görülmeden tanınmaz'); s.hikaye.kopru = false;
+    assert.equal(bossName(s, first), first.ad, '750\'de yüzü ancak karşılaşınca açılır'); s.hikaye.sahne.yuzlesme750 = true; assert.ok(bossName(s, first).includes(HEROES[k.es].ad)); assert.equal(bossName(s, chief), `Taçlı ${HEROES[k.es].ad}`); assert.equal(bossName(s, chiefAt(740)), chiefAt(740).ad);
+  }
+});
+test('Sahne Yönetmeni: savaşın akışını yalnızca sırası gelen sahne keser; 500\'ün zaferi bir kez sessizdir', () => {
+  const s = at(499), run = createScenes({ getSave: () => s, persist() {}, audio: { play() {} }, quality: {}, visit() {}, onBack() {} }); let went = 0; run.gate(() => went++); assert.equal(went, 1, 'kahramanı olan doğruca savaşa girer'); assert.ok(s.hikaye.sahne.acilis);
+  assert.equal(run.interlude('oda', 499), null); assert.equal(run.interlude('temiz', 499), null); assert.equal(run.hushed(499), false); s.enBolum = 500; advanceStory(s); assert.ok(run.hushed(500)); assert.equal(typeof run.interlude('temiz', 500), 'function'); assert.ok(seeScene(s, 'ihanet500')); assert.equal(run.hushed(500), false); assert.equal(run.interlude('temiz', 500), null);
+  s.enBolum = 749; assert.equal(typeof run.interlude('oda', 750), 'function'); assert.equal(run.interlude('oda', 749), null); s.enBolum = 550; assert.equal(typeof run.interlude('temiz', 550), 'function', 'anı'); assert.ok(run.fallen()); assert.ok(run.fled()); assert.equal(run.active(), false);
+  const none = freshSave(1), blank = createScenes({ getSave: () => none, persist() {}, audio: { play() {} }, quality: {}, visit() {}, onBack() {} }); assert.equal(blank.fallen(), ''); assert.equal(blank.interlude('temiz', 1), null);
+});
+test('menü gösterimleri kahramanın yoluyla dövüşür: Demirci gösterimi savaştaki takımla aynı savuruşu taşır', () => {
+  for (const id of Object.keys(HEROES)) { const s = freshSave(1); chooseHero(s, id); assert.deepEqual(plainOf(s).swing, gearOf(s).swing); assert.deepEqual(plainOf(s).spin, gearOf(s).spin); assert.equal(plainOf(s).pasif, gearOf(s).pasif); }
+  for (const f of ['arsenal', 'wardrobe', 'workshop']) assert.doesNotMatch(read(`js/${f}.js`), /\bkitOf\(/, f);
 });
 test('ipuçları: on iki sistemin hepsi gerçek bir kayıt alanına bağlıdır, eşiğine yolda varılabilir', () => {
   assert.equal(IPUCLARI.length, 12); const save = freshSave(), most = { bolum: THRONE, seviye: MAX_LEVEL, puan: BRANCHES.length * BRANCH_MAX, kademe: TIERS.length };

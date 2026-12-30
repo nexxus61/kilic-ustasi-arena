@@ -61,7 +61,7 @@ test('(b) kapı localStorage\'a yazmaz; v2\'de yazan tek modül kua2_ önekini d
 
 test('(b) bütün depolama adları kua2 önekiyle başlar', async () => {
   const c = await import('../v2/js/shell/config.js');
-  for (const key of [c.LOCAL_PREFIX, c.SAVE_KEY, c.SETTINGS_KEY, c.DB_NAME]) assert.ok(key.startsWith('kua2_'), key);
+  for (const key of [c.LOCAL_PREFIX, c.SAVE_KEY, c.BROKEN_KEY, c.SETTINGS_KEY, c.DB_NAME]) assert.ok(key.startsWith('kua2_'), key);
   assert.equal(c.CACHE_PREFIX, 'kua2-cache-');
   assert.equal(read('sw.js').match(/const PREFIX = '([^']+)'/)[1], c.CACHE_PREFIX);
   assert.match(read('sw.js'), /const CACHE = `\$\{PREFIX\}v\d+`/);
@@ -90,7 +90,7 @@ test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; 
     for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+|\.\.\/core\/[\w-]+|\.\.\/view\/reactions)\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /\b(document|navigator|localStorage|indexedDB|caches|performance|setTimeout|setInterval|requestAnimationFrame|Date|Math\.random)\b/, file);
   }
-  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/arsenal.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/duel-room.js', 'js/fight.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/practice.js', 'js/quests.js', 'js/settings.js', 'js/showroom.js', 'js/wardrobe.js', 'js/workshop.js']);
+  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/arsenal.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/duel-room.js', 'js/fight.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/practice.js', 'js/quests.js', 'js/scenes.js', 'js/settings.js', 'js/showroom.js', 'js/wardrobe.js', 'js/workshop.js']);
   for (const file of files.filter(f => f.startsWith('js/shell/'))) {
     for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+\.js|sw\.js|\.\.\/|#\w+)$/, `${file} → ${ref}`);
   }

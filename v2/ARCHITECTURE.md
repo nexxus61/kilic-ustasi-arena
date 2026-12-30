@@ -16,7 +16,8 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 7 | Paket 2: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin | Yazıldı |
 | 8 | Hikâye, Dilim 0: kayıt alanları, dövüş kontratı, metin ve müzik klasörleri. Oyunda görünen değişiklik yok ([STORY.md](STORY.md)) | Yazıldı |
 | 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak, üç rakip, altı nitelik, Ayna'nın yansımaları | Yazıldı |
-| 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları. Kalibrasyon öncesi | Yazıldı |
+| 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları | Yazıldı |
+| 11 | Kalibrasyon: tek parça tırmanış, ekonomi, Ayna, evrimleşmiş rakipler, kahraman seçimi ve sahneler | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -48,6 +49,7 @@ js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
+js/scenes.js  Sahne Yönetmeni: kahraman seçimi, 500 ihaneti, anılar, son yüz ve finaller. Neyin sırası geldiğini story.js söyler
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
 js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
@@ -58,6 +60,7 @@ assets/audio/ iki özel müziğin yeri (şimdilik boş)
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
+Bu belgedeki sayıları `tests/v2.belge.test.mjs` koddan okur. `tests/v2.duman.mjs` v2'yi başsız tarayıcıda açar: Yemin'i eder, bir oda oynar, Çırak düellosunu 20 sn sürdürür; konsola düşen tek hata CI'yı kırar.
 Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `tests/v2.cephanelik.test.mjs` farklı kayıtlarla kurar ve her düğmesine basar.
 
 | Dosya | Görevi |
@@ -72,6 +75,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/hero.js` | Yürüme, VUR zinciri, ATIL, DÖN, hedef seçimi |
 | `core/enemies.js` | Yaklaşma, saldırı sırası, uyarı, vuruş, oklar |
 | `core/traits.js` | Nitelikler: açıldıkları bölüm, odadaki payları, etkileri ve yürüyüş tavanı |
+| `core/seals.js` | Yere serilen mühürler: Mühürlü nitelik ve Sevgili |
 | `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
 | `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı, rakibin canı (`wound`) yalnızca burada değişir |
@@ -102,18 +106,20 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
 | `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/scene-screen.js` | Hikâye sahnesi, kahraman seçimi ve Son Mühür. Basılı tutulan tuş sahneyi atlatmaz |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
+| `atlas/journey.js` | Yolcu: yalnızca kazandığını harcayarak istenen bölüme gelen bir oyuncunun kaydı |
 | `atlas/machines.js`, `difficulty.js`, `systems.js`, `buttons.js`, `functions.js` | Hesaplar, zorluk, parçalar ve bağları, düğmeler, işlevlerin birer cümlesi |
-| `atlas/calls.js` | Kim kimi çağırır. Elle yazılmaz, `tests/v2.source.mjs` kaynak koddan üretir |
+| `atlas/calls.js` | Kim kimi çağırır. Elle yazılmaz, `tests/v2.source.mjs` kaynak koddan üretir; kural tablolarının (`HOOKS`) satırları da ağdadır |
 | `shell/atlas-screen.js`, `atlas-views.js`, `atlas-lab.js`, `atlas-parts.js`, `css/atlas.css` | Motor Odası'nın ekranı. Bilgiyi `atlas-room.js`'ten alır |
 
 ## Motorun sözleri
 
 - **Sabit adım.** Motor her zaman 1/60 sn'lik adımla yürür. Ekran 60, 90 veya 120 Hz olsa da savaş aynı hızdadır; çizim iki adımın arasını doldurur.
 - **Aynı tohum, aynı girdi, aynı savaş.** Rastgelelik yalnızca `w.random()`'dan gelir. Botlar ve birim testleri oyunun kendi kodunu koşturur; bot dosyaları repoya girmez.
-- **Girdi kullanılınca tüketilir.** `input`: `move()`, `held(hamle)`, `consume(hamle, ms)`. Erken basış kabukta saklanır, sırası gelince işler; motor basış yutmaz.
+- **Girdi kullanılınca tüketilir.** `input`: `move()`, `held(hamle)`, `consume(hamle, ms)`. Erken basış kabukta saklanır, sırası gelince işler; motor basış yutmaz. Saklama süresi savaşın saatiyle sayılır (VUR 260, ATIL 220, ötekiler 120 ms): vuruş donması ve ağır çekim onu eritmez.
 - **Olay iki yere gider.** `tell()` her olayı `w.events`'e yazar: ses ve efekt içindir, `fight.js` okuyup boşaltır; hiçbir kural oraya bakmaz. Aynı olayı bekleyen kural varsa `w.news`'e de yazar.
 - **Kurallar kancayla konuşur.** Rün, tılsım, ulti, kostüm ve günlük görev `battle.js` veya `combat.js`'e `if` eklemez; `createBattle`'da `listen(w, { olay: fn })` ile bağlanır. `hear(w)` haberleri aynı adımın sonunda, oda kararından önce dağıtır. Takımda o sistem yoksa kanca da yoktur. Kayda bakan kural (günlük görev) savaşa dışarıdan, `fight.js` → `onBegin` ile bağlanır: savaş kaydı bilmez.
 - **Kalite kuralı değiştirmez.** Grafik seviyesini yalnızca çizim okur; uyarılar, can çubukları ve görüş alanı her seviyede aynıdır.
@@ -152,20 +158,23 @@ Yeni perde kısa bir nefesle başlar, sonuna doğru tırmanır.
 - **Uzun yol.** Yol 1000 bölümdür (`OPEN`). İlk yüz bölümün odaları ve sayıları `PILOT`'a bağlıdır: yol uzasa da bir rakam oynamaz (testte özeti durur). 101'den sonra perdenin kurguları karılmış
   bir destedir (`dealt`): bir perdede iki oda aynı kurguyu oynamaz, komşu perdeler ayrı sıra ve ayrı dalga düzeni alır.
 - **Yeni rakipler.** Her biri bir alışkanlığı bozar. Mızraklı (101) uzun ve dar bir çizgi vurur, dibine girene mızrağını çeviremez. Davulcu (201) uzakta durur, 240 birim içindekileri hızlandırır ve sık saldırtır;
-  sersemleyince susar, yalnız kalınca üstüne yürür. Akıncı (301) olduğun yere atlar, indiği dairenin dışı güvenlidir ve inince açık kalır. Üçü de ilk çağının ilk üç odasında, kartla tanıtılır; `RECENT` desteyi en yeni on beş kurguda tutar.
-- **Nitelikler** (`traits.js`). 101'den sonra perdenin altı odasında bazı rakipler bir huyla gelir: Çevik (101), Demir (151), Öfkeli (251), Siperli (351), İki Vuruşlu (451), Kindar (551). Payları yolun başında üçte bir, sonunda yüzde altmıştır;
+  sersemleyince susar, yalnız kalınca üstüne yürür. Akıncı (301) olduğun yere atlar, indiği dairenin dışı güvenlidir ve inince açık kalır. Kancacı (401) zinciriyle seni kendine çeker, Havancı (601) uzaktan yere düşen gülle atar. Hepsi ilk çağının ilk odalarında, kartla tanıtılır; `RECENT` desteyi en yeni on beş kurguda tutar.
+- **Yeminsizler.** İkinci Kitap'ta tanıdık rakipler evrimleşir: ayrı bir saldırıları, ayrı bir silüetleri ve kendi kartları vardır, uyarıları kısalmaz. Hamleci (501) kesiğini biçişe bağlar, Okçu (551) yaylım atar, Mızraklı (651) yeri yarar,
+  Kalkanlı (701) darbesinin ardından atılır, Akıncı (751) iki kez atlar, Davulcu (851) halka salar, Kancacı (901) çektiğini biçer, Havancı (951) art arda iki gülle atar. Aynı rolün Yeminsiz payı ilk çıktığında %34, üç yüz bölüm sonra %85'tir (`road.js` → `OATHLESS`).
+- **Nitelikler** (`traits.js`). 101'den sonra perdenin altı odasında bazı rakipler bir huyla gelir: Çevik (101), Demir (151), Öfkeli (251), Siperli (351), İki Vuruşlu (451), Kindar (551), Mühürlü (801). Payları yolun başında üçte bir, sonunda yüzde altmıştır;
   701'den sonra bir odada iki nitelik karışır. Hiçbiri uyarıyı kısaltmaz, sayı kalabalığı eklemez, bosslarda çıkmaz. Nitelik ve davul birlikte yürüyüşü en çok 1,35 kat hızlandırır (`MARKS.most`): geri çekilen rakip her zaman yakalanır.
-- **Tırmanış.** `climbAt` üç paraboldür: 500'e kadar gittikçe dikleşir, 500–600 duvardır (yolun en dik yeri), sonrası dikliğini yitirerek 1000'e varır. Duvar İkinci Kitap'ın kapısındadır: Demirci'nin payı orada daralmaya başlar, sonrasında kırılımlar, Uyanış Katmanı ve bilek taşır. Baskı, can, denge, darbe ve bütçe aynı eğriyi okur.
-- **500 sonrası kalibre edilmedi.** Uyanış Katmanı ve 61–110. seviyeler 2.10.0'da geldi, rakip eğrisi aynı kaldı. Aşağıdaki ölçüm onlardan öncedir; ilk iş botlarla yenisini almaktır.
-- **Ölçüm.** Eğri değişince üç botla ölçülür (yeni başlayan, ortalama, iyi; perde başına 24 koşu). Perdeyi ilk denemede bitirme payı 2.9.0'da: 500'de %54 / %100 / %100, 550'de %25 / %88 / %100, 600'de %0 / %21 / %100, 1000'de %4 / %17 / %92.
-  Ortalama bot kırılım seçmezse 850 ve sonrasında ölçülen hiçbir perdeyi bitiremez: son çağların yolu bilek ile yapının birlikteliğidir. Yeni ayar 500'e varışı kapatmamalı, 600'ü düzlememelidir.
+- **Tırmanış.** Zorluk 1'den 1000'e tek parça eğridir (`CURVES`, `climb`): başta hızlı, sonra gittikçe yatıklaşan ama hiç durmayan bir yatık parabol (`root`), ikinci yarıya ağırlık veren bir dik parabol (`bend`) ve 500 ile 600 arasındaki duvar (`wall`).
+  İlk yüz bölüm ikinci yüzden 1,9 kat diktir (önceden 22 kattı). Duvar İkinci Kitap'ın kapısındadır. Can, denge, darbe, baskı ve bütçe aynı biçimi, ayrı payları okur; hiçbir yerde düzlük yoktur (testte her bölüm bir öncekinden ağırdır, perde başındaki kısa nefes dışında).
+- **Mihenk.** Eğrinin perde perde özeti `tests/v2.yol.test.mjs` → `PILOT_MARK`'ta kilitlidir. Bilerek değişince özet yeniden yazılır; kazayla değişirse test kırılır.
+- **Ölçüm.** Eğri değişince üç botla ölçülür (yeni başlayan, ortalama, iyi; yalnızca kazandığını harcayan takımla, perde başına 40 koşu). 2.11.0'da perdeyi ilk denemede bitirme payı: 500'e kadar üçü de %95–100; ortalama bot rakipler 1,35 kat güçlüyken bile 500'e kadar %98–100.
+  Yeni başlayan bot 641'de %83, 841'de %63, 941'de %43, son perdede %3; ortalama bot 891'e kadar %98–100, 941'de %95, son perdede %23–28; iyi bot 981'e kadar %100, son perdede %80–90. Bir oda 7,5 sn'den (1) 17,4 sn'ye (991) uzar. Yeni ayar 500'e varışı kapatmamalı, 600'den sonrasını düzlememelidir.
 - **On çağ.** Her yüz bölüm bir çağdır; adı ve bossları `story.js` → `EPOCHS`, renkleri `view/styles.js` → `AGES`'tedir. Zemin soluk kalır (doygunluk en çok %14): kırmızı yalnızca uyarınındır.
 - **Yüz boss** (`bosses.js`). Her 50'de adı hikâyeden gelen bir büyük boss (20), aralarında seksen perde bossu. Hepsi Bekçi'nin gövdesini ve on bir hamlelik ortak dağarcığı (`MOVES`) paylaşır;
   onları ayıran hamle takımı, cüssesi, silahı ve çağının rengidir. İlk çağdan sonra iki bossun takımı aynı olamaz. İlk çağda hamleler perde perde açılır: savurma ve atlama, 2. perdede halka, 3. perdede yarık.
-  750 ve 1000'in bossu Sevgili'dir; ihanet sahnesi yazılana kadar ekrandaki adı onu ele vermez (`VEILED`).
+  750 ve 1000'in bossu Sevgili'dir. İhaneti görmemiş kayıtta ekrandaki adı onu ele vermez (`VEILED`); gören, kendi verdiği adı görür.
 - **Sevgili** (`lover.js`) ortak dağarcığı değil, oyuncunun seçmediği kahramanın kitini oynar: zincirin toplamı (`LOVER.zincir`) stilden bağımsızdır, vuruşlara kitin paylarıyla bölünür. Rakibin ortak adımını (`stepEnemy`) kullanır,
   üstüne eşik (`e.floor`), kısa dokunulmazlık (`e.iron`) ve zincirin devamı (`sonra`) gelir. 750'de eşik %30'dur ve kaçar (`kacis`); 1000'de %50'dir ve ikinci faz başlar (`faz`), mühürler (`w.seals`) `muhur_uyari` ile çizilip `muhur` ile patlar.
-  Alışkanlığa uyarlanma yalnızca hamle seçiminin ağırlığıdır (`pickMove`, en çok %15). Yardımcı çağırmaz.
+  Alışkanlığa uyarlanma yalnızca hamle seçiminin ağırlığıdır (`pickMove`, en çok %50) ve oda başında tek cümleyle söylenir. Aynı hamle en çok iki kez üst üste gelir. Yardımcı çağırmaz.
 - **Boss düzeni.** Aynı hamleyi arka arkaya yapmaz. Canı yarıya inince öfkelenir ve bazı hamleleri ardı ardına bağlar; ikincisinden sonra hep açık kalır. Canı eşiklere inince yardım çağırır, düşünce
   yardımcıları da düşer. Hiçbir hamlesi, o bölüme uygun zırhı olanın canının %42'sini aşmaz.
 
@@ -185,7 +194,7 @@ Zemin iki tarafa da aynı kuralla işler: seni de rakibini de vurur. Kalıcı g�
 - **Kaçınma.** Tuzaktan ATIL ile geçilir ama kusursuz kaçınma ve Siper doğmaz: zamanı belli tuzak bedava ödül vermez.
 - **Yerleşim** (`layTraps`) tohumludur: başlangıç noktasından uzak, araları geçilir ve ilki her zaman duvar dibindedir; kenardan koşanın yolu kesilir. Av baskısı tuzağın bekleyişini kısaltır, uyarısını değil.
 - **Düğmeler.** Dikeyde arena düğmelerin üstünde biter. Kahraman tuzağa yaklaşınca tuzağın serbest alanda kaldığını birim testi on ekran boyunda denetler.
-- **Yol.** 5. bölümde Diken ile başlar, ilk dört perdenin her biri birini öğretir, sayı `CURVES.trap` ile artar. Oda başında ve biterken uykudadırlar. Yeni tuzak metni, tanıtım sahnesi ve çizimiyle gelir.
+- **Yol.** 5. bölümde Diken ile başlar, ilk dört perdenin her biri birini öğretir, sayı `CURVES.trap` ile artar: en çok 4, 601'den sonra 5. Oda başında ve biterken uykudadırlar. Yeni tuzak metni, tanıtım sahnesi ve çizimiyle gelir.
 
 ## Rünler
 
@@ -224,7 +233,7 @@ Tılsım güç değil dayanma verir. Beşi de `CHARM` sayılarını okur; metin 
 
 ## Ulti
 
-Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz kaçınma on vuruşa bedeldir (%14). Dolum odalar arasında kalır, yeni perdeye boş başlanır.
+Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz kaçınma on vuruşa bedeldir (%14); aynı ATIL'daki sonrakiler %5 verir. Dolum odalar arasında kalır, yeni perdeye boş başlanır.
 
 | Ulti | İşi | Açılışı |
 |---|---|---|
@@ -232,8 +241,8 @@ Vurdukça dolar (isabet %1,4, DÖN'ün isabeti %1, düşen rakip %3), kusursuz k
 | Yargı | Önündeki uzun yarıkta herkese tek ağır darbe; kalkanı kırar | Perde 5, 150 altın |
 | Sığınak | 4 sn çember: oklar söner, giren rakip ağırlaşır, %10 kalkan ve içinde kaldıkça en çok %8 can (oda bütçesinden) | Perde 7, 180 altın |
 
-- **Hazırlık** üçünde de `WINDUP` = 0,42 sn'dir ve yere çizilir. Nişan başta kilitlenir; hazırlıkta darbe yemek ultiyi bozmaz, ATIL da kurtarmaz. Sınırı 0,35–0,50 sn'dir ve bütün rakipler (Ayna dahil) aynı süreyi görür.
-- **Güç** ortak ölçünün (`kit.base`) katıdır, Demirci büyüdükçe büyür. Altınla üç basamak vardır (her biri %10; 70, 120, 170 altın).
+- **Hazırlık** üçünde de `WINDUP` = 0,42 sn'dir ve yere çizilir. Nişan başta kilitlenir; hazırlıkta darbe yemek ultiyi bozmaz, ATIL da kurtarmaz. Fırtına başlayınca ATIL yine senindir: atılmak ultiyi bitirir. Sınırı 0,35–0,50 sn'dir ve bütün rakipler (Ayna dahil) aynı süreyi görür.
+- **Güç** ortak ölçünün (`kit.base`) katıdır, Demirci büyüdükçe büyür; darbesi beklenen kritiği içinde taşır, bu yüzden 110. seviyede de VUR'dan karlıdır. Altınla üç basamak vardır (her biri %10; 70, 120, 170 altın).
 - **Kırık.** Ayna Düellosu'nun parasıdır. Altından ayrı beş basamak verir, her biri %5; bedelleri 2, 3, 4, 5 ve 6 Kırık'tır (`RANK.kirik`). İki para birbirinin yerine geçmez.
 - **Düğme.** ULTİ yalnızca takılıysa çizilir, aşağıdan yukarı dolar. Klavyede `Q`; dokunmatik olmayan ekranda düğme köşede tek başına durur. Rakip yokken basış harcanmaz.
 - **Ekran.** Tılsım ve ulti tek sayfadadır (`arsenal.js` → `openBoons`). Yenisi `practice.js` → `BOONS` sahnesi ve ikonuyla gelir.
@@ -245,22 +254,25 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 | Kademe | Açılışı | Kırık | Gözü | Atılış hakkı | Bildiği |
 |---|---|---|---|---|---|
 | Acemi | Perde 1 | 1 | 0,45 sn | 1 | Kesik, dönüş |
-| Çırak | Perde 2 | 1 | 0,40 sn | 1 | İkinci kesiği bağlar |
-| Kalfa | Perde 4 | 2 | 0,35 sn | 1 | Uzaktan hamle, yem |
-| Usta | Perde 6 | 2 | 0,30 sn | 2 | Üçüncü kesiği bağlar |
-| Üstat | Perde 8 | 3 | 0,25 sn | 2 | Yargı |
-| Gerçek Ayna | Perde 10 | 3 | 0,20 sn | 2 | Hepsi |
+| Çırak | Perde 2 | 2 | 0,40 sn | 1 | İkinci kesiği bağlar |
+| Kalfa | Perde 4 | 3 | 0,35 sn | 1 | Uzaktan hamle, yem |
+| Usta | Perde 6 | 4 | 0,30 sn | 2 | Üçüncü kesiği bağlar |
+| Üstat | Perde 8 | 5 | 0,25 sn | 2 | Yargı |
+| Gerçek Ayna | Perde 10 | 6 | 0,20 sn | 2 | Hepsi |
 
 - **Göz.** Ayna tuşlarını okumaz. Ekranda görünen hâlini `see` kadar geriden okur (`look`); ne yaptığını oradan çıkarır (`read`).
 - **Niyet.** Yaklaş, bekle, yemle, cezalandır, kaç: beşini de puanlar (`INTENTS`), en yükseğini seçer. Menziline göre uzaklığını kendi ayarlar.
 - **Ayak ile kılıç ayrıdır.** Hazırlanırken de toparlanırken de yürür; yalnızca sersemleyince durur. Beklemesi ile toparlanması aynı saate bağlı değildir, bu yüzden donup kalmaz.
 - **Kaçınma.** Üçüncü savuruşu, DÖN'ü ve ulti hazırlığını görünce kademesine göre bir olasılıkla atılır. Hakkı sayılıdır, zamanla dolar; atılış dokunulmazlık vermez. Hakkı bitince vurulur.
+- **Ritim.** Araya DÖN, ATIL veya bir boşluk koymadan altı kesik atan okunur (`RHYTHM`): Ayna cezalandırmaya niyetlenir ve bir atılış hakkı daha kazanır. VUR'u basılı tutmak kazandırmaz.
+- **Kovalama ve duruş.** Üst kademe geri çekilenin peşinden gelir (`chase`), yansımalar kesikle kolay sersemlemez (`steady`).
 - **Güç.** Canı senin kesme gücünden, darbesi canından, dengesi denge kırışından türer (`mirrorGrowth`). `bend` 1'den küçüktür: güçlenen biraz öne geçer.
-- **Kırık** yalnızca buradan gelir. Bir kademenin ilk zaferi iki kat öder (altısı 24, dokuz yansıma 54 daha), sonra her kademe günde bir kez, hepsi birlikte günde en çok `DUEL.daily` = 12. Altına çevrilmez.
-  Kostümler ve ultiler 158, bütün kırılımlar 150 Kırık ister. Toplam 308'e, on beş kademeyi yenebilen 20 günde, yalnızca ilk dördünü yenebilen 50 günde varır.
+- **Kırık** yalnızca buradan gelir ve kademe kademe artar: ilk kademe 1, on beşincisi 15. İlk zafer iki kat öder ve günün payından düşmez (on beş ilk zafer 240 Kırık). Sonra her kademe günde bir kez, hepsi birlikte günde en çok 12, İkinci Kitap'ta 18 öder (`DUEL.daily`, `DUEL.dailyLate`). Altına çevrilmez.
+  Bütün harcama yerleri 690 Kırık ister: kostüm, ulti, Demirci'nin son eşikleri, kırılım ve Uyanış. On beş kademeyi yenebilen bunu yaklaşık 25 günde, V. yansımaya kadar gelebilen 32 günde toplar.
 - **Uzun yol.** İlk altı kademenin perdesi (`DUEL.opens`) yol uzasa da değişmez. Sonra her on perdede bir kademe açılır (`tierCount`, `tierOpensAt`): Gerçek Ayna'nın dokuz yansıması. Yansıma güçten çok akılla zorlaşır (`DEEP`, `mindAt`): biraz daha erken görür, az bekler, hakkı çabuk dolar.
   Üstüne sırayla bir huy taşır (`HABITS`): avcı boşa giden hamlenin üstüne gelir, sabırlı yemler, hırçın kesiklerini durmadan bağlar. Gözü 0,165 sn'den, atılış hakkı 2'den ileri gitmez: insanın yapamayacağını yapmaz.
-- **Ayar.** Ayna'nın sayısı değişince iki botla ölçülür: üstüne yürüyüp VUR basılı tutan ve normal oynayan. Hareketsiz payı %10'un altında, basılı tutanın Gerçek Ayna'yı yenmesi istisna kalmalıdır.
+- **Güce sayılanlar** (`DUEL.gear`). Damga, kural, rün, tılsım, ulti, kostüm, kırılım, uyanış ve kahraman pasifi Ayna'nın gücüne işler.
+- **Ayar.** Ayna'nın sayısı değişince dört botla ölçülür: VUR basılı tutan, yeni başlayan, ortalama, iyi (kademe başına 200 düello). Basılı tutan Acemi'yi %10, Çırak'ı %4, Gerçek Ayna'yı hiç yenemez; iyi bot onuncu yansımada yaklaşık %51 kazanır. Hiçbir kademe öncekinden %10'dan fazla yumuşak olamaz (testte).
 
 ## Kostümler
 
@@ -275,14 +287,14 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 | Yel Kaftanı | DÖN ritmi | İsabet DÖN'ü yaklaştırır; DÖN ikinci kez keser |
 | Sur Zırhı | Kalkan ve karşı darbe | İsabet kalkan örer; kalkan darbe yiyince geri patlar |
 
-- **Bedel.** İlki baştan senindir. Açmak 4, ikinci ve üçüncü basamak 5 ve 8 Kırık'tır; altısında da aynıdır. Basamak yalnızca kostümün kendi darbesini büyütür.
+- **Bedel ve sıra.** İlki baştan senindir; ötekileri 2, 4, 6, 8 ve 10. perdenin bossu sırayla açar. Eski kayıttaki kostüm geri alınmaz. Açmak 3, sonraki dört basamak 4, 5, 6 ve 8 Kırık'tır; altısında da aynıdır. Dördüncü basamak 20., beşincisi 35. perdeyi bekler. Basamak yalnızca kostümün kendi darbesini büyütür.
 - **Sınırlar.** Kostüm yürüyüş hızına dokunmaz; can ve kalkan `heal` ve `guardUp`'tan geçer. Darbesi kritik, rün ve ulti dolumu tetiklemez.
 - **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `figures.js` görünümü ve `effects.js` → `GUISED` efektiyle gelir.
 
 ## Günlük Görevler
 
-- **Gün** cihazın takvimidir, sunucu yoktur. Yalnızca ileri gider (`day.js`): saati geri almak görevi yenilemez, kazara ileri alınıp düzeltilen saat oyuncuyu kilitlemez.
-- **Üç görev:** biri yoldan, biri hünerden, biri araçlardan. O gün yapılamayacak görev (rünü olmayana tepkime gibi) verilmez; ardışık iki gün aynısı gelmez.
+- **Gün** cihazın takvimidir, sunucu yoktur. Yalnızca ileri gider (`day.js`): saati geri almak görevi yenilemez, kazara ileri alınıp düzeltilen saat oyuncuyu kilitlemez. İki gün dönüşü arasında en az 18 saat gerçek zaman geçer (`SHORTEST`).
+- **Üç görev:** biri yoldan, biri hünerden, biri araçlardan. O gün yapılamayacak görev (rünü olmayana tepkime gibi) verilmez; ardışık iki gün aynısı gelmez. İkinci Kitap'ta sayfanın adı "Takip İzleri"dir ve kırılım ile Uyanış görevleri de çıkar.
 - **Sayaç** savaşın haberlerinden artar (`joinDaily`). Yolda ve düelloda sayılır, antrenmanda sayılmaz. Hedefe varınca savaşın üstünde bildirim çıkar.
 - **Ödül** ulaşılan perdenin altınından paydır: görev başına %10, üçü bitince %20 daha. Yol uzayınca kendiliğinden ölçeklenir. Kırık vermez.
 - **Toplama** ana menüde tek dokunuştur. Toplanmadan kalan ödül yanmaz, gün dönünce altına eklenir.
@@ -297,11 +309,11 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Altın ve Demirci
 
-- **Altın** temizlenen odadan ve günlük görevden gelir. Odada düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `90 + 75 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
-- **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 110 seviyedir. İlk yirmisi ilk çağındır (perde başına iki, bedel `12 + 5 × seviye`); sonra perde başına bir seviye gelir, payı yaklaşık üçte bire iner (`gainOf`), bedeli `160 + 21 × (seviye − 20)` olur. 500'den sonra (61. seviyeden başlayarak) her seviye bir öncekinin %97'si kadar güç verir, bedeli `1000 + 30 × (seviye − 60)` olur; 70, 80, 90, 100 ve 110. seviyeye çıkmak Kırık da ister (`SHARD_STEPS`). Son seviye 991'de açılır. Yolun altını bütün bedelin yaklaşık %70'idir: hepsi birden alınmaz, seçilir. Can bu yüzden 60. seviyeden sonra ondalıklı büyür: her seviye bir şey verir. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
+- **Altın** temizlenen odadan ve günlük görevden gelir. Odada düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `240 + 120 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
+- **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 110 seviyedir. İlk yirmisi ilk çağındır (perde başına iki, bedel `16 + 6 × seviye`); sonra perde başına bir seviye gelir, payı yaklaşık üçte bire iner (`gainOf`), bedeli `420 + 36 × (seviye − 20)` olur. 500'den sonra (61. seviyeden başlayarak) her seviye bir öncekinin %97'si kadar güç verir, bedeli `1850 + 6 × (seviye − 60)` olur; 70, 80, 90, 100 ve 110. seviyeye çıkmak Kırık da ister (`SHARD_STEPS`). Son seviye 991'de açılır. İlk geçişin altını, o dilimde açılan her şeyin bedelinin 1–100'de %61'i, 101–500'de %70'i, 501–1000'de %64'üdür (toplam %66): hepsi birden alınmaz, seçilir; kalanını tekrar ve günlük görev kapatır (`tests/v2.ekonomi.test.mjs`). Can bu yüzden 60. seviyeden sonra ondalıklı büyür: her seviye bir şey verir. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
 - **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
-- **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici.
-- **Sökme** harcanan altının ve Kırık'ın tamamını verir. Denemek cezalandırılmaz.
+- **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici. Üçünün saniyedeki hasarı en çok %5 ayrışır; isabet başına işleyen kurallar `kit.pay` ile süreye göre ödenir.
+- **Sökme** harcanan altının ve Kırık'ın tamamını verir. Ödenen altın parça parça kayıttadır (`odenen`): fiyat değişse de iade değişmez. Denemek cezalandırılmaz.
 - **Takım.** Savaş seviyeleri değil takımı okur: `gearOf(kayıt)`; kılıcın rengi, boyu ve eni de oradan gelir. `HERO` tabloları temel değerdir, savaşta `h.kit` okunur.
 - **Antrenman** takımı, ustalığı ve altını saymaz: herkes aynı güçle oynar.
 
@@ -309,8 +321,8 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - 500. bölüm geçilince Demirci'nin adı değişir ve her parçanın altında **Kırılım** açılır (`emberOpen`). Beş parça, ikişer seçenek, üçer kademe. Kırılım düz güç değildir: bir durumu ödüllendirir
   (İnfaz, Çelik Yankısı, Kızgın Ağız, Sıçrayan Kesik, Kor Akışı, Derin Soluk, Çatlak Zemin, Örs Darbesi, Son Köz, Kül Kabuğu). Sayıların hepsi `EMBER`'dedir, cümleler oradan üretilir.
-- **Çatlak Özü** kayda yazılmaz, `enBolum`'dan hesaplanır (`shardsOf`): 501'den sonra her perde bossu bir, her büyük boss iki öz. 1000'e kadar 60 öz, 15 kademenin bedeline (1, 3, 8) tam yeter; son kademe yolun sonundadır.
-- Kademe altın (6.000, 14.000, 25.000) ve ikinciden sonra Kırık (10, 20) da ister; geri alınmaz. Seçim bedava değişir. Parçaları Sök kırılıma dokunmaz.
+- **Çatlak Özü** kayda yazılmaz, `enBolum`'dan hesaplanır (`shardsOf`): 501'den sonra her perde bossu bir, her büyük boss iki öz, 750'nin hesaplaşması iki öz daha. 1000'e kadar 62 öz eder; 15 kademenin bedeli (1, 3, 8) 60 özdür, son kademe yol bitmeden kırılır.
+- Kademe altın (3.000, 6.500, 11.000) ve ikinciden sonra Kırık (8, 16) da ister; geri alınmaz. Seçim bedava değişir. Özü yetmeyen bozuk kayıtta yalnızca fazla kademe, en yükseğinden başlayarak ve bedeli iade edilerek düşer. Parçaları Sök kırılıma dokunmaz.
 - Darbesi `kind: 'kirilim'`'dir: kritik, rün, kostüm ve ulti dolumu tetiklemez. Can ve kalkan yalnızca `heal` / `guardUp`'tan geçer. Kor Akışı savuruşu hızlandırır, yürüyüşü değil: hız tavanı 240 kalır.
 - **Yeni kırılım:** `EMBERS`, `EMBER`, `HOOKS` ve `reactions.js` → `FORGE` birlikte gelir; `tests/v2.ocak.test.mjs` denetler.
 - Perde kartı ve hava kuralı yoktur: çağlar yalnızca renk ve ortamla ayrılır. Eklenirse davranış değiştirir, sayı büyütmez.
@@ -342,6 +354,8 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 ## Arayüz
 
 - **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu, Vitrin, Antrenman kapılardır; günlük görevler tek satırlık şerittir. Yapılacak iş varsa kapıda işaret durur.
+- **Menü sahneleri** kaydı her karede okumaz: kayıt yazılınca artan sayaca bakar (`practice.js` → `renew`, `watchKit`). Zemin önbelleği 8, tuval 6 milyon pikseli aşmaz.
+- **Hikâye anları** (`scenes.js`): menüden önce, boss odasından önce ve zaferden sonra. Sahne açılmadan altın ve ilerleme çoktan yazılmıştır; atlanan sahne de görülmüş sayılır.
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
 - **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
 - **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
@@ -353,12 +367,13 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
 
-- **Beş bölüm.** *Bağlar*: 32 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+- **Beş bölüm.** *Bağlar*: 35 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
   senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
 - **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz sekiz hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
 - **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
-- **Test kahramanı.** Düğmeler ve Zorluk'un üstündeki anahtar iki kahramanın kitini kopyada takar. Yalnızca test içindir; seçim ekranı gelince kalkar. Zorluk'ta bölümü 750 veya 1000'e çekmek Sevgili'yi karşıt kitle gösterir.
-- **Ayrı yüklenir.** `atlas-room.js` `import()` ile gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
+- **Denenen kahraman.** Düğmeler ve Zorluk'un üstündeki anahtar iki kahramanın kitini kaydın kopyasında takar; Yemin bozulmaz. Zorluk'ta bölümü 750 veya 1000'e çekmek Sevgili'yi karşıt kitle gösterir.
+- **Altının yettiği takım.** Terazi dört takımı tartar: yükseltmesiz, senin, yalnızca ilk geçişte kazandığını harcayanın (`journey.js`) ve sınırdaki.
+- **Ayrı yüklenir.** `atlas-room.js` `import()` ile, biçimi (`css/atlas.css`) onunla birlikte gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
 - **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,
   yeni formül `machines.js`'e gelir. Eksik kalırsa `tests/v2.motor.test.mjs` hata verir.
 
@@ -367,20 +382,20 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (9)
+v          şema sürümü (10)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
 enBolum    geçilen en ileri bölüm (0–1000)
 kosu       null veya { bolum, can }   yarıda kalan perde: girilecek oda ve canın payı
-demirci    { seviye: { parça: 0–110 }, damga: { parça: kimlik veya '' }, agirlik }
+demirci    { seviye: { parça: 0–110 }, damga: { parça: kimlik veya '' }, agirlik, odenen: { parça: altın } }
 ustalik    { puan: { dal: 0–5 }, secim: { dal: [kural, kural, kural] } }   seçilmemiş kat ''
 runler     { acik: [altınla alınan elementler], yuva: [element, element, element], asim: { element: 0–3 } }   boş yuva ''
 tilsim     { acik: [altınla alınan tılsımlar], yuva: [tılsım, tılsım] }
 ulti       { acik: [altınla alınan ultiler], secili: ulti veya '', altin: { ulti: 0–3 }, kirik: { ulti: 0–5 }, yemin: { ulti: 0–3 } }
 kirik      eldeki Kırık
 ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
-kostum     { secili, seviye: { kostüm: 0–3 }, uyanis: { kostüm: 0–3 } }   0: senin değil
+kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, dna }   alanları STORY.md'de
@@ -391,7 +406,9 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 
 - **İleri kayıt açılmaz.** Kaydı daha yeni bir sürüm yazdıysa ne yorumlanır ne ezilir; ekranda yazar.
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
-- **Hikâye yerleri hazırdır.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur; hikâye dalı şema göçü istemez. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
+- **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
+- **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
+- Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.
 - Şema 8'de uyanış kademeleri, 500 ve 750 bayrakları ve bugünkü `dna` yoktu: ilerleme, altın, Kırık ve bütün yükseltmeler aynen taşınır; bayraklar yoldan hesaplanır, kademeler sıfırdan, alışkanlıklar nötrden başlar.
 - Şema 7 yolu 100 bölümde bitiriyordu: ilerleme aynen taşınır, geçilmiş Ayna kademeleri korunur. O sürüm yeni kaydı açmaz, yoksa 100'den ilerisini kırpardı.
 - Şema 6'da hikâye yoktu: ilerleme aynen taşınır, kahraman seçilmemiş gelir.
