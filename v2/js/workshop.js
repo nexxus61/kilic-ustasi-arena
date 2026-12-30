@@ -1,7 +1,7 @@
 /* ============================================================================
  * workshop.js — Demirci (501'den sonra Yasak Ocak) ve Ustalık: güçlenmenin iki sayfası. Kuralların sayılarını ekran metnine çevirir, seçimi kayda işler.
  * ==========================================================================*/
-import { CORE, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
+import { CORE, DEEP, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, kitOf, opensAt, priceOf, shardPrice, shardsIn, setStamp, setWeight, spentOn, takeApart, upgrade } from './core/forge.js';
 import { COST, EMBERS, EMBER_PARTS, TIERS, emberBlocked, emberOpen, forgeEmber, forgeName, setEmber, shardsLeft } from './core/embers.js';
 import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
 import { gearOf } from './core/gear.js';
@@ -23,18 +23,19 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
     visit(show, stop); show();
 
     function show() {
-      const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d);
+      const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d), melt = shardsIn(d);
       const change = (ok, sound) => { if (!ok) return; persist(); audio.play(sound); show(); };
       screen.show({
         gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s),
-        stats: [['Can', String(kit.hp)], ['Vuruş', kit.swing.map(c => Math.round(c.dmg)).join(' / ')], ['Kritik', `%${Math.round(kit.crit * 100)}`], ['Üç savuruş', `${secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0))} sn`]],
+        stats: [['Can', tr(kit.hp)], ['Vuruş', kit.swing.map(c => Math.round(c.dmg)).join(' / ')], ['Kritik', `%${Math.round(kit.crit * 100)}`], ['Tam zincir', `${secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0))} sn`]],
         weights: Object.entries(WEIGHTS).map(([id, w]) => ({ id, ad: w.ad, ne: w.ne, on: d.agirlik === id, run: () => change(setWeight(s, id), 'blok') })),
-        refund: back ? { text: `Parçaları Sök (${tr(back)} altın geri gelir)`, run: refund } : null,
+        refund: back ? { text: `Parçaları Sök (${tr(back)} altın${melt ? ` ve ${melt} Kırık` : ''} geri gelir)`, run: refund } : null,
         parts: Object.entries(PARTS).map(([id, p]) => {
-          const level = d.seviye[id], stop = blocked(s, id), price = stop === 'son' || stop === 'kilit' ? 0 : priceOf(level);
+          const level = d.seviye[id], stop = blocked(s, id), shut = stop === 'son' || stop === 'kilit', price = shut ? 0 : priceOf(level), shards = shut ? 0 : shardPrice(level);
+          const from = cap > DEEP && level >= DEEP ? DEEP : level < CORE || cap <= CORE ? 0 : CORE; // şerit yalnızca içinde olduğun dönemi çizer
           return {
-            id, ico: id, ad: p.ad, ne: p.ne, level, max: level < CORE || cap <= CORE ? CORE : MAX_LEVEL, from: level < CORE || cap <= CORE ? 0 : CORE, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, blocked: stop,
-            why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : '',
+            id, ico: id, ad: p.ad, ne: p.ne, level, max: { 0: CORE, [CORE]: DEEP, [DEEP]: MAX_LEVEL }[from], from, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, shards, blocked: stop,
+            why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : stop === 'kirik' ? `${shards - s.kirik} Kırık daha gerekiyor. Kırık, Ayna Düellosu'ndan gelir.` : '',
             run: () => change(upgrade(s, id), 'dovme'),
             stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) },
             ember: emberOpen(s) ? fracture(s, id, change) : null
@@ -51,7 +52,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
       };
     }
     async function refund() {
-      if (!await ask('Parçalar sökülsün mü?', `Bütün seviyeler ve damgalar sıfırlanır, harcadığın altının tamamı geri gelir.${emberOpen(getSave()) ? ' Kırılımların kalır.' : ''}`, 'Evet, sök') || !screen.canvas.isConnected) return;
+      if (!await ask('Parçalar sökülsün mü?', `Bütün seviyeler ve damgalar sıfırlanır, harcadığın altının ve Kırık'ın tamamı geri gelir.${emberOpen(getSave()) ? ' Kırılımların kalır.' : ''}`, 'Evet, sök') || !screen.canvas.isConnected) return;
       const back = takeApart(getSave()); persist(); toast(`${tr(back)} altın geri geldi.`); show();
     }
   }

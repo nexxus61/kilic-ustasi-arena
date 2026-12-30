@@ -4,9 +4,9 @@
  * ==========================================================================*/
 import { FAIR, FRIENDLY, HERO, ROLES, STAGGER, TICK, TRAPS, WALL_STUN, axesAt } from '../core/tuning.js';
 import { clamp, touches, turnTo } from '../core/geometry.js';
-import { ACT, ACTS, CURVES, HEAL, OPEN, PILOT, actGold, actOf, budgetAt, climbAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
+import { ACT, ACTS, CURVES, HEAL, OPEN, PILOT, actGold, actOf, climbAt, goldAt, growthAt, helpersAt, isBoss, lastAct, pressureAt, roomOf, roomPlan } from '../core/road.js';
 import { MOVE_NAMES, chiefAt } from '../core/bosses.js';
-import { CORE, MAX_LEVEL, PARTS, PRICE, STAMPS, STAMP_AT, WEIGHTS, capOf, freshForge, gainOf, kitOf, opensAt, priceOf, upgrade } from '../core/forge.js';
+import { CORE, DEEP, MAX_LEVEL, PARTS, PRICE, STAMPS, STAMP_AT, WEIGHTS, capOf, freshForge, gainOf, kitOf, opensAt, priceOf, shardPrice, upgrade } from '../core/forge.js';
 import { BRANCH_MAX, GATES, MASTERY, RULES, freshMastery, pointsOf, trained, withRules } from '../core/mastery.js';
 import { ELEMENTS, REACTIONS, TRAP_RUNE, reactionOf } from '../core/runes.js';
 import { CHARM } from '../core/charms.js';
@@ -311,8 +311,8 @@ export const MACHINES = Object.freeze([
     id: 'boss', grup: 'rakip', ico: 'kafa', ad: 'Perdenin bossu', ne: 'Boss iki hamle arasında ne kadar durur?', islev: ['enemies.movesFor', 'battle.watchBoss', 'road.helpersAt', 'enemies.backToRoam'],
     ayar: [cubuk('perde', 'Perde', 1, OPEN / ACT), cubuk('kalan', 'Canı', 5, 100, n => `%${n}`, 5)], bas: s => ({ perde: lastAct(s.enBolum), kalan: 100 }),
     hesap(v) {
-      const cfg = chiefAt(v.perde * ACT), pilot = v.perde <= PILOT / ACT && !cfg.buyuk, share = v.kalan / 100, rage = share <= cfg.rage.at, helpers = helpersAt(v.perde), called = helpers.filter(h => share <= h.at).length, a = axesAt(pressureAt(v.perde * ACT)), m = lab.measureBoss(v.perde, share);
-      return { zincir: [ilk(`${MOVE_NAMES[Object.keys(cfg.moves)[0]]} sonrası`, Object.values(cfg.moves)[0].rest), carp('Baskı', a.rest), carp('Öfke', rage ? cfg.rage.rest : 1)], birim: 'sn', yani: `${cfg.ad}. ` + (rage ? `Öfkeli: ${kat(cfg.rage.speed)} hızlı yürür, hamlelerinin ${pct(cfg.rage.combo)} kadarını ardı ardına bağlar.` : `Canı ${pct(cfg.rage.at)} olunca öfkelenir.`), motor: { ad: 'Yardım çağrısı', beklenen: called, olculen: m.calls, pay: 0 }, cizim: { tip: 'boss', can: share, isaret: [...helpers.map(h => ({ at: h.at, roller: h.list })), { at: cfg.rage.at, ofke: true }], hamle: pilot ? Object.entries(ROLES.bekci.moves).map(([k, m]) => ({ ad: MOVE_NAMES[k], on: !!cfg.moves[k], from: m.from })) : Object.keys(cfg.moves).map(k => ({ ad: MOVE_NAMES[k], on: true })) } };
+      const cfg = chiefAt(v.perde * ACT), pilot = v.perde <= PILOT / ACT && !cfg.buyuk, share = v.kalan / 100, rage = share <= cfg.rage.at, helpers = cfg.sevgili ? [] : helpersAt(v.perde), called = helpers.filter(h => share <= h.at).length, a = axesAt(pressureAt(v.perde * ACT)), m = lab.measureBoss(v.perde, share);
+      return { zincir: [ilk(`${MOVE_NAMES[Object.keys(cfg.moves)[0]]} sonrası`, Object.values(cfg.moves)[0].rest), carp('Baskı', a.rest), carp('Öfke', rage ? cfg.rage.rest : 1)], birim: 'sn', yani: `${cfg.ad}. ` + (cfg.sevgili ? 'Seçmediğin kahramandır: kendi stiliyle dövüşür, yardım çağırmaz.' : rage ? `Öfkeli: ${kat(cfg.rage.speed)} hızlı yürür, hamlelerinin ${pct(cfg.rage.combo)} kadarını ardı ardına bağlar.` : `Canı ${pct(cfg.rage.at)} olunca öfkelenir.`), motor: { ad: 'Yardım çağrısı', beklenen: called, olculen: m.calls, pay: 0 }, cizim: { tip: 'boss', can: share, isaret: [...helpers.map(h => ({ at: h.at, roller: h.list })), { at: cfg.rage.at, ofke: true }], hamle: pilot ? Object.entries(ROLES.bekci.moves).map(([k, m]) => ({ ad: MOVE_NAMES[k], on: !!cfg.moves[k], from: m.from })) : Object.keys(cfg.moves).map(k => ({ ad: MOVE_NAMES[k], on: true })) } };
     }
   },
 
@@ -382,9 +382,9 @@ export const MACHINES = Object.freeze([
     id: 'bedel', grup: 'kazanc', ico: 'ors', ad: 'Dövme bedeli', ne: 'Sıradaki seviye kaç altın?', islev: ['forge.priceOf', 'forge.upgrade', 'forge.blocked', 'forge.spentOn', 'forge.takeApart'],
     ayar: [cubuk('seviye', 'Şimdiki seviye', 0, MAX_LEVEL - 1, n => `Sv. ${n}`)], bas: s => ({ seviye: Math.min(MAX_LEVEL - 1, s.demirci.seviye.namlu) }),
     hesap(v) {
-      const late = v.seviye >= CORE, { base, step } = late ? PRICE.late : PRICE, k = v.seviye - (late ? CORE : 0), zincir = [ilk(late ? `${CORE}. seviyeden sonra` : 'Taban', base, 0), topla(`${k} seviye`, step * k, 0)], s = freshSave(); s.enBolum = OPEN; s.altin = 1e5; s.demirci.seviye.namlu = v.seviye; upgrade(s, 'namlu');
+      const late = v.seviye >= CORE, deep = v.seviye >= DEEP, { base, step } = deep ? PRICE.deep : late ? PRICE.late : PRICE, from = deep ? DEEP : late ? CORE : 0, k = v.seviye - from, zincir = [ilk(late ? `${from}. seviyeden sonra` : 'Taban', base, 0), topla(`${k} seviye`, step * k, 0)], s = freshSave(); s.enBolum = OPEN; s.altin = 1e5; s.kirik = 99; s.demirci.seviye.namlu = v.seviye; upgrade(s, 'namlu');
       const all = curve(MAX_LEVEL, n => priceOf(n - 1)), sum = all.reduce((a, b) => a + b, 0);
-      return { zincir, birim: 'altın', yani: `Bir parçayı sonuna kadar dövmek ${tr(sum, 0)} altın tutar. Sökersen hepsi geri gelir.`, motor: { ad: 'Keseden çıkan', beklenen: total(zincir), olculen: 1e5 - s.altin, pay: 0 }, cizim: { tip: 'sira', ad: 'Seviye seviye bedel', dar: true, kutu: all.map((x, i) => ({ ad: String(i + 1), x, on: i === v.seviye })) } };
+      return { zincir, birim: 'altın', yani: `Bir parçayı sonuna kadar dövmek ${tr(sum, 0)} altın tutar.${shardPrice(v.seviye) ? ` Bu eşik ayrıca ${shardPrice(v.seviye)} Kırık ister.` : ''} Sökersen hepsi geri gelir.`, motor: { ad: 'Keseden çıkan', beklenen: total(zincir), olculen: 1e5 - s.altin, pay: 0 }, cizim: { tip: 'sira', ad: 'Seviye seviye bedel', dar: true, kutu: all.map((x, i) => ({ ad: String(i + 1), x, on: i === v.seviye })) } };
     }
   },
   {

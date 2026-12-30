@@ -13,8 +13,9 @@ import { ACT, OPEN, growthAt, isBoss, pressureAt, roomPlan } from './core/road.j
 import { kitOf } from './core/forge.js';
 import { calm, portrait } from './practice.js';
 import { gearOf } from './core/gear.js';
+import { HEROES } from './core/story.js';
 import { roomOf, runBoard, runBout, runRace, yard } from './atlas-scenes.js';
-import { el, keyed, line, tool } from './shell/ui.js';
+import { el, keyed, line, pickable, tool } from './shell/ui.js';
 import { icon } from './shell/icons.js';
 import { showRoomFrame } from './shell/atlas-screen.js';
 import { fnChip, showButtons, showFunctions, showLinks } from './shell/atlas-views.js';
@@ -41,7 +42,13 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
 
   function open(id, what) {
     stop?.(); stop = null; frame.shut(); now = id; frame.tab(id, TABS.find(t => t.id === id).ne);
+    if (id === 'dugme' || id === 'zorluk') frame.view.append(tester(() => open(id)));
     stop = SHOW[now](frame.view, what);
+  }
+  /* Yalnızca test içindir: seçim ekranı gelene kadar iki kahramanın kiti burada denenir. Kaydın kopyasını değiştirir, gerçek kayda dokunmaz. */
+  function tester(again) {
+    const now = save.hikaye.seciliKarakter;
+    return el('div', { className: 'segs', role: 'group', 'aria-label': 'Test kahramanı' }, ...[[null, 'Ortak kit'], ...Object.entries(HEROES).map(([id, h]) => [id, h.ad])].map(([id, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { save.hikaye.seciliKarakter = id; again(); } }), id === now, `test-${id || 'ortak'}`)));
   }
   const live = {
     steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gearOf(save)), ...more }),

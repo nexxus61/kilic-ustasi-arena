@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { button, coin, el, keyed, line, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
-import { bar, deal, socket } from './rune-screen.js';
+import { deal, socket, stepRow } from './rune-screen.js';
 
 const charm = id => icon(id, 'ico charm');
 
@@ -22,7 +22,7 @@ export function showBoons({ onBack }) {
         el('section', { className: 'card' }, el('h2', { textContent: v.title }), v.slots && el('div', { className: 'segs slots two', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(s => socket(s, charm))), line(v.note),
           el('div', { className: 'melds', role: 'group', 'aria-label': v.title }, ...v.items.map(boon)),
           el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: v.pick.ad }), el('small', { textContent: v.pick.why || v.pick.state })), deal(v.pick))),
-        v.ranks.length > 0 && el('section', { className: 'card' }, el('h2', { textContent: `${v.pick.ad} gücü` }), ...v.ranks.flatMap(r => [bar(r.steps, r.ad), el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: r.ne }), el('small', { textContent: `${r.ad}: ${r.why}` })), deal(r, r.k))])));
+        v.ranks.length > 0 && el('section', { className: 'card' }, el('h2', { textContent: `${v.pick.ad} gücü` }), ...v.ranks.flatMap(stepRow)));
     }
   };
 }

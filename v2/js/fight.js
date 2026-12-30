@@ -16,8 +16,8 @@ const nameOf = id => (ROLES[id] || TRAPS[id]).ad; // rakip veya tuzak
 const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
- * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onBegin(w): savaş kuruldu, haberleri dinlenebilir • onRoom(w, bölüm), onPause(w), onLost(w): kaydın işleneceği anlar
- * onResult(w, { again, leave }): { heading, record, gains, rows, note, actions } • onLeave(): ekran kapandı */
+ * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onBegin(w): savaş kuruldu, haberleri dinlenebilir • onRoom(w, bölüm, iz), onPause(w), onLost(w): kaydın işleneceği anlar
+ * onResult(w, { again, leave }): { heading, record, gains, rows, news, note, actions } • onLeave(): ekran kapandı */
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
@@ -79,7 +79,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
       if (e.type === 'oda') enter(e.room);
       if (e.type === 'yenilgi') { feel.buzz([60, 50, 120]); onLost(w); } // hemen: sonuç ekranını beklemeden kapatan yenilgiden kaçamasın
       if (e.type === 'temiz') {
-        if (e.bolum) onRoom(w, e.bolum);
+        if (e.bolum) onRoom(w, e.bolum, e.iz);
         if (gold) screen.gold(gold());
         if (quality.settle()) layout(); // çözünürlük yalnızca iki oda arasında değişir
       }
@@ -126,7 +126,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     screen.result({
       heading: out.heading || (won ? 'Kazandın' : 'Yenildin'), record: out.record,
       won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${calledOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
-      notes: [out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
+      notes: [out.news, out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
     });
   }
   function stop() { if (stopped) return; halt(); stopped = true; observer?.disconnect(); window.removeEventListener('keydown', onKey); input.clear(); screen.leave(); }

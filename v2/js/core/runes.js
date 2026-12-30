@@ -1,5 +1,5 @@
 /* ============================================================================
- * runes.js — Rünler: üç savuruşun üç yuvası, beş element, on tepkime. Savuruş rakipte iz bırakır; ize başka element değince
+ * runes.js — Rünler: üç yuva (savuruşlar ve DÖN), beş element, on tepkime. Savuruş rakipte iz bırakır; ize başka element değince
  * iz tükenir ve tepkime olur. Tuzaklar da element taşır. Savaşa yalnızca hooks.js üzerinden bağlanır.
  * ==========================================================================*/
 import { HERO, TRAPS } from './tuning.js';
@@ -21,7 +21,7 @@ export const ELEMENTS = Object.freeze({
 export const SLOTS = Object.freeze([1, 2, 4]);                                                    // yuvanın açıldığı perde • üçüncüsü DÖN'e de işler
 export const TRAP_RUNE = Object.freeze({ ates: 'kor', buz: 'ayaz', yildirim: 'simsek', diken: 'pas' }); // tuzağın elementi
 export const MARK = 4, COOL = 1.1;                                                                 // izin ömrü • aynı rakipte iki tepkime arası
-/* dmg: ilk savuruşun katı • poise: Balçak ile büyür • r: yayıldığı alan • time: süresi. Her biri düz hasar değil, ayrı bir iş yapar. */
+/* dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür • r: yayıldığı alan • time: süresi. Her biri düz hasar değil, ayrı bir iş yapar. */
 export const REACTIONS = Object.freeze({
   buhar: Object.freeze({ ad: 'Buhar', of: ['kor', 'ayaz'], ne: 'Patlar ve çevredekileri savurur.', r: 125, dmg: 0.8, poise: 14, push: 330 }),
   kivilcim: Object.freeze({ ad: 'Kıvılcım', of: ['kor', 'simsek'], ne: 'En yakın iki rakibe sıçrar, onlara Kor izi bırakır.', r: 230, dmg: 0.9, poise: 12, push: 40, jumps: 2 }),
@@ -38,7 +38,7 @@ const PAIR = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [[...
 export const reactionOf = (a, b) => PAIR[[a, b].sort().join()] || '';
 
 /* ==================== KAYIT ==================== */
-export const freshRunes = () => ({ acik: [], yuva: SLOTS.map(() => '') });
+export const freshRunes = () => ({ acik: [], yuva: SLOTS.map(() => ''), asim: Object.fromEntries(Object.keys(ELEMENTS).map(id => [id, 0])) }); // asim: Rün Aşımı'nın kademesi (awaken.js)
 export const isElement = id => typeof id === 'string' && Object.hasOwn(ELEMENTS, id);
 export const runeLock = (save, id) => lockOf(save, ELEMENTS[id], id, save.runler.acik);
 export const slotOpen = (save, i) => passed(save) >= SLOTS[i];
@@ -54,8 +54,8 @@ export const reachable = runes => Object.keys(REACTIONS).filter(id => REACTIONS[
 /* ==================== SAVAŞ ==================== */
 /* Takımda rün yoksa hiç bağlanmaz: tuzağın elementi de o zaman uyur. */
 export function joinRunes(w) {
-  const { runes } = w.hero.kit; if (!runes.some(Boolean)) return;
-  const touch = (_, n) => { const el = n.kind === 'vur' ? runes[n.step] : n.kind === 'don' ? runes[2] : n.kind === 'tuzak' ? TRAP_RUNE[n.trap] : ''; if (el) imbue(w, n.foe, el); };
+  const { runes, yuva } = w.hero.kit; if (!runes.some(Boolean)) return;
+  const touch = (_, n) => { const el = n.kind === 'vur' ? runes[yuva[n.step]] : n.kind === 'don' ? runes[2] : n.kind === 'tuzak' ? TRAP_RUNE[n.trap] : ''; if (el) imbue(w, n.foe, el); };
   listen(w, { isabet: touch, blok: touch }); // kalkana çarpan kılıç da iz bırakır
 }
 const onIce = (w, e) => w.traps.some(t => TRAPS[t.kind].slow && touches(t.area, e.x, e.y, 0));
@@ -68,15 +68,15 @@ export function imbue(w, e, el) {
 }
 export function react(w, e, id) {
   const { x, y } = e, c = REACTIONS[id];
-  afflict(e, 'yorgun', COOL); w.tally.reactions++;
+  afflict(e, 'yorgun', COOL * (w.hero.kit.tepkimeAra || 1)); w.tally.reactions++;
   const to = DO[id](w, e, c) || null; // sıçradığı yerler
   tell(w, 'tepkime', x, y, { id, r: c.r || 0, to, foe: e });
 }
 const near = (w, e, r) => w.enemies.filter(f => alive(f) && Math.hypot(f.x - e.x, f.y - e.y) < r + f.r);
 /* from: itişin geldiği yer. Vuruş takımın gücüyle büyür, kalkan tutmaz. */
 function strike(w, e, c, from) {
-  const { swing } = w.hero.kit;
-  hitEnemy(w, e, { dmg: c.dmg * swing[0].dmg, poise: c.poise * swing[0].poise / HERO.swing[0].poise, push: c.push, x: from.x, y: from.y, kind: 'tepkime', heavy: true, through: true });
+  const { base } = w.hero.kit;
+  hitEnemy(w, e, { dmg: c.dmg * base.dmg, poise: c.poise * base.poise / HERO.swing[0].poise, push: c.push, x: from.x, y: from.y, kind: 'tepkime', heavy: true, through: true });
 }
 const DO = {
   buhar(w, e, c) { const from = { x: e.x, y: e.y }; for (const f of near(w, e, c.r)) strike(w, f, c, f === e ? w.hero : from); },

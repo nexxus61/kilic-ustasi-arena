@@ -5,7 +5,7 @@ import { HERO } from './tuning.js';
 import { alive, heal, hitEnemy, tell } from './combat.js';
 import { afflict } from './status.js';
 
-/* every: iki etki arası • dmg: ilk savuruşun katı • heal: canının payı, oda bütçesinden düşer • most: aynı anda en çok */
+/* every: iki etki arası • dmg: ortak ölçünün katı • heal: canının payı, oda bütçesinden düşer • most: aynı anda en çok */
 export const FIELDS = Object.freeze({
   koz: Object.freeze({ r: 78, time: 3, every: 0.5, dmg: 0.22, poise: 3, most: 3 }),
   siginak: Object.freeze({ r: 128, time: 4, every: 0.5, heal: 0.01, most: 1 })
@@ -22,8 +22,8 @@ export const under = (w, f) => w.enemies.filter(e => alive(e) && inside(f, e));
 /* Aralıkla işleyenler */
 const WORK = {
   koz(w, f, c) {
-    const { swing } = w.hero.kit;
-    for (const e of under(w, f)) hitEnemy(w, e, { dmg: c.dmg * swing[0].dmg, poise: c.poise * swing[0].poise / HERO.swing[0].poise, push: 0, x: f.x, y: f.y, kind: 'koz', heavy: false, through: true });
+    const { base } = w.hero.kit;
+    for (const e of under(w, f)) hitEnemy(w, e, { dmg: c.dmg * base.dmg, poise: c.poise * base.poise / HERO.swing[0].poise, push: 0, x: f.x, y: f.y, kind: 'koz', heavy: false, through: true });
   },
   siginak(w, f, c) { if (inside(f, w.hero)) heal(w, c.heal); }
 };

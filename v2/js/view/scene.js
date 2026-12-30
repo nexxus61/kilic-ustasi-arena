@@ -9,7 +9,8 @@ import { createCamera } from './camera.js';
 import { WHOLE, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEcho, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
-import { drawTraps } from './snares.js';
+import { drawSeals, drawTraps } from './snares.js';
+import { LOVER } from '../core/lover.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
 import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
@@ -59,7 +60,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       g.drawImage(floor, ox + Math.round(area.x * scale), oy + Math.round(area.y * scale));
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock);
+      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, LOVER.muhur.warn);
       drawOmen(g, h, h.dx_, h.dy_);
       for (const e of w.enemies) { drawSpawn(g, e); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
       fx.drawCoins(g); trail(h, dt);

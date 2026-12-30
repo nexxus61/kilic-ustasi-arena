@@ -1,7 +1,8 @@
 # Kırık Yemin: Kırk Yedinci Döngü — teknik anlatı şartnamesi
 
 Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adlar ve tetikler `js/core/story.js`'te, dövüş stilleri `js/core/fighter-kits.js`'te, metinler `data/story/`'dedir.
-**Yazılan:** yalnızca iskelet (Dilim 0). Oyunda görünen hiçbir şey değişmedi: seçim ekranı, sığınak konuşmaları, sahneler ve ikinci stil kendi dilimlerinde gelir.
+**Yazılan:** iskelet (Dilim 0) ve mekanik çekirdek: iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000'in düelloları. **Yazılmayan:** seçim ekranı, sığınak konuşmaları, sahneler ve
+karakterlerin yeni görünüşü. Katsayılar kalibrasyon öncesidir; bot ölçümüyle ayarlanır.
 
 ## Kahramanlar
 
@@ -28,7 +29,20 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 | DÖN'ün toplam hasarı, bekleyişi ve menzili | Alaz tek tur ve iter; Sera iki tur, itmez (`tur`) |
 | Üç seçmeli ulti, hazırlığı ve yükseltmeleri | Pasif, ultinin üst kimliği (Yemin), kılıç, iz, ses |
 
-- **Pasif bütçenin dışındadır.** Kızgın Uç ve Akış'ın gücü belgede sayı olarak yoktur; ikinci stil yazılırken birlikte ölçülür.
+- **Savaşa giriş.** Seçilen kahramanın kontratını `gear.js` → `kitOf` takıma çevirir. Kahraman seçilmemişse ortak kit kullanılır ve hiçbir sayı değişmez. Seçim ekranı gelene kadar iki kit
+  Motor Odası'nın **test anahtarıyla** (Düğmeler ve Zorluk) denenir; anahtar kaydın kopyasını değiştirir, kayda yazmaz.
+- **Ortak ölçü.** Ulti, rün, tılsım, kostüm, kırılım, uyanış ve pasif darbeleri `kit.base` ile büyür; kahramanın kendi ilk savuruşuyla değil. `base` iki kahramanda da aynıdır.
+- **Bitirici.** "Üçüncü savuruş" diye bir kural yoktur: `isComboFinisher(kit, adım)` Alaz'da ikinci, Sera'da üçüncü savuruşu söyler. İsabet veya bitirici başına işleyen her şey `kit.pay` ile çarpılır,
+  seri vuran da ağır vuran da saniyede aynı karşılığı alır.
+
+| | Alaz — Kor Kesimi | Sera — Gümüş Akış |
+|---|---|---|
+| Zincir | Geniş yatay süpürme → ağır dikey yarık | Hızlı kesik → ters kesik → ileri delici saplama |
+| Yay ve erişim | ~140°, standart | ~95°, ucu %15–20 daha uzun |
+| DÖN | Tek ağır 360° darbe, hafif iter | Çift hızlı 360° kesik, itmez |
+| Pasif | **Kızgın Uç:** menzilin dış %30'uyla veya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkanı kırar ve ek darbe vurur. İç beklemesi vardır | **Akış:** darbe yemeden bitirici veya kusursuz ATIL bir yük verir (en çok 3). Dolunca sıradaki bitirici veya DÖN 3 saniyelik Gümüş Kanama bırakır ve yükü harcar; darbe yükü siler |
+
+- **Pasif bütçenin dışındadır** (`core/instinct.js`, sayıları `pasif.olcu`): ikisinin katkısı birbirine yakındır, birim testi motorda ölçer.
 
 ## Yemin: ultinin üst kimliği (kilitli)
 
@@ -54,17 +68,30 @@ Oyuncu üç ultiden (Kılıç Fırtınası, Yargı, Sığınak) birini seçer; Y
 | 2 — Kırık Yemin, 501–1000 | Kırık Eşik, Unutulmuş Döngüler, Kanlı Ay Çemberi, Dilsiz Boşluk, Bininci Kılıç | Kırık Yemin | `bos` |
 
 - **Büyük bosslar** her çağın 50. ve 100. odasındadır (`bossAt`). Aradaki perde bossları şimdiki gibi kalır.
-- **Kitabı bölüm sayısı değil sahne açar.** 500 temizlenir, ihanet sahnesi biter, `kitap` 2 ve `lobiDurumu` `bos` olur. 500'ü yenip oyunu kapatan sahneyi dönünce görür; görmeden 501'e giremez.
-- **Köprü.** İhanet sahnesi henüz yazılmadı. O gelene kadar 501'e `crossGate` geçirir: menü bir kez "Büyük Kapı açıldı" diye sorar, ihanetten söz etmez. Kitap 2 olur, `kopru` yanar. Sahne geldiğinde
-  `dueScene` onu 640'a varmış oyuncuya da sorar; `seeScene` borcu kapatır. Sahnenin dalında kapı sorusu kalkar, `kopru` alanı eski kayıtlar için durur.
+- **Kitabı 500 zaferi açar.** Oda temizlenince `kitap` 2, `lobiDurumu` `bos` ve `ihanetGecildi` aynı kayıt yazmasında döner (`save.js` → `clearRoom` → `story.js` → `advanceStory`). Hiçbir altın, Kırık veya yükseltme
+  silinmez. Sonuç kartı şimdilik tek satırla haber verir: teknik yer tutucudur.
+- **Köprü.** İhanet sahnesi henüz yazılmadı; 500'ü geçen kayıtta `kopru` yanar, sahne borçtur. Sahne geldiğinde `dueScene` onu 640'a varmış oyuncuya da sorar, `seeScene` borcu kapatır.
 - **Geçilmiş bölümü yeniden oynamak** hikâyeyi geri almaz: sahne bir kez oynar, kitap değişmez.
 - **Yenilgi** iki kitapta da perdenin ilk odasına döndürür; değişen, seni kimin çektiğidir (`BOOKS` → `ceken`). Birinci Kitap'ta Sevgili'nin elidir. İkinci Kitap'ta bir insan değil, göğsündeki **Kırık Yemin Mührü**'dür:
   Çember yarım kalmış yeminin sahibini, hesap kapanmadan ölüme bırakmaz. Oyuncu boş sığınağın soğuk taşında, kül öksürerek tek başına uyanır; sıcak karşılama ve teselli sözü yoktur.
 - **Çalınan kılıç güç götürmez (kilitli).** İhanet hiçbir altını, Demirci seviyesini, damgayı veya yükseltmeyi silmez, düşürmez. Obsidyen kırığına 500 odalık bilek ustalığı işler; eski kılıçtaki gizli aktarım damgası da kalktığı için
   çalınan pay ilk kez bütünüyle sana akar. Değişen yalnızca kimliktir: Demirci'nin adı ve yüzü **Yasak Ocak** olur (`BOOKS` → `ocak`). Sahnede birikimin Sevgili'ye akması görüntüdür, sayıya dokunmaz.
 
-**550'den sonra ilerleme.** Kalıcı güç 550'de biter: ocağın son közü. Sonrası yataydır: Yasak Ocak'ın mekanik kırılımları (`core/embers.js`) yeni yapı verir, düz çarpan vermez. Çatlak Rünler ve uyanmış tılsımlar hikâye dalına kalır.
-Usta oyuncu az kaynakla çıkar, sabırlı ortalama oyuncu da doğru yapıyla 1000'i bitirebilir. Hiçbir bölüm yalnızca kaynakla veya yalnızca bilekle geçilen bir duvar olmaz.
+## Uyanış Katmanı: 501–1000
+
+Oyun 1000'e kadar her yönden gelişir ama bedel ve rakip sertleşir. Dört sütun vardır; hepsi 500 zaferiyle açılır, hiçbiri 1–500'ün yatırımını silmez:
+
+| Sütun | Ne verir | Bedel |
+|---|---|---|
+| **Yasak Ocak** (Demirci) | Seviye 61–110; son seviye 991'de. Her seviye bir öncekinden az güç verir | Altın; 70, 80, 90, 100 ve 110. seviyede Kırık da |
+| **Kostüm Uyanışı** | Her kostümün ikinci, taktiksel özelliği: ATIL toparlanması, tuzak direnci, bitirici, pasif desteği… | Altın ve Kırık |
+| **Rün Aşımı** | İzin etkisi derinleşir; ikinci kademede koşullu ek tetik | Altın ve Kırık |
+| **Kırık Yemin Evrimi** | Üç ultinin her birine üç iş: dolum temposu, zırh parçalama, kullandıktan sonra kalan etki | Altın ve Kırık |
+
+- Son üçünün üçer kademesi vardır; 500, 650 ve 800 geçilince açılırlar. Ham can, darbe veya kritik vermezler.
+- **Tılsımlar yükseltilmez:** v2'de basamağı olmayan sabit pasiflerdir ve öyle kalır. Ustalık'ın puanı da 550'de biter.
+- Yasak Ocak'ın **kırılımları** (`core/embers.js`) ayrı durur ve sürer.
+- Usta oyuncu az kaynakla çıkar, sabırlı ortalama oyuncu da doğru yapıyla 1000'i bitirebilir. Hiçbir bölüm yalnızca kaynakla veya yalnızca bilekle geçilen bir duvar olmaz.
 
 ## Sahne Yönetmeni
 
@@ -94,9 +121,22 @@ Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 
 ## Final
 
-1000'in düellosu iki fazdır: önce senin Birinci Kitap'taki DNA'nla, sonra Sevgili'nin kendi stili ve Taht'ın gücüyle. Elindeki, 500'de çaldığı Yemin Kılıcı'dır. 750 aynı rakibin yarım kalan düellosudur; kaçar, ölmez.
+İki yüzleşmenin bossu da **oyuncunun seçmediği kahramandır** ve onun kitiyle dövüşür (`core/lover.js`): Alaz'ın karşısında Sera'nın üçlü zinciri ve çift DÖN'ü, Sera'nın karşısında Alaz'ın ikili ağır zinciri. Her
+vuruşu öteki bosslar gibi önce uyarır; yardımcı çağırmaz.
 
-1000 temizlenince seçim sorulur; `chooseEnding` bir kez yazar, geri alınmaz. Yalnızca ilerlemeyi sıfırlayan başka final görür.
+| | 750 — İlk Yüzleşme | 1000 — Taçlı Sevgilin |
+|---|---|---|
+| Faz | Tek | İki |
+| Stil | Karşıt kit | Karşıt kitin tam ustalığı: daha geniş yay ve çember, bir de Yemin hamlesi |
+| Savaş DNA'sı | En baskın 1 alışkanlık, hamle ağırlığı en çok %15 | En baskın 2 alışkanlık, en çok %12 |
+| Eşik | Can %30: savaş anında kesilir, **kaçar, ölmez** | Can %50: can yenilenmez, 1,2 sn dokunulmazlık ve hafif itme |
+| Sonrası | Tam zafer ve ödül, 751 açılır, `ilkYuzlesmeGecildi` yazılır | Artan tempo ve yerde uyarı çizgisiyle beliren **Bozuk Tutulma mühürleri** |
+
+- **Eşik delinmez.** Rakibin canı yalnızca `combat.js` → `wound`'dan azalır; ulti, kanama, iz, pasif ve İnfaz dahil hiçbir yol eşiğin altına inemez.
+- **Uyarlanma yalnızca sıklıktır:** hangi hamlenin geleceğini biraz değiştirir; uyarı süresini, darbeyi ve hızı değiştirmez.
+- Elindeki, 500'de çaldığı Yemin Kılıcı'dır. Kaçış, faz geçişi ve final seçimi şimdilik kısa teknik yer tutuculardır; sahneleri sonra gelir.
+
+1000 temizlenince seçim sorulur (sonuç kartı ve ana menü → **Son Mühür**); seçmeden çıkana menü yeniden sorar. `chooseEnding` bir kez yazar, geri alınmaz. Yalnızca ilerlemeyi sıfırlayan başka final görür.
 
 | Kimlik | Final | Unvan | Giysi |
 |---|---|---|---|
@@ -117,8 +157,20 @@ Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 Her sistem 500'e kadar sıcak görünür, sonra anlamı döner. Eşikleri ve izledikleri kayıt alanı `data/story/ipuclari.js`'tedir. Belgenin sayı vermediği eşikler (Demirci 10. seviye, Ayna 4. kademe,
 rün için 10 ve Ustalık için 6 puan) öneridir. Rünlerin kendi ustalığı yoktur; rün yazıları harcanan Ustalık puanıyla çözülür.
 
-**Savaş DNA'sı.** Belgede 1000'in ilk fazı, Sırça'nın 1–500 arasında kaydettiği alışkanlıklarla dövüşür. Şimdiki Ayna yalnızca o anki savaşa bakar, hiçbir şey saklamaz. Kayıttaki `dna` bunun yeridir
-(kaçış yönü, ritim, tereddüt). Kaydı Ayna Düellosu yazar, yalnızca Birinci Kitap'ta; ihanetten sonra donar. Ayna'nın bugünkü aklını ve gücünü değiştirmez.
+## Savaş DNA'sı
+
+`core/dna.js` her bölümün sonunda dört alışkanlığı ölçer ve kayan ortalamaya katar (yeni bölümün payı beşte bir; ilk bölümler düz ortalamadır). Hepsi 0–1'dir, 0,5 nötrdür:
+
+| Ölçüt | Neyi ölçer | 0 | 1 |
+|---|---|---|---|
+| `atilSikligi` | Saniyedeki ATIL | az kaçar | sık kaçar |
+| `donOrani` | Dolabilen DÖN'lerin kaçının kullanıldığı | DÖN'ü saklar | doldukça döner |
+| `mesafeTercihi` | En yakın rakibe ortalama uzaklık | dibine girer | uzak durur |
+| `ultiZamanlamasi` | Dolu ultinin bekleyişi | dolunca basar | bekletir |
+
+- **Deterministiktir:** aynı savaş hep aynı ölçümü verir. Üç saniyeden kısa bölüm ölçülmez; ulti hiç dolmadıysa o ölçüt ortalamaya katılmaz.
+- Ölçüm bölümün ilerlemesiyle aynı yazmada kayda girer. Yalnızca yol yazar; antrenman ve Ayna Düellosu yazmaz, Ayna'nın aklı ve gücü ondan etkilenmez.
+- **Baskın alışkanlık** nötrden en uzak olandır (`habitsOf`); 750 ve 1000 onu okur.
 
 ## Kayıt: `hikaye`
 
@@ -131,12 +183,14 @@ lobiDurumu        'sicak' | 'bos'             her zaman kitapla birlikte değiş
 acilanAnilar      [açılan anılar]
 finalSecimi       null | 'affet' | 'infaz' | 'muhurle' | 'reddet'
 kopru             true: 501'e ihanet sahnesi izlenmeden geçildi, sahne borçtur
+ihanetGecildi     true: 500 zaferi kazanıldı, İkinci Kitap açık
+ilkYuzlesmeGecildi  true: 750 zaferi kazanıldı
 sahne             { sahne: görüldü mü }       ihanet500: 500/501 geçişi • lobi501: sığınağın ilk dönüşümü
-dna               { ornek, kacis: −1…1, ritim: 0…1, tereddut: 0…1 }
+dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi }   hepsi 0…1, ornek: ölçülen bölüm sayısı
 ```
 
 - Şema 6 ve öncesi hikâyesiz gelir: ilerleme aynen kalır, kahraman ilk savaştan önce sorulur.
-- Yolun yetişmediği kitap, sahne, anı ve final onarımda düşer. 501 ve sonrası her zaman İkinci Kitap'tır; ihaneti görmemiş kayıtta `kopru` yanar.
+- Yolun yetişmediği kitap, sahne, anı ve final onarımda düşer. 500'ü geçmiş her kayıt İkinci Kitap'tadır; ihaneti görmemiş olanda `kopru` yanar.
 - **Cinsiyet ayrı alan değildir:** seçilen kahramandan okunur (`HEROES[id].cinsiyet`), kayıtta ikisi ayrışamaz.
 - **Admin önizlemesi.** `previewStory(kayıt, bölüm, kahraman)` o bölüme gelinmiş gibi bir kopya kurar: öncekiler görülmüş, o bölümün sahnesi bekler. `storyOf(kayıt)` Hikâye Durumu ekranının özetidir. Kopya hiçbir zaman saklanmaz.
 
@@ -160,16 +214,13 @@ dna               { ornek, kacis: −1…1, ritim: 0…1, tereddut: 0…1 }
 
 Bugünkü kod ile belgenin buluştuğu yerler. Her biri kendi diliminde kapanır ve buradan silinir.
 
-**Dilim 2 — ikinci stil**
-- Üç savuruş koda yazılıdır: `mastery.js` (`swing[2]`; iki savuruşta Geniş Yay, Saplama ve Bel Kır hata verir), `costumes.js` (Kızıl Pelerin), `hero.js` ve `view/reactions.js` (ağır vuruş), `view/figures.js`, `practice.js`,
-  Motor Odası. Hepsi "zincirin son savuruşu" olmalıdır. Rün yuvaları kontrattadır (`yuva`): Alaz'da üçüncü yuvayı yalnızca DÖN taşır.
-- Ulti, rün, kostüm ve bazı Ustalık kuralları gücünü `swing[0].dmg`'den alır. Ağır vuran Alaz'da bunlar kendiliğinden 1,65 kat, Sera'da 0,84 kat olurdu: ölçü `SHARED.birim` olmalıdır.
-- İsabet başına dolan her şey (ulti, Tel Kabza, Yel Kaftanı, Sur Zırhı, Simya) `kit.isabet` ile çarpılır; DÖN'ün payı da `tur`'a bölünür. Yoksa Sera, Alaz'dan iki kat hızlı doldurur.
-- Kızgın Uç ile Uzun Namlu (ucuyla vurma), Akış ile Ritim Tut ve Testere Ağız benzer iş yapar; birlikte ölçülür.
+**Dilim 2 — ikinci stil** (mekaniği çözüldü; seçim ekranı, iki simge ve görünüşler kaldı)
+- Kızgın Uç ile Uzun Namlu (ucuyla vurma), Akış ile Ritim Tut ve Testere Ağız benzer iş yapar; bot kalibrasyonunda birlikte ölçülür.
+- Yarıda kalan her "savuruş" metni iki kahramana da uymalıdır; Motor Odası'nın hesap makineleri ortak kiti anlatır.
 
 **Yol 1000'e açıldı** (çözüldü, ayrıntısı ARCHITECTURE.md → Yol ve boss)
 - Eğriler `PILOT`'a sabittir: ilk 100 bölümün sayıları değişmedi. Ayna'nın ilk altı kademesi eski perdelerinde kaldı; geçilmiş kademe ve açtığı görünüş korunur.
-- Demirci 541. bölümde, Ustalık 550'de sona varır; sonrası Yasak Ocak'tır.
+- Ustalık 550'de biter; Demirci ve öteki üç sütun Uyanış Katmanı'yla 1000'e kadar sürer. **500 sonrası rakip eğrisi bu yeni güce göre henüz ayarlanmadı:** bot kalibrasyonunun işidir.
 
 **Dilim 4 — ihanet**
 - Yasak Ocak kuruldu: kırılımlar `kirilim` alanında durur, Çatlak Özü `enBolum`'dan hesaplanır, `demirci` alanı aynen sürer (ARCHITECTURE.md → Yasak Ocak).

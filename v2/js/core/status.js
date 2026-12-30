@@ -2,9 +2,9 @@
  * status.js — Rakibin üstündeki geçici hâller: rünün bıraktığı iz ve tepkimelerin sonucu. Kurallar hâlleri tek tek bilmez;
  * hepsi dört çarpana iner ve her adımda yeniden hesaplanır.
  * ==========================================================================*/
-import { alive, kill } from './combat.js';
+import { alive, kill, wound } from './combat.js';
 
-/* soft: aldığı hasar • force: verdiği hasar • frail: bozulan dengesi • haste: zamanının hızı • burn: saniyede verdiği can (ilk savuruşun payı)
+/* soft: aldığı hasar • force: verdiği hasar • frail: bozulan dengesi • haste: zamanının hızı • burn: saniyede verdiği can (ortak ölçünün payı)
  * boss: zamanı yavaşlatan hâlin bossa işleyen payı */
 export const STATUS = Object.freeze({
   boss: 0.4,
@@ -16,18 +16,19 @@ export function afflict(e, id, time) { e.tags[id] = Math.max(e.tags[id] || 0, ti
 
 /* Hâllerin saati. dt kahramanın zamanıdır; haste'i traps.js her adımın başında 1'e çeker. */
 export function wear(w, dt) {
+  const { asim } = w.hero.kit; // Rün Aşımı izin etkisini derinleştirir (awaken.js)
   for (const e of w.enemies) {
     e.soft = e.force = e.frail = 1;
     if (!alive(e)) continue;
     let burn = 0; const share = e.cfg.boss ? STATUS.boss : 1;
     for (const id of Object.keys(e.tags)) {
       if ((e.tags[id] -= dt) <= 0) { delete e.tags[id]; continue; }
-      const s = STATUS[id];
-      e.soft *= s.soft || 1; e.force *= s.force || 1; e.frail *= s.frail || 1; burn += s.burn || 0;
-      if (s.haste) e.haste *= 1 - (1 - s.haste) * share;
+      const s = STATUS[id], deep = asim?.[id] || 1, by = k => 1 + ((s[k] || 1) - 1) * deep;
+      e.soft *= by('soft'); e.force *= by('force'); e.frail *= by('frail'); burn += (s.burn || 0) * deep;
+      if (s.haste) e.haste *= 1 - (1 - s.haste) * deep * share;
     }
     if (!burn) continue;
-    e.hp -= burn * w.hero.kit.swing[0].dmg * dt; e.shown = 1;
+    wound(e, burn * w.hero.kit.base.dmg * dt);
     if (e.hp <= 0) kill(w, e, 'yanma');
   }
 }

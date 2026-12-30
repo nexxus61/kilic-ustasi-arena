@@ -14,12 +14,14 @@ import { freshDuel, tierCount, tierOpensAt } from './duel.js';
 import { COSTUMES, FIRST, STEPS, freshCostumes, isCostume, wearCostume } from './costumes.js';
 import { cleanDaily, freshDaily } from './daily.js';
 import { cleanShowcase, freshShowcase } from './showcase.js';
-import { cleanStory, freshStory } from './story.js';
+import { advanceStory, cleanStory, freshStory } from './story.js';
+import { cleanAwake } from './awaken.js';
+import { learn } from './dna.js';
 import { cleanEmbers, freshEmbers } from './embers.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 8; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı)
-const OLDER = [2, 3, 4, 5, 6, 7];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 9; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı
+const OLDER = [2, 3, 4, 5, 6, 7, 8];  // ilerlemesi taşınan eski şemalar
 const DAYS = 1e6; // gün sayısının üst sınırı
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -93,6 +95,7 @@ export function openSave(raw, now = 0) {
   }
   if (raw.v >= 7) cleanStory(save, raw.hikaye);
   if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
+  if (raw.v >= 9) cleanAwake(save, raw); // kitaba, kostüme, rüne ve ultiye bakar: en son
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };
@@ -106,9 +109,11 @@ function sameData(a, b) {
 }
 
 /* ==================== YOL ==================== */
-/* Oda temizlendi: ilerleme işlenir, perde sürüyorsa kaldığın yer sonraki odadır. life: sonraki odaya girerkenki can payı */
-export function clearRoom(save, bolum, life) {
+/* Oda temizlendi: ilerleme işlenir, perde sürüyorsa kaldığın yer sonraki odadır. life: sonraki odaya girerkenki can payı
+ * iz: odanın Savaş DNA'sı (dna.js). 500 ve 750'nin hikâye bayrakları da burada döner: hepsi tek kayıtta yazılır, yarısı yazılmış bir geçiş olmaz. */
+export function clearRoom(save, bolum, life, iz = null) {
   save.enBolum = Math.max(save.enBolum, Math.min(OPEN, bolum));
+  advanceStory(save); learn(save.hikaye.dna, iz);
   save.kosu = isBoss(bolum) ? null : { bolum: bolum + 1, can: life };
 }
 /* Odadan çıkıldı: aynı odaya, en çok çıktığı canla dönülür. Çıkıp girmek can yenilemez. */
