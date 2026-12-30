@@ -12,12 +12,13 @@ import { eased } from './bosses.js';
 import { FIGHTER_KITS } from './fighter-kits.js';
 import { habitsOf } from './dna.js';
 
-/* zincir: tam zincirin götürdüğü can, vuruşlara stildeki paylarıyla bölünür • agir: bitiricinin en çok payı; tek darbe orta zırhta canın %42'sini aşmaz • uyum: alışkanlığa uyarlanmanın tavanı (hamle ağırlığının payı) • ustuste: aynı hamle arka arkaya en çok kaç kez • tac: 1000'in tam ustalığı */
+/* zincir: tam zincirin götürdüğü can, vuruşlara stildeki paylarıyla bölünür • agir: bitiricinin en çok payı; tek darbe orta zırhta canın %42'sini aşmaz • uyum: alışkanlığa uyarlanmanın tavanı (hamle ağırlığının payı) • ustuste: aynı hamle arka arkaya en çok kaç kez • tac: 1000'in tam ustalığı
+ * tac.karsi: hamlesi çıkana kadar karşıladığı darbeden geçen pay (combat.js) • denge, stun: güç sersemler, çabuk kalkar • rest: hamleleri arasındaki uzun nefes • near, far: dinlenirken dolandığı uzaklık; burnunun dibinde beklese uzak hamlesi hiç gelmezdi */
 export const LOVER = Object.freeze({
   zincir: 40, agir: 0.52, don: 21, atil: 20, yemin: 21, takip: 1.35,
-  kacis: 0.3, faz: 0.5, uyum: 0.5, ustuste: 2, tac: Object.freeze({ arc: 1.15, r: 1.12 }),
+  kacis: 0.3, faz: 0.5, uyum: 0.5, ustuste: 2, tac: Object.freeze({ arc: 1.15, r: 1.12, karsi: 0.1, denge: 2, stun: 1.4, dmg: 0.22, rest: 10, near: 70, far: 140 }),
   gecis: Object.freeze({ iron: 1.2, push: 420 }), ofke: Object.freeze({ at: 0.5, rest: 0.6, speed: 1.12, combo: 0 }),
-  muhur: Object.freeze({ every: 4, first: 1.6, warn: 1.1, live: 0.12, r: 84, n: 4, away: 180, dmg: 21 })
+  muhur: Object.freeze({ every: 8, first: 1.6, warn: 1.2, live: 0.12, r: 84, n: 4, away: 180, dmg: 21 })
 });
 const REACH = 24, NEVER = 999; // REACH: onun gövdesi seninkinden iridir • NEVER: yalnızca zincirin devamında gelen hamle
 
@@ -46,10 +47,12 @@ export function weightsOf(habits, moves, most) {
   for (const { id, yon, guc } of habits) { const pick = ANSWER[id][yon > 0 ? 0 : 1], k = Object.hasOwn(moves, pick) ? pick : 'atil'; out[k] = Math.min(1 + most, (out[k] || 1) + most * guc); }
   return out;
 }
+/* Taht dövüşü yolun en uzunudur: hamleleri seyrek ve hafiftir, yoksa uzunluğu tek başına öldürürdü. */
+const calmed = m => ({ ...m, dmg: Math.round(m.dmg * LOVER.tac.dmg * 10) / 10, rest: m.rest * LOVER.tac.rest });
 /* chief: bölümün bossu (bosses.js) • hero: oyuncunun kahramanı; seçimsiz eski kayıtta boştur ve Alaz sayılır • dna: Savaş DNA'sı */
 export function loverOf(chief, hero, dna = null) {
-  const kahraman = HEROES[hero || 'alaz'].es, crowned = chief.no === THRONE, moves = Object.fromEntries(Object.entries(movesOf(FIGHTER_KITS[kahraman], crowned)).map(([k, m]) => [k, eased(m, chief.no)])), habits = dna ? habitsOf(dna, crowned ? 2 : 1) : [];
-  return { ...chief, kahraman, moves, rage: crowned ? LOVER.ofke : null, esik: crowned ? LOVER.faz : LOVER.kacis, tacli: crowned, aliskanlik: habits, tart: weightsOf(habits, moves, LOVER.uyum), ustuste: LOVER.ustuste, near: 40, far: 100, turn: 7, takip: LOVER.takip };
+  const kahraman = HEROES[hero || 'alaz'].es, crowned = chief.no === THRONE, moves = Object.fromEntries(Object.entries(movesOf(FIGHTER_KITS[kahraman], crowned)).map(([k, m]) => [k, crowned ? calmed(eased(m, chief.no)) : eased(m, chief.no)])), habits = dna ? habitsOf(dna, crowned ? 2 : 1) : [];
+  return { ...chief, kahraman, moves, rage: crowned ? LOVER.ofke : null, esik: crowned ? LOVER.faz : LOVER.kacis, tacli: crowned, aliskanlik: habits, tart: weightsOf(habits, moves, LOVER.uyum), ustuste: LOVER.ustuste, near: 40, far: 100, turn: 7, takip: LOVER.takip, ...(crowned ? { karsi: LOVER.tac.karsi, poise: chief.poise * LOVER.tac.denge, stun: LOVER.tac.stun, near: LOVER.tac.near, far: LOVER.tac.far } : {}) };
 }
 
 /* ==================== SAVAŞ ==================== */

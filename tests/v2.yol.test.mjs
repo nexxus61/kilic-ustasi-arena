@@ -32,16 +32,16 @@ function stage({ kit = kitOf(), act = 3 } = {}) {
 const all = Array.from({ length: OPEN }, (_, i) => i + 1);
 /* Yolun mührü (2.11.0): çağ başına on perde özeti, yanında tuzakların ve bossların özeti. Bilerek yapılan bir değişiklikte hata iletisindeki yenisi yazılır. */
 const PILOT_MARK = {
-  1: '1x49zns 1qgiwgv 1d7r2i2 1b8f9f8 1e1rmad 1n3p71 wbq1n3 1m8mae c7k0po 1vmm52m 1wsiuwz 1kipulc',
-  2: '110v9jz 1cqve5c 1xjr2rd f9po30 gppp1k 9idgxk 16yw04k l2ti7z 11kpmmh 18aos3h 1rhcshr 1qewa0t',
-  3: 'acro1x 4k9268 q140wt o3t450 1dosdpc 1xgz7pu 1dy8ilb kftzxt hiiq84 1dq4h05 1uy9j1x 40zxal',
-  4: '8ptcj4 cgvv1p 3q5hz 1j3y9se 13t0su4 j0k9rz ci7n6n 1hgvekk 1flkjd7 xkxzwm 1tfk853 dm0h9w',
-  5: 't4acjs qqorka 1twfvcd 3pggms 8ovo2b g0jlxl l36fgc uip9ic l13rrf 1ro25gp wdmzvt liq07n',
-  6: '1jjdyjr 17yvi32 14t67vt 1jft2u2 10sc1gy s7htte 1fz1pkw 1e37l6t 1pwzyk 1ez5b4p 1grzu5d ebug16',
-  7: '8j6jf9 156l1kq oi7ln2 194ws8l 69jw4o 1j35z9z 15pfg5v h2sx6f 1ldktba 6x4x8w 1ordqzz 1veb9x',
-  8: '1vh59pm kwif0e 7fokmk 1v0b028 180dcq8 2jdz2i 4drs3k gq1ve0 188z7e1 1x67glp f1ilpt 6otnvz',
-  9: 'qz4ndp tnbe3 1sog97w 7btd7s prqs2w ol5g2t 1tymuy7 1qtwgr2 12wvj53 enlgog yrop5n 1rovn8c',
-  10: '18esgmk 16ly3az u5d8o2 15tvkmd 18obvhe 1wewip szvqze 1st6b85 uy8o14 1xrsvez 46k8or 1lxkuty'
+  1: 't3xdzu thgbts 9q7z4o 1r0drs3 1sle4yg 1jaw6xx 19vmrr1 jw1j4n fr9z9p yh737l 1wsiuwz 1kipulc',
+  2: '16uwdw3 1ydqvem ras24x hc0igt e57b3o hy5bw5 18g63rg 13tng8f 1czqc17 1hgm328 1rhcshr 1qewa0t',
+  3: 'qhwy2t 1gm0izc g483iw 10p9jel qijufk 13wlc19 102qlhu 5td4qh 2g7in0 1fgfkok 1uy9j1x 40zxal',
+  4: '15n1nd4 134iiyd brmox3 1b8p9q 132ozrq 19fu9hr yleaty 19orxv3 ysfpwt 1y5q9d5 1tfk853 dm0h9w',
+  5: 'c6e3cu gbwbek pjkb38 1e376r 1yw1pld 1twnfrw 1afhmaz 1w9yecy r52ok7 y4ullx wdmzvt liq07n',
+  6: '1vzmhbx 80qdkq tc221o rejju2 1unfhws 17bbmx2 j14jja a15pk3 45u5r4 1tups1u 1grzu5d ebug16',
+  7: 'i11cdt 1swzoqu 1jsti8m 1wpmjh2 j0uz6o gqaby1 1n1aafa dr6nji 1wt18n9 k7npbg 1ordqzz 1veb9x',
+  8: '19sc72h 7a9c20 ubdnqu 1jueztu uamapa 17h4q0z dodewq 1qx28e3 9nwykp 1n6b848 f1ilpt 6otnvz',
+  9: '1aaybyn q4pesw 1ksmu3r 1y79pba tbij3u 17ot3gl rm3c4v hsyatd c2fxm2 1sflma4 yrop5n 1rovn8c',
+  10: '1x6x1uj glsodi 1mosg2i nmm3ha 1tphrep v4n8gj 1iw5ohz 1i1kcwf jvxr26 1qhxq5i 46k8or ujaf3n'
 };
 
 /* ==================== YOL ==================== */

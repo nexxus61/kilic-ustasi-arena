@@ -18,6 +18,7 @@ import { DUEL, tierCount, tierOf } from '../v2/js/core/duel.js';
 import { freshSave, openSave } from '../v2/js/core/save.js';
 import { gearOf } from '../v2/js/core/gear.js';
 import { journey } from '../v2/js/atlas/journey.js';
+import { bestKit } from '../v2/js/atlas/difficulty.js';
 
 const AGES = [100, 500, OPEN], age = n => AGES.findIndex(to => n <= to), copy = x => JSON.parse(JSON.stringify(x)), sum = list => list.reduce((a, b) => a + b, 0);
 /* Her işin bedeli, alınabildiği ilk bölümün çağına yazılır. */
@@ -40,9 +41,9 @@ test('altın: her çağın ilk geçişi o çağın işlerinin %60–70\'ini kar�
   const all = sum(earned) / sum(gold); assert.ok(all >= 0.6 && all <= 0.7, `${all}`);
 });
 test('altın: bedel yolla birlikte büyür, hiçbir seviye öncekinden ucuz değildir', () => { for (let l = 1; l < MAX_LEVEL; l++) assert.ok(priceOf(l) >= priceOf(l - 1), `Sv. ${l}`); });
-test('Kırık: günlük tavanla bütün işler bir ayı biraz aşar; her çağın kendi işi vardır', () => {
+test('Kırık: günlük tavanla bütün işler, on beş kademeyi de yenen oyuncuda bile 34 gün kadar sürer; her çağın kendi işi vardır', () => {
   const { shard } = bills(), first = sum(Array.from({ length: tierCount() }, (_, i) => tierOf(i).odul * DUEL.first)), days = (sum(shard) - first) / DUEL.dailyLate;
-  assert.ok(days >= 25 && days <= 36, `${days.toFixed(1)} gün`); assert.ok(shard.every(x => x > 0), String(shard)); assert.ok(DUEL.dailyLate > DUEL.daily);
+  assert.ok(days >= 32 && days <= 36, `${days.toFixed(1)} gün`); assert.ok(shard.every(x => x > 0), String(shard)); assert.ok(DUEL.dailyLate > DUEL.daily);
 });
 test('yalnızca kazandığını harcayan oyuncu yolun hiçbir yerinde seviyesiz kalmaz; görevlerini yapan tavana yakın gezer', () => {
   for (const [n, plain, tasks] of [[51, 0.75, 0.9], [101, 0.9, 0.95], [251, 0.8, 0.9], [500, 0.8, 0.9], [751, 0.7, 0.8], [OPEN, 0.7, 0.85]]) {
@@ -55,7 +56,8 @@ test('süre endeksi: kazandığını harcayan oyuncunun bir rakibi kesme süresi
   const cut = kit => sum(kit.swing.map(c => c.dmg)) * (1 + kit.crit * 0.8) / sum(kit.swing.map(c => c.windup + c.active + c.recover)), bare = cut(gearOf(freshSave()));
   const at = n => growthAt(n).hp * bare / cut(gearOf(journey(n, { gunluk: 0.5 }).save)), list = [1, 101, 201, 301, 401, 501, 601, 701, 801, 901, OPEN].map(n => [n, at(n)]);
   for (let i = 1; i < list.length; i++) assert.ok(list[i][1] >= list[i - 1][1] * 0.995, `${list[i - 1]} → ${list[i]}`);
-  const x = Object.fromEntries(list); assert.ok(x[501] > x[101] * 1.2, 'yüzden sonra da tırmanır'); assert.ok(x[601] > x[501] * 1.2, 'duvar'); assert.ok(x[601] >= x[1] * 1.7 && x[OPEN] >= x[1] * 2, `${x[601].toFixed(2)} → ${x[OPEN].toFixed(2)}`); assert.ok(x[OPEN] > x[601] * 1.08, 'duvardan sonra da artar');
+  const x = Object.fromEntries(list); assert.ok(x[501] > x[101] * 1.2, 'yüzden sonra da tırmanır'); assert.ok(x[601] > x[501] * 1.1, 'duvar'); assert.ok(x[OPEN] > x[601] * 1.15, 'duvardan sonra da artar');
+  const top = n => growthAt(n).hp * bare / cut(bestKit(n)), [wall, end] = [top(600), top(OPEN)]; assert.ok(Math.abs(wall - 1.7) < 0.05 && end >= 2, `tavandaki takım: ${wall.toFixed(2)} → ${end.toFixed(2)}`);
 });
 test('ödenen altın kayda yazılır: fiyat değişse de sökünce verdiğin döner', () => {
   const s = Object.assign(freshSave(), { enBolum: 300, altin: 1e6 }); for (let i = 0; i < 25; i++) upgrade(s, 'namlu'); assert.equal(spentOn(s.demirci), worthOf(25)); assert.equal(s.altin, 1e6 - worthOf(25));

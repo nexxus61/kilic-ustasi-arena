@@ -26,7 +26,7 @@ const curve = (base, root, bend, wall, soft = 0.004) => Object.freeze({ base, ro
 export const CURVES = Object.freeze({
   gate: 500, wall: 600,                                   // duvarın başı ve sonu
   pressure: Object.freeze({ ...curve(0.02, 0.72, 0.06, 0.12), act: 0.08 }), // act: perde içi tırmanış
-  growth: Object.freeze({ hp: curve(1, 6.4, 2, 1.7), dmg: curve(1, 2.2, 0.6, 0.5), poise: curve(1, 1.8, 0.5, 0.8) }),
+  growth: Object.freeze({ hp: curve(1, 6.2, 2.5, 0.61), dmg: curve(1, 2.2, 0.6, 0.5), poise: curve(1, 1.8, 0.5, 0.8) }),
   gold: Object.freeze({ base: 240, act: 120, room: 0.07, boss: 0.37, again: 0.5 }),
   budget: Object.freeze({ ...curve(2.6, 7.4, 2.6, 1.8), act: 0.24 }),
   marks: curve(0, 0.5, 0.35, 0.15),                       // nitelikli rakip payının tırmanışı (traits.js → MARKS)

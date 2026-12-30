@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FAIR, HERO, TICK } from '../v2/js/core/tuning.js';
 import { createBattle, step } from '../v2/js/core/battle.js';
+import { bossTip } from '../v2/js/lore.js';
 import { bleed, guarding, hitEnemy, kill, setState, strikeHero } from '../v2/js/core/combat.js';
 import { createEnemy, pickMove } from '../v2/js/core/enemies.js';
 import { afflict, wear } from '../v2/js/core/status.js';
@@ -182,7 +183,7 @@ function duel(n, hero = null, seed = 5) {
 test('Sevgili oyuncunun seçmediği kahramanın kitiyle dövüşür; her hamlesi uyarır ve kaçacak süre bırakır', () => {
   for (const n of [750, 1000]) for (const [hero, other] of [['alaz', 'sera'], ['sera', 'alaz'], [null, 'sera']]) {
     const c = loverOf(chiefAt(n), hero, DNA), kit = FIGHTER_KITS[other], chain = Object.keys(c.moves).filter(k => k.startsWith('kesik')); assert.equal(c.kahraman, other); assert.equal(chain.length, kit.swing.length); chain.forEach((k, i) => assert.equal(c.moves[k].sonra, i < chain.length - 1 ? `kesik${i + 2}` : undefined)); assert.equal(!!c.moves.don2, kit.spin.tur === 2); assert.equal('yemin' in c.moves, n === 1000);
-    for (const [k, m] of Object.entries(c.moves)) { assert.ok(m.lock >= 0.3 && m.recover > 0 && m.dmg > 0, k); assert.ok(m.range <= FAIR, k); } const sum = chain.reduce((t, k) => t + c.moves[k].dmg, 0); near(sum, LOVER.zincir * (1 - TOUGH.darbe * n / OPEN), 0.05, 'zincirin toplamı kitten bağımsızdır');
+    for (const [k, m] of Object.entries(c.moves)) { assert.ok(m.lock >= 0.3 && m.recover > 0 && m.dmg > 0, k); assert.ok(m.range <= FAIR, k); } const sum = chain.reduce((t, k) => t + c.moves[k].dmg, 0); near(sum, LOVER.zincir * (1 - TOUGH.darbe * n / OPEN) * (n === OPEN ? LOVER.tac.dmg : 1), 0.05, 'zincirin toplamı kitten bağımsızdır');
     const d = duel(n, hero); assert.equal(d.b.cfg.kahraman, other); const kinds = new Set(); d.run(40, hands(), () => { d.b.hp = d.b.hpMax; if (d.b.state === 'windup') kinds.add(d.b.move); }); assert.ok(kinds.size >= chain.length + 1, `${n} ${hero}: ${kinds.size} hamle`); assert.equal(d.w.enemies.length, 1, 'düelloda yardım yoktur');
   }
 });
@@ -212,7 +213,13 @@ test('750: canı %30\'a inince kaçar; hiçbir hasar yolu eşiği delmez, zafer 
 test('1000: yarı canda ikinci yüz: can yenilenmez, kısa dokunulmazlık ve itme gelir, sonra ölür', () => {
   const d = duel(1000, 'sera'), { b, w } = d, hit = dmg => hitEnemy(w, b, { dmg, poise: 0, push: 0, x: 0, y: 0, kind: 'vur' }); b.bleed = 9; b.bleedBy = 1; hit(1e9); assert.equal(b.hp, b.hpMax / 2); const { x, y } = w.hero, far = () => Math.hypot(w.hero.x - from.x, w.hero.y - from.y), from = { x: b.x, y: b.y }; w.hero.kx = w.hero.ky = 0; const at = far(); d.run(TICK);
   assert.equal(d.n('faz'), 1); assert.ok(b.iron > 0 && b.rage && b.faz === 2 && !b.bleed); hit(1e9); kill(w, b, 'kirilim'); assert.equal(b.hp, b.hpMax / 2, 'dokunulmaz ve iyileşmedi'); d.run(0.3); assert.ok(far() > at + 20 && Math.hypot(w.hero.x - x, w.hero.y - y) < 80, 'hafifçe geri iter');
-  d.run(LOVER.gecis.iron); assert.equal(b.iron, 0); assert.equal(b.hp, b.hpMax / 2); hit(b.hpMax * 0.1); assert.ok(b.hp < b.hpMax * 0.41); d.run(20); assert.equal(d.n('faz'), 1, 'geçiş bir kezdir'); hit(1e9); d.run(4); assert.equal(d.n('olum'), 1); assert.equal(w.phase, 'won'); assert.equal(w.seals.length, 0);
+  d.run(LOVER.gecis.iron); assert.equal(b.iron, 0); assert.equal(b.hp, b.hpMax / 2); setState(b, 'recover', 1); hit(b.hpMax * 0.1); assert.ok(b.hp < b.hpMax * 0.41); d.run(20); assert.equal(d.n('faz'), 1, 'geçiş bir kezdir'); setState(b, 'recover', 1); hit(1e9); d.run(4); assert.equal(d.n('olum'), 1); assert.equal(w.phase, 'won'); assert.equal(w.seals.length, 0);
+});
+test('1000: hamlesi çıkana kadar VUR\'u karşılar, DÖN\'ü ve ultiyi karşılayamaz; açıkken her darbe işler; 750 karşılamaz', () => {
+  const lose = (n, state, kind) => { const { b, w } = duel(n, 'alaz'); setState(b, state, 1); const was = b.hp, dmg = b.hpMax * 0.05; const out = hitEnemy(w, b, { dmg, poise: 1, push: 0, x: 0, y: 0, kind }); return [Math.round((was - b.hp) / dmg * 100) / 100, out]; }, { karsi } = LOVER.tac;
+  for (const state of ['roam', 'windup']) { assert.deepEqual(lose(1000, state, 'vur'), [karsi, 'block'], state); for (const kind of ['don', 'firtina', 'yargi']) assert.deepEqual(lose(1000, state, kind), [1, 'hit'], `${state} ${kind}`); assert.deepEqual(lose(750, state, 'vur'), [1, 'hit']); }
+  for (const state of ['strike', 'recover']) assert.deepEqual(lose(1000, state, 'vur'), [1, 'hit'], state); assert.ok(lose(1000, 'stagger', 'vur')[0] > 1);
+  assert.notEqual(bossTip(100, chiefAt(1000)), bossTip(75, chiefAt(750)), 'Taht\'ın kendi ipucu vardır');
 });
 test('1000: Bozuk Tutulma mühürleri yalnızca ikinci yüzde iner, önce uyarır; çıkan yanmaz, duran yanar', () => {
   const d = duel(1000, 'alaz'), { b, w } = d; d.run(12); assert.equal(d.n('muhur_uyari'), 0); b.hp = b.hpMax / 2; d.run(TICK); Object.assign(w.axes, { predict: 0 }); let laid = 0, waited = 0; const still = () => { b.rest = 99; if (b.state !== 'roam') setState(b, 'roam'); b.x = 80; b.y = 80; };

@@ -128,6 +128,7 @@ vuruşu öteki bosslar gibi önce uyarır; yardımcı çağırmaz.
 |---|---|---|
 | Faz | Tek | İki |
 | Stil | Karşıt kit | Karşıt kitin tam ustalığı: daha geniş yay ve çember, bir de Yemin hamlesi |
+| Duruş | Açık | **Karşılama:** çelik halka yanarken kılıcını karşılar, DÖN ve ulti geçer; hamlesi çıkınca halka söner |
 | Savaş DNA'sı | En baskın 1 alışkanlık, hamle ağırlığı en çok %50 | En baskın 2 alışkanlık, en çok %50 |
 | Eşik | Can %30: savaş anında kesilir, **kaçar, ölmez** | Can %50: can yenilenmez, 1,2 sn dokunulmazlık ve hafif itme |
 | Sonrası | Tam zafer ve ödül, 751 açılır, `ilkYuzlesmeGecildi` yazılır | Artan tempo ve yerde uyarı çizgisiyle beliren **Bozuk Tutulma mühürleri** |
