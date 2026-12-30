@@ -1,7 +1,0 @@
-import { readFileSync } from 'node:fs'; const S=await import('/home/user/kilic-ustasi-arena/tests/v2.source.mjs'), B=await import('/home/user/kilic-ustasi-arena/v2/js/atlas/buttons.js'), Sv=await import('/home/user/kilic-ustasi-arena/v2/js/core/save.js');
-const g=S.readGraph(), by=Object.fromEntries(g.map(f=>[f.id,f])); let bad=0,n=0;
-const callers={}; for(const f of g) for(const c of f.calls)(callers[c]??=[]).push(f.id);
-const reach=new Set(), go=id=>{ if(reach.has(id)||!by[id])return; reach.add(id); by[id].calls.forEach(go); }; go('fight.frame');
-for(const s of B.SCREENS) for(const b of s.dugme){ n++; const parts=B.chainOf(b); let before=[]; for(const part of parts){ const linked=(id,list)=>list.some(p=>by[p]&&(by[p].calls.includes(id)||new RegExp(`(?<![\\w$])${id.split('.').at(-1)}(?![\\w$])`).test(S.textOf(p)))); if(before.length&&!linked(part[0],before)&&!reach.has(part[0])){console.log('BAĞSIZ',s.id,b.id,part[0]);bad++;} before.push(...part); part.forEach((id,i)=>{ if(!by[id]){console.log('YOK',s.id,b.id,id);bad++;return;} if(!i)return; const prev=part.slice(0,i).filter(x=>by[x]); const ok=prev.some(p=>by[p].calls.includes(id)); const cb=!ok&&prev.some(p=>new RegExp(`(?<![\\w$])${id.split('.').at(-1)}(?![\\w$])`).test(S.textOf(p))); if(!ok&&!cb){console.log('KOPUK',s.id,b.id,part[i-1],'→',id);bad++;} }); }
- if(b.dene){ const k=b.dene(Sv.freshSave()); if(k.once===k.sonra||k.sonra===undefined||Number.isNaN(k.sonra)){console.log('AYNI',b.id,k);bad++;} } else if(!s.canli) {console.log('dene yok',b.id);bad++;} }
-console.log(n,'düğme',bad,'kötü');

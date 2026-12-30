@@ -1,4 +1,0 @@
-const S=await import('/home/user/kilic-ustasi-arena/v2/js/atlas/systems.js'); const t=performance.now();
-const ids=new Set(S.NODES.map(n=>n.id)); let bad=0;
-for(const l of S.LINKS){ const k=l.kanit(); if(!ids.has(l.a)||!ids.has(l.b)||k.once===k.sonra||typeof k.once!==typeof k.sonra){bad++;} console.log(l.a.padEnd(9),'→',l.b.padEnd(9),k.yap,'|',k.ad,typeof k.once==='number'?+k.once.toFixed(3):k.once,'→',typeof k.sonra==='number'?+k.sonra.toFixed(3):k.sonra,k.once===k.sonra?'!!!!':''); }
-console.log(S.LINKS.length,'bağ',bad,'kötü',(performance.now()-t).toFixed(0),'ms'); for(const n of S.NODES){const x=S.linksOf(n.id); console.log(n.id,x.gelen.length,x.giden.length,Object.values(S.spread(n.id)).length);} for(const e of S.EVENTS) { const x=S.echoOf(e); console.log(e.ad,x.ses||'-',x.donma,x.sarsinti);}
