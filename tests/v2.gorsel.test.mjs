@@ -94,6 +94,15 @@ test('savaş çizimi kural değiştirmez: çizilen ve çizilmeyen aynı savaş a
   const run = draw => { const b = createBattle({ seed: 9, kit: kitOf(undefined, FIGHTER_KITS.sera) }), input = { move: () => ({ x: 0.4, y: 0.1 }), held: a => a === 'vur', consume: a => a === 'don' }; for (let i = 0; i < 1200; i++) { step(b, input); b.events.length = 0; if (draw && i % 2) { drawHero(g, b.hero, b.hero.x, b.hero.y, false, i * TICK); for (const e of b.enemies) drawEnemy(g, e, e.x, e.y, false, i * TICK, b.hero.kit, 3); } } return [b.hero.hp, b.hero.x, b.enemies.map(e => [e.hp, e.x, e.y])]; }; assert.deepEqual(run(true), run(false));
 });
 
+test('Düşük seviye: yürüyen rakip iki karede bir boyanır; vuran, darbe yiyen, doğan, ölen rakip ve boss her karede', async () => {
+  const { createThrift } = await import('../v2/js/view/thrift.js'), all = createThrift(); sharpen(1.05); zoom(false); // en: hazır parçanın değil, bedenin ortak tuvalinin kopyası
+  const count = (e, n = 20) => { let direct = 0; const own = paper(); own.save = () => { direct++; }; for (let i = 0; i < n; i++) { all.next(); const was = direct; all.draw(own, e, 100, 100, 1, 0, 0, i * TICK, w.hero.kit, 1); direct = was + (direct > was ? 1 : 0); } return direct; };
+  const e = createEnemy(w, 'hamleci', 100, 100); e.state = 'roam'; assert.equal(count(e), 0, 'kopyadan basılır'); w.enemies = [e]; startWindup(w, e); assert.equal(count(e), 0);
+  for (const state of ['strike', 'recover', 'stagger', 'dead']) { e.state = state; e.time = 1; e.t = 0.2; assert.equal(count(e), 20, state); } e.state = 'roam'; e.flash = 0.1; assert.equal(count(e), 20, 'darbe anı'); e.flash = 0;
+  const boss = createEnemy(w, 'bekci', 100, 100, 0, chiefAt(50)); boss.state = 'roam'; assert.equal(count(boss), 20); all.drop(); assert.equal(count(e), 0, 'bırakılan tuval yeniden kurulur');
+  assert.match(read('view/scene.js'), /if \(profile\.body\) drawEnemy/, 'öteki seviyeler her karede boyar');
+});
+
 /* ==================== DEMİRCİ ==================== */
 test('örsün başı: sıcak sığınakta ve affedişte ortak, ötekilerde oyuncu döver; sargı, kılıç ve kıvılcım hikâyenindir', () => {
   const WANT = { sicak: ['ortak', true, 'celik', 'sicak'], bos: ['oyuncu', false, 'obsidyen', 'soguk'], final_affet: ['ortak', false, 'altin', 'altin'], final_infaz: ['oyuncu', false, 'obsidyen', 'soguk'], final_muhurle: ['oyuncu', false, 'muhur', 'sicak'], final_reddet: ['oyuncu', false, 'obsidyen', 'soguk'] };

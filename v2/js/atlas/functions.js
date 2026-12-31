@@ -777,6 +777,13 @@ export const BOOK = Object.freeze({
     'ghosts.drawGhosts': 'Silüetleri söndürerek çizer.',
     'ghosts.oathSpirit': 'Ulti sürerken yanında aynı hamleyi yapan ortağın ruhu. Vurmaz.'
   } },
+  'view/thrift.js': { ad: 'Tutumlu çizim', ico: 'ayar', ne: 'Ekran kartı olmayan cihazda rakip bedenlerini seyrek boyar.', islev: {
+    'thrift.steady': 'Rakip yürüyor veya hazırlanıyor mu: bedeni seyrek boyanabilir.',
+    'thrift.createThrift': 'Düşük seviyenin ortak tuvallerini kurar.',
+    'thrift.slotOf': 'Rakibin kopyasının durduğu tuvali bulur.',
+    'thrift.drop': 'Kopyaların belleğini bırakır.',
+    'thrift.draw': 'Rakibi iki karede bir boyar, arada kopyasını basar; vuruş anında her karede boyar.'
+  } },
   'view/hammer.js': { ad: 'Çekiç', ico: 'ors', ne: 'Dövmenin ritmi: her basışa bir vuruş, sırayla.', islev: {
     'hammer.createHammer': 'Çekicin saatini ve vuruş sırasını kurar.',
     'hammer.strike': 'Sıraya bir vuruş ekler; hızlı basınca vuruşlar sıklaşır.',

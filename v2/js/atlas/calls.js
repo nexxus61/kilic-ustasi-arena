@@ -985,7 +985,7 @@ export const CALLS = Object.freeze({
     'sanctuary.tracing': ''
   },
   'view/scene.js': {
-    'scene.createScene': 'camera.createCamera effects.createEffects ghosts.createGhosts',
+    'scene.createScene': 'camera.createCamera effects.createEffects ghosts.createGhosts thrift.createThrift',
     'scene.at': '',
     'scene.paintEdge': '',
     'scene.resize': 'arena.floorScale arena.paintArena scene.paintEdge camera.resize effects.setQuality camera.follow camera.sight',
@@ -1081,6 +1081,13 @@ export const CALLS = Object.freeze({
     'surges.drawReady': '',
     'surges.drawSurge': 'ulti.stormReach surges.stormTurn trails.trailOf trails.crescent surges.blade trails.glint',
     'surges.blade': ''
+  },
+  'view/thrift.js': {
+    'thrift.steady': '',
+    'thrift.createThrift': '',
+    'thrift.slotOf': '',
+    'thrift.drop': '',
+    'thrift.draw': 'thrift.steady thrift.slotOf figures.drawEnemy'
   },
   'view/trails.js': {
     'trails.ink': '',

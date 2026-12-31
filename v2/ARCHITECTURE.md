@@ -113,7 +113,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/kit.js`, `rig.js`, `motion.js` | Çizim motoru: ortak fırçalar ve hazır parçalar; eklemli beden ve çok noktalı kumaş; hareketin dili |
 | `view/heroes.js`, `garb.js`, `blades.js` | İki kahramanın bedeni, altı kostüm ile dört Son Mühür zırhı, kılıçlar |
 | `view/foes.js`, `chiefs.js`, `ages.js`, `arms.js` | Sekiz rakip, yüz boss, on çağın giyimi, taşıdıkları silahlar |
-| `view/figures.js`, `trails.js`, `ghosts.js`, `wisps.js` | Savaşan bedenin hamlesi, kılıç izi, gölge ve yeminin ruhu, çevresinde yaşayan süsler |
+| `view/figures.js`, `trails.js`, `ghosts.js`, `wisps.js`, `thrift.js` | Savaşan bedenin hamlesi, kılıç izi, gölge ve yeminin ruhu, çevresinde yaşayan süsler, Düşük seviyenin tutumlu çizimi |
 | `view/sanctuary.js`, `rooms.js`, `horizons.js` | Canlı Sığınak: her sekmenin sahnesi, duran eşya, kapının ardındaki on çağ |
 | `view/actor.js`, `hammer.js`, `veil.js`, `portraits.js` | Savaş dışında oynayan kişi, çekicin ritmi, sekme geçişi, seçim kartındaki duruş |
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
@@ -307,6 +307,7 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 - **Kostüm renk değildir.** `garb.js` satırı başlığını, omuzluğunu, göğsünü, kemerini, kolunu, bacağını ve kumaş kesimini taşır; test her ikisinin şeklini karşılaştırır. Uyanış her kademede yeni bir ışık ekler.
 - **Kılıç hikâyeyi izler** (`story.js` → `bladeOf`): 500'e dek damgalı çelik, ihanetten sonra obsidyen, affedince altın kenetli, mühürleyince zincirli eski kılıç.
 - **Renk anlamı.** Kırmızı uyarınındır, mor Ayna'nın. Işıma `glow` ve `halo` ile gelir; `shadowBlur`, süzgeç ve kare başına geçişli renk yoktur.
+- **Düşük seviye** ekran kartı kullanamayan cihaz içindir: yürüyen ve hazırlanan rakibin bedeni iki karede bir boyanır, arada kopyası basılır (`thrift.js`). Yeri, vuruşu ve uyarısı her karededir.
 
 ## Canlı Sığınak
 

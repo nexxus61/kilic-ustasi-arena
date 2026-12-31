@@ -38,14 +38,14 @@ function tongues(g, x, y, R, from, to, n, clock) {
     g.moveTo(x + Math.cos(a - lag * w * 0.4) * r, y + Math.sin(a - lag * w * 0.4) * r); g.quadraticCurveTo(x + Math.cos(a - lag * w * 0.3) * (end + long * 0.2), y + Math.sin(a - lag * w * 0.3) * (end + long * 0.2), x + Math.cos(q) * end, y + Math.sin(q) * end); g.quadraticCurveTo(x + Math.cos(a + lag * w * 0.7) * low, y + Math.sin(a + lag * w * 0.7) * low, x + Math.cos(a + lag * w) * r, y + Math.sin(a + lag * w) * r); g.closePath();
   } g.fill();
 }
-/* style: 'kor' ağır ve alevli • 'ay' ince ve çift çizgili • 'duz' rakiplerin. Üst üste: koyu kuyruk, renkli gövde, akış çizgileri, ışıyan ağız. */
+/* style: 'kor' ağır ve alevli • 'ay' ince ve çift çizgili • 'duz' rakiplerin • bare: DÖN'ün yan hilali; yalnızca gövdesi ve ağzı. Üst üste: koyu kuyruk, renkli gövde, akış çizgileri, ışıyan ağız. */
 const LINES = { kor: [[0.9, 0.1, 1.6, 0.5], [0.8, 0.34, 1.2, 0.34], [0.66, 0.52, 1, 0.24]], ay: [[0.88, 0.12, 2.2, 0.8], [0.76, 0.3, 1.5, 0.55], [0.64, 0.46, 1, 0.36]], duz: [[0.86, 0.2, 1.8, 0.5]] };
-export function crescent(g, x, y, from, to, R, colors, fade, style, clock = 0, heavy = false, slim = 1) {
+export function crescent(g, x, y, from, to, R, colors, fade, style, clock = 0, heavy = false, slim = 1, bare = false) {
   if (fade <= 0 || Math.abs(to - from) < 0.03) return; const [core, main, tail] = colors, a = g.globalAlpha, was = g.globalCompositeOperation, thick = R * (style === 'ay' ? 0.24 : heavy ? 0.46 : 0.36) * slim * (0.55 + 0.45 * fade), tip = mix(from, to, 0.985);
-  g.lineCap = 'round'; g.globalAlpha = a * fade * 0.42; g.fillStyle = tail; moon(g, x, y, R, thick * 1.5, from, to); g.fill();
-  if (style === 'kor') { const n = Math.max(3, Math.round(Math.abs(to - from) * 4.4)); g.globalAlpha = a * fade * 0.62; tongues(g, x, y, R, from, to, n, clock); g.fillStyle = main; g.globalAlpha = a * fade * 0.5; tongues(g, x, y, R * 1.03, from, to, n, clock + 1.3); }
+  g.lineCap = 'round'; if (!bare) { g.globalAlpha = a * fade * 0.42; g.fillStyle = tail; moon(g, x, y, R, thick * 1.5, from, to); g.fill(); }
+  if (style === 'kor' && !bare) { const n = Math.max(3, Math.round(Math.abs(to - from) * 4.4)); g.globalAlpha = a * fade * 0.62; tongues(g, x, y, R, from, to, n, clock); g.fillStyle = main; g.globalAlpha = a * fade * 0.5; tongues(g, x, y, R * 1.03, from, to, n, clock + 1.3); }
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * fade * 0.55; g.fillStyle = main; moon(g, x, y, R, thick * 0.72, from, to); g.fill();
-  g.strokeStyle = main; for (const [r, late, w, lit] of LINES[style]) { g.globalAlpha = a * fade * lit; arc(g, x, y, R * r, mix(from, to, late), mix(from, to, 0.97), w); }
+  if (!bare) { g.strokeStyle = main; for (const [r, late, w, lit] of LINES[style]) { g.globalAlpha = a * fade * lit; arc(g, x, y, R * r, mix(from, to, late), mix(from, to, 0.97), w); } }
   g.globalAlpha = a * fade * 0.8; g.fillStyle = core; moon(g, x, y, R, thick * 0.26, mix(from, to, 0.25), to); g.fill(); g.globalCompositeOperation = was || 'source-over';
   g.globalAlpha = a * fade * 0.9; g.strokeStyle = core; arc(g, x, y, R - 0.7, mix(from, to, 0.1), to, 1.5); g.fillStyle = core; glint(g, x + Math.cos(tip) * R * 0.97, y + Math.sin(tip) * R * 0.97, (heavy ? 22 : 15) * fade, clock * 3); g.globalAlpha = a; g.lineCap = 'butt';
 }
@@ -85,8 +85,8 @@ export function drawSlash(g, h, x, y, clock = 0) {
   /* Motor her turu ayrı keser (hero.js): her turun kendi hilali vardır. */
   const n = s.tur || 1, i = Math.min(n - 1, Math.floor(k * n)), part = k * n - i, fade = k < 1 ? 1 : 1 - (k - 1) / 0.6, at = q => h.face + 2.3 - TAU * 1.3 * q, q = g.globalAlpha, colors = own.don;
   g.strokeStyle = colors[1]; g.globalAlpha = q * fade * 0.55; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y, s.reach, 0, TAU); g.stroke(); g.globalAlpha = q;
-  if (i && part < 0.6) crescent(g, x, y, at(0.3), at(1), s.reach * 0.93, own.vur, 0.6 * (1 - part / 0.6), style, clock); // önceki kesik sönerken yenisi açılır
-  crescent(g, x, y, at(Math.max(0, part - (style === 'ay' ? 0.62 : 0.72))), at(Math.min(1, part)), s.reach, colors, fade, style, clock, style === 'kor', 0.72); if (style === 'ay') crescent(g, x, y, at(Math.max(0, part - 0.5)) + Math.PI, at(Math.min(1, part)) + Math.PI, s.reach * 0.86, own.vur, fade * 0.7, 'ay', clock);
+  if (i && part < 0.6) crescent(g, x, y, at(0.3), at(1), s.reach * 0.93, own.vur, 0.6 * (1 - part / 0.6), style, clock, false, 0.8, true); // önceki kesik sönerken yenisi açılır
+  crescent(g, x, y, at(Math.max(0, part - (style === 'ay' ? 0.62 : 0.72))), at(Math.min(1, part)), s.reach, colors, fade, style, clock, style === 'kor', 0.72); if (style === 'ay') crescent(g, x, y, at(Math.max(0, part - 0.5)) + Math.PI, at(Math.min(1, part)) + Math.PI, s.reach * 0.86, own.vur, fade * 0.7, 'ay', clock, false, 1, true);
 }
 
 /* ==================== RAKİBİN VURUŞU ==================== */
