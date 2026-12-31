@@ -1,14 +1,15 @@
 /* ============================================================================
  * road-screen.js — Bölümler: bir çağın on perdesi. Yandaki çağa oklarla geçilir. Dokunulan perdenin ayrıntısı altında (geniş ekranda yanında) açılır.
  * ==========================================================================*/
-import { button, coin, el, keyed, off, page, swap } from './ui.js';
+import { button, coin, el, keyed, off, page, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 import { steps } from './home-screen.js';
 
 export function showRoad({ onBack }) {
-  const bar = el('nav', { className: 'age-bar', 'aria-label': 'Çağ' }), list = el('div', { className: 'road-list' }), purse = page('road', 'Bölümler', onBack, bar, list);
+  const { canvas, box } = vista('Seçtiğin çağın kapısı'), bar = el('nav', { className: 'age-bar', 'aria-label': 'Çağ' }), list = el('div', { className: 'road-list' }), purse = page('road', 'Bölümler', onBack, box, bar, list);
   let age = null;
   return {
+    canvas,
     /* v: { gold, picked, age: { no, ad, range, back, next } (geçilecek çağ yoksa null), acts: [{ n, state: 'gecti' | 'acik' | 'kilit', range, text, rooms, run }],
      *      detail: { title, gold, goldNote, lines: [{ face, title, text }], main: { text, run }, extra: { text, run } | null } } */
     show(v) {

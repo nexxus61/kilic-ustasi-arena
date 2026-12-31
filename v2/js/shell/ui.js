@@ -53,6 +53,14 @@ export function page(name, title, onBack, ...children) {
 /* Başlığın altındaki ince fısıltı. Yeni söz eskisinin yerini alır; '' kaldırır. */
 export function murmur(text) { const bar = app.querySelector('.page > .bar'), old = app.querySelector('.page > .murmur'); if (old?.textContent === text) return; old?.remove(); if (bar && text) bar.after(line(text, 'murmur')); }
 
+/* Canlı sahnenin kutusu: tuval, gösterimin etiketi ve ikisi arasında geçiren düğme. flip({ on, run }) • on: şu an kuralın savaştaki gösterimi oynuyor */
+export function stageBox(canvas, ...rest) {
+  const turn = keyed(el('button', { type: 'button', className: 'flip' }), 'gosterim'), box = el('div', { className: 'stage' }, canvas, ...rest, turn);
+  box.flip = ({ on, run }) => { box.parentElement?.classList.toggle('living', !on); turn.replaceChildren(icon(on ? 'geri' : 'kilic'), el('span', { textContent: on ? 'Sahneye Dön' : 'Savaşta Göster' })); turn.onclick = run; }; return box;
+}
+/* Sayfanın üstündeki canlı sahne: yalnızca izlenir. */
+export const vista = label => { const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': label }); return { canvas, box: el('div', { className: 'stage vista' }, canvas) }; };
+
 /* Yalnızca açılınca gereken sayfanın biçimi. Yüklenemezse bir daha istenebilsin diye bağlantı geri alınır. */
 const styles = {};
 export const loadStyle = href => (styles[href] ||= new Promise((done, fail) => { const link = el('link', { rel: 'stylesheet', href, onload: done, onerror() { link.remove(); delete styles[href]; fail(new Error(`${href} yüklenemedi`)); } }); document.head.append(link); }));

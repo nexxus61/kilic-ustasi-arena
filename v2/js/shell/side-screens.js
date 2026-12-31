@@ -1,7 +1,7 @@
 /* ============================================================================
  * side-screens.js — Antrenman, Nasıl Oynanır ve Ayarlar.
  * ==========================================================================*/
-import { button, card, el, keyed, line, page, pickable, switcher } from './ui.js';
+import { button, card, el, keyed, line, page, pickable, switcher, vista } from './ui.js';
 import { icon } from './icons.js';
 import { removeSection } from './screens.js';
 
@@ -16,12 +16,13 @@ export function showTraining({ trials, levels, picked, record, onPick, onPlay, o
     for (const [list, on] of [[trialPicks, picked.trial], [levelPicks, picked.level]]) for (const [id, b] of list) { b.classList.toggle('on', id === on); b.setAttribute('aria-pressed', id === on); }
     for (const t of trials) best[t.id].textContent = record(t.id, picked.level);
   }
-  page('training', 'Antrenman', onBack, line('Yalnızca elini dener: Demirci ve Ustalık burada işlemez, altın verilmez.'),
+  const { canvas, box } = vista('Talim avlusu');
+  page('training', 'Antrenman', onBack, box, line('Yalnızca elini dener: Demirci ve Ustalık burada işlemez, altın verilmez.'),
     el('div', { className: 'trials', role: 'group', 'aria-label': 'Antrenman' }, ...trialPicks.map(p => p[1])),
     el('div', { className: 'segs', role: 'group', 'aria-label': 'Zorluk' }, ...levelPicks.map(p => p[1])),
     el('div', { className: 'go' }, keyed(button('Antrenmana Gir', () => onPlay(picked), 'btn primary', 'hedef'), 'gir')));
   show();
-  return { show };
+  return { canvas, show };
 }
 
 /* ==================== NASIL OYNANIR ==================== */
@@ -33,13 +34,14 @@ export function showGuide({ moves, rules, foes, traits, watched, onWatch, onBack
   });
   function choose(role) { onWatch(role); foes.forEach((f, i) => { const on = f.role === role; picks[i].classList.toggle('on', on); picks[i].setAttribute('aria-pressed', on); if (on) text.replaceChildren(el('b', { textContent: `${f.ad}. ` }), f.ne); }); }
   const seen = foes.some(f => f.known);
-  page('guide', 'Nasıl Oynanır', onBack,
+  const { canvas: view, box } = vista('Kürsüdeki açık kitap');
+  page('guide', 'Nasıl Oynanır', onBack, box,
     card('Hamleler', moveList(moves)),
     card('Rakipler ve tuzaklar', seen ? el('div', { className: 'stage' }, canvas) : null, seen ? text : line('Karşılaştığın her rakip ve tuzak burada görünür: ne yaptığı ve nasıl alt edildiği.'), el('div', { className: 'foe-picks', role: 'group', 'aria-label': 'Rakipler ve tuzaklar' }, ...picks)),
     traits.length ? card('Nitelikli rakipler', line('Başının solundaki mühür huyunu söyler.'), el('ul', { className: 'moves' }, ...traits.map(t => el('li', {}, t.face, el('p', {}, el('b', { textContent: t.ad }), el('span', { textContent: t.ne })))))) : null,
     card('Bilmen iyi olur', moveList(rules)));
   if (seen) choose(watched);
-  return { canvas: seen ? canvas : null };
+  return { view, canvas: seen ? canvas : null };
 }
 
 /* ==================== TEST MODU ==================== */
@@ -69,7 +71,8 @@ export function showSettings({ feel, about, test: trial, admin, actions, onBack 
     const list = await actions.readLog();
     rows.replaceChildren(...list.map(r => el('li', { textContent: `${new Date(r.an).toLocaleTimeString('tr-TR')} • ${r.tur} • ${r.metin}` })));
   };
-  page('settings', 'Ayarlar', onBack,
+  const { canvas: view, box } = vista('Közü kalmış ocak');
+  page('settings', 'Ayarlar', onBack, box,
     actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: 'Motor Odası' }), line('Oynamak yerine oyunun içini gör: neyin neye bağlı olduğunu, bütün hesapları, düğmeleri ve zorluğu.')), keyed(button('Motor Odasına Geç', actions.atlas, 'btn primary', 'motor'), 'motor')),
     admin && card('Admin Modu', keyed(switcher('ADMIN düğmesi', 'Ekranın sol kenarında durur. Kaydı yedekler, istediğin bölüme götürür, her yükseltmeyi, sahneyi ve sesi denetir.', admin.on, admin.flip), 'admin')),
     trial && testCard(trial),
@@ -81,7 +84,7 @@ export function showSettings({ feel, about, test: trial, admin, actions, onBack 
     el('section', { className: 'card about' }, el('h2', { textContent: 'Kılıç Ustası: Arena' }), line(`Sürüm ${about.version}`, 'val'), line('Geliştirici: Hüseyin Kadıoğlu'), line('Yazı karakteri: Grenze (SIL Open Font License)'),
       about.old && el('div', { className: 'line' }, el('a', { href: '../', className: 'btn small', textContent: 'v1.3.4\'e Dön' })), trouble));
   return {
-    canvas,
+    canvas, view,
     quality(choice, level, guarded, fps) { picks.forEach((b, i) => pickable(b, CHOICES[i][0] === choice, b.dataset.k)); active.textContent = `Şu an: ${LEVEL_NAME[level]}${guarded ? ' (savaş akıcı kalsın diye düşürüldü)' : ''}${fps ? ` • saniyede ${fps} kare` : ''}`; },
     /* s: { stamp, note, detail } */
     save({ stamp, note, detail }) { save.textContent = note || (stamp ? `Son kayıt: ${new Date(stamp).toLocaleString('tr-TR', { dateStyle: 'long', timeStyle: 'short' })}` : 'Henüz kayıt yok.'); saveNote.textContent = detail || ''; }

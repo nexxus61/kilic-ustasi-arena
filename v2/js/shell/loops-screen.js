@@ -1,12 +1,13 @@
 /* ============================================================================
  * loops-screen.js — Kayıp Döngüler'in sayfası: iki sekme. Kilitli kırık yalnızca eşiğini söyler. Yalnızca DOM kurar; metinleri loops.js verir.
  * ==========================================================================*/
-import { button, el, keyed, line, page, pickable, swap } from './ui.js';
+import { button, el, keyed, line, page, pickable, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 
 export function showLoops({ title, note, onBack }) {
-  const main = el('div', { className: 'branch' }); page('loops', title, onBack, line(note, 'murmur'), main);
+  const { canvas, box } = vista('Boşlukta dönen anı kırıkları'), main = el('div', { className: 'branch' }); page('loops', title, onBack, box, line(note, 'murmur'), main);
   return {
+    canvas,
     /* v: { tabs: [{ id, ad, on, run }], empty, hint, shards: [{ id, open, ad, text }], scenes: [{ id, ad, text, run }] } */
     show({ tabs, empty, hint = '', shards = [], scenes = [] }) {
       swap(main, el('div', { className: 'segs tabs', role: 'group', 'aria-label': title }, ...tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `sekme-${t.id}`))), empty && line(empty),

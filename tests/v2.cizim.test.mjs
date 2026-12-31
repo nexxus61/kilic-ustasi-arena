@@ -24,7 +24,7 @@ import * as costumes from '../v2/js/core/costumes.js';
 /* Tarayıcının kuralı: eksi yarıçap IndexSizeError atar. NaN'ı tarayıcı sessizce çizmez; burada o da hatadır. */
 const RADIUS = { arc: [2], ellipse: [2, 3], arcTo: [4], createRadialGradient: [2, 5] };
 function strictContext() {
-  const own = { canvas: { width: 1, height: 1 } };
+  const own = { canvas: { width: 1, height: 1 }, globalAlpha: 1, globalCompositeOperation: 'source-over', lineWidth: 1 }; // gerçek tuvalin başlangıç değerleri
   const check = (name, args) => { for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) throw new Error(`${name}(${args.join()})`); for (const i of RADIUS[name] || []) if (args[i] < 0) throw new Error(`IndexSizeError: ${name}(${args.join()})`); };
   const gradient = { addColorStop(k, c) { check('addColorStop', [k]); assert.doesNotMatch(c, /NaN|undefined/); } };
   return new Proxy(own, {

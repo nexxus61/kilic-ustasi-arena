@@ -2,14 +2,14 @@
  * duel-screen.js — Ayna Düellosu: üstte Ayna'nın canlı gösterimi, altında kademeler ve ödülleri. Kademeye dokunmak seçer,
  * büyük düğme düelloyu başlatır. Yalnızca DOM kurar; metinleri duel-room.js verir.
  * ==========================================================================*/
-import { button, el, keyed, line, off, page, pickable, shard, swap } from './ui.js';
+import { button, el, keyed, line, off, page, pickable, shard, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
 
 export function showDuel({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Ayna hamle yapıyor, kahraman kaçınıp karşılık veriyor' }), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
-  const purse = page('mastery duel', 'Ayna Düellosu', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas), about), go), main);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Ayna hamle yapıyor, kahraman kaçınıp karşılık veriyor' }), stage = stageBox(canvas), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
+  const purse = page('mastery duel', 'Ayna Düellosu', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, about), go), main);
   return {
-    canvas,
+    canvas, flip: stage.flip,
     /* v: { shards, about, go: { text, off, run }, tiers: [{ id, no, ad, ne, state, text, prize, on, run }], notes: [metin] } • state: 'gecti' | 'acik' | 'kilit' */
     show(v) {
       purse.replaceChildren(shard(v.shards)); about.textContent = v.about;

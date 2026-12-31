@@ -5,12 +5,13 @@
 import { GROUPS, PRIZE, TASKS, bonusGold, collectDaily, dailyName, joinDaily, readyGold, rollDaily, taskDone, taskGold, taskText } from './core/daily.js';
 import { murmur, toast } from './shell/ui.js';
 import { whisperOf } from './lines.js';
+import { runTab } from './refuge.js';
 import { questStrip, showQuests } from './shell/quest-screen.js';
 
 const tr = n => n.toLocaleString('tr-TR');
 
 /* today(): cihazın takvim günü • visit, persist, onBack: öteki sayfalardaki gibi */
-export function createQuests({ getSave, persist, audio, visit, onBack, today, log = () => {} }) {
+export function createQuests({ getSave, persist, audio, quality, visit, onBack, today, log = () => {} }) {
   /* Gün değiştiyse yeni görevler gelir; dünden kalan ödül eklenir. */
   function turn() {
     const { fresh, late } = rollDaily(getSave(), today()); if (!fresh) return;
@@ -25,12 +26,12 @@ export function createQuests({ getSave, persist, audio, visit, onBack, today, lo
     persist(); audio.play('altin'); toast(all ? `Bugünün üç görevi de bitti: ${tr(gold)} altın` : `${tr(gold)} altın toplandı`); then();
   }
   function open() {
-    const screen = showQuests({ title: dailyName(getSave()), onBack }); visit(show); show(); murmur(whisperOf(getSave(), 'gunluk_gorev'));
+    const screen = showQuests({ title: dailyName(getSave()), onBack }), tab = runTab(screen.canvas, quality, { getSave, more: s => ({ yer: 'gorev', gorevler: GROUPS.map((_, i) => taskDone(s, i)) }) }); visit(show, tab.stop); show(); murmur(whisperOf(getSave(), 'gunluk_gorev'));
     function show() {
       turn(); const s = getSave(), list = tasks(), done = list.filter(t => t.done).length, gold = readyGold(s), paid = s.gunluk.alindi.every(Boolean);
       screen.show({
         gold: s.altin, tasks: list, sum: { heading: paid ? 'Bugünlük tamam' : `${done} / 3 bitti`, text: paid ? 'Yarın üç yeni görev gelir.' : 'Görevler savaşırken kendiliğinden ilerler; seçmen veya açman gerekmez.' },
-        take: { text: gold ? 'Ödülü Topla' : paid ? 'Hepsi toplandı' : 'Toplanacak ödül yok', gold, off: !gold, run: () => collect(show) }, bonus: { text: 'Üçü de bitince prim', gold: bonusGold(s), paid },
+        take: { text: gold ? 'Ödülü Topla' : paid ? 'Hepsi toplandı' : 'Toplanacak ödül yok', gold, off: !gold, run: () => collect(() => { tab.act('parla'); show(); }) }, bonus: { text: 'Üçü de bitince prim', gold: bonusGold(s), paid },
         notes: [`Ödüller ulaştığın perdeyle büyür: üç görev ve prim, bir perdenin altınının %${Math.round((PRIZE.each * 3 + PRIZE.all) * 100)} kadarıdır.`, 'Görevler gece yarısı, cihazının saatine göre yenilenir. Bitirip toplamadığın ödül kaybolmaz, ertesi gün altınına eklenir. Antrenman sayılmaz.']
       });
     }

@@ -105,7 +105,7 @@ export function readGraph() {
   for (const { t, list, imports, b } of Object.values(byFile)) for (const f of list) {
     const inner = list.filter(k => k !== f && k.from >= f.from && k.to <= f.to), found = new Set(); let text = t.slice(f.from, f.to);
     for (const k of inner) text = text.slice(0, k.from - f.from) + text.slice(k.from - f.from, k.to - f.from).replace(/[^\n]/g, ' ') + text.slice(k.to - f.from);
-    const head = text.slice(0, f.name.length + 12).indexOf(f.name) + f.name.length, own = text.slice(Math.max(0, head)); TEXTS[f.id] = own;
+    const head = text.slice(0, f.name.length + 12).indexOf(f.name) + f.name.length, own = text.slice(Math.max(0, head)); TEXTS[f.id] = calls[f.id] ? `${TEXTS[f.id]}\n${own}` : own;
     const hidden = localsOf(own); // aynı adı taşıyan yerel değişken işlevi gizler
     for (const m of own.matchAll(/(?<![\w$.])(\.\.\.)?([A-Za-z_$][\w$]*)(?![\w$])/g)) {
       const name = m[2]; if (/^\s*:/.test(own.slice(m.index + m[0].length, m.index + m[0].length + 4)) && /[{,]\s*$/.test(own.slice(0, m.index))) continue; if (/^\s*=(?![=>])/.test(own.slice(m.index + m[0].length, m.index + m[0].length + 4))) continue;
@@ -117,11 +117,12 @@ export function readGraph() {
       for (const x of /fight\(\)/.test(m[0]) && at.length ? ['fight'] : at) for (const id of ids) if (id === `${x}.${m[2]}` || (id.startsWith(`${x}.create`) || id.startsWith(`${x}.show`) || id.startsWith(`${x}.open`)) && id.endsWith(`.${m[2]}`) && id.split('.').length === 3) found.add(id);
     }
     for (const m of own.matchAll(/\b([A-Z][A-Z_]+)(?:\[|\.([\w$]+)\()/g)) for (const k of list) if (k.own === m[1] && (!m[2] || k.name === m[2])) found.add(k.id);
-    found.delete(f.id); calls[f.id] = [...found];
+    found.delete(f.id); calls[f.id] = [...new Set([...(calls[f.id] || []), ...found])];
   }
   function contains(a, b) { return a.from <= b.from && b.to <= a.to; }
   function depth(k) { let n = 0; for (let u = k.up; u; u = u.up) n++; return n; }
-  return all.map(f => ({ ...f, calls: calls[f.id] }));
+  /* Tablonun her satırında aynı adla duran iş (her giysinin göğsü, her rolün başı) tek işlevdir: çağrıları birleşir. */
+  return all.filter((f, i) => all.findIndex(x => x.id === f.id) === i).map(f => ({ ...f, calls: calls[f.id] }));
 }
 
 export function writeCalls(graph = readGraph()) {

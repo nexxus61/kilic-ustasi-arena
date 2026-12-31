@@ -9,6 +9,7 @@ import { awakeOpen } from './core/awaken.js';
 import { plainOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
 import { runMeeting } from './practice.js';
+import { runTab } from './refuge.js';
 import { murmur } from './shell/ui.js';
 import { whisperOf } from './lines.js';
 
@@ -26,7 +27,8 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
   function open(at = -1) {
     let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
     if (rollDuel(getSave(), today())) persist();
-    visit(show, runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave()))); show(); murmur(whisperOf(getSave(), 'ayna'));
+    const tab = runTab(screen.canvas, quality, { getSave, more: () => ({ yer: 'ayna' }), flip: screen.flip, demo: () => runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave())) });
+    visit(show, tab.stop); show(); murmur(whisperOf(getSave(), 'ayna'));
 
     function show() {
       const s = getSave(), free = tierOpen(s, chosen), t = tierOf(chosen);
@@ -35,7 +37,7 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
         go: { text: free ? `Düelloya Gir • ${t.ad}` : why(s, chosen), off: !free, run: () => play(chosen) },
         tiers: Array.from({ length: tierCount() }, (_, i) => {
           const x = tierOf(i), openNow = tierOpen(s, i), done = i < s.ayna.gecti, prize = shardsFor(s, i);
-          return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; show(); } };
+          return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; tab.act('parla'); show(); } };
         }),
         notes: [`Kırık yalnızca burada kazanılır. ${USES(s)} Bir kademeyi ilk yenişin ${DUEL.first} kat öder ve günün payından düşmez.`, `Sonra her kademe günde bir kez, hepsi birlikte günde en çok ${dailyCap(s)} Kırık öder. Bugün ${dailyLeft(s)} Kırık daha kazanabilirsin.`, 'Ödülü alınan kademeyle yine dövüşebilirsin. Yenilince hiçbir şey kaybetmezsin.']
       });

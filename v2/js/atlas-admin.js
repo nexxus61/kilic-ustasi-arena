@@ -12,24 +12,27 @@ import { ENDINGS, HEROES, NAME, namesOf } from './core/story.js';
 import { BANNER_AT, LOBBY_LIST, SCORE, bossLine, scriptOf, shardsOf, speak } from './lines.js';
 import { habitLine } from './lore.js';
 import { CUES, STAGES, film } from './atlas-story.js';
+import { bookOf } from './atlas-book.js';
+import { createShow } from './atlas-show.js';
 import { SCENE_SFX } from './shell/scene-sfx.js';
 import { ask, line, switcher, toast, keyed } from './shell/ui.js';
 import { createBanner } from './shell/speech.js';
-import { acts, block, codeBox, copyText, createAir, createDrawer, entry, fold, keys, picks, purse, rows, saveFile, slider, stepper } from './shell/atlas-admin.js';
+import { acts, block, codeBox, copyText, createAir, createDrawer, entry, fold, keys, picks, purse, rows, saveFile, slider, stepper, tale } from './shell/atlas-admin.js';
 
-const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sahne', 'Sahne']];
+const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sahne', 'Sahne'], ['gorsel', 'Görsel'], ['hikaye', 'Hikâye']];
 /* Sahne düğmeleri: [ad, art arda oynayacak sahneler, sahnenin sorulduğu bölüm] */
 const REELS = [['500 • İhanet', ['ihanet500'], 500], ['501 • Sığınağın sönüşü', ['lobi501'], 501], ['750 • Giriş', ['yuzlesme750'], 750], ['750 • Kaçış', ['kacis750'], 750], ['1000 • Giriş', ['giris1000'], 1000], ['1000 • İkinci yüz', ['faz1000'], 1000], ['1000 • Karar', ['final1000'], 1000], ['1000 • Baştan sona', ['giris1000', 'faz1000', 'final1000'], 1000]];
 const at = ms => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), tr = n => n.toLocaleString('tr-TR');
 
 /* getSave(): oynanan kayıt • own(): asıl kayıt; Test Modu açıkken ondan ayrıdır • testing(): Test Modu açık mı • amend(kayıt): yerine koyar ve yazar • restore(kayıt): Test Modu'nu da kapatarak yerine koyar
  * store: { read, write } yedeğin durduğu anahtar • probe: savaşa ve sayfalara giden müdahaleler (lobby.js) • onShift(açık): çekmece açıldı veya kapandı; geri tuşu önce onu kapatır • get, ready: müzik dosyası sorma yolu (music.js ile aynı) */
-export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, director, audio, music, feel, probe, onShift, get, ready, log = () => {} }) {
+export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, director, audio, music, feel, quality, probe, onShift, get, ready, log = () => {} }) {
   const vault = createVault({ ...store, now: Date.now }), shelf = createShelf(), set = freshMeddling(), banner = createBanner(), air = createAir(banner.node), open = new Set();
-  const view = { tab: 'kayit', ilk: true, tam: false, oda: 0, atla: true, evre: 50, tracks: null };
+  const view = { tab: 'kayit', ilk: true, tam: false, oda: 0, atla: true, evre: 50, tracks: null, kim: '', bolum: 'acilis' };
+  const gallery = createShow({ getSave, quality, audio, onDraw: () => draw() });
   let held = false; // savaşı çekmece durdurdu; kapanınca o sürdürür
   probe.before = w => before(w, set); probe.after = w => after(w, set);
-  const drawer = createDrawer({ tabs: TABS, onOpen: () => show(), onShut: () => hide(), onTab(id) { view.tab = id; draw(); } });
+  const drawer = createDrawer({ tabs: TABS, onOpen: () => show(), onShut: () => hide(), onTab(id) { if (id !== 'gorsel') gallery.stop(); view.tab = id; draw(); } });
 
   /* stay: sahneden dönülüyor, bölüm değişmesin; yoksa savaşta doğrudan Savaş açılır */
   function show(stay = false) {
@@ -37,7 +40,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
     director.hold(true); drawer.open(); onShift(true); draw();
   }
   /* go: çekmecenin durdurduğu savaş sürsün mü */
-  function hide(go = true) { if (drawer.isOpen()) { drawer.close(); onShift(false); } director.hold(false); if (go && held) { held = false; lobby.fight()?.resume(); } }
+  function hide(go = true) { gallery.stop(); if (drawer.isOpen()) { drawer.close(); onShift(false); } director.hold(false); if (go && held) { held = false; lobby.fight()?.resume(); } }
   const inFight = () => { const w = lobby.fight()?.battle(); return w && w.phase !== 'won' && w.phase !== 'lost' ? w : null; };
 
   /* ==================== KAYDI DEĞİŞTİRMEK ==================== */
@@ -157,9 +160,20 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
         block('Müzik dosyaları', view.tracks?.length === 0 ? 'Sorulamadı: sayfayı bir kez yenile, önbellek görevlisi devreye girince yeniden bak.' : `${SCORE.dir.replace('./', 'v2/')} klasöründe ${SCORE.types.join(', ')} aranır. Eksikse yerini üretilen sesler tutar.`, view.tracks?.length ? rows(view.tracks.map(([id, found]) => [id, found ? `Var: ${found}` : 'Eksik', !!found])) : null,
           acts('muzik', ['Yeniden Bak', () => { view.tracks = null; draw(); }], ...(view.tracks || []).filter(x => x[1]).map(([id]) => [`Dinle: ${id}`, async () => { await audio.unlock(); music.play(id, 0.6); }]), ['Durdur', () => music.stop(0.3)]))
       ].filter(Boolean);
+    },
+    /* Görsel & Sahne Testi */
+    gorsel: () => gallery.page(),
+    /* Bütün hikâye, okuma sırasıyla. Kayıt nerede olursa olsun her bölüm açıktır. */
+    hikaye(s) {
+      const kim = view.kim || s.hikaye.seciliKarakter || 'alaz', book = bookOf(s, kim), at = Math.max(0, book.findIndex(c => c.id === view.bolum)), turn = i => { view.bolum = book[i].id; draw(true); };
+      return [
+        block('Hikâyenin tamamı', 'Oyundaki bütün sözler, yaşanış sırasıyla. Okumak hiçbir şeyi açmaz.', picks('h-kim', 'Kimin ağzından', Object.entries(HEROES).map(([id, h]) => [id, h.ad]), kim, id => { view.kim = id; draw(); }), picks('h-bolum', 'Bölüm', book.map((c, i) => [i, c.ad]), at, turn)),
+        tale(book[at]), acts('h-git', ['Önceki', () => turn(at - 1), '', at === 0], [at + 1 < book.length ? `Sonraki: ${book[at + 1].ad}` : 'Son bölümdesin', () => turn(at + 1), 'primary', at + 1 >= book.length])
+      ];
     }
   };
-  function draw() { const s = getSave(); drawer.show(view.tab, state(s), PAGES[view.tab](s)); }
+  /* fresh: hikâyenin başka bir bölümü açıldı, okumaya başından başlansın */
+  function draw(fresh = false) { const s = getSave(); drawer.show(view.tab, state(s), PAGES[view.tab](s), { top: fresh, wide: view.tab === 'hikaye' }); }
 
   return {
     /* Geri tuşu: çekmece açıksa yalnızca o kapanır. */

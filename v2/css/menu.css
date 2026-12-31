@@ -47,6 +47,8 @@
   .home { grid-template-rows: auto auto minmax(70px, 1fr) auto; padding-top: calc(8px + var(--pt)); padding-bottom: calc(10px + var(--pb)); } .crest { margin-top: 2px; gap: 3px; } .crest .logo { display: none; } .notice { font-size: 13px; line-height: 1.3; } .rank, .founder { font-size: 13.5px; } .camp { gap: 7px; } .talk { font-size: 14px; line-height: 1.3; padding: 6px 12px 8px; }
   .where { padding: 8px 14px 9px; gap: 6px 10px; } .where b { font-size: 18px; } .quest-strip, .take { min-height: 44px; } .quest-strip { padding: 5px 9px 6px; gap: 6px; font-size: 15px; } .quest-strip .marks { gap: 3px; } .quest-strip .marks i { width: 17px; height: 17px; } .take { padding: 5px 12px 7px; } .enter { min-height: 54px; padding: 5px 16px 7px; } .enter b { font-size: 23px; } .doors { gap: 6px; } .door { min-height: 54px; padding: 5px 1px; gap: 4px; font-size: 14.5px; } .door .ico { width: 20px; height: 20px; }
 }
+/* En küçük telefonda ad sözün satırına geçer: balon kişilerin yüzünü örtmesin. */
+@media (orientation: portrait) and (max-height: 599px) { .talk:not([hidden]) { display: block; font-size: 13px; line-height: 1.25; padding: 4px 10px 6px; } .talk b { font-size: 14px; margin-right: 6px; } }
 @media (min-width: 700px) and (min-height: 700px) { .camp { max-width: 640px; } .doors { grid-template-columns: repeat(10, minmax(0, 1fr)); } .door { grid-column: span 2; min-height: 84px; font-size: 18px; } .door:nth-child(6):nth-last-child(4) { grid-column: 2 / span 2; } .door:last-child:nth-child(3n + 1) { grid-column: span 2; } .door .ico { width: 30px; height: 30px; } }
 /* Yatay telefon: başlık ve kahraman solda, menü sağda. */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -68,7 +70,13 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .body { display: grid; gap: 14px; align-items: start; min-width: 0; }
 .headline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .line { display: flex; flex-wrap: wrap; gap: 10px; }
-.stage { position: relative; } .dojo, .anvil { display: block; width: 100%; height: 190px; background: #231d29; }
+.stage { position: relative; } .dojo { display: block; width: 100%; height: 220px; background: #1a141f; }
+/* Canlı sahnenin köşesindeki düğme: kuralı savaşta gösterir, sahneye döner. */
+.flip { position: absolute; right: 0; top: 0; display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 0 0 12px 14px; background: none; border: 0; color: var(--text); } .flip span { padding: 6px 10px 7px 4px; font: 700 14px/1.1 var(--title); background: rgba(18, 13, 22, .84); } .flip .ico { box-sizing: content-box; width: 16px; height: 15px; padding: 6px 0 7px 9px; color: var(--gold); background: rgba(18, 13, 22, .84); } .flip:active :is(span, .ico) { background: #3a2c44; } /* dokunma alanı görünenden büyüktür, sahneyi örtmez */
+.watch.living .pass, .watch.living > p, .watch.living > h3 { display: none; }
+.road .body { display: flex; flex-direction: column; align-items: stretch; } .road .vista { position: sticky; top: calc(67px + var(--pt)); z-index: 3; }
+@media (orientation: portrait) and (max-width: 759px) { .road .vista .dojo { height: 176px; } }
+.vista { grid-column: 1 / -1; border: 1.5px solid var(--rim); overflow: hidden; } .settings .vista .dojo { height: 150px; }
 .face { display: block; width: 56px; height: 56px; flex: none; }
 .go { display: grid; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -100,6 +108,7 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 @media (min-width: 760px) { /* ayrıntı yanda sabit durur, liste yerinden oynamaz */
   .road .road-list { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 16px; } .road .act-row { grid-column: 1; }
   .road .act-detail { grid-column: 2; grid-row: 1 / span 10; align-self: start; position: sticky; top: calc(84px + var(--pt)); }
+  @media (min-height: 700px) { .road .vista .dojo { height: 230px; } .road .act-detail { top: calc(312px + var(--pt)); } } /* sahne üstte kalır, ayrıntı onun altında durur */
 }
 
 /* ==================== DEMİRCİ ==================== */
@@ -113,7 +122,8 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .cracks { display: flex; gap: 6px; } .cracks i { width: 13px; height: 15px; background: #4a3c50; clip-path: polygon(50% 0, 96% 42%, 74% 100%, 26% 100%, 4% 42%); } .cracks .done { background: #ff8a3c; }
 .fracture .stamp:disabled { --fill: #1b1521; --edge: #372c3b; color: var(--dim); }
 @media (max-width: 379px) { .kit { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 34px; } }
-@media (min-width: 760px) { .forge .body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .forge .side { position: sticky; top: calc(84px + var(--pt)); } .anvil { height: 210px; } }
+@media (min-width: 760px) and (min-height: 600px) { .dojo { height: 300px; } }
+@media (min-width: 760px) { .forge .body { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .forge .side { position: sticky; top: calc(84px + var(--pt)); } }
 
 /* ==================== USTALIK ==================== */
 .points { font-size: 18px; color: var(--dim); white-space: nowrap; } .points.hot { color: #2b1a03; background: var(--gold); padding: 4px 16px 5px; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
@@ -126,8 +136,8 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .tier { display: grid; gap: 7px; } .tier > p { display: flex; align-items: center; gap: 7px; font: 700 17px/1.2 var(--title); } .tier.shut > p { color: var(--dim); }
 .tier.shut .stamp { --fill: #1b1521; --edge: #372c3b; color: var(--dim); }
 .stamp.seen { --edge: var(--gold-hi); --w: 2.5px; } .stamp.on.seen { --edge: #fff; }
-@media (max-width: 759px) and (orientation: portrait) { .mastery .side { display: contents; } .watch { position: sticky; top: calc(67px + var(--pt)); z-index: 3; padding: 11px 13px; gap: 7px; } .watch .dojo { height: 158px; } .watch p { font-size: 14px; } .mastery .go { order: 3; } .duel .go { order: 0; } }
-@media (max-height: 599px) { .dojo { height: 130px; } .watch p { display: none; } .watch .dojo { height: 118px; } } /* alçak ekran: açıklama zaten düğmenin üstünde yazar */
+@media (max-width: 759px) and (orientation: portrait) { .mastery .side { display: contents; } .watch { position: sticky; top: calc(67px + var(--pt)); z-index: 3; padding: 11px 13px; gap: 7px; } .watch .dojo { height: 158px; } .watch.living .dojo, .forge .watch .dojo { height: 204px; } .watch p { font-size: 14px; } .forge .side { display: contents; } .forge .body { display: flex; flex-direction: column; align-items: stretch; } .mastery .go { order: 3; } .duel .go { order: 0; } }
+@media (max-height: 599px) { .dojo, .watch .dojo { height: clamp(112px, 42vh, 190px); } .watch p { display: none; } .settings .vista .dojo { height: clamp(96px, 30vh, 150px); } } /* alçak ekran: açıklama zaten düğmenin üstünde yazar */
 @media (min-width: 760px), (orientation: landscape) and (min-width: 560px) {
   .mastery .body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mastery .side { position: sticky; top: calc(84px + var(--pt)); }
 }
@@ -137,7 +147,7 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .runes .pass { display: flex; align-items: center; gap: 5px; background: #120d16; color: var(--text); } .runes .pass .rune { width: 18px; height: 18px; } .runes .watch p { min-height: 0; }
 .slot-pick, .gem { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 9px 3px 10px; min-height: 92px; } .slot-pick .ico { width: 34px; height: 34px; } .slot-pick .hole { color: #5d4c62; } .slot-pick b { font-size: 17px; line-height: 1.1; }
 .slot-pick small, .gem small { font: 400 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); }
-:is(.slot-pick, .gem, .meld).on { --fill: #3a2b41; --edge: var(--gold); --w: 2.5px; color: var(--text); } :is(.slot-pick, .gem).shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .slot-pick.shut b { font-size: 14px; }
+:is(.slot-pick, .gem, .meld, .seal-pick).on { --fill: #3a2b41; --edge: var(--gold); --w: 2.5px; color: var(--text); } :is(.slot-pick, .gem).shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .slot-pick.shut b { font-size: 14px; }
 .gems { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .gem { min-height: 84px; } .gem .rune { width: 28px; height: 28px; } .gem b { font-size: 16px; line-height: 1.1; } .gem .coin { font-size: 15px; gap: 4px; } .gem .coin i { width: 11px; height: 11px; border-width: 1.5px; } .gem .lock { width: 14px; height: 14px; } .gem.shut .rune { opacity: .45; } .gem.worn small { color: var(--ok); font-weight: 700; }
 .runes .deal small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.3; } .runes .deal .gain b { font: 700 18px/1.2 var(--title); }
 .melds { display: grid; gap: 6px; } .meld { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 1px 10px; min-height: 54px; padding: 8px 12px 9px 10px; text-align: left; color: var(--dim); } .meld b { font-size: 17px; } .meld small { grid-column: 2; font: 400 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -177,7 +187,7 @@ kbd { display: inline-block; margin-left: 8px; padding: 1px 9px 2px; font: 600 1
 .foe-pick { min-height: 86px; padding: 8px 2px; display: grid; justify-items: center; align-content: center; gap: 3px; font: inherit; color: var(--text); cursor: pointer; touch-action: manipulation; } .foe-pick small { font: 700 14.5px/1.1 var(--title); text-align: center; } .foe-pick .face { width: 48px; height: 48px; }
 .foe-pick.on { --edge: var(--gold); --w: 2.5px; } .foe-pick:disabled { --fill: #17121c; --edge: #30263a; color: #93858f; cursor: default; } .foe-pick > .ico { width: 26px; height: 26px; margin: 8px; }
 .guide .stage + p { min-height: 5.8em; } .guide .stage + p b { color: var(--gold-hi); }
-@media (min-width: 760px) { .guide .body { grid-template-columns: 1fr 1fr; } .guide .body > :nth-child(2) { grid-area: 1 / 2 / span 2 / 3; } .settings .body { grid-template-columns: 1fr 1fr; } .settings .body > :nth-child(2) { grid-area: 1 / 2 / span 2 / 3; } .settings .body > .about { grid-column: 1 / -1; } }
+@media (min-width: 760px) { .guide .body { grid-template-columns: 1fr 1fr; } .guide .body > :nth-child(3) { grid-area: 2 / 2 / span 2 / 3; } .settings .body { grid-template-columns: 1fr 1fr; } .settings .body > :nth-child(3) { grid-area: 2 / 2 / span 2 / 3; } .settings .body > .about { grid-column: 1 / -1; } }
 
 /* ==================== AYARLAR ==================== */
 details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--dim); font-weight: 600; } details summary::before { content: "+"; width: 1.2em; color: var(--gold); font-weight: 700; } details[open] summary::before { content: "–"; }
@@ -214,8 +224,15 @@ details { border-top: 1.5px solid var(--rim); margin-top: 4px; } details[open] {
 /* ==================== KAYIP DÖNGÜLER, SON MÜHÜR RAFI, YEMİN ==================== */
 .shards, .reels, .last-seal { display: grid; gap: 10px; } @media (min-width: 700px) { .shards, .reels, .last-seal { grid-template-columns: 1fr 1fr; } }
 .relic { grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; } .relic > .ico { width: 30px; height: 30px; color: #9fc4e6; margin-top: 2px; } .relic h2 { font-size: 20px; } .relic .words { margin-top: 6px; font-size: 16px; line-height: 1.45; font-style: italic; } .relic.shut { --fill: #15101a; } .relic.shut > .ico, .relic.shut h2 { color: #93858d; }
-.last-seal li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; border: 1.5px solid var(--rim); } .last-seal .on { border-color: var(--gold); background: rgba(245, 196, 81, .08); } .last-seal p { display: grid; gap: 2px; } .last-seal b { font: 700 19px/1.1 var(--title); } .last-seal i { font-size: 13.5px; font-style: normal; color: var(--gold); } .last-seal li:not(.on) i { color: var(--dim); } .last-seal span { font-size: 14px; color: var(--dim); }
-.last-seal .garb { position: relative; width: 62px; height: 62px; display: grid; place-items: center; background: #120d16; color: var(--gold); } .last-seal .garb .ico { width: 44px; height: 44px; } .last-seal li:not(.on) .garb .ico:first-child { color: #000; filter: drop-shadow(0 0 1px #6a5a6c); } .last-seal .garb .lock { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; color: #b5a69a; }
+.last-seal li { display: grid; gap: 8px; align-content: start; } .seal-pick { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; align-items: center; justify-items: start; padding: 10px; width: 100%; height: 100%; text-align: left; } .last-seal li.on .seal-pick { --edge: var(--gold); } .last-seal .words { display: grid; gap: 2px; } .last-seal b { font: 700 19px/1.1 var(--title); } .last-seal i { font-size: 13.5px; font-style: normal; color: var(--gold); } .last-seal li:not(.on) i { color: var(--dim); } .last-seal small { font: 400 14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); }
+.last-seal .garb { position: relative; width: 62px; height: 62px; display: grid; place-items: center; background: #120d16; color: var(--gold); } .last-seal .garb .face { width: 60px; height: 60px; } .last-seal li:not(.on) .garb .face { filter: brightness(.08) drop-shadow(0 0 1px #8a7a8c); } .last-seal .garb .lock { position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; color: #b5a69a; }
 .vow { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: center; } .vow .emblem { width: 74px; height: 74px; } .vow p { display: grid; gap: 3px; } .vow b { font: 700 19px/1.1 var(--title); color: var(--gold-hi); } .vow span { font-size: 14.5px; color: var(--dim); }
 .named { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .named b { font: 700 19px/1 var(--title); }
 .named input { min-width: 0; min-height: 46px; padding: 8px 14px; font: 700 18px/1.2 var(--title); color: var(--text); background: #120d16; border: 1.5px solid var(--trim); border-radius: 0; } .named input::placeholder { color: #8d7f88; }
+/* Alçak ekranda yolun sahnesi: dikeyde dar bir şerit, yatayda ayrıntının üstünde durur; liste kayarken ikisi de yerindedir. */
+@media (max-height: 599px) { .road .vista .dojo { height: 116px; } } @media (max-height: 480px) { .road .vista { top: 6px; } }
+@media (max-height: 599px) and (min-width: 760px) {
+  .road .body { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 16px; align-items: start; } .road .vista { grid-area: 1 / 2 / span 2; } .road .age-bar { grid-area: 1 / 1; } .road .road-list { grid-area: 2 / 1 / auto / -1; }
+  .road .act-detail { top: calc(195px + var(--pt)); margin-top: 72px; }
+}
+@media (max-height: 480px) and (min-width: 760px) { .road .act-detail { top: 134px; } }

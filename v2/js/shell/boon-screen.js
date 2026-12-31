@@ -2,7 +2,7 @@
  * boon-screen.js — Tılsım ve Ulti: üstte seçilenin canlı gösterimi, altında iki sekme. Senin olana dokunmak takar,
  * senin olmayana dokunmak yalnızca gösterir.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, page, pickable, shard, swap } from './ui.js';
+import { button, coin, el, keyed, line, page, pickable, shard, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
 import { emblem } from './emblem.js';
 import { deal, socket, stepRow } from './rune-screen.js';
@@ -10,10 +10,10 @@ import { deal, socket, stepRow } from './rune-screen.js';
 const charm = id => icon(id, 'ico charm');
 
 export function showBoons({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğinin savaşta ne yaptığı' }), tag = el('b', { className: 'pass on' }), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
-  const purse = page('mastery runes boons', 'Tılsım ve Ulti', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas, tag), about), go), main);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğinin savaşta ne yaptığı' }), tag = el('b', { className: 'pass on' }), stage = stageBox(canvas, tag), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
+  const purse = page('mastery runes boons', 'Tılsım ve Ulti', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, about), go), main);
   return {
-    canvas,
+    canvas, flip: stage.flip,
     /* v: { gold, shards (yoksa null), fight: { text, run }, watch: { ico, ad, ne }, tabs: [{ id, ad, on, run }], title, note, slots: [yuva] veya null,
      *      items: [{ id, ad, ne, text, price, lock, worn, on, run }], pick: { ad, ne, text, price, off, quiet, why, run }, ranks: [{ k, ad, steps, ne, text, price, shard, off, why, run }], oath: { emblem, yemin, ad, soz } veya null } */
     show(v) {

@@ -66,13 +66,18 @@ export function drawTraps(g, w, p, clock) {
     } else if (tr.state === 'live') { trace(g, s); g.lineWidth = 3; g.strokeStyle = 'rgba(255,214,150,0.85)'; g.stroke(); }
   }
 }
-/* Mühürler (seals.js): kararan zemin, dolan kızıl ve eksik halka. Alan kuralların vurduğu dairenin kendisidir. */
-export function drawSeals(g, w) {
+/* Bozuk Tutulma mühürleri (seals.js): kararan zemin, dolan kızıl, uyarı çizgileri ve dönen kırık taç halkası. Alan kuralların vurduğu
+ * dairenin kendisidir; ortasındaki kara güneş ve alevler yalnızca süstür. */
+export function drawSeals(g, w, clock = 0) {
   for (const s of w.seals) {
-    const k = s.state === 'warn' ? Math.min(1, s.t / s.warn) : 1, late = k > 0.6;
+    const live = s.state === 'live', k = s.state === 'warn' ? Math.min(1, s.t / s.warn) : 1, late = k > 0.6, { x, y, r } = s, turn = clock * 0.7 + x;
     trace(g, s.shape, 1, 3); g.fillStyle = 'rgba(8,2,14,0.5)'; g.fill();
-    trace(g, s.shape, 0.06 + 0.94 * k); g.fillStyle = s.state === 'live' ? 'rgba(255,96,70,0.62)' : 'rgba(196,40,84,0.36)'; g.fill();
-    g.beginPath(); g.arc(s.x, s.y, s.r * 0.62, k * 2, k * 2 + TAU * 0.8); g.lineWidth = 3; g.strokeStyle = 'rgba(214,150,255,0.75)'; g.stroke();
+    trace(g, s.shape, 0.06 + 0.94 * k); g.fillStyle = live ? 'rgba(255,96,70,0.62)' : 'rgba(196,40,84,0.36)'; g.fill();
+    g.lineWidth = 3; g.strokeStyle = `rgba(255,120,130,${0.28 + 0.3 * k})`; g.beginPath(); for (let i = -2; i <= 2; i++) { const d = i * r * 0.36, q = Math.sqrt(r * r - d * d) * 0.94, c = Math.SQRT1_2; g.moveTo(x + (d - q) * c, y + (d + q) * c); g.lineTo(x + (d + q) * c, y + (d - q) * c); } g.stroke(); // uyarı çizgileri
+    g.lineWidth = 3; g.strokeStyle = 'rgba(214,150,255,0.8)'; g.beginPath(); for (let i = 0; i < 3; i++) { const a = turn + i * TAU / 3; g.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); g.arc(x, y, r * 0.78, a, a + 1.6); } g.stroke();
+    g.fillStyle = 'rgba(214,150,255,0.85)'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = -turn * 1.4 + i * TAU / 8, q = r * (0.4 + (i % 2 ? 0.12 : 0.24)); g.moveTo(x + Math.cos(a - 0.16) * r * 0.36, y + Math.sin(a - 0.16) * r * 0.36); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); g.lineTo(x + Math.cos(a + 0.16) * r * 0.36, y + Math.sin(a + 0.16) * r * 0.36); } g.fill();
+    disc(g, x, y, r * 0.35); g.fillStyle = '#0a0410'; g.fill(); g.lineWidth = 2; g.strokeStyle = live ? '#ffffff' : '#ff8a96'; g.stroke();
+    if (late || live) { g.fillStyle = live ? 'rgba(255,170,150,0.8)' : 'rgba(90,20,70,0.8)'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.3, px = x + Math.cos(a) * r * 0.62, py = y + Math.sin(a) * r * 0.62, up = (live ? 46 : 22 * (k - 0.4)) * (1 + 0.35 * wave(i, clock, 1.6)); g.moveTo(px - 6, py); g.quadraticCurveTo(px - 5, py - up * 0.5, px + 2 * wave(i + 3, clock), py - up); g.quadraticCurveTo(px + 6, py - up * 0.4, px + 6, py); } g.fill(); }
     trace(g, s.shape); g.lineWidth = late ? 3.6 : 2.4; g.strokeStyle = late ? '#fff1ea' : 'rgba(255,120,130,0.9)'; g.stroke();
   }
 }
