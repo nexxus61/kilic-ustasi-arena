@@ -30,7 +30,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
 
 /* dil: cihazın dili. Eski adımlar Türkçe cihazda yürür; İngilizce'yi `dil` adımı gezer. */
-async function open(save = null, ready = '.camp .btn.primary', dil = 'tr-TR', viewport = { width: 390, height: 844 }) {
+async function open(save = null, ready = '.camp .btn.primary', dil = 'tr-TR', viewport = { width: 390, height: 844 }, plain = false) {
   const ctx = await browser.newContext({ viewport, hasTouch: true, serviceWorkers: 'block', locale: dil }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(15000);
   page.on('console', m => m.type() === 'error' && errors.push(m.text())); page.on('pageerror', e => errors.push(e.stack || String(e)));
   await ctx.route(url => url.origin !== base, r => {
@@ -38,6 +38,7 @@ async function open(save = null, ready = '.camp .btn.primary', dil = 'tr-TR', vi
     const body = r.request().method() === 'OPTIONS' ? '' : JSON.stringify(url.includes('/auth/') ? { id: 'duman', is_anonymous: false } : [{ role: 'admin' }]);
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body });
   });
+  if (plain) await ctx.route('**/*.woff2', r => r.fulfill({ status: 200, contentType: 'font/woff2', body: 'x' })); // yazı tipi açılmaz: ekran yedeğiyle çizilir
   await ctx.addInitScript(save => {
     localStorage.setItem('kilic_ustasi_auth_v1', JSON.stringify({ access_token: 'sahte', user: { id: 'duman' }, expires_at: Date.now() / 1000 + 9e4 }));
     if (save && !localStorage.getItem('kua2_save')) localStorage.setItem('kua2_save', JSON.stringify({ damga: Date.now(), veri: save }));
@@ -198,11 +199,11 @@ const spills = page => page.evaluate(() => {
   return out;
 });
 const SHOTS = process.env.KUA_CEKIM; // klasör verilirse gezilen ekranlar oraya çekilir
-async function crawl(dil, name, viewport) {
+async function crawl(dil, name, viewport, plain = false) {
   const done = fresh('sera'); done.enBolum = 1000; done.altin = 5e6; done.kirik = 900; chooseEnding(done, 'muhurle'); advanceStory(done); for (const id of Object.keys(SCENES)) seeScene(done, id); done.hikaye.finalSecimi = 'muhurle'; done.hikaye.acilanAnilar = Object.keys(MEMORIES);
   const bad = [], look = async (page, where) => { await page.waitForTimeout(180); if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${dil}-${where}.png`) }); bad.push(...(await spills(page)).map(x => `${where}: ${x}`)); if (dil === 'en') bad.push(...turkishIn(await page.locator('body').innerText()).map(w => `${where}: Türkçe kalmış "${w}"`)); };
-  const tag = dil === 'en' ? 'en-GB' : 'tr-TR', first = await open(null, '.prologue .btn', tag, viewport); await look(first.page, 'acilis'); await first.page.click('.prologue .btn'); await look(first.page, 'secim'); await first.page.click('[data-k="kahraman-alaz"]'); await first.page.fill('#ad', 'sera'); await look(first.page, 'secim-ad'); await first.close(`${name} ${dil} açılış`);
-  const run = await open(done, '.camp .btn.primary', tag, viewport), { page } = run, k = id => page.locator(`[data-k="${id}"]`), home = async (from = '') => { for (let calm = 0, i = 0; calm < 3; i++) { assert.ok(i < 60, `${from}: ana ekrana dönülmedi`); if (await page.locator('.tale').count() || !await page.locator('.camp .btn.primary').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++; await page.waitForTimeout(110); } }; page.setDefaultTimeout(5000);
+  const tag = dil === 'en' ? 'en-GB' : 'tr-TR', first = await open(null, '.prologue .btn', tag, viewport, plain); await look(first.page, 'acilis'); await first.page.click('.prologue .btn'); await look(first.page, 'secim'); await first.page.click('[data-k="kahraman-alaz"]'); await first.page.fill('#ad', 'sera'); await look(first.page, 'secim-ad'); await first.close(`${name} ${dil} açılış`);
+  const run = await open(done, '.camp .btn.primary', tag, viewport, plain), { page } = run, k = id => page.locator(`[data-k="${id}"]`), home = async (from = '') => { for (let calm = 0, i = 0; calm < 3; i++) { assert.ok(i < 60, `${from}: ana ekrana dönülmedi`); if (await page.locator('.tale').count() || !await page.locator('.camp .btn.primary').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++; await page.waitForTimeout(110); } }; page.setDefaultTimeout(5000);
   await home(); await look(page, 'siginak');
   for (const id of new Set(['profil', 'donguler', 'ayar', ...await page.locator('.camp [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => !/^(gir|savas|basla|ses|motor|kapi|oda)$/.test(k)))])) {
     if (!await k(id).count()) continue; await k(id).first().click(); await look(page, id); if (await page.locator('.ask[open]').count()) { await page.keyboard.press('Escape'); await home(id); continue; }
@@ -212,8 +213,9 @@ async function crawl(dil, name, viewport) {
   }
   await run.close(`${name} ${dil}`); assert.deepEqual([...new Set(bad)], [], `${name} ${dil}`);
 }
-const SIZES = { telefon: { width: 360, height: 740 }, tablet: { width: 820, height: 1180 }, masaustu: { width: 1366, height: 768 } };
-async function fits() { for (const [name, size] of Object.entries(SIZES).filter(([n]) => !process.env.KUA_BOY || n === process.env.KUA_BOY)) await Promise.all(['en', 'tr'].map(dil => crawl(dil, name, size))); console.log('ok: iki dilde telefon, tablet ve masaüstünde taşan yazı yok, İngilizce ekranda Türkçe söz kalmadı'); }
+/* yedek: yazı tipi inmemişken görünen, daha geniş harfler */
+const SIZES = { telefon: { width: 360, height: 740 }, tablet: { width: 820, height: 1180 }, masaustu: { width: 1366, height: 768 } }, ROUNDS = { ...SIZES, yedek: SIZES.telefon };
+async function fits() { for (const [name, size] of Object.entries(ROUNDS).filter(([n]) => !process.env.KUA_BOY || n === process.env.KUA_BOY)) await Promise.all(['en', 'tr'].map(dil => crawl(dil, name, size, name === 'yedek'))); console.log('ok: iki dilde telefon, tablet ve masaüstünde taşan yazı yok, İngilizce ekranda Türkçe söz kalmadı'); }
 
 /* Cihaz dili, elle seçim ve sayfa yenilenmeden geçiş */
 async function tongue() {
