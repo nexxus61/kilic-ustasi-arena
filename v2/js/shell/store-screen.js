@@ -1,20 +1,29 @@
 /* ============================================================================
- * store-screen.js — Mağaza: üstte etkin olmadığını söyleyen rozet, altında dört özellik kartı. Kartın her yeri aynı bilgi penceresini açar.
- * Yalnızca DOM kurar; metinleri market.js verir.
+ * store-screen.js — Mağaza: solda canlı önizleme, sağda dört raf. Satın alma düğmesi sönüktür ama basılır ve neden kapalı olduğunu söyler; Canlı Önizle
+ * görünüşü soldaki sahneye giydirir. Yalnızca DOM kurar; metinleri market.js verir.
  * ==========================================================================*/
-import { button, el, keyed, line, page, swap } from './ui.js';
+import { button, el, keyed, line, page, pickable, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
 
 export function showStore({ onBack }) {
-  const body = el('div', { className: 'shelf' }), slot = page('store', 'Mağaza', onBack, body);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğin görünüşün canlı hâli' }), stage = stageBox(canvas), told = el('div', { className: 'told' }), watch = el('section', { className: 'card watch store-watch' }, stage, told), body = el('div', { className: 'branch shelf' });
+  const slot = page('mastery store', 'Mağaza', onBack, el('div', { className: 'side' }, watch), body);
   return {
-    /* v: { badge, note, soon, items: [{ id, ico, ad, alt, ne, icinde: [[ad, renk]], run }] } */
-    show(v) { slot.replaceChildren(el('span', { className: 'soon' }, icon('kilit'), v.badge)); swap(body, line(v.note, 'note'), el('ul', { className: 'goods' }, ...v.items.map(x => ware(x, v.soon)))); }
+    canvas, flip: stage.flip,
+    /* Önizleme düğmesi alttaysa sahne görünür kalsın */
+    reveal() { const top = watch.getBoundingClientRect?.().top ?? 0; if (top < 0) watch.scrollIntoView({ block: 'start' }); },
+    /* v: { badge, note, soon, title, about, watch: { ad, ne, frame, unvan, choices: [{ ad, on, run }] }, tabs: [{ id, ad, on, run }], items: [{ id, ico, ad, alt, ne, icinde: [metin], on, run, look }] } */
+    show(v) {
+      const { watch: w } = v; slot.replaceChildren(el('span', { className: 'soon' }, icon('kilit'), v.badge)); stage.dataset.frame = w.frame;
+      swap(told, el('h3', { textContent: w.ad }), w.unvan && el('p', { className: 'worn-title', textContent: w.unvan }), line(w.ne), w.choices.length > 0 && el('div', { className: 'segs', role: 'group', 'aria-label': w.ad }, ...w.choices.map((c, i) => pickable(button(c.ad, c.run, 'seg'), c.on, `secenek-${i}`))));
+      swap(body, line(v.note, 'note'), el('div', { className: 'segs tabs four', role: 'group', 'aria-label': 'Raf' }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `raf-${t.id}`))), line(v.about, 'note'), el('ul', { className: 'goods' }, ...v.items.map(x => ware(x, v.soon))));
+    }
   };
 }
-/* Düğme sönüktür ama basılır: neden kapalı olduğunu söyler. Tıklama karta da çıkar, işlev bu yüzden yalnızca karttadır. */
-function ware({ id, ico, ad, alt, ne, icinde, run }, soon) {
-  const buy = keyed(button(soon, null, 'btn small', 'kilit'), `urun-${id}`); buy.setAttribute('aria-disabled', 'true'); buy.setAttribute('aria-label', `${ad}: ${soon}`);
-  return el('li', { className: 'card ware', onclick: run }, el('span', { className: 'gem' }, icon(ico)), el('div', { className: 'words' }, el('h2', { textContent: ad }), el('small', { textContent: alt }), line(ne, '')),
-    icinde.length > 0 && el('ul', { className: 'samples' }, ...icinde.map(([name, color]) => { const dot = el('i', { 'aria-hidden': 'true' }); dot.style.setProperty('--c', color); return el('li', {}, dot, name); })), buy);
+function ware({ id, ico, ad, alt, ne, icinde, on, one, run, look }, soon) {
+  const buy = keyed(button(soon, run, 'btn small shut', 'kilit'), `urun-${id}`); buy.setAttribute('aria-disabled', 'true'); buy.setAttribute('aria-label', `${ad}: ${soon}`);
+  const try_ = look && keyed(button('Canlı Önizle', look, 'btn small look', 'oyna'), `bak-${id}`); if (try_) try_.setAttribute('aria-label', `${ad}: Canlı Önizle`);
+  /* Kartın kendisi de önizler; önizlemesi olmayan ürün bilgi verir. Düğmelerin tıklaması karta ikinci kez sayılmaz. */
+  return el('li', { className: `card ware${on ? ' on' : ''}${one ? ' star' : ''}`, onclick(e) { if (!e?.target?.closest?.('button')) (look || run)(); } }, el('span', { className: 'gem' }, icon(ico)), el('div', { className: 'words' }, el('h2', { textContent: ad }), el('small', { textContent: alt }), line(ne, '')),
+    icinde.length > 0 && el('ul', { className: 'samples' }, ...icinde.map(name => el('li', {}, icon('tamam'), name))), el('div', { className: 'ware-go' }, try_, buy));
 }

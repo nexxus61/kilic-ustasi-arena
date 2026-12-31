@@ -41,7 +41,7 @@ function movesOf(kit, crowned) {
   return moves;
 }
 /* Hangi alışkanlığa hangi hamle ağır basar: [çok, az] */
-const ANSWER = Object.freeze({ atilSikligi: ['kesik1', 'yemin'], donOrani: ['atil', 'kesik1'], mesafeTercihi: ['atil', 'don'], ultiZamanlamasi: ['kesik1', 'don'] });
+const ANSWER = Object.freeze({ atilSikligi: ['kesik1', 'yemin'], donOrani: ['atil', 'kesik1'], mesafeTercihi: ['atil', 'don'], ultiZamanlamasi: ['kesik1', 'don'], komboDisiplini: ['atil', 'kesik1'], agresiflikBaskisi: ['don', 'atil'], pasifUstaligi: ['atil', 'kesik1'], tehlikeRefleksi: ['yemin', 'don'] });
 /* { hamle: ağırlık } • Uyarlanma yalnızca sıklıktır: hiçbir hamle uyum payından çok ağırlaşmaz, uyarı ve hasar hiç değişmez. */
 export function weightsOf(habits, moves, most) {
   const out = {};

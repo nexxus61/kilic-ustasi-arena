@@ -173,9 +173,9 @@ test('saat dilimi değiştirmek günü yenilemez: iki gün dönüşü arasında 
   const late = turn({ day: 0, an: 0 }, clockOf(noon + 8.9 * H, home)), midnight = clockOf(noon + 9 * H + 1000, home); assert.equal(midnight.gun, 20001); assert.equal(turn(late, midnight).fresh, true, 'gece 23.54\'te oynayan 00.00\'da yenisini alır'); assert.ok(SHORTEST === 18 * H);
   const s = freshSave(); s.enBolum = 10; winDuel(s, 0, clockOf(noon, home)); assert.equal(winDuel(s, 0, clockOf(noon, home)).won, 1); assert.equal(winDuel(s, 0, clockOf(noon + H, -14 * 60)).won, 0); assert.equal(winDuel(s, 0, clockOf(noon + 24 * H, home)).won, 1);
 });
-test('Kırık yalnızca düelloda kazanılır; Demirci sökünce, ocak da fazla kademeyi düşürünce kendi aldığını geri verir', () => {
+test('Kırık yalnızca düelloda ve oyuncunun seçtiği ödüllü reklamda kazanılır; Demirci sökünce, ocak da fazla kademeyi düşürünce kendi aldığını geri verir', () => {
   const files = readdirSync(JS, { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('atlas')); const adds = files.filter(f => /\.kirik\s*(\+=|=\s*[^=].*\+)/.test(read(f)));
-  assert.deepEqual(adds.map(f => f.replaceAll('\\', '/')), ['core/duel.js', 'core/embers.js', 'core/forge.js']);
+  assert.deepEqual(adds.map(f => f.replaceAll('\\', '/')), ['core/ads.js', 'core/duel.js', 'core/embers.js', 'core/forge.js']);
 });
 
 /* ==================== KAYIT ==================== */
@@ -188,5 +188,5 @@ test('şema 6: eski kayıtlar kayıpsız taşınır, bozuk Ayna alanı tek baş�
 });
 test('şema 7\'nin sonuna gelmiş kayıt 1000 bölümlük yola kayıpsız geçer: altı kademe, görünüşleri ve ilerleme durur', () => {
   const s = freshSave(3); Object.assign(s, { enBolum: 100, altin: 900, kirik: 40, kurucu: true }); s.ayna = { gecti: 6, gun: 20000, an: 0, bugun: [0, 5], kac: 30 }; s.vitrin.secili.unvan = 'kiran'; s.vitrin.secili.amblem = 'kirik'; for (const p of Object.keys(PARTS)) { s.demirci.seviye[p] = 20; s.demirci.odenen[p] = 1190; }
-  const o = openSave({ ...copy(s), v: 7 }); assert.equal(o.durum, 'yukseldi'); assert.deepEqual(o.save, { ...copy(s), v: SCHEMA }); assert.equal(openSave(copy(o.save)).durum, 'tamam');
+  const o = openSave({ ...copy(s), v: 7 }); assert.equal(o.durum, 'yukseldi'); const { sicil, ...rest } = o.save, { sicil: none, ...was } = copy(s); assert.deepEqual(rest, { ...was, v: SCHEMA }); assert.deepEqual([sicil.zafer, sicil.buyuk, sicil.ayna, none.zafer], [100, 2, 6, 0], 'sicil yalnızca yoldan bilineni yazar'); assert.equal(openSave(copy(o.save)).durum, 'tamam');
 });

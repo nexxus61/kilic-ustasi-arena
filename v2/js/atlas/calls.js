@@ -3,6 +3,29 @@
  * node tests/v2.source.mjs > v2/js/atlas/calls.js   (tests/v2.motor.test.mjs koddan ayrıldığını yakalar)
  * ==========================================================================*/
 export const CALLS = Object.freeze({
+  'core/ads.js': {
+    'ads.freshAds': '',
+    'ads.rollAds': 'day.turnDay',
+    'ads.resetAds': '',
+    'ads.cleanAds': 'ads.freshAds ads.whole road.actOf',
+    'ads.whole': '',
+    'ads.adFree': '',
+    'ads.adLeft': '',
+    'ads.watchAd': 'ads.adFree',
+    'ads.five': '',
+    'ads.boostGold': '',
+    'ads.boostShard': 'record.isGrand',
+    'ads.forgeAid': 'ads.five road.actGold road.lastAct',
+    'ads.sparkShards': '',
+    'ads.chanceOpen': 'road.actOf',
+    'ads.spend': 'ads.adLeft',
+    'ads.claimBoost': 'ads.boostGold ads.boostShard unlock.earn',
+    'ads.claimChance': 'ads.chanceOpen road.actOf',
+    'ads.freshChance': '',
+    'ads.claimAid': 'ads.spend ads.forgeAid unlock.earn',
+    'ads.claimSpark': 'ads.spend ads.sparkShards',
+    'ads.claimSwap': 'ads.adLeft ads.spend'
+  },
   'core/awaken.js': {
     'awaken.at': '',
     'awaken.sn': '',
@@ -137,6 +160,7 @@ export const CALLS = Object.freeze({
     'daily.freshDaily': '',
     'daily.tasksOf': '',
     'daily.rollDaily': 'day.turnDay daily.collectDaily daily.tasksOf',
+    'daily.swapTask': 'daily.taskDone',
     'daily.taskDone': '',
     'daily.taskReady': 'daily.taskDone',
     'daily.readyGold': 'daily.taskReady daily.taskGold daily.taskDone daily.bonusGold',
@@ -154,9 +178,11 @@ export const CALLS = Object.freeze({
     'dna.unit': '',
     'dna.round': '',
     'dna.freshDna': '',
+    'dna.percentOf': 'dna.unit',
     'dna.freshTrace': '',
     'dna.traceStep': '',
-    'dna.readTrace': 'dna.round dna.unit',
+    'dna.reflexOf': '',
+    'dna.readTrace': 'dna.round dna.unit dna.reflexOf',
     'dna.learn': 'dna.round',
     'dna.cleanDna': 'dna.freshDna dna.round dna.unit',
     'dna.habitsOf': 'dna.round'
@@ -299,6 +325,27 @@ export const CALLS = Object.freeze({
     'enemies.separate': 'combat.alive enemies.part combat.crash',
     'enemies.part': 'geometry.clamp'
   },
+  'core/feats.js': {
+    'feats.most': '',
+    'feats.least': '',
+    'feats.count': '',
+    'feats.road': '',
+    'feats.tally': '',
+    'feats.wave': '',
+    'feats.memoriesOf': '',
+    'feats.habit': '',
+    'feats.feats': '',
+    'feats.stageOf': 'story.getVisibleProgressionCap',
+    'feats.hasFeat': '',
+    'feats.featShown': 'feats.stageOf feats.hasFeat',
+    'feats.groupShown': 'feats.stageOf',
+    'feats.featView': 'feats.hasFeat feats.featShown',
+    'feats.scoreOf': '',
+    'feats.reached': 'feats.stageOf',
+    'feats.earnFeats': 'feats.hasFeat feats.reached',
+    'feats.setFeat': 'feats.hasFeat',
+    'feats.cleanFeats': 'feats.stageOf feats.earnFeats'
+  },
   'core/fields.js': {
     'fields.layField': '',
     'fields.inside': '',
@@ -353,6 +400,11 @@ export const CALLS = Object.freeze({
     'geometry.createRandom': ''
   },
   'core/goods.js': {
+    'goods.item': '',
+    'goods.isFrame': '',
+    'goods.frameOwned': 'goods.isFrame',
+    'goods.frameOf': 'goods.frameOwned',
+    'goods.setFrame': 'goods.frameOwned',
     'goods.onlineOpen': ''
   },
   'core/ground.js': {
@@ -403,7 +455,7 @@ export const CALLS = Object.freeze({
     'hero.dashed': 'geometry.clamp',
     'hero.spinning': '',
     'hero.pickTarget': 'combat.alive geometry.turnTo',
-    'hero.startSwing': 'hero.pickTarget geometry.clamp hero.begin combat.tell forge.isComboFinisher',
+    'hero.startSwing': 'hero.pickTarget geometry.clamp hero.begin forge.isComboFinisher combat.tell',
     'hero.startDash': 'hero.begin combat.tell',
     'hero.startSpin': 'hero.begin combat.tell',
     'hero.startUlti': 'hero.pickTarget hero.begin combat.tell',
@@ -481,6 +533,24 @@ export const CALLS = Object.freeze({
     'mirror.attack': 'enemies.startWindup',
     'mirror.stepMirror': 'mirror.mindOf mirror.wake mirror.look enemies.pulse mirror.read mirror.dangerOf mirror.follow mirror.react enemies.slide mirror.decide mirror.rangeFor mirror.walk geometry.turnBy mirror.chain mirror.attack combat.setState mirror.pick geometry.clamp enemies.prepare enemies.steer enemies.land mirror.hop'
   },
+  'core/profile.js': {
+    'profile.buildPlayerProfile': 'story.getVisibleProgressionCap wrist.readWrist story.namesOf showcase.titleOf goods.frameOf story.oathState goods.onlineOpen record.winRate feats.memoriesOf feats.scoreOf embers.forgeName dna.percentOf endless-ending.getEndlessEndingProfile',
+    'profile.exportOnlineProfilePayload': 'profile.buildPlayerProfile'
+  },
+  'core/record.js': {
+    'record.isGrand': '',
+    'record.freshRecord': '',
+    'record.grown': '',
+    'record.add': '',
+    'record.gather': 'record.add record.grown',
+    'record.recordRoom': 'record.grown record.gather record.add record.isGrand',
+    'record.recordLoss': 'record.gather record.add',
+    'record.recordDuel': 'record.gather record.add',
+    'record.recordWave': 'record.gather',
+    'record.winRate': '',
+    'record.cleanRecord': 'record.freshRecord record.whole',
+    'record.whole': ''
+  },
   'core/road.js': {
     'road.actOf': '',
     'road.roomOf': '',
@@ -534,9 +604,9 @@ export const CALLS = Object.freeze({
     'save.isObject': '',
     'save.whole': '',
     'save.recordKey': '',
-    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase story.freshStory embers.freshEmbers endless.freshEndless',
+    'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase story.freshStory embers.freshEmbers endless.freshEndless record.freshRecord ads.freshAds',
     'save.resetSave': 'save.freshSave',
-    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole save.PAID9 forge.worthOf road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily story.cleanStory showcase.cleanShowcase embers.cleanEmbers awaken.cleanAwake endless.cleanEndless save.sameData',
+    'save.openSave': 'save.isObject save.freshSave save.resetSave save.whole save.PAID9 forge.worthOf road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily story.cleanStory embers.cleanEmbers awaken.cleanAwake endless.cleanEndless record.cleanRecord feats.cleanFeats goods.setFrame ads.cleanAds showcase.cleanShowcase save.sameData',
     'save.openBest': 'save.openSave',
     'save.sameData': 'save.isObject',
     'save.clearRoom': 'story.advanceStory dna.learn road.isBoss',
@@ -550,9 +620,9 @@ export const CALLS = Object.freeze({
     'showcase.shelf': '',
     'showcase.first': '',
     'showcase.freshShowcase': 'showcase.first',
-    'showcase.onShelf': '',
+    'showcase.onShelf': 'feats.featShown',
     'showcase.isPiece': '',
-    'showcase.pieceLock': 'unlock.passed',
+    'showcase.pieceLock': 'feats.hasFeat unlock.passed',
     'showcase.buyPiece': 'showcase.isPiece showcase.pieceLock',
     'showcase.wearPiece': 'showcase.isPiece showcase.pieceLock',
     'showcase.sealGarb': '',
@@ -685,6 +755,13 @@ export const CALLS = Object.freeze({
     'void.isabet': 'void.echo void.wave',
     'void.olum': 'void.wave combat.tell',
     'void.stepVoid': 'void.rearm combat.tell'
+  },
+  'core/wrist.js': {
+    'wrist.style': '',
+    'wrist.lean': '',
+    'wrist.leading': 'wrist.lean',
+    'wrist.styleOfWrist': 'wrist.lean',
+    'wrist.readWrist': 'wrist.styleOfWrist wrist.leading dna.percentOf'
   },
   'view/actor.js': {
     'actor.planted': 'kit.stamp',
@@ -820,7 +897,7 @@ export const CALLS = Object.freeze({
   },
   'view/effects.js': {
     'effects.tag': 'big.formatBig',
-    'effects.createEffects': 'effects.cut effects.star effects.burst effects.puff effects.ring effects.glitter effects.word effects.tag effects.scar effects.drop effects.kizil effects.gece effects.dag effects.simya effects.kaftan effects.sur',
+    'effects.createEffects': 'effects.cut effects.star effects.burst effects.puff effects.ring effects.glitter effects.word effects.tag effects.scar effects.finale effects.drop effects.kizil effects.gece effects.dag effects.simya effects.kaftan effects.sur',
     'effects.burst': '',
     'effects.ring': '',
     'effects.word': '',
@@ -829,6 +906,7 @@ export const CALLS = Object.freeze({
     'effects.puff': '',
     'effects.scar': '',
     'effects.drop': '',
+    'effects.finale': 'effects.glitter effects.ring effects.burst',
     'effects.glitter': 'effects.burst effects.ring',
     'effects.kizil': 'effects.burst',
     'effects.gece': 'effects.ring effects.word',
@@ -837,7 +915,7 @@ export const CALLS = Object.freeze({
     'effects.kaftan': 'effects.ring',
     'effects.sur': 'effects.ring effects.burst effects.word',
     'effects.setQuality': '',
-    'effects.wear': '',
+    'effects.wear': 'styles.sparkBy',
     'effects.step': 'effects.burst',
     'effects.drawCoins': '',
     'effects.drawFloor': '',
@@ -1125,11 +1203,11 @@ export const CALLS = Object.freeze({
     'sanctuary.charge': 'actor.handOf sanctuary.glow rooms.noise',
     'sanctuary.sprinkle': 'wisps.shatter',
     'sanctuary.trail': 'geometry.clamp trails.crescent',
-    'sanctuary.burst': 'sanctuary.ring kit.ease rooms.noise trails.glint',
+    'sanctuary.burst': 'styles.sparkBy sanctuary.ring kit.ease rooms.noise trails.glint',
     'sanctuary.maskOf': '',
     'sanctuary.createSanctuary': 'hammer.createHammer',
     'sanctuary.anvil': '',
-    'sanctuary.cast': 'heroes.lookOf sanctuary.tracing sanctuary.maskOf',
+    'sanctuary.cast': 'heroes.lookOf sanctuary.tracing styles.traceBy sanctuary.maskOf',
     'sanctuary.build': 'rooms.anvil sanctuary.PLACES.paint sanctuary.PLACES.live',
     'sanctuary.draw': 'geometry.clamp sanctuary.cast veil.pending veil.leave sanctuary.build veil.settleIn sanctuary.pulse veil.drawVeil sanctuary.PLACES.paint sanctuary.PLACES.live sanctuary.kor sanctuary.soguk sanctuary.gun sanctuary.gece sanctuary.zincir sanctuary.kul',
     'sanctuary.step': '',
@@ -1219,7 +1297,9 @@ export const CALLS = Object.freeze({
   'view/styles.js': {
     'styles.age': '',
     'styles.ageOf': '',
-    'styles.traceOf': '',
+    'styles.traceBy': '',
+    'styles.traceOf': 'styles.traceBy',
+    'styles.sparkBy': '',
     'styles.path': '',
     'styles.spin': '',
     'styles.kilic': 'styles.path',
@@ -1228,7 +1308,7 @@ export const CALLS = Object.freeze({
     'styles.zirve': 'styles.path',
     'styles.kirik': 'styles.spin styles.path',
     'styles.cark': 'styles.spin styles.path',
-    'styles.drawPiece': 'styles.spin styles.path styles.kilic styles.ay styles.gunes styles.zirve styles.kirik styles.cark'
+    'styles.drawPiece': 'styles.traceBy styles.spin styles.sparkBy styles.path styles.kilic styles.ay styles.gunes styles.zirve styles.kirik styles.cark'
   },
   'view/surges.js': {
     'surges.stormTurn': '',
@@ -1313,6 +1393,23 @@ export const CALLS = Object.freeze({
     'wisps.woken': 'wisps.hash wisps.dot wisps.rise',
     'wisps.shatter': 'wisps.hash wisps.dot kit.ink'
   },
+  'ads-room.js': {
+    'ads-room.tr': '',
+    'ads-room.createAds': 'ads.adFree',
+    'ads-room.roll': 'ads.rollAds',
+    'ads-room.earnBy': 'ads.watchAd ui.toast ads-room.roll',
+    'ads-room.daily': 'ads.adLeft',
+    'ads-room.victory': 'ads.boostGold ads.boostShard ads-room.tr',
+    'ads-room.victory.run': 'ads-room.earnBy ads.claimBoost audio.play',
+    'ads-room.chance': 'ads.chanceOpen',
+    'ads-room.chance.run': 'ads-room.earnBy ads.claimChance',
+    'ads-room.aid': 'ads-room.roll ads-room.tr ads.forgeAid ads-room.daily',
+    'ads-room.aid.run': 'ads-room.earnBy ads.claimAid ui.toast ads-room.tr audio.play',
+    'ads-room.spark': 'ads-room.roll ads.sparkShards ads-room.daily',
+    'ads-room.spark.run': 'ads-room.earnBy ads.claimSpark ui.toast audio.play',
+    'ads-room.swap': 'ads-room.roll daily.taskDone ads.adLeft ads-room.daily',
+    'ads-room.swap.run': 'ads-room.earnBy ads.claimSwap daily.swapTask ui.toast daily.taskText audio.play'
+  },
   'arsenal.js': {
     'arsenal.tr': '',
     'arsenal.slotName': '',
@@ -1376,7 +1473,7 @@ export const CALLS = Object.freeze({
     'duel-room.show': 'duel.tierOpen duel.tierOf duel-room.why duel-room.play duel-room.shown duel.shardsFor duel-room.USES duel.dailyCap duel.dailyLeft duel-screen.show',
     'duel-room.play': 'duel.tierOf',
     'duel-room.setup': 'duel.duelPlan',
-    'duel-room.onResult': 'duel.winDuel duel-room.today duel.tierOpen duel.tierOf duel-room.open lines.whisperOf',
+    'duel-room.onResult': 'duel.winDuel duel-room.today duel.tierOpen record.recordDuel duel.tierOf duel-room.open lines.whisperOf',
     'duel-room.note': 'duel.tierOpen duel.tierOpensAt duel.tierOf'
   },
   'endless-room.js': {
@@ -1399,7 +1496,7 @@ export const CALLS = Object.freeze({
     'endless-room.smash': 'ui.ask endless.breakStone ui.toast endless-room.open',
     'endless-room.play': 'endless.openRun',
     'endless-room.setup': 'endless.openRun endless.endlessSetup',
-    'endless-room.onRoom': 'endless.clearWave endless.isThreshold',
+    'endless-room.onRoom': 'record.recordWave endless.clearWave endless.isThreshold',
     'endless-room.onPause': 'endless.leaveRun',
     'endless-room.onLost': 'endless.fallRun',
     'endless-room.interlude': 'endless-room.rest',
@@ -1412,32 +1509,42 @@ export const CALLS = Object.freeze({
     'fight.nameOf': '',
     'fight.startFight': 'fight-screen.showFight fight.pause big.formatBig scene.createScene fight.dressOf fight.layout fight.onKey fight.begin fight.resume fight.stop fight.back fight.leave feel.on scene.restyle',
     'fight.dressOf': '',
-    'fight.begin': 'battle.createBattle fight.layout fight.run input.clear fight-screen.close fight-screen.unsay fight-screen.gold fight-screen.ulti',
+    'fight.begin': 'battle.createBattle fight.layout fight.startFight.run input.clear fight-screen.close fight-screen.unsay fight-screen.gold fight-screen.ulti',
     'fight.layout': 'quality.settle scene.resize fight-screen.insets quality.pixelRatio scene.draw',
-    'fight.run': 'fight.frame',
+    'fight.startFight.run': 'fight.frame',
     'fight.halt': '',
     'fight.frame': 'battle.step fight.react fight.show fight.aside battle.isOver fight.finish quality.frame scene.draw',
     'fight.show': 'fight.showBoss fight-screen.life fight-screen.cool fight-screen.steps',
     'fight.showBoss': 'fight.bossName fight-screen.boss',
     'fight.bossName': '',
     'fight.calledOf': 'fight.bossName fight.nameOf',
-    'fight.react': 'fight.settle fight.run reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter battle.isOver fight.layout fight-screen.unsay fight-screen.say scene.react audio.play feel.buzz fight-screen.gold quality.settle',
-    'fight.enter': 'fight.dressOf fight.layout ambience.epochSound fight.aside fight.run fight.meet fight-screen.rooms',
+    'fight.react': 'fight.settle fight.startFight.run reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter battle.isOver fight.layout fight-screen.unsay fight-screen.say scene.react audio.play feel.buzz fight-screen.gold quality.settle',
+    'fight.enter': 'fight.dressOf fight.layout ambience.epochSound fight.aside fight.startFight.run fight.meet fight-screen.rooms',
     'fight.greet': 'lore.habitLine lore.bossTip fight.nameOf fight.bossName fight-screen.say',
     'fight.meet': 'fight.introduce fight.greet',
     'fight.aside': 'fight.halt hazards.clearHazards fight.show fight-screen.unsay input.clear',
     'fight.introduce': 'fight.halt fight.show fight.nameOf lore.moveTexts practice.runMeeting fight.layout fight-screen.unsay input.clear fight-screen.meet',
-    'fight.onStart': 'fight.run fight-screen.close input.clear',
+    'fight.onStart': 'fight.startFight.run fight-screen.close input.clear',
     'fight.pause': 'battle.isOver fight.halt fight.resume fight.again fight.leave fight.layout input.clear fight-screen.paused feel.on feel.set',
-    'fight.resume': 'fight.run fight-screen.close input.clear',
+    'fight.resume': 'fight.startFight.run fight-screen.close input.clear',
     'fight.again': 'fight.halt fight.begin',
     'fight.leave': 'fight.stop',
     'fight.settle': 'battle.isOver battle.step fight.finish',
     'fight.finish': 'fight.aside fight.verdict fight.halt fight-screen.unsay input.clear',
     'fight.verdict': 'fight.again fight.leave fight.calledOf lore.bossTip fight-screen.gold fight-screen.result',
+    'fight.verdict.run': 'fight-screen.gold',
     'fight.stop': 'fight.halt fight.onKey input.clear fight-screen.leave',
     'fight.onKey': 'fight.pause',
     'fight.back': 'fight.pause fight.leave'
+  },
+  'fitting.js': {
+    'fitting.keeping': '',
+    'fitting.worn': '',
+    'fitting.setKeeping': 'practice.renew',
+    'fitting.wear': 'practice.renew',
+    'fitting.pick': '',
+    'fitting.roomLook': 'fitting.pick',
+    'fitting.kitLook': 'fitting.pick'
   },
   'lines.js': {
     'lines.fill': 'story.namesOf',
@@ -1463,7 +1570,7 @@ export const CALLS = Object.freeze({
   },
   'lobby.js': {
     'lobby.known': '',
-    'lobby.createLobby': 'lobby.known workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal showroom.createShowroom market.createMarket wardrobe.createWardrobe duel-room.createDuelRoom lobby.geared endless-room.createEndlessRoom quests.createQuests loops.createLoops scenes.createScenes forge.kitOf gear.fighterOf lobby.oathCall lobby.onKey lobby.homeward lobby.quit lobby.playRoad road.actOf duel-room.today',
+    'lobby.createLobby': 'lobby.known ads-room.createAds duel-room.today workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal showroom.createShowroom market.createMarket profile-room.createProfileRoom wardrobe.createWardrobe duel-room.createDuelRoom lobby.geared endless-room.createEndlessRoom quests.createQuests loops.createLoops scenes.createScenes forge.kitOf gear.fighterOf lobby.oathCall lobby.onKey lobby.homeward lobby.quit lobby.playRoad road.actOf profile-room.open market.open',
     'lobby.face': 'practice.portrait bosses.chiefAt',
     'lobby.shut': '',
     'lobby.visit': 'lobby.open lobby.shut ambience.refugeSound story.lobbyOf',
@@ -1471,9 +1578,9 @@ export const CALLS = Object.freeze({
     'lobby.reach': 'story.getVisibleProgressionCap road.lastAct',
     'lobby.place': 'road.actOf lobby.reach',
     'lobby.onward': 'lobby.place lobby.playRoad lobby.fresh',
-    'lobby.open': 'lobby.shut home-screen.showHome lobby.openGuide lobby.visit lobby.open.show refuge.runSanctuary refuge.refugeOf lobby.chat feel.set feel.on home-screen.sound home-screen.inset',
+    'lobby.open': 'lobby.shut home-screen.showHome lobby.openGuide lobby.visit lobby.open.show refuge.runSanctuary refuge.refugeOf lobby.chat profile-room.open feel.set feel.on home-screen.sound home-screen.inset',
     'lobby.chat': 'lines.speak',
-    'lobby.open.show': 'lobby.place story.getVisibleProgressionCap lines.lobbyText showcase.titleOf lobby.openRoad lobby.onward embers.forgeName story.endingDue lobby.openSeal lobby.openTraining home-screen.refuge home-screen.show quests.strip workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open showroom.open market.online',
+    'lobby.open.show': 'lobby.place story.getVisibleProgressionCap lines.lobbyText lobby.badge fitting.worn goods.frameOf showcase.titleOf lobby.openRoad lobby.onward embers.forgeName story.endingDue lobby.openSeal lobby.openTraining home-screen.refuge home-screen.show quests.strip workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open showroom.open market.online',
     'lobby.openRoad': 'lobby.place road-screen.showRoad lobby.open refuge.runTab lobby.visit lobby.openRoad.show ui.murmur lines.whisperOf',
     'lobby.openRoad.show': 'lobby.reach story.getVisibleProgressionCap lobby.place lobby.cleared bosses.chiefAt road.actOf road.actGold lobby.face scenes.bossName lore.bossTip mastery.pointsOf lobby.playRoad lobby.fresh road-screen.show',
     'lobby.cleared': '',
@@ -1484,16 +1591,17 @@ export const CALLS = Object.freeze({
     'lobby.openGuide': 'side-screens.showGuide lore.moveTexts lobby.open practice.portrait practice.sealOf refuge.runTab practice.runMeeting lobby.visit',
     'lobby.onMeet': '',
     'lobby.oathCall': 'story.oathState lines.oathText',
+    'lobby.badge': 'fitting.worn showcase.garbOf practice.likeness',
     'lobby.away': 'lobby.shut audio.unlock',
     'lobby.playRoad': 'lobby.away fight.startFight scenes.bossName lines.bossLine lobby.open quests.join',
     'lobby.settle': '',
-    'lobby.setup': 'hazards.withHazards road.actPlan lobby.geared',
-    'lobby.onRoom': 'road.goldAt mastery.pointsOf embers.shardsOf unlock.earn save.clearRoom lobby.settle',
+    'lobby.setup': 'ads.freshChance hazards.withHazards road.actPlan lobby.geared',
+    'lobby.onRoom': 'road.goldAt mastery.pointsOf embers.shardsOf unlock.earn record.isGrand record.recordRoom save.clearRoom lobby.settle',
     'lobby.onPause': 'save.leaveRoom',
-    'lobby.onLost': 'lobby.settle',
-    'lobby.playRoad.onResult': 'story.getVisibleProgressionCap mastery.pointsLeft story.endingDue lobby.openSeal embers.forgeName lines.whisperOf workshop.ready workshop.openForge workshop.openMastery arsenal.opened',
-    'lobby.geared': 'lines.oathText gear.gearOf story.bladeOf',
-    'lobby.plainKit': 'story.bladeOf showcase.styleOf',
+    'lobby.onLost': 'record.recordLoss lobby.settle',
+    'lobby.playRoad.onResult': 'story.getVisibleProgressionCap mastery.pointsLeft story.endingDue lobby.openSeal embers.forgeName lines.whisperOf workshop.ready workshop.openForge workshop.openMastery ads-room.victory ads-room.chance arsenal.opened',
+    'lobby.geared': 'lines.oathText fitting.kitLook gear.gearOf story.bladeOf',
+    'lobby.plainKit': 'fitting.kitLook story.bladeOf showcase.styleOf',
     'lobby.playTrial': 'lobby.away fight.startFight lobby.plainKit lobby.open',
     'lobby.playTrial.onResult': 'save.recordResult lobby.openTraining',
     'lobby.quit': '',
@@ -1521,14 +1629,14 @@ export const CALLS = Object.freeze({
     'main.enter': 'screens.showChecking main.reload gate.checkAdmin main.lock main.startShell',
     'main.lock': 'screens.showLocked traces.hasTraces main.lock.remove',
     'main.lock.remove': 'main.askRemove screens.showRemoved traces.wipeTraces main.reload',
-    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel ambience.createAmbience music.createMusic director.createDirector save.openBest ui.toast ui.ask main.lock main.reload main.take story.stranded save.resetSave main.persist back.createBack lobby.createLobby main.openSettingsPage main.startAdmin emblem.emblemArt lifecycle.bindLifecycle gate.sameUser store.write feel.on store.load store.setAside store.keep store.leave lobby.back lobby.open input.listen audio.suspend audio.unlock store.checkExternal',
+    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel ambience.createAmbience music.createMusic director.createDirector save.openBest ui.toast ui.ask main.lock main.reload main.take feat-band.createBand story.stranded save.resetSave main.persist back.createBack lobby.createLobby main.openSettingsPage ad-screen.previewAd main.startAdmin emblem.emblemArt lifecycle.bindLifecycle gate.sameUser store.write feel.on store.load store.setAside store.keep store.leave audio.play lobby.back lobby.open input.listen audio.suspend audio.unlock store.checkExternal',
     'main.onExternal': 'main.adopt ui.toast',
     'main.onWiped': 'main.stop screens.showRemoved main.reload',
     'main.onChange': 'settings.showQuality',
     'main.saveState': 'audio.state',
     'main.take': 'store.write',
     'main.adopt': 'save.openSave main.take practice.renew lobby.refresh',
-    'main.persist': 'practice.renew store.save',
+    'main.persist': 'practice.renew profile-room.freshFeats store.write store.save',
     'main.startTest': 'testbed.testSave practice.renew store.write lobby.open',
     'main.endTest': 'practice.renew ui.toast lobby.open',
     'main.testPanel': 'main.startTest main.endTest',
@@ -1540,16 +1648,23 @@ export const CALLS = Object.freeze({
     'main.flipAdmin': 'main.startAdmin',
     'main.openSettingsPage': 'settings.openSettings gear.plainOf main.saveState main.testPanel main.flipAdmin main.openAtlas main.restart main.startShell.remove lobby.open store.read store.write lobby.visit',
     'main.startShell.remove': 'main.askRemove wait.within main.stop screens.showRemoved traces.wipeTraces main.reload',
-    'main.stop': 'lobby.stop audio.suspend',
+    'main.stop': 'feat-band.stop lobby.stop audio.suspend',
     'main.notice': '',
     'main.onHide': 'fight.pause input.clear audio.suspend',
     'main.onShow': 'gate.sameUser main.reload store.checkExternal'
   },
   'market.js': {
     'market.createMarket': 'market.open market.online',
-    'market.open': 'store-screen.showStore market.show',
-    'market.show': 'store-screen.show',
-    'market.show.run': 'ui.tell',
+    'market.open': 'store-screen.showStore refuge.runTab market.place practice.runStyle market.fighting market.show',
+    'market.slot': '',
+    'market.dress': 'market.slot',
+    'market.place': 'fitting.roomLook market.dress market.slot',
+    'market.fighting': '',
+    'market.kit': 'fitting.kitLook gear.gearOf story.bladeOf showcase.styleOf market.dress market.slot',
+    'market.choices': '',
+    'market.choices.run': 'fitting.wear market.show',
+    'market.preview': 'fitting.wear market.show store-screen.reveal',
+    'market.show': 'market.slot showcase.titleOf market.choices ui.tell market.preview store-screen.show',
     'market.online': 'goods.onlineOpen',
     'market.createMarket.online.run': 'ui.tell ui.toast'
   },
@@ -1604,6 +1719,21 @@ export const CALLS = Object.freeze({
     'practice.sealOf': 'practice.plaque badges.drawSeal',
     'practice.swatch': 'practice.plaque styles.drawPiece'
   },
+  'profile-room.js': {
+    'profile-room.tr': 'big.formatBig',
+    'profile-room.span': 'profile-room.tr',
+    'profile-room.freshFeats': 'feats.earnFeats feats.featView',
+    'profile-room.createProfileRoom': 'wrist.readWrist profile-room.open',
+    'profile-room.open': 'profile-screen.showProfile refuge.runTab profile-room.show',
+    'profile-room.show': 'profile.buildPlayerProfile fitting.worn profile-room.tr profile-room.titles profile-room.frames profile-screen.show profile-room.kart profile-room.basarim',
+    'profile-room.choose': 'profile-room.show audio.play',
+    'profile-room.titles': 'showcase.onShelf showcase.pieceLock showroom.needOf',
+    'profile-room.titles.run': 'ui.toast showroom.needOf profile-room.choose showcase.wearPiece',
+    'profile-room.frames': 'goods.frameOwned profile.buildPlayerProfile',
+    'profile-room.frames.run': 'profile-room.choose goods.setFrame ui.toast',
+    'profile-room.kart': 'profile-room.tr profile-room.span big.formatBig',
+    'profile-room.basarim': 'profile-room.tr feats.featView feats.groupShown'
+  },
   'quests.js': {
     'quests.tr': '',
     'quests.createQuests': 'quests.open',
@@ -1612,12 +1742,12 @@ export const CALLS = Object.freeze({
     'quests.collect': 'daily.collectDaily ui.toast quests.tr audio.play',
     'quests.open': 'quest-screen.showQuests daily.dailyName refuge.runTab quests.show ui.murmur lines.whisperOf',
     'quests.more': 'daily.taskDone',
-    'quests.show': 'quests.turn quests.tasks daily.readyGold quests.collect daily.bonusGold quest-screen.show',
+    'quests.show': 'quests.turn quests.tasks daily.readyGold quests.collect daily.bonusGold quest-screen.show ads-room.swap ads-room.aid',
     'quests.strip': 'quests.turn quests.tasks quest-screen.questStrip daily.dailyName daily.readyGold quests.open quests.collect',
     'quests.join': 'quests.turn daily.joinDaily ui.toast daily.taskText audio.play'
   },
   'refuge.js': {
-    'refuge.refugeOf': 'story.lobbyOf story.isHero gear.gearOf lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap',
+    'refuge.refugeOf': 'story.lobbyOf story.isHero gear.gearOf lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
     'refuge.vowOf': 'story.isHero fighter-kits.oathOf story.oathState',
     'refuge.runSanctuary': 'sanctuary.createSanctuary practice.calm refuge.frame',
     'refuge.frame': 'practice.edition emblem.emblemArt quality.pixelRatio',
@@ -1702,7 +1832,7 @@ export const CALLS = Object.freeze({
     'workshop.idle': '',
     'workshop.ready': 'forge.blocked workshop.cracks',
     'workshop.openForge': 'forge-screen.showForge embers.forgeName refuge.runTab workshop.openForge.show ui.murmur lines.whisperOf audio.play',
-    'workshop.openForge.show': 'gear.gearOf forge.capOf forge.spentOn forge.shardsIn embers.emberOpen embers.shardsLeft workshop.tr workshop.secs workshop.openForge.show.change forge.setWeight workshop.refund forge.blocked forge.priceOf forge.shardPrice forge.opensAt forge.upgrade forge.setStamp workshop.fracture forge-screen.show',
+    'workshop.openForge.show': 'gear.gearOf forge.capOf forge.spentOn forge.shardsIn embers.emberOpen embers.shardsLeft workshop.tr workshop.secs workshop.openForge.show.change forge.setWeight workshop.refund forge.blocked forge.priceOf forge.shardPrice forge.opensAt forge.upgrade forge.setStamp workshop.fracture forge-screen.show ads-room.spark',
     'workshop.openForge.show.change': 'workshop.openForge.show audio.play',
     'workshop.fracture': 'embers.emberBlocked workshop.tr embers.forgeEmber embers.setEmber',
     'workshop.refund': 'ui.ask embers.emberOpen forge.takeApart ui.toast workshop.tr workshop.openForge.show',
@@ -1716,6 +1846,11 @@ export const CALLS = Object.freeze({
     'workshop.forgeNote': 'workshop.ready workshop.cracks workshop.idle',
     'workshop.masteryNote': 'mastery.pointsLeft mastery.unchosen mastery.pointsOf',
     'workshop.masteryMark': 'mastery.pointsLeft mastery.unchosen'
+  },
+  'shell/ad-screen.js': {
+    'ad-screen.previewAd': 'ui.toast ui.el icons.icon ui.line ui.button',
+    'ad-screen.adButton': 'ui.el icons.icon',
+    'ad-screen.onclick': ''
   },
   'shell/ambience.js': {
     'ambience.own': '',
@@ -1786,6 +1921,12 @@ export const CALLS = Object.freeze({
     'endless-screen.showBreak': 'ui.el endless-screen.showBreak.show ui.line ui.keyed ui.button',
     'endless-screen.showBreak.show': 'ui.swap endless-screen.stone endless-screen.purseOf endless-screen.powers'
   },
+  'shell/feat-band.js': {
+    'feat-band.createBand': 'ui.el feat-band.next',
+    'feat-band.later': '',
+    'feat-band.next': 'feat-band.later ui.el icons.icon',
+    'feat-band.stop': ''
+  },
   'shell/feel.js': {
     'feel.createFeel': 'feel.on audio.mute audio.play',
     'feel.on': '',
@@ -1810,13 +1951,15 @@ export const CALLS = Object.freeze({
     'fight-screen.meet': 'ui.el fight-screen.open ui.line side-screens.moveList ui.button',
     'fight-screen.paused': 'ui.keyed ui.tool fight-screen.paused.show fight-screen.open ui.el ui.line ui.button',
     'fight-screen.paused.show': 'icons.icon',
-    'fight-screen.result': 'fight-screen.open ui.el icons.icon ui.line ui.coin ui.button',
+    'fight-screen.result': 'fight-screen.open ui.el icons.icon ui.line ui.coin fight-screen.offered ui.button',
     'fight-screen.pane': 'fight-screen.open',
-    'fight-screen.leave': 'fight-screen.close'
+    'fight-screen.leave': 'fight-screen.close',
+    'fight-screen.offered': 'ui.line ui.el ad-screen.adButton',
+    'fight-screen.run': ''
   },
   'shell/forge-screen.js': {
     'forge-screen.showForge': 'ui.el ui.page',
-    'forge-screen.show': 'ui.ember ui.shard ui.coin ui.el ui.swap ui.pickable ui.button ui.line ui.keyed forge-screen.part',
+    'forge-screen.show': 'ui.ember ui.shard ui.coin ui.el ui.swap ui.pickable ui.button ui.line ui.keyed forge-screen.part ad-screen.adButton',
     'forge-screen.part': 'ui.keyed ui.off ui.el ui.coin ui.shard icons.icon ui.line forge-screen.pair forge-screen.fracture',
     'forge-screen.pair': 'ui.el ui.off ui.pickable ui.button',
     'forge-screen.fracture': 'ui.keyed ui.off ui.el ui.ember ui.coin ui.shard icons.icon forge-screen.pair ui.line'
@@ -1873,6 +2016,18 @@ export const CALLS = Object.freeze({
     'music.play': 'music.start music.prepare',
     'music.start': 'audio.loop'
   },
+  'shell/profile-screen.js': {
+    'profile-screen.bar': 'ui.el',
+    'profile-screen.showProfile': 'ui.el ui.page',
+    'profile-screen.show': 'ui.el icons.icon ui.swap emblem.emblem profile-screen.final ui.keyed profile-screen.pick profile-screen.picker ui.pickable ui.button profile-screen.kart profile-screen.karne profile-screen.basarim',
+    'profile-screen.pick': 'ui.el icons.icon',
+    'profile-screen.final': 'ui.el icons.icon',
+    'profile-screen.picker': 'ui.el ui.pickable ui.button icons.icon',
+    'profile-screen.kart': 'ui.el',
+    'profile-screen.karne': 'ui.el ui.line profile-screen.bar radar.radar',
+    'profile-screen.basarim': 'ui.el profile-screen.bar ui.line icons.icon profile-screen.feat',
+    'profile-screen.feat': 'ui.el icons.icon profile-screen.bar'
+  },
   'shell/quality.js': {
     'quality.drawsInSoftware': 'quality.open',
     'quality.open': '',
@@ -1893,8 +2048,14 @@ export const CALLS = Object.freeze({
     'quest-screen.marks': 'ui.el icons.icon',
     'quest-screen.questStrip': 'ui.keyed ui.el icons.icon quest-screen.marks quest-screen.claim',
     'quest-screen.showQuests': 'ui.vista ui.el ui.page',
-    'quest-screen.show': 'ui.coin ui.swap ui.el quest-screen.marks ui.line ui.keyed ui.off quest-screen.claim quest-screen.quest',
-    'quest-screen.quest': 'ui.el icons.icon ui.coin'
+    'quest-screen.show': 'ui.coin ui.swap ui.el quest-screen.marks ui.line ui.keyed ui.off quest-screen.claim quest-screen.quest ad-screen.adButton',
+    'quest-screen.quest': 'ui.el icons.icon ui.coin ad-screen.adButton'
+  },
+  'shell/radar.js': {
+    'radar.svg': '',
+    'radar.at': '',
+    'radar.ring': 'radar.at',
+    'radar.radar': 'radar.at radar.svg radar.ring'
   },
   'shell/road-screen.js': {
     'road-screen.showRoad': 'ui.vista ui.el ui.page',
@@ -1978,9 +2139,11 @@ export const CALLS = Object.freeze({
     'stage-screen.close': ''
   },
   'shell/store-screen.js': {
-    'store-screen.showStore': 'ui.el ui.page',
-    'store-screen.show': 'ui.el icons.icon ui.swap ui.line store-screen.ware',
-    'store-screen.ware': 'ui.keyed ui.button ui.el icons.icon ui.line'
+    'store-screen.showStore': 'ui.el ui.stageBox ui.page',
+    'store-screen.reveal': '',
+    'store-screen.show': 'ui.el icons.icon ui.swap ui.line ui.pickable ui.button store-screen.ware',
+    'store-screen.ware': 'ui.keyed ui.button ui.el icons.icon ui.line',
+    'store-screen.onclick': ''
   },
   'shell/store.js': {
     'store.localKeys': '',

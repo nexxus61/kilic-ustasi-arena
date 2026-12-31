@@ -1,9 +1,9 @@
 /* ============================================================================
  * tests/v2.duman.mjs — Duman testi: v2'yi başsız tarayıcıda açar, kahraman seçer, bir oda oynar, Çırak düellosunu 20 sn sürdürür; sonra Admin Modu'yla
  * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; ayrıca canlı Sığınak'ı ve Admin'in görsel
- * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür.
+ * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür. Oyuncu Profili, Bilek Karnesi, ödüllü reklamın dört yeri ve Mağaza önizlemeleri de gezilir.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
- * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
+ * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar, profil)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
  * ==========================================================================*/
 import assert from 'node:assert/strict';
@@ -119,7 +119,9 @@ async function sanctuary() {
   await h.open('hikaye'); const parts = await page.$$eval('.adm-body [data-k^="h-bolum-"]', b => b.map(x => x.dataset.k)); assert.equal(parts.length, await page.locator('.adm-tale > section').count()); assert.ok(parts.length >= 10); for (const id of parts) { await h.k(id).click(); assert.ok(await page.evaluate(i => { const s = document.querySelectorAll('.adm-tale > section')[i], b = s.closest('.adm-body'), t = s.getBoundingClientRect().top - b.getBoundingClientRect().top; return s.innerText.length > 120 && (Math.abs(t) < 40 || b.scrollTop + b.clientHeight >= b.scrollHeight - 2); }, +id.split('-').pop()), id); }
   const online = () => h.k('online').innerText(), tell = page.locator('.ask'); for (const [bolum, want] of [[100, /Geçince Açılır/], [101, /Yakında/], [100, /Geçince Açılır/], [102, /Yakında/]]) { await h.open('yol'); await h.k('oda').fill(String(bolum)); await page.locator('button', { hasText: 'Yalnızca Yolu Ayarla' }).click(); await page.waitForSelector('[data-k="online"]'); assert.match(await online(), want, `bölüm ${bolum}`); }
   if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await h.k('online').click(); assert.match(await tell.innerText(), /Online[\s\S]*Yakında[\s\S]*çevrimiçi arena/); await tell.locator('button').click();
-  await h.k('magaza').click(); assert.match(await page.locator('.bar').innerText(), /Şu An Etkin Değil/); assert.equal(await page.locator('.ware [aria-disabled="true"]').count(), 4); const kept = JSON.stringify(await run.saved()); for (let i = 0; i < 4; i++) { await page.locator('.ware').nth(i).click(); assert.match(await tell.innerText(), /henüz etkin değil/); await tell.locator('button').click(); } assert.equal(JSON.stringify(await run.saved()), kept, 'Mağaza kayda yazdı'); await back();
+  await h.k('magaza').click(); assert.match(await page.locator('.bar').innerText(), /Şu An Etkin Değil/); const kept = JSON.stringify(await run.saved()); let wares = 0;
+  for (const raf of ['konfor', 'izler', 'zirhlar', 'siginak']) { await h.k(`raf-${raf}`).click(); const ids = await page.locator('[data-k^="urun-"][aria-disabled="true"]').evaluateAll(l => l.map(b => b.dataset.k.slice(5))); wares += ids.length; await h.k(`urun-${ids[0]}`).click({ force: true }); assert.match(await tell.innerText(), /henüz etkin değil/); await tell.locator('button').click(); for (const id of ids) if (await h.k(`bak-${id}`).count()) { await h.k(`bak-${id}`).click(); await page.waitForTimeout(260); assert.equal(await tell.count(), 0); assert.match(await page.locator('.ware.on').innerText(), /Canlı Önizle/); } await moves(`Mağaza ${raf}`); }
+  assert.equal(wares, 19); assert.equal(JSON.stringify(await run.saved()), kept, 'Mağaza kayda yazdı'); await back();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı'); await run.close('canlı Sığınak'); console.log(`ok: canlı Sığınak, dövme, kostüm deneme, ${all.length} görsel, ${parts.length} hikâye bölümü, Mağaza ve Online`);
 }
 
@@ -152,8 +154,31 @@ async function epochs() {
   assert.equal(looks.size, 10, 'iki çağ aynı görünüyor'); await run.close('on çağ'); console.log('ok: on çağın arenası, tehlikesi ve ortam sesi');
 }
 
+/* Profil, karne, başarım, ödüllü reklamın dört yeri ve Admin'in Sicil sekmesi. Reklamı yalnızca düğme açar; erken kapanan ödül vermez. */
+async function record() {
+  const s = fresh('alaz', 'Işıl'); s.enBolum = 49; s.altin = 500; s.kosu = { bolum: 50, can: 1 }; advanceStory(s); for (const id of Object.keys(SCENES)) seeScene(s, id); const run = await open(s), { page } = run, h = hand(page), ad = page.locator('.ask.ad'), wait = ms => page.waitForTimeout(ms), body = () => page.locator('.page').innerText();
+  const watch = async (id, done) => { await h.k(id).click(); await ad.waitFor(); assert.match(await ad.innerText(), /Ödüllü Reklam Önizleme[^]*Test Modu/i); if (!done) { await wait(400); await ad.locator('button').click(); } await ad.waitFor({ state: 'detached' }); await wait(120); }, home = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
+  /* Profil ve karne: ilk yarıda ikinci yarının adı geçmez */
+  await h.k('profil').click(); await page.waitForSelector('.profile'); assert.match(await body(), /Işıl[^]*49 \/ 500/); assert.doesNotMatch(await body(), SPOILER, 'profil'); await h.k('sekme-karne').click(); assert.match(await body(), /Sırça henüz bileğini okuyor \(0\/5 oda\)/); assert.equal(await page.locator('.radar text').count(), 8); await h.k('sekme-basarim').click(); assert.match(await body(), /\?\?\?/); assert.doesNotMatch(await body(), SPOILER, 'başarımlar'); await h.k('unvan').click(); assert.doesNotMatch(await body(), SPOILER, 'unvan listesi'); await home();
+  /* Günlük Ocak Desteği, görev yenileme ve Kırık Kıvılcımı */
+  await h.k('gorevler').click(); await h.k('odul-ocak').waitFor(); const was = await run.saved(); await watch('odul-ocak', false); assert.equal((await run.saved()).altin, was.altin, 'erken kapanan reklam ödül verdi'); await watch('odul-ocak', true); let now = await run.saved(); assert.ok(now.altin > was.altin); assert.equal(now.reklam.sayac.ocak, 1); await watch('odul-gorev-0', true); assert.notEqual((await run.saved()).gunluk.gorev[0], was.gunluk.gorev[0]); await home();
+  await h.k('demirci').click(); await watch('odul-kivilcim', true); assert.equal((await run.saved()).kirik, was.kirik + 1); assert.ok(await h.k('odul-kivilcim').isDisabled(), 'günde bir kez'); await home();
+  /* Yenilgi: yarım canla dönüş, ikinci düşüşte teklif yok. Sonra büyük boss: altın, Kırık ve bant */
+  const enter = async () => { await h.open('yol'); await h.k('oda').fill('50'); await page.locator('.adm button', { hasText: 'Savaşa Gir' }).first().click(); await page.waitForSelector('.fight .field'); await wait(700); }, close = async (id, find) => {
+    if (await page.locator('.sheet .btn').count()) await page.locator('.sheet .btn').first().click(); // tanıtım kartı
+    await wait(500); await h.open('savas'); await h.k(id).click(); await page.waitForSelector(find);
+  };
+  await enter(); await close('oda-1', '.sheet .stats'); assert.equal(await ad.count(), 0, 'reklam kendiliğinden açıldı'); await watch('odul-sans', true); await h.until(async () => !await page.locator('.sheet .stats').count(), 'ayağa kalkmadı'); assert.deepEqual((await run.saved()).kosu, { bolum: 50, can: 0.5 }); await close('oda-1', '.sheet .stats'); assert.equal(await h.k('odul-sans').count(), 0, 'perdede ikinci kez sunuldu'); await page.locator('.sheet .btn', { hasText: 'Menüye Dön' }).click(); await page.waitForSelector('.camp .btn.primary');
+  await enter(); await close('oda-0', '.sheet .stats'); const before = await run.saved(); assert.ok(before.sicil.acik.includes('lekesiz1')); await page.locator('#band.show').waitFor(); await h.k('odul-zafer').waitFor(); await watch('odul-zafer', true); now = await run.saved(); assert.ok(now.altin > before.altin); assert.equal(now.kirik, before.kirik + 1); assert.ok(await h.k('odul-zafer').isDisabled(), 'zafer ödülü ikinci kez sunuldu'); assert.match(await page.locator('.offer').innerText(), /eklendi/); await page.locator('.sheet .btn', { hasText: 'Menüye Dön' }).click(); await page.waitForSelector('.camp .btn.primary');
+  /* Admin: sekiz kaydırıcı, simülasyon, limit, başarım ve prova */
+  await h.open('kahraman'); assert.equal(await page.locator('.adm-body input[type="range"]').count(), 8); await h.open('sicil'); await h.k('r-kaldir').click(); await page.locator('.adm button', { hasText: 'Günlük Limitleri Sıfırla' }).click(); await page.locator('.adm button', { hasText: 'Hepsini Aç' }).click(); now = await run.saved(); assert.ok(now.reklam.kaldir); assert.equal(now.reklam.sayac.kivilcim, 0); assert.ok(now.sicil.acik.length > 15); await page.locator('.adm button', { hasText: 'Unvanlı Bant' }).click(); await page.locator('#band.show').waitFor();
+  if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await h.k('demirci').click(); await h.k('odul-kivilcim').click(); await h.until(async () => (await run.saved()).kirik > now.kirik, 'Reklamları Kaldır beklemeden vermedi'); assert.equal(await ad.count(), 0); await home();
+  await h.k('profil').click(); await h.k('unvan').click(); await h.k('sec-ciziksiz').click(); await h.until(async () => (await run.saved()).vitrin.secili.unvan === 'ciziksiz', 'unvan takılmadı'); await home(); assert.match(await page.locator('.camp').innerText(), /Tek Çiziksiz/); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı');
+  await run.close('profil'); console.log('ok: profil, Bilek Karnesi, başarım bandı, dört ödüllü yer, erken kapanış ve Admin sicili');
+}
+
 try {
   const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
   /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
-  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs });
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record });
 } finally { await browser.close(); server.close(); }

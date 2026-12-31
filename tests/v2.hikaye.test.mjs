@@ -46,11 +46,11 @@ test('kayıt: şema 6 ve öncesi ilerlemesiyle taşınır, hikâyesiz gelir; iki
     assert.deepEqual([o.save.altin, o.save.enBolum, o.save.kurucu, o.save.kosu, o.save.demirci.seviye.namlu], [640, 57, true, old.kosu, 8]);
     assert.deepEqual(openSave(copy(o.save)), { durum: 'tamam', save: o.save, sorunlar: [] });
   }
-  const { hikaye, v, ...rest } = openSave({ ...copy(old), v: 6 }).save, { v: six, ...was } = old; assert.deepEqual(rest, was); // şema 6'nın hiçbir alanı değişmez
+  const { hikaye, v, sicil, ...rest } = openSave({ ...copy(old), v: 6 }).save, { v: six, sicil: none, ...was } = old; assert.deepEqual(rest, was); assert.deepEqual([sicil.zafer, sicil.buyuk, sicil.ayna, none.zafer], [57, 1, 2, 0]); // şema 6'nın hiçbir alanı değişmez
   assert.equal(openSave({ v: SCHEMA + 1, hikaye }).durum, 'ileri');
 });
 test('kayıt: seçim, ad, görülen sahne ve Ayna kaydı aynen geri gelir; sıfırlayınca hikâye de başa döner', () => {
-  const s = freshSave(1); s.enBolum = 42; assert.ok(chooseHero(s, 'sera', 'Işıl Öztürk')); assert.ok(seeScene(s, 'acilis')); s.hikaye.dna = { ornek: 12, atilSikligi: 0.4, donOrani: 0.7, mesafeTercihi: 0.1, ultiZamanlamasi: 1 };
+  const s = freshSave(1); s.enBolum = 42; assert.ok(chooseHero(s, 'sera', 'Işıl Öztürk')); assert.ok(seeScene(s, 'acilis')); s.hikaye.dna = { ornek: 12, atilSikligi: 0.4, donOrani: 0.7, mesafeTercihi: 0.1, ultiZamanlamasi: 1, komboDisiplini: 0.2, agresiflikBaskisi: 0.9, pasifUstaligi: 0.35, tehlikeRefleksi: 0.6 };
   const o = openSave(copy(s)); assert.equal(o.durum, 'tamam'); assert.deepEqual(o.save.hikaye, s.hikaye); assert.deepEqual(resetSave(s, 2).hikaye, freshStory());
 });
 test('kayıt: bozuk hikâye alanı yalnızca kendisi onarılır, ilerlemeye dokunmaz', () => {
@@ -59,7 +59,7 @@ test('kayıt: bozuk hikâye alanı yalnızca kendisi onarılır, ilerlemeye doku
     const o = openSave({ ...copy(s), hikaye }); assert.equal(o.durum, 'onarildi'); assert.deepEqual(o.save.hikaye, freshStory()); assert.deepEqual([o.save.altin, o.save.enBolum], [55, 20]); assert.equal(openSave(copy(o.save)).durum, 'tamam');
   }
   const bad = openSave({ ...copy(s), hikaye: { ...copy(s.hikaye), kitap: 7, lobiDurumu: 'soguk', dna: { ornek: 1e99, atilSikligi: -9, donOrani: 'a', mesafeTercihi: 4 } } }).save.hikaye;
-  assert.deepEqual([bad.seciliKarakter, bad.kitap, bad.lobiDurumu, bad.dna], ['alaz', 1, 'sicak', { ornek: 1e6, atilSikligi: 0, donOrani: 0.5, mesafeTercihi: 1, ultiZamanlamasi: 0.5 }]);
+  assert.deepEqual([bad.seciliKarakter, bad.kitap, bad.lobiDurumu, bad.dna], ['alaz', 1, 'sicak', { ornek: 1e6, atilSikligi: 0, donOrani: 0.5, mesafeTercihi: 1, ultiZamanlamasi: 0.5, komboDisiplini: 0.5, agresiflikBaskisi: 0.5, pasifUstaligi: 0.5, tehlikeRefleksi: 0.5 }]);
 });
 test('kayıt: oyuncunun yetişmediği kitap, sahne, anı ve final alınmaz', () => {
   const all = { seciliKarakter: 'sera', kitap: 2, lobiDurumu: 'bos', acilanAnilar: Object.keys(MEMORIES), finalSecimi: 'affet', sahne: Object.fromEntries(Object.keys(SCENES).map(id => [id, true])) };
@@ -189,9 +189,9 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
     for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
   }
 });
-test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, Sonsuz Çember, görünen tavanı soran sayfalar, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
+test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, başarım, profil, ikinci şans, Mağaza provası, Sonsuz Çember, görünen tavanı soran sayfalar, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/endless-ending.js', 'js/core/endless.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/duel-room.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js', 'js/showroom.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/ads.js', 'js/core/bosses.js', 'js/core/endless-ending.js', 'js/core/endless.js', 'js/core/feats.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/profile.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/duel-room.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/market.js', 'js/refuge.js', 'js/scenes.js', 'js/showroom.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */

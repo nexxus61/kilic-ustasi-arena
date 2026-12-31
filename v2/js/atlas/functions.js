@@ -396,6 +396,29 @@ export const BOOK = Object.freeze({
     'duel.shardsFor': 'Bu kademeyi şimdi yenmek kaç Kırık verir?',
     'duel.winDuel': 'Zaferi kayda işler: Kırık\'ı ekler, kademeyi geçilmiş sayar.'
   } },
+  'core/ads.js': { ad: 'Ödüllü reklam kuralları', ico: 'oyna', ne: 'İsteğe bağlı reklamın ödülü, günlük hakkı ve kapalı olduğu yerler. Kendiliğinden hiçbir reklam açmaz.', islev: {
+    'ads.freshAds': 'Hiç kullanılmamış reklam hakları.',
+    'ads.rollAds': 'Yeni gün başladıysa günlük hakları yeniler; saat geri alınınca yenilemez.',
+    'ads.resetAds': 'Admin denemesi için bugünün haklarını geri verir.',
+    'ads.cleanAds': 'Kayıttaki reklam haklarını onarır.',
+    'ads.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.',
+    'ads.adFree': 'Hesapta Reklamları Kaldır veya Kurucu Paketi var mı?',
+    'ads.adLeft': 'Bu ödülün bugün kaç hakkı kaldı?',
+    'ads.watchAd': 'Reklamı gösterir; yalnızca sonuna kadar izlendiyse evet der.',
+    'ads.five': 'Altını beşin katına yuvarlar.',
+    'ads.boostGold': 'Perdenin altınına eklenecek yüzde 35.',
+    'ads.boostShard': 'İlk kez yenilen büyük bossun ek Kırığı.',
+    'ads.forgeAid': 'Ocak Desteği\'nin altını: ulaştığın perdenin küçük bir payı.',
+    'ads.sparkShards': 'Kıvılcımın vereceği Kırık: ilk kitapta bir, ikincisinde iki.',
+    'ads.chanceOpen': 'İkinci şans burada verilir mi? Düelloda, Çember\'de ve 500\'de hayır.',
+    'ads.spend': 'Günlük haktan bir tane düşer; hak yoksa durdurur.',
+    'ads.claimBoost': 'Zafer ödülünü altına ve Kırığa ekler.',
+    'ads.claimChance': 'Düştüğün bölüme yarım canla dönüşü kayda yazar.',
+    'ads.freshChance': 'Perdeye baştan girince ikinci şansı geri verir.',
+    'ads.claimAid': 'Ocak Desteği\'ni öder ve hakkını düşer.',
+    'ads.claimSpark': 'Kırık Kıvılcımı\'nı öder ve hakkını düşer.',
+    'ads.claimSwap': 'Görev gerçekten değiştiyse yenileme hakkını düşer.'
+  } },
   'core/daily.js': { ad: 'Günlük Görevler', ico: 'gorev', ne: 'Günün üç görevi, sayaçları ve perdeyle büyüyen ödülü.', islev: {
     'daily.road': 'Haber yoldaki bir odadan mı? Düello ve antrenman sayılmaz.',
     'daily.hit': 'Bu hamlenin isabetlerini sayan ölçü.',
@@ -418,10 +441,16 @@ export const BOOK = Object.freeze({
     'daily.collectDaily': 'Biten bütün görevleri tek seferde öder.',
     'daily.joinDaily': 'Görev sayaçlarını savaşın haberlerine bağlar.',
     'daily.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.',
-    'daily.cleanDaily': 'Kayıttaki görev defterini onarır.'
+    'daily.cleanDaily': 'Kayıttaki görev defterini onarır.',
+    'daily.swapTask': 'Bitmemiş bir görevi o gün verilmemiş başka bir görevle değiştirir.'
   } },
-  'core/goods.js': { ad: 'Mağaza rafı', ico: 'magaza', ne: 'Dört kozmetik ve reklamsız ürün, Online kapısının kilidi. Satış yoktur, kayda yazmaz.', islev: {
-    'goods.onlineOpen': '100. bölüm geçildi mi? Online düğmesinin kilidi buna bakar.'
+  'core/goods.js': { ad: 'Mağaza rafı', ico: 'magaza', ne: 'Dört rafta yalnızca görünüş ve kolaylık, profil çerçeveleri, Online kapısının kilidi. Satış yoktur.', islev: {
+    'goods.onlineOpen': '100. bölüm geçildi mi? Online düğmesinin kilidi buna bakar.',
+    'goods.item': 'Bir mağaza ürünü satırı kurar.',
+    'goods.isFrame': 'Böyle bir çerçeve var mı?',
+    'goods.frameOwned': 'Bu çerçeve senin mi?',
+    'goods.frameOf': 'Takılı çerçeve; senin değilse sade olan.',
+    'goods.setFrame': 'Senin olan çerçeveyi takar.'
   } },
   'core/showcase.js': { ad: 'Vitrin', ico: 'vitrin', ne: 'Dört raf görünüş ve nasıl açıldıkları. Güç vermez.', islev: {
     'showcase.shelf': 'Bir rafın parçalarını değişmez hâle getirir.',
@@ -464,6 +493,52 @@ export const BOOK = Object.freeze({
     'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
     'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
+  } },
+  'core/record.js': { ad: 'Sicil', ico: 'gorev', ne: 'Bütün savaşlarından kalan sayaçlar. Başarımlar ve profil buradan okur.', islev: {
+    'record.isGrand': 'Bu bölüm bir büyük boss bölümü mü?',
+    'record.freshRecord': 'Hiç savaşmamış oyuncunun sicili.',
+    'record.grown': 'Savaş sayacının bu odada ne kadar arttığı.',
+    'record.add': 'Sayaca ekler, tavanını aşırmaz.',
+    'record.gather': 'Kazansan da kaybetsen de sayılanları toplar: zincir, kaçış, tehlike, pasif, süre.',
+    'record.recordRoom': 'Geçilen bölümü, seriyi ve hasarsız zaferi yazar.',
+    'record.recordLoss': 'Yenilgiyi yazar ve seriyi bitirir.',
+    'record.recordDuel': 'Biten düelloyu yazar.',
+    'record.recordWave': 'Sonsuz Çember dalgasındaki hüneri ve süreyi yazar.',
+    'record.winRate': 'Zaferlerin yüzdesi.',
+    'record.cleanRecord': 'Sicili onarır; eski kayıtta yoldan bilinen kadarını doldurur.',
+    'record.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.'
+  } },
+  'core/feats.js': { ad: 'Başarımlar', ico: 'usta', ne: 'Kayıttan okunan başarımlar, kazandırdıkları unvanlar ve görünmeyenlerin maskesi.', islev: {
+    'feats.most': 'Listenin en büyük değeri.',
+    'feats.least': 'Listenin en küçük değeri.',
+    'feats.count': 'Dolu olanları sayar.',
+    'feats.road': 'Belli bir bölüme ulaşma koşulu.',
+    'feats.tally': 'Sicildeki bir sayacın hedefi.',
+    'feats.wave': 'Sonsuz Çember rekorunun hedefi.',
+    'feats.memoriesOf': 'Kaç Anı Kırığı açıldı?',
+    'feats.habit': 'Bilek Karnesi eşiği; yeterince oda görülmeden dolmaz.',
+    'feats.feats': 'Başarım satırlarını tabloya çevirir.',
+    'feats.stageOf': 'Oyuncunun gördüğü aşama: ilk kitap, ikinci kitap veya Çember.',
+    'feats.hasFeat': 'Bu başarım kazanıldı mı?',
+    'feats.featShown': 'Başarımın adı bu kayıtta söylenebilir mi?',
+    'feats.groupShown': 'Kategorinin adı bu kayıtta söylenebilir mi?',
+    'feats.featView': 'Ekranın satırını verir; görünmeyende yalnızca üç soru işareti vardır.',
+    'feats.scoreOf': 'Kazanılan başarımların puan toplamı.',
+    'feats.reached': 'Başarımın aşaması açık ve koşulu dolu mu?',
+    'feats.earnFeats': 'Koşulu dolan başarımları açar ve yenilerini söyler.',
+    'feats.setFeat': 'Admin\'in başarımı açıp kapatması.',
+    'feats.cleanFeats': 'Tanınmayan ve aşaması gelmemiş başarımı kayıttan düşürür.'
+  } },
+  'core/wrist.js': { ad: 'Bilek Karnesi', ico: 'bag', ne: 'Sekiz alışkanlığı bir oyun tarzına ve Sırça\'nın iki cümlesine çevirir.', islev: {
+    'wrist.style': 'Bir oyun tarzı satırı kurar.',
+    'wrist.lean': 'Alışkanlığın sıradan bir oyuncudan ne kadar saptığı.',
+    'wrist.leading': 'En belirgin alışkanlıkları sıralar.',
+    'wrist.styleOfWrist': 'Alışkanlıklara en iyi uyan oyun tarzını seçer.',
+    'wrist.readWrist': 'Karnenin tamamını verir: tarz, söz, yüzdeler ve kalibrasyon.'
+  } },
+  'core/profile.js': { ad: 'Oyuncu Profili', ico: 'unvan', ne: 'Ekranın ve ileride Online\'ın okuyacağı tek profil kaynağı.', islev: {
+    'profile.buildPlayerProfile': 'Kayıttan profil kartını kurar; görülmemiş aşamaları hiç koymaz.',
+    'profile.exportOnlineProfilePayload': 'Online\'a gidecek sade paketi kurar; altın, ayar ve cihaz bilgisi yoktur.'
   } },
   'core/story.js': { ad: 'Hikâyenin iskeleti', ico: 'kitap', ne: 'Kahramanlar, çağlar, sahne tetikleri, Büyük Kapı, anılar, finaller ve kayıttaki izleri.', islev: {
     'story.locked': 'Tabloyu içindekilerle birlikte kilitler: oyun sürerken kimse değiştiremez.',
@@ -528,16 +603,18 @@ export const BOOK = Object.freeze({
     'lover.laySeals': 'Dört mührü yere serer; biri durduğun yerdedir.',
     'lover.stepLover': 'Sevgili\'nin bir adımı: eşik, rakiplerin ortak adımı ve mühürler.'
   } },
-  'core/dna.js': { ad: 'Savaş DNA\'sı', ico: 'bag', ne: 'Dört alışkanlığın ölçülür: ATIL sıklığı, DÖN oranı, mesafe ve ulti zamanlaması.', islev: {
+  'core/dna.js': { ad: 'Savaş DNA\'sı', ico: 'bag', ne: 'Sekiz alışkanlığın ölçülür: kaçış, dönüş, mesafe, ulti, kombo, baskı, pasif ve tehlike refleksi.', islev: {
     'dna.unit': 'Sayıyı 0 ile 1 arasına çeker.',
     'dna.round': 'Oranı kayda sığacak kadar yuvarlar.',
     'dna.freshDna': 'Hiç ölçülmemiş oyuncu: bütün alışkanlıklar ortada.',
     'dna.freshTrace': 'Odanın boş ölçüm defteri.',
     'dna.traceStep': 'Savaşın her adımında mesafeni ve hamlelerini deftere yazar.',
-    'dna.readTrace': 'Defterden odanın dört ölçütünü çıkarır.',
+    'dna.readTrace': 'Defterden odanın sekiz ölçütünü çıkarır.',
     'dna.learn': 'Odanın ölçütlerini kayan ortalamayla kayıttakine katar.',
     'dna.cleanDna': 'Kayıttan gelen alışkanlıkları onarır.',
-    'dna.habitsOf': 'Ortadan en çok sapan alışkanlıkların hangileri?'
+    'dna.habitsOf': 'Ortadan en çok sapan alışkanlıkların hangileri?',
+    'dna.percentOf': 'Sekiz alışkanlığı yüzdeye çevirir.',
+    'dna.reflexOf': 'Tehlikeden, düşük candan ve hasarsız seriden refleks ölçütünü çıkarır.'
   } },
   'core/awaken.js': { ad: 'Uyanış Katmanı', ico: 'kirik', ne: '501\'den sonra Kostüm Uyanışı, Rün Aşımı ve Kırık Yemin: ham güç değil, derinlik.', islev: {
     'awaken.at': 'Bir sayının o kademedeki değeri; kademe yoksa sıfır.',
@@ -1109,7 +1186,8 @@ export const BOOK = Object.freeze({
     'effects.drawCoins': 'Yerdeki altınları çizer.',
     'effects.drawFloor': 'Yerdeki çatlakları karakterlerin altına çizer.',
     'effects.draw': 'Halkaları ve kıvılcımları çizer.',
-    'effects.drawWords': 'Yazıları en üste çizer.'
+    'effects.drawWords': 'Yazıları en üste çizer.',
+    'effects.finale': 'Son rakip düşerken seçilen ışığı yayar.'
   } },
   'view/stage.js': { ad: 'Sahnenin çizimi', ico: 'kitap', ne: 'Hikâye sahnelerini savaşın kendi çizimleriyle kurar.', islev: {
     'stage.noise': 'Parçacıklara her seferinde aynı kalan dağılım verir.',
@@ -1176,7 +1254,9 @@ export const BOOK = Object.freeze({
     'styles.zirve': 'Yan yana iki doruk.',
     'styles.kirik': 'Yedi parçaya ayrılmış ayna.',
     'styles.cark': 'Dört kollu dişli çark.',
-    'styles.drawPiece': 'Karttaki küçük resmi çizer.'
+    'styles.drawPiece': 'Karttaki küçük resmi çizer.',
+    'styles.traceBy': 'Kılıç izinin renklerini kimliğinden bulur.',
+    'styles.sparkBy': 'Vuruş ışığının renklerini kimliğinden bulur.'
   } },
   'view/reactions.js': { ad: 'Tepkiler', ico: 'sarsinti', ne: 'Hangi olay hangi sesi, donmayı ve sarsıntıyı doğurur.', islev: {
     'reactions.soundOf': 'Olayın sesi.',
@@ -1355,6 +1435,47 @@ export const BOOK = Object.freeze({
     'main.onHide': 'Uygulama arkaya gidince savaş durur, kayıt yazılır.',
     'main.onShow': 'Geri dönünce kaydı ve oturumu yeniden denetler.'
   } },
+  'ads-room.js': { ad: 'Ödüllü düğmeler', ico: 'oyna', ne: 'Kuralı okur, reklamı gösterir ve ödülü kayda işler. Her reklam bir düğmeyle başlar.', islev: {
+    'ads-room.tr': 'Sayıyı Türkçe biçimde yazar.',
+    'ads-room.createAds': 'Ödüllü düğmeleri kayda ve reklam gösterene bağlar.',
+    'ads-room.roll': 'Yeni gün başladıysa hakları yeniler ve yazar.',
+    'ads-room.earnBy': 'Reklamı gösterir; sonuna kadar izlendiyse ödülü verir ve kaydeder.',
+    'ads-room.daily': 'Günlük hakkın kalanını düğmeye yazar.',
+    'ads-room.victory': 'Zafer kartının altın artırma düğmesini hazırlar.',
+    'ads-room.victory.run': 'Zafer ödülünü bir kez verir.',
+    'ads-room.chance': 'Yenilgi kartının ayağa kalkma düğmesini hazırlar; kapalı yerde yoktur.',
+    'ads-room.chance.run': 'Reklam bitince seni bölümün başına yarım canla döndürür.',
+    'ads-room.aid': 'Günlük Ocak Desteği düğmesini hazırlar.',
+    'ads-room.aid.run': 'Ocak Desteği altınını verir.',
+    'ads-room.spark': 'Günlük Kırık Kıvılcımı düğmesini hazırlar.',
+    'ads-room.spark.run': 'Kıvılcımın Kırığını verir.',
+    'ads-room.swap': 'Bitmemiş görevin yenileme düğmesini hazırlar.',
+    'ads-room.swap.run': 'Görevi başkasıyla değiştirir.'
+  } },
+  'fitting.js': { ad: 'Mağaza provası', ico: 'kostum', ne: 'Denenen görünüşü sığınağa ve savaşa giydirir. Yalnızca bellektedir.', islev: {
+    'fitting.keeping': 'Admin\'in prova anahtarı açık mı?',
+    'fitting.worn': 'Şu an üstünde duran prova.',
+    'fitting.setKeeping': 'Provanın sayfadan çıkınca da kalmasını açar veya kapatır.',
+    'fitting.wear': 'Denenen görünüşü öncekinin üstüne ekler.',
+    'fitting.pick': 'Yalnızca istenen alanları alır.',
+    'fitting.roomLook': 'Provayı sığınağın görünüşüne çevirir.',
+    'fitting.kitLook': 'Provayı savaş takımının yalnızca çizim alanlarına koyar.'
+  } },
+  'profile-room.js': { ad: 'Profilin aklı', ico: 'unvan', ne: 'Profil kartını, Bilek Karnesi\'ni ve başarımları ekrana verir; unvan ve çerçeve seçtirir.', islev: {
+    'profile-room.tr': 'Sayıyı Türkçe veya kısaltılmış yazar.',
+    'profile-room.span': 'Saniyeyi saat ve dakikaya çevirir.',
+    'profile-room.freshFeats': 'Yeni açılan başarımların bant metinlerini verir.',
+    'profile-room.createProfileRoom': 'Profil sayfasını menüye bağlar.',
+    'profile-room.open': 'Profil sayfasını istenen sekmede açar.',
+    'profile-room.show': 'Kartı ve açık sekmeyi yeniden yazar.',
+    'profile-room.choose': 'Seçimi kaydeder ve listeyi kapatır.',
+    'profile-room.titles': 'Unvan listesini hazırlar; kilitli olanın koşulunu yazar.',
+    'profile-room.titles.run': 'Senin olan unvanı takar, olmayanın koşulunu söyler.',
+    'profile-room.frames': 'Çerçeve listesini hazırlar.',
+    'profile-room.frames.run': 'Senin olan çerçeveyi takar.',
+    'profile-room.kart': 'İstatistik kutularını yazar.',
+    'profile-room.basarim': 'Başarımları beş kategoriye dizer.'
+  } },
   'lobby.js': { ad: 'Menüler', ico: 'yol', ne: 'Hangi ekran açık, savaş nasıl başlar, sonucu kayda nasıl geçer.', islev: {
     'lobby.known': 'Hatırlanan seçim hâlâ varsa onu kullanır.',
     'lobby.createLobby': 'Ana menüyü ve alt sayfaları kurar.',
@@ -1396,7 +1517,8 @@ export const BOOK = Object.freeze({
     'lobby.homeward': 'Ne açıksa bırakır, sığınağa döner.',
     'lobby.refresh': 'Kayıt dışarıdan değişince açık sayfayı yeni kayıtla çizer.',
     'lobby.say': 'Sığınakta konuşma balonu açtırır; sığınakta değilsek açmaz.',
-    'lobby.stop': 'Menüyü ve süren savaşı kapatır.'
+    'lobby.stop': 'Menüyü ve süren savaşı kapatır.',
+    'lobby.badge': 'Menü üstündeki karakter rozetinin yüzünü bir kez çizer.'
   } },
   'loops.js': { ad: 'Kayıp Döngüler', ico: 'dongu', ne: 'Anı kırıkları ve yeniden izlenen sahneler.', islev: {
     'loops.createLoops': 'Kayıp Döngüler\'i kurar.',
@@ -1412,7 +1534,7 @@ export const BOOK = Object.freeze({
     'fight.dressOf': 'Arenanın giysisi: hangi çağ, hangi büyük oda, düello mu, ortadaki amblem hangisi?',
     'fight.begin': 'Yeni tohumla savaşı baştan kurar.',
     'fight.layout': 'Ekran dönünce sahneyi yeniden yerleştirir.',
-    'fight.run': 'Kare döngüsünü başlatır.',
+    'fight.startFight.run': 'Kare döngüsünü başlatır.',
     'fight.halt': 'Kare döngüsünü durdurur.',
     'fight.frame': 'Her ekran karesi: gereken kadar motor adımı, sonra tek çizim.',
     'fight.show': 'Canı ve düğmelerin dolmasını ekrana yazar.',
@@ -1434,7 +1556,8 @@ export const BOOK = Object.freeze({
     'fight.stop': 'Döngüyü, dinleyicileri ve ekranı kapatır.',
     'fight.onKey': 'Savaşta Esc ve P duraklatır.',
     'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.',
-    'fight.settle': 'Sahneye kesilen zaferin kapanışını görünmeden tamamlar.'
+    'fight.settle': 'Sahneye kesilen zaferin kapanışını görünmeden tamamlar.',
+    'fight.verdict.run': 'Sonuç kartındaki düğmenin işini yapar.'
   } },
   'lines.js': { ad: 'Hikâye metinleri', ico: 'kitap', ne: 'Paketteki sözü seçer: hangi söz, kime, ne zaman. Metin uydurmaz.', islev: {
     'lines.fill': 'Sözdeki yer tutuculara iki adı koyar.',
@@ -1619,13 +1742,20 @@ export const BOOK = Object.freeze({
     'refuge.heroFace': 'Seçim kartındaki canlı kahramanı kurar; sayfa kapanınca durur.',
     'refuge.paint': 'Seçim kartının sıradaki karesini çizdirir.'
   } },
-  'market.js': { ad: 'Mağaza\'nın aklı', ico: 'magaza', ne: 'Mağaza sayfası ve Online düğmesi. İkisi de şimdilik yalnızca bilgi verir.', islev: {
+  'market.js': { ad: 'Mağaza\'nın aklı', ico: 'magaza', ne: 'Dört raf, canlı önizleme ve Online düğmesi. Satın alma şimdilik yalnızca bilgi verir.', islev: {
     'market.createMarket': 'Mağaza ile Online düğmesini menüye bağlar.',
     'market.open': 'Mağaza sayfasını açar.',
     'market.show': 'Rafı ve "Şu An Etkin Değil" rozetini yazar.',
-    'market.show.run': 'Karta dokununca özelliğin henüz etkin olmadığını söyler; ödeme başlatmaz.',
     'market.online': 'Online düğmesini kayda göre kilitli veya "Yakında" yapar.',
-    'market.createMarket.online.run': 'Kilitliyken kısa mesaj, açıkken bilgi penceresi gösterir.'
+    'market.createMarket.online.run': 'Kilitliyken kısa mesaj, açıkken bilgi penceresi gösterir.',
+    'market.slot': 'Örnek dizilim yuvasının kostümü ve izi.',
+    'market.dress': 'Seçilen ürünün üstünde duracak görünüş.',
+    'market.place': 'Ürün sahnede mi, sığınakta mı görünecek?',
+    'market.fighting': 'İzi ve son vuruşu gösteren savaş önizlemesi.',
+    'market.kit': 'Önizleme savaşının takımını görünüşle birlikte verir.',
+    'market.choices': 'Paketin içindeki seçenekleri düğmeye çevirir.',
+    'market.choices.run': 'Paketin başka bir seçeneğini gösterir.',
+    'market.preview': 'Ürünü kahramanın, sığınağın veya savaşın üstünde gösterir.'
   } },
   'showroom.js': { ad: 'Vitrin\'in aklı', ico: 'vitrin', ne: 'Rafları ekrana anlatır, alınanı kayda yazar.', islev: {
     'showroom.tr': 'Sayıyı Türkçe yazar.',
@@ -1745,6 +1875,17 @@ export const BOOK = Object.freeze({
     'scene-screen.pick': 'Kahraman kartını seçer.',
     'scene-screen.start': 'Seçimi ve adı onaylar.'
   } },
+  'shell/ad-screen.js': { ad: 'Reklam önizlemesi', ico: 'oyna', ne: 'Gerçek reklam ağının yerinde duran dört saniyelik Test Modu penceresi.', islev: {
+    'ad-screen.previewAd': 'Geri sayım penceresini açar; sonuna kadar beklenirse evet der.',
+    'ad-screen.adButton': 'Karşılığı üstünde yazan ödüllü düğmeyi kurar.',
+    'ad-screen.onclick': 'Ödül sonuçlanana kadar düğmeyi bekletir.'
+  } },
+  'shell/feat-band.js': { ad: 'Başarım bandı', ico: 'usta', ne: 'Ekranın üstünde kısa süre süzülür; savaşı ve dokunuşu kesmez.', islev: {
+    'feat-band.createBand': 'Bandı ve bekleme sırasını kurar.',
+    'feat-band.later': 'Sıradaki işi biraz sonraya bırakır.',
+    'feat-band.next': 'Sıradaki başarımı gösterir; sahne varsa bekler.',
+    'feat-band.stop': 'Sırayı boşaltır ve bandı kaldırır.'
+  } },
   'shell/fight-screen.js': { ad: 'Savaş ekranı', ico: 'can', ne: 'Can, altın, düğmeler ve pencereler.', islev: {
     'fight-screen.showFight': 'Tuvali, üst çubuğu ve düğmeleri kurar.',
     'fight-screen.unsay': 'Ekrandaki kısa yazıyı beklemeden siler; tür verilirse yalnızca o türden olanı. Tehlikenin adı sahneye, sonuca veya yeni odaya kalmaz.',
@@ -1765,7 +1906,9 @@ export const BOOK = Object.freeze({
     'fight-screen.paused.show': 'Duraklatmadaki ses ve sarsıntı düğmelerini yeniler.',
     'fight-screen.pane': 'Savaşın üstüne açılan boş pencere: başlık, gövde ve düğmeler.',
     'fight-screen.result': 'Zafer ve yenilgi penceresi.',
-    'fight-screen.leave': 'Savaş ekranını kaldırır.'
+    'fight-screen.leave': 'Savaş ekranını kaldırır.',
+    'fight-screen.offered': 'Sonuç kartının isteğe bağlı reklam düğmesini koyar.',
+    'fight-screen.run': 'Ödülü verir ve düğmenin altına sonucunu yazar.'
   } },
   'shell/home-screen.js': { ad: 'Ana menü ekranı', ico: 'yol', ne: 'Ana menünün görünüşü.', islev: {
     'home-screen.steps': 'Perdenin on odasını gösteren noktalar.',
@@ -1840,10 +1983,30 @@ export const BOOK = Object.freeze({
     'quest-screen.show': 'Özeti, üç görevi ve primi ekrana koyar.',
     'quest-screen.quest': 'Tek görevin satırı: işi, ilerlemesi ve ödülü.'
   } },
-  'shell/store-screen.js': { ad: 'Mağaza ekranı', ico: 'magaza', ne: 'Dört özellik kartı ve sönük satın alma düğmeleri.', islev: {
+  'shell/profile-screen.js': { ad: 'Profil ekranı', ico: 'unvan', ne: 'Çerçeveli canlı kart, istatistikler, karne ve başarım listesi.', islev: {
+    'profile-screen.bar': 'Dolan bir çubuk çizer.',
+    'profile-screen.showProfile': 'Profil sayfasını kurar.',
+    'profile-screen.show': 'Kartı, sekmeleri ve açık bölümü çizer.',
+    'profile-screen.pick': 'Unvan veya çerçeve seçtiren düğme.',
+    'profile-screen.final': 'Seçtiğin finalin mühür rozeti.',
+    'profile-screen.picker': 'Unvan veya çerçeve listesi.',
+    'profile-screen.kart': 'İstatistik kutuları.',
+    'profile-screen.karne': 'Oyun tarzı, radar ve sekiz çubuk.',
+    'profile-screen.basarim': 'Başarım kategorileri ve toplam ilerleme.',
+    'profile-screen.feat': 'Tek başarım satırı.'
+  } },
+  'shell/radar.js': { ad: 'Radar grafiği', ico: 'hedef', ne: 'Bilek Karnesi\'nin sekiz eksenli ağı.', islev: {
+    'radar.svg': 'Bir vektör öğesi kurar.',
+    'radar.at': 'Eksenin üstünde bir nokta bulur.',
+    'radar.ring': 'Ağın bir halkasını çizer.',
+    'radar.radar': 'Sekiz alışkanlığı eksenlere, şekle ve adlara çevirir.'
+  } },
+  'shell/store-screen.js': { ad: 'Mağaza ekranı', ico: 'magaza', ne: 'Canlı önizleme sahnesi, dört raf ve sönük satın alma düğmeleri.', islev: {
     'store-screen.showStore': 'Mağaza sayfasını kurar.',
     'store-screen.show': 'Rozeti ve kartları çizer.',
-    'store-screen.ware': 'Tek özellik kartı: simgesi, sözü, örnekleri ve sönük düğmesi.'
+    'store-screen.ware': 'Tek özellik kartı: simgesi, sözü, örnekleri ve sönük düğmesi.',
+    'store-screen.reveal': 'Önizleme sahnesi yukarıda kaldıysa görünür yapar.',
+    'store-screen.onclick': 'Karta dokununca da önizlemeyi açar.'
   } },
   'shell/showcase-screen.js': { ad: 'Vitrin ekranı', ico: 'vitrin', ne: 'Canlı önizleme, dört raf ve Kurucu rozeti.', islev: {
     'showcase-screen.founder': 'Taçlı Kurucu rozeti.',

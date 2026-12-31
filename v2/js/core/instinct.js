@@ -19,7 +19,7 @@ const HOOKS = {
     const land = (w, n) => {
       const h = w.hero; if (!swung(n)) return;
       if (h.yuk && heated !== h.strike) {
-        h.yuk = 0; ready = w.time + c.rest; const e = n.foe; show(w, 'kor', n.x, n.y, { a: h.aim }); if (!alive(e)) return;
+        h.yuk = 0; w.tally.sparks++; ready = w.time + c.rest; const e = n.foe; show(w, 'kor', n.x, n.y, { a: h.aim }); if (!alive(e)) return;
         breakGuard(w, e); hitEnemy(w, e, { dmg: c.dmg * power(w) * h.kit.base.dmg, poise: c.poise * h.kit.base.poise / HERO.swing[0].poise, push: c.push, x: h.x, y: h.y, kind: 'pasif', heavy: true, through: true });
       } else if (!h.yuk && w.time >= ready && (n.hazir || n.kind === 'vur' && n.tip >= c.uc)) { h.yuk = 1; heated = h.strike; show(w, 'isindi', h.x, h.y); }
     };
@@ -31,7 +31,7 @@ const HOOKS = {
     const gain = w => { const h = w.hero; if (h.yuk < c.yuk) { h.yuk++; show(w, 'yuk', h.x, h.y, { n: h.yuk }); } };
     const land = (w, n) => {
       const h = w.hero, last = n.kind === 'vur' && isComboFinisher(h.kit, n.step); if (!last && n.kind !== 'don') return;
-      if (h.yuk >= c.yuk) { h.yuk = 0; spent = h.strike; counted = h.strike; show(w, 'kanama', h.x, h.y); }
+      if (h.yuk >= c.yuk) { h.yuk = 0; w.tally.sparks++; spent = h.strike; counted = h.strike; show(w, 'kanama', h.x, h.y); }
       if (spent === h.strike) { if (alive(n.foe)) { n.foe.gumus = c.time; n.foe.gumusBy = Math.max(n.foe.gumusBy, c.dmg * power(w) * h.kit.base.dmg / c.time); } } // o savuruşun kestiği herkes kanar
       else if (last && clean && counted !== h.strike) { counted = h.strike; gain(w); }
     };

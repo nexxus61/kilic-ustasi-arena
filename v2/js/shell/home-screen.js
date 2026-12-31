@@ -14,12 +14,12 @@ export const steps = (rooms, className = 'steps') => el('span', { className, 'ar
 /* Mağaza ve Online: etkin olmasalar da basılır, nedenini söylerler. */
 const gate = (k, ico, { shut = false, text, note, run }) => keyed(el('button', { type: 'button', className: `plate wing${shut ? ' shut' : ''}`, onclick: run }, icon(ico), el('span', {}, el('b', { textContent: text }), el('span', { className: 'sr', textContent: ' — ' }), el('small', { className: shut ? '' : 'soon', textContent: note }))), k);
 
-/* loops: Kayıp Döngüler'in adı • onLoops, onGuide, onSound, onSettings: başlık düğmeleri • headOf(kim): konuşanın başının yeri */
-export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf }) {
+/* loops: Kayıp Döngüler'in adı • onProfile: Oyuncu Profili • onLoops, onGuide, onSound, onSettings: başlık düğmeleri • headOf(kim): konuşanın başının yeri */
+export function showHome({ loops, onLoops, onGuide, onSound, onSettings, onProfile, headOf }) {
   const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Sığınak' });
-  const purse = el('div', { className: 'purse' }), sound = keyed(tool('ses', 'Ses', onSound), 'ses'), rank = el('p', { className: 'rank' }), title = el('div', { className: 'crest' }, logo(), rank), camp = el('section', { className: 'camp' });
+  const purse = el('div', { className: 'purse' }), badge = keyed(el('button', { type: 'button', className: 'tool face-badge', onclick: onProfile, 'aria-label': 'Oyuncu Profili', title: 'Oyuncu Profili' }), 'profil'), sound = keyed(tool('ses', 'Ses', onSound), 'ses'), rank = el('p', { className: 'rank' }), title = el('div', { className: 'crest' }, logo(), rank), camp = el('section', { className: 'camp' });
   const root = el('div', { className: 'home' }, canvas, el('div', { className: 'dusk' }),
-    el('header', { className: 'tools' }, purse, keyed(tool('dongu', loops, onLoops), 'donguler'), keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
+    el('header', { className: 'tools' }, badge, purse, keyed(tool('dongu', loops, onLoops), 'donguler'), keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
   app.replaceChildren(root); window.scrollTo(0, 0); const talk = createTalk(root, headOf);
   return {
     canvas, talk,
@@ -31,9 +31,10 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf 
       return side ? { top: t.bottom - all.top, left: 0, right: all.right - c.left, bottom: 0 } : { top: t.bottom - all.top, left: 0, right: 0, bottom: Math.max(0, all.bottom - c.top) };
     },
     sound(on) { sound.replaceChildren(icon(on ? 'ses' : 'sessiz')); sound.setAttribute('aria-pressed', on); sound.classList.toggle('mute', !on); },
-    /* v: { gold, shards, title, founder, act, range, rooms, quests, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }], shop: { text, note, run }, online: { shut, text, note, run } } */
+    /* v: { face: karakterin resmi, frame: çerçevesi, gold, shards, title, founder, act, range, rooms, quests, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }], shop: { text, note, run }, online: { shut, text, note, run } } */
     show(v) {
       purse.replaceChildren(...[coin(v.gold), v.shards > 0 && shard(v.shards)].filter(Boolean)); // Kırık, ilk kazanılınca görünür
+      badge.replaceChildren(v.face); badge.dataset.frame = v.frame;
       rank.replaceChildren(...[v.founder && founder(), !(v.founder && v.title === 'Kurucu') && el('span', { textContent: v.title })].filter(Boolean)); // rozet zaten Kurucu diyorsa ikinci kez yazılmaz
       swap(camp,
         v.notice && el('p', { className: 'notice', textContent: v.notice }),

@@ -12,12 +12,13 @@ import { createSanctuary } from './view/sanctuary.js';
 import { createPortrait } from './view/portraits.js';
 import { emblemArt } from './shell/emblem.js';
 import { calm, edition } from './practice.js';
+import { roomLook } from './fitting.js';
 
 const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
 /* Kaydın sığınağı: hangi hâl, kim, üstünde ve elinde ne var. more: sekmenin eklediği (yer, sec, cag …) */
 export function refugeOf(save, state = lobbyOf(save), more = {}) {
   const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', kit = gearOf(save), { armor, tier, long, wide } = kit.look, seal = lobbyText(save, state).emblem;
-  return { yer: 'ev', state, who, es: HEROES[who].es, ...save.vitrin.secili, tarz: save.kostum.secili, giysi: garbOf(save), uyanis: kit.uyanis?.kademe || 0, zirh: armor, kilicim: { tier, long, wide }, kilic: bladeOf(save), usta: smithOf(state), cag: Math.ceil(actOf(Math.min(getVisibleProgressionCap(save).bolum, save.enBolum + 1)) / 10), emblem: seal, ...more };
+  return { yer: 'ev', state, who, es: HEROES[who].es, ...save.vitrin.secili, tarz: save.kostum.secili, giysi: garbOf(save), uyanis: kit.uyanis?.kademe || 0, zirh: armor, kilicim: { tier, long, wide }, kilic: bladeOf(save), usta: smithOf(state), cag: Math.ceil(actOf(Math.min(getVisibleProgressionCap(save).bolum, save.enBolum + 1)) / 10), emblem: seal, ...roomLook(), ...more };
 }
 /* Seçili ultinin yemini: hangi mühür döner, yanında ortağın gölgesi var mı */
 export function vowOf(save, ulti = save.ulti.secili || 'firtina') { const { seciliKarakter: who, kitap } = save.hikaye, oath = isHero(who) ? oathOf(who, kitap, ulti, oathState(save)) : null; return { sec: ulti, muhur: oath?.muhur || 'tam', golge: !!oath?.golge }; }

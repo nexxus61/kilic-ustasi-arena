@@ -51,7 +51,7 @@ function startSwing(w, mx, my) {
   } else h.aim = Math.hypot(mx, my) > 0.3 ? Math.atan2(my, mx) : h.face;
   h.strike++; h.recoil = 0; h.landed = 0;
   begin(h, 'swing');
-  w.tally.swings++;
+  w.tally.swings++; if (!h.step) w.tally.chains++; if (isComboFinisher(h.kit, h.step)) w.tally.finished++;
   tell(w, 'savurus', h.x, h.y, { step: h.step, a: h.aim, son: isComboFinisher(h.kit, h.step) });
 }
 function startDash(w, mx, my) {

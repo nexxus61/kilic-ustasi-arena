@@ -93,8 +93,13 @@ html:has(.ask[open]) { background: #050407; }
   position: fixed; z-index: 30; left: 50%; bottom: calc(22px + var(--pb)); transform: translate(-50%, 14px); max-width: calc(100vw - 32px); width: max-content;
   background: #33263c; color: var(--gold-hi); border: 1.5px solid var(--gold); padding: 10px 18px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
 }
+/* Başarım bandı: karanlık levha, altın kenar. Dokunuşu tutmaz, savaşı durdurmaz. */
+#band { position: fixed; z-index: 31; left: 50%; top: calc(10px + var(--pt)); width: max-content; max-width: min(430px, calc(100vw - 24px)); padding: 8px 16px 9px 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; color: var(--text); background: linear-gradient(100deg, #2c2030, #150f1a 70%); border: 1.5px solid var(--gold); outline: 1px solid rgba(245, 196, 81, .3); outline-offset: 3px; opacity: 0; visibility: hidden; transform: translate(-50%, -26px); pointer-events: none; transition: opacity .28s, transform .28s, visibility 0s .28s; }
+#band.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .28s, transform .28s; } #band .gem { width: 42px; height: 42px; } #band .gem .ico { width: 20px; height: 20px; } #band .words { display: grid; gap: 2px; min-width: 0; } #band small { font-size: 12.5px; line-height: 1.25; color: var(--gold); } #band b { font: 700 19px/1.1 var(--title); color: var(--gold-hi); } #band .num { font-style: normal; font-size: 17px; color: var(--gold); }
+/* Ödüllü reklamın önizlemesi */
+.ad .tick { text-align: center; color: var(--dim); } .ad .tick b { font-size: 46px; line-height: 1; color: var(--gold-hi); } .ad .fillbar { display: block; height: 10px; background: #15101a; border: 1.5px solid var(--rim); overflow: hidden; } .ad .fillbar i { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; } .ad p { text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: reduce) { #toast, .switch i, .switch i::after { transition: none; } .wait::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #toast, #band, #band.show, .switch i, .switch i::after { transition: none; } .wait::before { animation: none; } }
 @media (forced-colors: active) { .plate, .btn, .seg, .tool, .card { border: 1px solid; } }
 
 /* ==================== HİKÂYE ==================== */

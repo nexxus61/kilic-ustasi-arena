@@ -75,7 +75,11 @@ const READ = Object.freeze({
   atilSikligi: ['Az kaçtığını biliyor: ağır darbesine hazır ol.', 'Sık kaçtığını biliyor: zincirine daha çok girecek.'],
   donOrani: ['DÖN\'ü sakladığını biliyor: dibine sokulacak.', 'Doldukça döndüğünü biliyor: uzaktan atılacak.'],
   mesafeTercihi: ['Dibine girdiğini biliyor: çevresini biçecek.', 'Uzak durduğunu biliyor: üstüne atılacak.'],
-  ultiZamanlamasi: ['Ultiyi dolunca bastığını biliyor: dönerek karşılayacak.', 'Ultiyi beklettiğini biliyor: seni zinciriyle sıkıştıracak.']
+  ultiZamanlamasi: ['Ultiyi dolunca bastığını biliyor: dönerek karşılayacak.', 'Ultiyi beklettiğini biliyor: seni zinciriyle sıkıştıracak.'],
+  komboDisiplini: ['Zincirini yarıda kestiğini biliyor: sana zinciriyle girecek.', 'Zincirini hep bitirdiğini biliyor: son vuruşundan önce üstüne atılacak.'],
+  agresiflikBaskisi: ['Bekleyip karşıladığını biliyor: ilk adımı o atacak, uzaktan atılacak.', 'Hiç durmadığını biliyor: çevresini daha sık biçecek.'],
+  pasifUstaligi: ['Pasifini az işlettiğini biliyor: zincirine rahatça girecek.', 'Pasifini iyi işlettiğini biliyor: yanından ayrılıp atılacak.'],
+  tehlikeRefleksi: ['Tehlikeye yakalandığını biliyor: dibinde dönerek sıkıştıracak.', 'Soğukkanlı sıyrıldığını biliyor: en uzun hamlesini saklamayacak.']
 });
 export const habitLine = habits => (habits?.length ? READ[habits[0].id][habits[0].yon > 0 ? 1 : 0] : '');
 /* chief: bosses.js → chiefAt() */

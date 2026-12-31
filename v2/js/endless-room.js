@@ -2,6 +2,7 @@
  * endless-room.js — Sonsuz Çember'in sayfası ve koşusu: dalga arasında gücü satar, Eşik Odası'nda Mühür Taşı'nı çaktırır, ölümü kayda işler.
  * Kuralların hepsi core/endless.js ile core/void.js'tedir. Yoldan yalnızca takımı okur: altın, görev, DNA ve bölüm ilerlemesi buradan yazılmaz.
  * ==========================================================================*/
+import { recordWave } from './core/record.js';
 import { breakStone, buyPower, clearWave, endlessChief, endlessOpen, endlessSetup, fallRun, isThreshold, leaveRun, openRun, ageOfWave, sealBlock, sealPrice, sealStone } from './core/endless.js';
 import { POWERS, POWER_IDS, costOf, effectOf, freshPower, rearm } from './core/void.js';
 import { getEndlessEndingProfile } from './core/endless-ending.js';
@@ -66,7 +67,7 @@ export function createEndlessRoom({ getSave, geared, persist, quality, visit, fi
       title: () => 'Sonsuz Çember', wordsOf: () => null, bossOf: chief => chief?.ad || '',
       setup() { const s = getSave(), run = openRun(s); from = run.dalga; reached = from + 1; fell = null; best = false; return endlessSetup(s, geared()); },
       onEnter(n) { reached = n; },
-      onRoom(w, n) { won = clearWave(getSave(), n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.rooms[w.room].dinlen)); best ||= won.rekor; if (isThreshold(n)) log(`eşik ${n} geçildi`); persist(); },
+      onRoom(w, n) { recordWave(getSave(), w); won = clearWave(getSave(), n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.rooms[w.room].dinlen)); best ||= won.rekor; if (isThreshold(n)) log(`eşik ${n} geçildi`); persist(); },
       onPause(w) { if (w.phase === 'intro' || w.phase === 'fight') { leaveRun(getSave(), Math.min(w.entry, w.hero.hp / w.hero.hpMax)); persist(); } },
       onLost() { fell = fallRun(getSave()); log(`çember: ${reached}. dalgada düştü, dönüş ${fell.dalga}`); persist(true); },
       interlude: (an, n) => (an === 'ara' ? (then, screen, w) => rest(then, screen, w, n, won, () => session.leave()) : null),

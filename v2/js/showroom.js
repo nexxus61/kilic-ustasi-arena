@@ -3,6 +3,7 @@
  * Neyin nasıl açıldığı core/showcase.js'te, renkler view/styles.js'tedir. Burada satılan hiçbir şey güç vermez.
  * ==========================================================================*/
 import { SHELVES, buyPiece, garbOf, onShelf, pieceLock, styleOf, titleOf, wearGarb, wearPiece } from './core/showcase.js';
+import { FEATS } from './core/feats.js';
 import { gearOf } from './core/gear.js';
 import { showShowcase } from './shell/showcase-screen.js';
 import { ENDINGS } from './core/story.js';
@@ -13,8 +14,8 @@ import { sealShelf, whisperOf } from './lines.js';
 
 const tr = n => n.toLocaleString('tr-TR');
 /* Koşulun kart ve düğme metni */
-const needOf = x => (x.altin ? 'Altınla' : x.perde ? `${x.perde}. perdeyi geç` : x.ayna ? `Ayna'nın ${x.ayna}. kademesini yen` : x.gorev ? `${x.gorev} günlük görev bitir` : x.kurucu ? 'Yalnızca Kurucuların' : x.final ? 'Son Mühür' : 'Baştan senin');
-const leftOf = (s, x, stop) => (stop === 'altin' ? `${tr(x.altin - s.altin)} altın daha gerekiyor.` : stop === 'gorev' ? `Şimdiye kadar ${s.gunluk.toplam} görev bitirdin.` : stop === 'kurucu' ? 'Bu unvan satılmaz.' : stop === 'final' ? 'Seçilmeyen Yol. Bu kayıtta açılmaz.' : stop === 'al' ? 'Alınca hemen takılır.' : `${needOf(x)}, kendiliğinden açılır.`);
+export const needOf = x => (x.altin ? 'Altınla' : x.perde ? `${x.perde}. perdeyi geç` : x.ayna ? `Ayna'nın ${x.ayna}. kademesini yen` : x.gorev ? `${x.gorev} günlük görev bitir` : x.kurucu ? 'Yalnızca Kurucuların' : x.final ? 'Son Mühür' : x.basarim ? `Başarım: ${FEATS[x.basarim].ad}` : 'Baştan senin');
+const leftOf = (s, x, stop) => (stop === 'altin' ? `${tr(x.altin - s.altin)} altın daha gerekiyor.` : stop === 'gorev' ? `Şimdiye kadar ${s.gunluk.toplam} görev bitirdin.` : stop === 'kurucu' ? 'Bu unvan satılmaz.' : stop === 'final' ? 'Seçilmeyen Yol. Bu kayıtta açılmaz.' : stop === 'al' ? 'Alınca hemen takılır.' : stop === 'basarim' ? `${FEATS[x.basarim].ne}. Kazanınca kendiliğinden açılır.` : `${needOf(x)}, kendiliğinden açılır.`);
 
 export function createShowroom({ getSave, persist, audio, quality, visit, onward, onBack }) {
   function open() {

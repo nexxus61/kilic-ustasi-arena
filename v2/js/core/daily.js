@@ -61,6 +61,12 @@ export function rollDaily(save, today) {
   if (fresh) { late = collectDaily(save).gold; d.gorev = tasksOf(save, day); d.sayac = [0, 0, 0]; d.alindi = [false, false, false]; }
   return { fresh, late };
 }
+/* Beğenilmeyen görev aynı gruptan başkasıyla değişir ve sayacı sıfırdan başlar; biten görev değişmez. Dönen: yeni görev, yoksa '' */
+export function swapTask(save, i) {
+  const d = save.gunluk, now = d.gorev[i]; if (!now || taskDone(save, i)) return '';
+  const list = Object.keys(TASKS).filter(id => TASKS[id].grup === GROUPS[i] && (!TASKS[id].acik || TASKS[id].acik(save))), next = list[(list.indexOf(now) + 1) % list.length]; if (!next || next === now) return '';
+  d.gorev[i] = next; d.sayac[i] = 0; return next;
+}
 export const taskDone = (save, i) => { const { gorev, sayac } = save.gunluk; return !!gorev[i] && sayac[i] >= TASKS[gorev[i]].hedef; };
 export const taskReady = (save, i) => taskDone(save, i) && !save.gunluk.alindi[i];
 /* Toplanabilecek altın; üçüncüsü de bitince prim eklenir. */

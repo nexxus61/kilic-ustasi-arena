@@ -9,7 +9,7 @@ import { BLOW, createHammer } from './hammer.js';
 import { bladeOf, lookOf, sword } from './heroes.js';
 import { EDGE, ease, ink, seam, sharpen, zoom } from './kit.js';
 import { MOODS, RIFTS, abyss, anvil, barrel, brazier, crest, curtain, dummy, gate, hearth, lectern, mirrors, monolith, noise, pillar, podium, rack, rifts, shell, throne, vignette } from './rooms.js';
-import { EMBLEM, SPARK, TRACE } from './styles.js';
+import { EMBLEM, sparkBy, traceBy } from './styles.js';
 import { crescent, glint } from './trails.js';
 import { rise, shatter } from './wisps.js';
 import { SHIFT, drawVeil, leave, pending, settleIn } from './veil.js';
@@ -44,6 +44,12 @@ const WEATHER = {
   gece(s) { const { g, box: [x, y, w], t } = s; wind(s, 7, 110, 'rgba(150,172,226,0.24)'); const a = g.globalAlpha; g.fillStyle = '#e6edff'; for (let i = 0; i < 9; i++) { g.globalAlpha = a * (0.35 + 0.45 * Math.sin(t * 1.6 + i * 2.2)) * 0.8; if (g.globalAlpha > 0) glint(g, x + noise(i + 7) * w, y + noise(i + 17) * -y * 0.45, 3.4, 0); } g.globalAlpha = a; },
   zincir(s) { const { g, box: [x, , w], t, m } = s; rise(g, x + w / 2, 28, 14, w, 170, t, m.alev[2], 1.5, -8, 0.13); glow(g, '196,52,40', x + w * 0.24, -90, 120, 0.2 + 0.08 * Math.sin(t * 1.3)); },
   kul(s) { const { g, box: [x, , w], t } = s; wind(s, 9, 150, 'rgba(196,204,222,0.22)'); const a = g.globalAlpha; for (let i = 0; i < 26; i++) { const k = (t * (0.05 + noise(i) * 0.06) + noise(i + 40)) % 1; g.globalAlpha = a * 0.75 * Math.sin(k * Math.PI); g.fillStyle = i % 3 ? '#b9b5c2' : '#7d7a88'; const px = x + w * k, py = -200 + noise(i + 80) * 214 + Math.sin(t * 1.1 + i) * 9; g.save(); g.translate(px, py); g.rotate(t * (0.6 + noise(i)) + i); g.fillRect(-2.2, -0.9, 4.4, 1.8); g.restore(); } g.globalAlpha = a; }
+};
+/* Mağaza'nın yağmurlu gecesi: eğik damlalar ve yere değince açılan halkalar */
+WEATHER.yagmur = s => {
+  const { g, box: [x, , w], t } = s, a = g.globalAlpha; g.strokeStyle = 'rgb(176,204,236)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.globalAlpha = a * 0.4; g.beginPath();
+  for (let i = 0; i < 46; i++) { const k = (t * (0.9 + noise(i) * 0.5) + noise(i + 60)) % 1, px = x + noise(i + 20) * (w + 60) - k * 34, py = -250 + k * 262; g.moveTo(px, py); g.lineTo(px - 2.6, py + 15); } g.stroke();
+  g.lineWidth = 1; for (let i = 0; i < 9; i++) { const k = (t * 0.8 + noise(i + 90)) % 1; g.globalAlpha = a * 0.34 * (1 - k); g.beginPath(); g.ellipse(x + noise(i + 30 + Math.floor(t * 0.8 + noise(i + 90)) * 7) * w, 10 + noise(i + 50) * 16, 2 + k * 11, 0.8 + k * 3, 0, 0, TAU); g.stroke(); } g.globalAlpha = a; g.lineCap = 'butt';
 };
 function wind(s, n, speed, color) { const { g, box: [x, , w], t } = s; g.strokeStyle = color; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < n; i++) { const px = x - 90 + (t * (speed + i * 13) + i * 131) % (w + 180), py = -16 - i * 24 - noise(i) * 12; g.moveTo(px, py); g.bezierCurveTo(px + 24, py - 7, px + 46, py + 6, px + 78 + i * 5, py - 2); } g.stroke(); g.lineCap = 'butt'; }
 /* Ortağın bıraktığı sargı: rüzgâr ucunu kaldırır, şerit yerde kıvrılır. */
@@ -230,7 +236,7 @@ function sprinkle(s, x, front) { const { g } = s; g.save(); g.translate(x, -26);
 function trail(s, x, y, u) { if (u < 0.16 || u > 0.98) return; const k = clamp((u - 0.16) / 0.5, 0, 1), f = u > 0.62 ? 1 - (u - 0.62) / 0.36 : 1; for (let i = 0; i < 3; i++) crescent(s.g, x, y, -0.4 + i * 1.9, -0.4 + i * 1.9 - 2.4 * k, 118 - i * 13, s.trace[i], f * 0.9, 'ay', s.t, i === 2, 0.7); }
 
 /* Gösterinin kesik anında saçılan parıltı: tanesi, halkası ve düşüşü seçili parıltının renklerindedir. */
-function burst(s, x, y, u) { if (u < 0 || u > 0.8) return; const { g } = s, [tints, rgb] = SPARK[s.look.parilti] || [['#ffffff', '#ffd166', '#bfe4ff'], '255,240,210'], a = g.globalAlpha, k = u / 0.8; ring(g, x, y, 30 + ease(k) * 74, 1, rgb, (1 - k) * 0.6, 2.4); for (let i = 0; i < 22; i++) { const n = noise(i + 5), ang = i * 2.399, r = ease(k) * (44 + n * 70); g.globalAlpha = a * (1 - k) * 0.95; g.fillStyle = tints[i % tints.length]; glint(g, x + Math.cos(ang) * r, y + Math.sin(ang) * r * 0.9 + k * k * 34, 3 + n * 5, i); } g.globalAlpha = a; }
+function burst(s, x, y, u) { if (u < 0 || u > 0.8) return; const { g } = s, [tints, rgb] = sparkBy(s.look.parilti) || [['#ffffff', '#ffd166', '#bfe4ff'], '255,240,210'], a = g.globalAlpha, k = u / 0.8; ring(g, x, y, 30 + ease(k) * 74, 1, rgb, (1 - k) * 0.6, 2.4); for (let i = 0; i < 22; i++) { const n = noise(i + 5), ang = i * 2.399, r = ease(k) * (44 + n * 70); g.globalAlpha = a * (1 - k) * 0.95; g.fillStyle = tints[i % tints.length]; glint(g, x + Math.cos(ang) * r, y + Math.sin(ang) * r * 0.9 + k * k * 34, 3 + n * 5, i); } g.globalAlpha = a; }
 
 /* ==================== SAHNE ==================== */
 const HOME = PLACES.ev, ALONE = Object.freeze({ kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' }), COLD = Object.freeze({ altinCatlak: 'affet', kizilInfaz: 'infaz', obsidyenGardiyan: 'muhurle', kulHiclik: 'reddet' });
@@ -245,7 +251,7 @@ export function createSanctuary(canvas) {
   /* Kişilerin takımı ve sahnenin ışığı; palet nesneleri kalıcıdır, aynı istek aynı nesneyi verir. */
   function cast(look) {
     const tier = look.kilicim || { tier: 0, long: false, wide: false }, robe = look.giysi || look.tarz, kind = look.kilic || 'celik', pal = lookOf(look.who, robe, look.zirh || 0, '', look.uyanis || 0), smith = look.usta || ALONE, lit = FINAL[look.giysi];
-    s.smith = smith; s.rgb = look.renk || lit || (look.yer === 'kostum' || look.yer === 'vitrin' ? s.m.isik === MOODS.bos.isik ? '176,196,236' : '255,214,150' : s.m.isik); s.color = `rgb(${s.rgb})`; s.drape = { affet: '#6b3f1c', infaz: '#5a1420', muhurle: '#232c52', reddet: '#34323e' }[COLD[look.giysi]] || (s.m.ortak ? '#6a1f2a' : '#2c3150'); s.oath = OATH[look.muhur] || OATH.tam; s.dawn = '255,206,140'; s.trace = tracing(TRACE[look.iz] || TRACE.gumus);
+    s.smith = smith; s.rgb = look.renk || lit || (look.yer === 'kostum' || look.yer === 'vitrin' ? s.m.isik === MOODS.bos.isik ? '176,196,236' : '255,214,150' : s.m.isik); s.color = `rgb(${s.rgb})`; s.drape = { affet: '#6b3f1c', infaz: '#5a1420', muhurle: '#232c52', reddet: '#34323e' }[COLD[look.giysi]] || (s.m.ortak ? '#6a1f2a' : '#2c3150'); s.oath = OATH[look.muhur] || OATH.tam; s.dawn = '255,206,140'; s.trace = tracing(traceBy(look.iz));
     s.cast = { sen: look.kilitli ? maskOf(pal, s.rgb) : pal, kilic: bladeOf(look.who, tier, look.state === 'final_muhurle' && look.yer === 'ev' ? 'obsidyen' : kind), es: lookOf(look.es, 'kizil'), eskilic: bladeOf(look.es, { tier: 0 }, 'celik'), orste: bladeOf(look.who, tier, smith.kilic), kizgin: smith.kilic === 'celik' || smith.kilic === 'muhur' ? bladeOf(look.who, tier, smith.kilic, true) : null, ayna: lookOf(look.who, robe, look.zirh || 0, 'ayna'), aynak: bladeOf(look.who, tier, 'ayna') };
     if (look.kilitli) s.cast.kilic = null;
   }

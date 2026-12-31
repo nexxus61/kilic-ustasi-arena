@@ -27,6 +27,9 @@ import { RESET, SCORE } from './lines.js';
 import { renew } from './practice.js';
 import { createDirector } from './director.js';
 import { createLobby } from './lobby.js';
+import { freshFeats } from './profile-room.js';
+import { createBand } from './shell/feat-band.js';
+import { previewAd } from './shell/ad-screen.js';
 
 const SCOPE = new URL('./', window.location.href).href;
 const sw = navigator.serviceWorker; // desteklenmiyorsa veya bağlantı güvenli değilse undefined
@@ -92,7 +95,9 @@ async function startShell(userId) {
     else if (!await ask('Kaydın açılamadı', 'Bu cihazdaki kopyaların hiçbiri okunamadı. Ham hâli saklandı. Yeni bir kayıtla başlamak ister misin?', 'Yeni kayıtla başla') && !save) { store.leave(); await lock('kayit_bozuk', reload); return; }
   }
   save ||= take(opened); // soru açıkken geç gelen yedek okunduysa asıl kayıt odur
-  const persist = (force = false) => { renew(); return !ahead && !real && store.save(save, force); };
+  const band = createBand({ quiet: () => !lobby || lobby.quiet(), onShow: () => audio.play('ulti_hazir') });
+  /* Kayıt yazılırken dolan başarımlar da aynı yazmaya girer; bant Test Modu'nda da çıkar ama orada hiçbir şey yazılmaz. */
+  const persist = (force = false) => { renew(); const fresh = freshFeats(save); if (fresh.length) { log.write('oyun', `başarım: ${fresh.map(x => x.ad).join(', ')}`); band.push(fresh); } return !ahead && !real && store.save(save, force); };
   if (stranded(save) && !ahead) { store.setAside(); save = resetSave(save, Date.now()); log.write('kayit', 'hikâyeden önceki kayıt saklandı, baştan başlandı'); toast('Eski kaydın yeni hikâyeyle uyuşmuyor. Yol baştan başlıyor.'); persist(true); }
   if (opened.durum !== 'tamam') persist();
 
@@ -123,7 +128,7 @@ async function startShell(userId) {
       const [{ createAdmin }] = await Promise.all([import('./atlas-admin.js'), loadStyle('./css/admin.css')]); if (!alive || admin) return;
       admin = createAdmin({
         getSave: () => save, own: () => real || save, testing: () => !!real, amend(next) { save = next; persist(true); panel?.showSave(); }, restore(next) { real = trial = null; ahead = false; save = next; persist(true); }, store: store.vault,
-        lobby, director, audio, ambience, music, feel, quality, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
+        lobby, band, director, audio, ambience, music, feel, quality, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
       });
     } catch (e) { log.write('hata', e?.message || e); }
   }
@@ -138,12 +143,12 @@ async function startShell(userId) {
     stop();
     showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
-  function stop() { alive = false; admin?.stop(); admin = null; back.set(false); lobby?.stop(); lobby = panel = null; audio.suspend(); }
+  function stop() { alive = false; band.stop(); admin?.stop(); admin = null; back.set(false); lobby?.stop(); lobby = panel = null; audio.suspend(); }
 
   const back = createBack(() => !!admin?.shut() || !!lobby?.back());
   lobby = createLobby({
     getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, ambience, quality, feel, director, log: text => log.write('oyun', text),
-    onSettings: openSettingsPage, probe,
+    onSettings: openSettingsPage, probe, playAd: previewAd, // gerçek reklam ağı gelince yalnızca bu işlev değişir
     onScreen(on) { deep = on; back.set(on); }
   });
   lobby.open(); startAdmin();

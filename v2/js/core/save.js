@@ -1,5 +1,5 @@
 /* ============================================================================
- * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler, Vitrin, hikâye ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
+ * save.js — v2 kaydının içi: yol, altın, Kırık, Demirci, Ustalık, rünler, tılsımlar, ulti, Ayna Düellosu, kostümler, günlük görevler, Vitrin, hikâye, sicil, reklam hakları ve antrenman sonuçları. Depolamayı bilmez, saate bakmaz.
  * Bozuk alan yalnızca kendisi onarılır; eski şemadan gelen ilerleme taşınır.
  * ==========================================================================*/
 import { TRAITS } from './traits.js';
@@ -19,11 +19,15 @@ import { cleanAwake } from './awaken.js';
 import { learn } from './dna.js';
 import { cleanEmbers, freshEmbers } from './embers.js';
 import { cleanEndless, freshEndless } from './endless.js';
+import { cleanRecord, freshRecord } from './record.js';
+import { cleanFeats } from './feats.js';
+import { cleanAds, freshAds } from './ads.js';
+import { setFrame } from './goods.js';
 import { HAZARD_IDS } from './hazards.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 12; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember
-const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 13; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları
+const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];  // ilerlemesi taşınan eski şemalar
 /* Şema 9'un Demirci fiyatları: o kayıtlar parçaya ne verdiğini yazmıyordu. Bugünkü fiyatla doldurulsaydı sökmek altın basardı. */
 const PAID9 = level => { let sum = 0; for (let l = 0; l < level; l++) sum += l < 20 ? 12 + 5 * l : l < 60 ? 160 + 21 * (l - 20) : 1000 + 30 * (l - 60); return sum; };
 const DAYS = 1e6; // gün sayısının üst sınırı
@@ -34,7 +38,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), sonsuz: freshEndless(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), sonsuz: freshEndless(), sicil: freshRecord(), reklam: freshAds(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -98,10 +102,12 @@ export function openSave(raw, now = 0) {
     save.gunluk = cleanDaily(isObject(raw.gunluk) ? raw.gunluk : {});
   }
   if (raw.v >= 7) cleanStory(save, raw.hikaye);
-  if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere ve final seçimine bakar
   if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
   if (raw.v >= 9) cleanAwake(save, raw); // kitaba, kostüme, rüne ve ultiye bakar: en son
   if (raw.v >= 12) cleanEndless(save, raw.sonsuz); // final seçimine bakar
+  const sicil = raw.v >= 13 && isObject(raw.sicil) ? raw.sicil : null; if (raw.v >= 3) { cleanRecord(save, sicil); cleanFeats(save, sicil); setFrame(save, sicil?.cerceve); } // başarımlar yukarıdakilerin hepsinden okunur
+  if (raw.v >= 13) cleanAds(save, raw.reklam);
+  if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere, başarımlara ve final seçimine bakar
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };

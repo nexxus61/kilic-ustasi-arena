@@ -3,13 +3,14 @@
  * ==========================================================================*/
 import { button, coin, el, ember, keyed, line, off, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
+import { adButton } from './ad-screen.js';
 
 export function showForge({ title, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Örsün başı: kılıcın dövülüyor' }), stats = el('dl', { className: 'kit' }), weight = el('div', { className: 'weight' }), parts = el('div', { className: 'parts' }), go = el('div', { className: 'go' });
   const purse = page('forge', title, onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas)), el('section', { className: 'card' }, stats, weight), go), parts);
   return {
     canvas,
-    /* v: { gold, embers: Çatlak Özü (null: ocak yanmıyor), shards, stats: [[ad, değer]], fight: { text, run }, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,
+    /* v: { gold, embers: Çatlak Özü (null: ocak yanmıyor), shards, stats: [[ad, değer]], fight: { text, run }, spark: Kırık Kıvılcımı, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,
      *      parts: [{ id, ico, ad, ne, level, max, from (şeridin başladığı seviye), cap, now, next, price, shards, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] },
      *      ember: null | { tier, max, cost: { oz, altin, kirik } | null, blocked, why, run, list: [{ id, ad, ne, on, off, run }] } }] } */
     show(v) {
@@ -17,7 +18,7 @@ export function showForge({ title, onBack }) {
       stats.replaceChildren(...v.stats.map(([k, x]) => el('div', {}, el('dt', { textContent: k }), el('dd', { className: 'num', textContent: x }))));
       swap(weight, el('h3', { textContent: 'Kılıcın ağırlığı' }), el('div', { className: 'segs', role: 'group', 'aria-label': 'Kılıcın ağırlığı' }, ...v.weights.map(w => pickable(button(w.ad, w.run, 'seg'), w.on, `agirlik-${w.id}`))), line(`${v.weights.find(w => w.on).ne} Bedava, istediğin an değişir.`));
       swap(go, keyed(button(v.fight.text, v.fight.run, 'btn primary', 'kilic'), 'savas'));
-      swap(parts, ...v.parts.map(part), v.refund && keyed(button(v.refund.text, v.refund.run, 'btn small quiet', 'yenile'), 'sok'));
+      swap(parts, ...v.parts.map(part), v.spark && el('section', { className: 'card' }, el('h2', { textContent: v.spark.ad }), line(v.spark.ne), adButton(v.spark.offer)), v.refund && keyed(button(v.refund.text, v.refund.run, 'btn small quiet', 'yenile'), 'sok'));
     }
   };
 }

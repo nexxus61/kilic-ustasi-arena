@@ -27,12 +27,21 @@ export const TRACE = Object.freeze({
   gumus: ['236,243,255', '255,214,120', '150,220,255'], kor: ['255,176,120', '255,206,92', '255,158,92'], zumrut: ['150,240,180', '226,255,150', '110,226,170'],
   firtina: ['168,214,255', '255,255,255', '120,180,255'], ayna: ['255,196,236', '255,234,250', '240,158,224'], gunes: ['255,232,150', '255,250,214', '255,206,120']
 });
-export const traceOf = kit => TRACE[kit.style?.iz] || TRACE.gumus;
+/* Mağaza'nın izleri ve kıvılcımları (goods.js → dene): Vitrin'in rafında yoktur, yalnızca denenir. Aynı renk kurallarına uyarlar. */
+export const STORE_TRACE = Object.freeze({
+  tutulma: ['150,178,240', '255,226,150', '120,150,220'], koryagmuru: ['255,160,90', '255,220,130', '255,176,72'], kanliay: ['196,78,124', '236,140,170', '168,58,104'],
+  kintsugi: ['255,210,110', '255,244,196', '232,184,84'], hiclik: ['104,132,150', '214,240,240', '78,104,124']
+});
+export const STORE_SPARK = Object.freeze({
+  kor: [['#fff0c0', '#ffb04a', '#ff8a3c'], '255,176,84'], kintsugi: [['#ffffff', '#ffe49a', '#d99a2b'], '255,214,120'], hiclik: [['#dff4f4', '#5c7888', '#22303a'], '150,196,206'], kiragiPatlama: [['#ffffff', '#c8f0ff', '#7cc4ff'], '180,226,255'], kulCicegi: [['#e8e2ee', '#a8a3ae', '#ff9a5a'], '214,206,224']
+});
+export const traceBy = id => TRACE[id] || STORE_TRACE[id] || TRACE.gumus, traceOf = kit => traceBy(kit.style?.iz);
 /* [kıvılcımların renkleri, halkanın rengi]; "sade"de her olay kendi rengini kullanır. */
 export const SPARK = Object.freeze({
   sade: null, kiraz: [['#ffffff', '#ffc4d8', '#f58fb4'], '255,176,204'], yildiz: [['#ffffff', '#fff0b0', '#ffd166'], '255,226,140'],
   kiragi: [['#ffffff', '#d6f6ff', '#9fe3f0'], '190,240,248'], golge: [['#d9c8ff', '#8a63d2', '#4a3a78'], '163,123,255'], bayram: [['#ffd166', '#86e3a6', '#7cc4ff', '#f58fb4', '#ffffff'], '255,255,255']
 });
+export const sparkBy = id => SPARK[id] || STORE_SPARK[id] || null;
 const path = (g, pts) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
 const spin = (g, n, draw) => { for (let i = 0; i < n; i++) { g.save(); g.rotate(i * TAU / n); draw(i); g.restore(); } };
 /* Ortası (0, 0), yarıçapı 120 birim. Rengi çağıran verir. */
@@ -47,8 +56,8 @@ export const EMBLEM = Object.freeze({
 /* Vitrin kartındaki küçük resim. size: tuvalin kenarı */
 export function drawPiece(g, kind, id, size) {
   const c = size / 2; g.save(); g.translate(c, c);
-  if (kind === 'iz') TRACE[id].forEach((color, i) => { const r = size * (0.44 - i * 0.12); g.strokeStyle = `rgb(${color})`; g.lineWidth = size * 0.075; g.beginPath(); g.arc(0, 0, r, -2.5 + i * 0.35, 0.5 + i * 0.35); g.stroke(); });
-  else if (kind === 'parilti') spin(g, 10, i => { const list = SPARK[id]?.[0] || ['#ffffff', '#ffd166', '#bfe4ff']; g.fillStyle = list[i % list.length]; const r = size * (i % 2 ? 0.44 : 0.3); path(g, [[-size * 0.045, -r * 0.5], [size * 0.045, -r * 0.5], [0, -r]]); });
+  if (kind === 'iz') traceBy(id).forEach((color, i) => { const r = size * (0.44 - i * 0.12); g.strokeStyle = `rgb(${color})`; g.lineWidth = size * 0.075; g.beginPath(); g.arc(0, 0, r, -2.5 + i * 0.35, 0.5 + i * 0.35); g.stroke(); });
+  else if (kind === 'parilti') spin(g, 10, i => { const list = sparkBy(id)?.[0] || ['#ffffff', '#ffd166', '#bfe4ff']; g.fillStyle = list[i % list.length]; const r = size * (i % 2 ? 0.44 : 0.3); path(g, [[-size * 0.045, -r * 0.5], [size * 0.045, -r * 0.5], [0, -r]]); });
   else { g.scale(size / 262, size / 262); g.fillStyle = '#c9b48a'; EMBLEM[id](g); }
   g.restore();
 }

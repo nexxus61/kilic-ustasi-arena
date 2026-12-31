@@ -109,7 +109,7 @@ export function showButtons(root, { btn, fn, save, calm, live, first = null }) {
   }
   /* Düğme oyundaki sınıfıyla çizilir; burada yalnızca zincirini yakar. */
   function face(b) {
-    const look = { primary: 'btn primary', btn: 'btn', danger: 'btn danger', enter: 'btn primary enter', where: 'plate where', door: 'plate door', seg: 'seg', tool: 'tool', key: 'plate key', switch: 'switch' }[b.tur];
+    const look = { primary: 'btn primary', btn: 'btn', danger: 'btn danger', enter: 'btn primary enter', where: 'plate where', door: 'plate door', seg: 'seg', tool: 'tool', key: 'plate key', switch: 'switch', ad: 'btn ad-btn' }[b.tur];
     const n = el('button', { type: 'button', className: `${look}${chosen === b ? ' hot' : ''}`, onclick: () => press(b) }, ...(b.tur === 'tool' ? [icon(b.ico)] : b.tur === 'switch' ? [el('b', { textContent: b.ad }), el('i', { 'aria-hidden': 'true' })] : [b.ico && icon(b.ico), el(b.tur === 'door' || b.tur === 'where' ? 'b' : 'span', { textContent: b.ad })]));
     if (b.tur === 'tool') { n.setAttribute('aria-label', b.ad); n.title = b.ad; } if (b.tur === 'switch') n.setAttribute('aria-checked', 'true');
     n.dataset.b = b.id; return keyed(n, `dugme-${b.id}`);

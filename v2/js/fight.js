@@ -155,7 +155,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     screen.result({
       heading: out.heading || (won ? 'Kazandın' : 'Yenildin'), record: out.record, still: out.still,
       won, whisper: out.whisper || '', gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${calledOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
-      notes: [out.news, out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]] || HAZARDS[worst[0][0]]?.ne}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
+      offer: out.offer && { ...out.offer, async run() { const got = await out.offer.run(); if (got && !stopped && gold) screen.gold(gold()); return got; } }, notes: [out.news, out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]] || HAZARDS[worst[0][0]]?.ne}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
     });
   }
   function stop() { if (stopped) return; halt(); stopped = true; ambience.stop(); ambience.hold(false); observer?.disconnect(); window.removeEventListener('keydown', onKey); input.clear(); screen.leave(); }
@@ -167,5 +167,6 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   begin();
   /* Geri tuşu: savaşırken duraklatır, açık pencerede menüye döner. Hâlâ savaştaysak true. */
   function back() { if (running) { pause(); return true; } if (!paused && !ended) onPause(w); leave(); return false; }
-  return { pause, resume, stop, back, leave: () => leave(), active: () => running, paused: () => paused, restyle: () => scene.restyle(quality.profile()), battle: () => w };
+  const quiet = () => !!cut || (hush && !ended); // sahneye kesiliyor ya da son darbenin sessizliği: başarım bandı bekler
+  return { quiet, pause, resume, stop, back, leave: () => leave(), active: () => running, paused: () => paused, restyle: () => scene.restyle(quality.profile()), battle: () => w };
 }

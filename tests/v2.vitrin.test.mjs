@@ -10,6 +10,7 @@ import { EMBLEM, FOE, SPARK, TRACE, traceOf } from '../v2/js/view/styles.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { gearOf } from '../v2/js/core/gear.js';
 import { ENDINGS } from '../v2/js/core/story.js';
+import { FEATS, FEAT_IDS } from '../v2/js/core/feats.js';
 import { TIERS } from '../v2/js/core/duel.js';
 import { ACT, ACTS, OPEN, actPlan } from '../v2/js/core/road.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
@@ -17,7 +18,7 @@ import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
 const KINDS = Object.keys(SHELVES), copy = x => JSON.parse(JSON.stringify(x)), all = KINDS.flatMap(k => Object.entries(SHELVES[k].liste).map(([id, x]) => [k, id, x]));
 const read = p => readFileSync(new URL(`../v2/js/${p}`, import.meta.url), 'utf8');
 /* Her şeyi açık kayıt */
-const full = () => { const s = Object.assign(freshSave(), { enBolum: OPEN, altin: 99999, kurucu: true }); s.ayna.gecti = TIERS.length; s.gunluk.toplam = 99; s.hikaye.finalSecimi = 'affet'; return s; };
+const full = () => { const s = Object.assign(freshSave(), { enBolum: OPEN, altin: 99999, kurucu: true }); s.ayna.gecti = TIERS.length; s.gunluk.toplam = 99; s.hikaye.finalSecimi = 'affet'; s.sicil.acik = [...FEAT_IDS]; return s; };
 
 /* ==================== SIFIR STAT ==================== */
 /* Aynı tohum, aynı basışlar: savaşın bütün hâli tek metinde. */
@@ -32,7 +33,7 @@ test('görünüş savaşın hiçbir sayısını değiştirmez: aynı tohum, ayn�
   for (const kind of ['iz', 'parilti', 'amblem']) for (const id of Object.keys(SHELVES[kind].liste)) assert.equal(fightAs({ ...styleOf(freshSave()), [kind]: id }), plain, `${kind}/${id}`);
 });
 test('çekirdekte görünüşü okuyan hiçbir kural yoktur; takım da görünüş dışında aynı kalır', () => {
-  for (const f of readdirSync(new URL('../v2/js/core/', import.meta.url))) if (!['showcase.js', 'save.js', 'gear.js'].includes(f)) assert.doesNotMatch(read(`core/${f}`), /\.style\b|vitrin|showcase/i, f);
+  for (const f of readdirSync(new URL('../v2/js/core/', import.meta.url))) if (!['showcase.js', 'save.js', 'gear.js', 'goods.js', 'profile.js'].includes(f)) /* goods, profile: Mağaza ve profil kartı, savaşa bağlanmaz */ assert.doesNotMatch(read(`core/${f}`), /\.style\b|vitrin|showcase/i, f);
   const a = full(), b = full(); for (const [k, id] of all) { buyPiece(b, k, id); wearPiece(b, k, id); }
   const { style: x, ...one } = gearOf(a), { style: y, ...two } = gearOf(b); assert.deepEqual(one, two); assert.notDeepEqual(x, y); assert.deepEqual(Object.keys(y), ['iz', 'parilti', 'amblem']);
 });
@@ -41,12 +42,12 @@ test('çekirdekte görünüşü okuyan hiçbir kural yoktur; takım da görünü
 test('dört raf; her rafın yalnızca ilki baştan senindir, her parçanın tek koşulu vardır ve koşullar 100 bölümde tutar', () => {
   assert.deepEqual(KINDS, ['iz', 'parilti', 'amblem', 'unvan']); const s = freshSave();
   for (const k of KINDS) Object.keys(SHELVES[k].liste).forEach((id, i) => assert.equal(!pieceLock(s, k, id), i === 0, `${k}/${id}`));
-  for (const [k, id, x] of all) { const need = ['altin', 'perde', 'ayna', 'gorev', 'kurucu', 'final'].filter(c => x[c]); assert.equal(need.length, id === Object.keys(SHELVES[k].liste)[0] ? 0 : 1, id); assert.ok(!(x.perde > ACTS) && !(x.ayna > TIERS.length), id); assert.ok(!['', undefined].includes(x.ad)); }
+  for (const [k, id, x] of all) { const need = ['altin', 'perde', 'ayna', 'gorev', 'kurucu', 'final', 'basarim'].filter(c => x[c]); assert.equal(need.length, id === Object.keys(SHELVES[k].liste)[0] ? 0 : 1, id); assert.ok(!(x.perde > ACTS) && !(x.ayna > TIERS.length) && (!x.basarim || Object.hasOwn(FEATS, x.basarim)), id); assert.ok(!['', undefined].includes(x.ad)); }
   const f = full(); for (const [k, id, x] of all) { if (x.altin) assert.ok(buyPiece(f, k, id), id); f.hikaye.finalSecimi = x.final || 'affet'; assert.ok(wearPiece(f, k, id), id); }
 });
 test('final unvanı: seçimden önce rafta görünmez, seçince yalnızca seçilen yolunki takılır; seçimsiz kayıtta takılı kalamaz', () => {
   const ends = Object.entries(ENDINGS), s = Object.assign(freshSave(), { enBolum: OPEN }), shown = () => onShelf(s, 'unvan').map(([id]) => id); for (const [, x] of ends) assert.ok(!shown().includes(x.odul.unvan[0]));
-  for (const [id, { odul: { unvan: [title, ad] } }] of ends) { s.hikaye.finalSecimi = id; assert.equal(shown().length, Object.keys(SHELVES.unvan.liste).length); for (const [o, x] of ends) assert.equal(pieceLock(s, 'unvan', x.odul.unvan[0]), o === id ? '' : 'final'); assert.equal(buyPiece(s, 'unvan', title), false); assert.ok(wearPiece(s, 'unvan', title)); assert.equal(titleOf(s), ad); }
+  for (const [id, { odul: { unvan: [title, ad] } }] of ends) { s.hikaye.finalSecimi = id; assert.equal(shown().length, Object.values(SHELVES.unvan.liste).filter(x => !x.basarim || !(FEATS[x.basarim].gizli || FEATS[x.basarim].kitap)).length, 'gizli veya aşaması gelmemiş başarımın unvanı adını söylemez'); for (const [o, x] of ends) assert.equal(pieceLock(s, 'unvan', x.odul.unvan[0]), o === id ? '' : 'final'); assert.equal(buyPiece(s, 'unvan', title), false); assert.ok(wearPiece(s, 'unvan', title)); assert.equal(titleOf(s), ad); }
   const raw = copy(s); assert.equal(titleOf(openSave(raw).save), ends.at(-1)[1].odul.unvan[1]); raw.hikaye.finalSecimi = null; assert.equal(openSave(raw).save.vitrin.secili.unvan, 'cirak');
 });
 test('altınla alınan: yetmezse alınmaz, bir kez ödenir; koşullu parça satın alınamaz', () => {

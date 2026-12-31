@@ -5,8 +5,9 @@
  * ==========================================================================*/
 import { passed } from './unlock.js';
 import { ENDINGS } from './story.js';
+import { FEAT_TITLES, featShown, hasFeat } from './feats.js';
 
-/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • hiçbiri yoksa baştan senindir */
+/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • basarim: kazandıran başarım (feats.js) • hiçbiri yoksa baştan senindir */
 const shelf = items => Object.freeze(Object.fromEntries(Object.entries(items).map(([id, x]) => [id, Object.freeze(x)])));
 export const SHELVES = Object.freeze({
   iz: Object.freeze({ ad: 'Kılıç İzi', ne: 'Savuruşunun ve DÖN\'ünün ardında kalan ışık.', liste: shelf({
@@ -19,7 +20,7 @@ export const SHELVES = Object.freeze({
     kilic: { ad: 'Çapraz Kılıç' }, ay: { ad: 'Ay', altin: 500 }, gunes: { ad: 'Güneş', altin: 1200 }, zirve: { ad: 'Zirve', perde: 7 }, kirik: { ad: 'Kırık Ayna', ayna: 4 }, cark: { ad: 'Çark', gorev: 45 }
   }) }),
   unvan: Object.freeze({ ad: 'Unvan', ne: 'Ana menüde adının yerine geçen söz.', liste: shelf({
-    cirak: { ad: 'Kılıç Çırağı' }, kese: { ad: 'Kesesi Dolu', altin: 1500 }, yolacan: { ad: 'Yol Açan', perde: 2 }, sampiyon: { ad: 'Arena Şampiyonu', perde: 10 }, kiran: { ad: 'Ayna Kıran', ayna: 6 }, gunler: { ad: 'Günlerin Ustası', gorev: 60 }, kurucu: { ad: 'Kurucu', kurucu: true },
+    cirak: { ad: 'Kılıç Çırağı' }, kese: { ad: 'Kesesi Dolu', altin: 1500 }, yolacan: { ad: 'Yol Açan', perde: 2 }, sampiyon: { ad: 'Arena Şampiyonu', perde: 10 }, kiran: { ad: 'Ayna Kıran', ayna: 6 }, gunler: { ad: 'Günlerin Ustası', gorev: 60 }, kurucu: { ad: 'Kurucu', kurucu: true }, ...FEAT_TITLES,
     ...Object.fromEntries(Object.entries(ENDINGS).map(([final, { odul: { unvan: [id, ad] } }]) => [id, { ad, final }]))
   }) })
 });
@@ -27,14 +28,15 @@ const KINDS = Object.keys(SHELVES), first = kind => Object.keys(SHELVES[kind].li
 
 /* ==================== KAYIT ==================== */
 export const freshShowcase = () => ({ secili: Object.fromEntries(KINDS.map(k => [k, first(k)])), acik: Object.fromEntries(KINDS.map(k => [k, []])) }); // acik: altınla alınanlar
-/* Final unvanları seçimden önce rafta görünmez: finalleri ele vermez. */
-export const onShelf = (save, kind) => Object.entries(SHELVES[kind].liste).filter(([, x]) => !x.final || save.hikaye.finalSecimi);
+/* Final unvanları seçimden önce, başarım unvanları da başarımın sırrı açılmadan rafta görünmez. */
+export const onShelf = (save, kind) => Object.entries(SHELVES[kind].liste).filter(([, x]) => (!x.final || save.hikaye.finalSecimi) && (!x.basarim || featShown(save, x.basarim)));
 export const isPiece = (kind, id) => typeof id === 'string' && Object.hasOwn(SHELVES, kind) && Object.hasOwn(SHELVES[kind].liste, id);
-/* Dönen: '' senin • 'al' alınabilir • 'altin' yetmiyor • 'perde' | 'ayna' | 'gorev' | 'kurucu' | 'final' koşulu bekliyor */
+/* Dönen: '' senin • 'al' alınabilir • 'altin' yetmiyor • 'perde' | 'ayna' | 'gorev' | 'kurucu' | 'final' | 'basarim' koşulu bekliyor */
 export function pieceLock(save, kind, id) {
   const x = SHELVES[kind].liste[id];
   if (x.altin) return save.vitrin.acik[kind].includes(id) ? '' : save.altin < x.altin ? 'altin' : 'al';
   if (x.kurucu) return save.kurucu ? '' : 'kurucu';
+  if (x.basarim) return hasFeat(save, x.basarim) ? '' : 'basarim';
   if (x.final) return save.hikaye.finalSecimi === x.final ? '' : 'final';
   return x.perde > passed(save) ? 'perde' : x.ayna > save.ayna.gecti ? 'ayna' : x.gorev > save.gunluk.toplam ? 'gorev' : '';
 }
@@ -49,7 +51,7 @@ export function wearGarb(save, on) { if (!sealGarb(save)) return false; if (on) 
 export const styleOf = save => { const { iz, parilti, amblem } = save.vitrin.secili, giysi = garbOf(save); return { iz, parilti, amblem, ...(giysi && { giysi }) }; };
 export const titleOf = save => SHELVES.unvan.liste[save.vitrin.secili.unvan].ad;
 
-/* Onarım: tanınmayan ve senin olmayan parça ilkine döner. save: yolu, Ayna'sı ve görevleri okunmuş kayıt */
+/* Onarım: tanınmayan ve senin olmayan parça ilkine döner. save: yolu, Ayna'sı, görevleri ve başarımları okunmuş kayıt */
 export function cleanShowcase(save, raw) {
   const acik = raw?.acik, secili = raw?.secili; save.vitrin = freshShowcase(); if (raw?.giysi === true) wearGarb(save, true);
   for (const k of KINDS) { const list = acik?.[k]; if (Array.isArray(list)) save.vitrin.acik[k] = Object.keys(SHELVES[k].liste).filter(id => SHELVES[k].liste[id].altin && list.includes(id)); wearPiece(save, k, secili?.[k]); }
