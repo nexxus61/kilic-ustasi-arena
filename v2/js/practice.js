@@ -199,7 +199,7 @@ function perform(demo, kit, rules = []) {
   const len = demo.len(kit), hold = demo.hold?.(kit), hand = { x: 0, y: 0, act: '' };
   let t = 0, next = 0, until = 0;
   /* avla: bu andan sonra kahraman rakibin yanına yürür */
-  const chase = () => { const e = w.enemies[0], dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy); return d > h.r + e.r + 26 && e.state !== 'dead' ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }; };
+  const chase = () => { const e = w.enemies[0]; if (!e) return { x: 0, y: 0 }; const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy); return d > h.r + e.r + 26 && e.state !== 'dead' ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }; };
   const input = { move: () => (demo.avla && t >= demo.avla && !hand.act ? chase() : { x: hand.x, y: hand.y }), held: a => a === 'vur' && !!hold && t >= hold[0] && t < hold[1], consume(a) { if (a === 'vur' || a !== hand.act) return false; hand.act = ''; return true; } };
   return {
     w, len, done: () => t >= len,

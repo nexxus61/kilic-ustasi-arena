@@ -74,7 +74,6 @@ header.bar h1 { flex: 1; min-width: 0; } .slot:empty { display: none; }
 .watch.living .pass, .watch.living > p, .watch.living > h3 { display: none; }
 .road .body { display: flex; flex-direction: column; align-items: stretch; } .road .vista { position: sticky; top: calc(67px + var(--pt)); z-index: 3; }
 @media (orientation: portrait) and (max-width: 759px) { .road .vista .dojo { height: 176px; } }
-@media (max-height: 599px) { .road .vista { position: relative; top: 0; } }
 .vista { grid-column: 1 / -1; border: 1.5px solid var(--rim); overflow: hidden; } .settings .vista .dojo { height: 150px; }
 .face { display: block; width: 56px; height: 56px; flex: none; }
 .go { display: grid; }
@@ -228,3 +227,10 @@ details { border-top: 1.5px solid var(--rim); margin-top: 4px; } details[open] {
 .vow { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: center; } .vow .emblem { width: 74px; height: 74px; } .vow p { display: grid; gap: 3px; } .vow b { font: 700 19px/1.1 var(--title); color: var(--gold-hi); } .vow span { font-size: 14.5px; color: var(--dim); }
 .named { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .named b { font: 700 19px/1 var(--title); }
 .named input { min-width: 0; min-height: 46px; padding: 8px 14px; font: 700 18px/1.2 var(--title); color: var(--text); background: #120d16; border: 1.5px solid var(--trim); border-radius: 0; } .named input::placeholder { color: #8d7f88; }
+/* Alçak ekranda yolun sahnesi: dikeyde dar bir şerit, yatayda ayrıntının üstünde durur; liste kayarken ikisi de yerindedir. */
+@media (max-height: 599px) { .road .vista .dojo { height: 116px; } } @media (max-height: 480px) { .road .vista { top: 6px; } }
+@media (max-height: 599px) and (min-width: 760px) {
+  .road .body { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 16px; align-items: start; } .road .vista { grid-area: 1 / 2 / span 2; } .road .age-bar { grid-area: 1 / 1; } .road .road-list { grid-area: 2 / 1 / auto / -1; }
+  .road .act-detail { top: calc(195px + var(--pt)); margin-top: 72px; }
+}
+@media (max-height: 480px) and (min-width: 760px) { .road .act-detail { top: 134px; } }

@@ -28,7 +28,7 @@ function broad(c, b, X, Y) {
   if (STONE.has(b.kind)) {
     const top = `M14,${Y(-10)} L${X(36)},${Y(-13)} L${X(48)},${Y(-10)} L${X(76)},${Y(-15)} L${X(94)},${Y(-11)} L${X(118)},${Y(-9)} L${X(132)},0 L14,1 Z`, low = `M14,1 L${X(132)},0 L${X(116)},${Y(7)} L${X(106)},${Y(13)} L${X(82)},${Y(9)} L${X(60)},${Y(14)} L${X(38)},${Y(10)} L14,${Y(11)} Z`;
     form(c, top, pale(b.stone, 0.16), 'tas'); form(c, low, dark(b.stone, 0.2), 'tas'); ink(c, `M${X(36)},${Y(-13)} L${X(44)},0 L${X(60)},${Y(14)} M${X(76)},${Y(-15)} L${X(72)},0 L${X(82)},${Y(9)} M${X(94)},${Y(-11)} L${X(100)},0 L${X(106)},${Y(13)}`, null, 'rgba(255,255,255,0.16)', 1.2);
-    vein(c, `M18,0 L${X(34)},-3 L${X(46)},3 L${X(64)},-4 L${X(80)},3 L${X(98)},-2 L${X(122)},0`, b.glow, b.core, 2); vein(c, `M${X(34)},-3 L${X(42)},${Y(-9)} M${X(46)},3 L${X(54)},${Y(9)} M${X(64)},-4 L${X(70)},${Y(-11)} M${X(80)},3 L${X(88)},${Y(7)} M${X(98)},-2 L${X(106)},${Y(-8)}`, b.glow, b.core, 1.1); return;
+    vein(c, `M18,0 L${X(34)},-3 L${X(46)},3 L${X(64)},-4 L${X(80)},3 L${X(98)},-2 L${X(122)},0`, b.glow, b.core, 2); vein(c, `M${X(34)},-3 L${X(42)},${Y(-9)} M${X(46)},3 L${X(54)},${Y(9)} M${X(64)},-4 L${X(70)},${Y(-11)} M${X(80)},3 L${X(88)},${Y(7)} M${X(98)},-2 L${X(106)},${Y(-8)}`, b.glow, b.core, 1.1); if (b.kind === 'altin') mend(c, b, [[40, 0], [70, -1], [104, 0]], X, Y); return;
   }
   form(c, `M14,${Y(-9.6)} L${X(108)},${Y(-10.6)} L${X(132)},0.6 L14,0.6 Z`, b.hot ? '#ffb45c' : b.face, 'celik'); form(c, `M14,0.6 L${X(132)},0.6 L${X(110)},${Y(11.6)} L14,${Y(10.6)} Z`, b.hot ? '#ff7a2c' : b.back, 'celik');
   ink(c, `M30,-3.4 L${X(96)},-3 L${X(104)},0.6 L${X(96)},4.2 L30,4.6 Z`, b.hot ? '#8a2410' : dark(b.back, 0.5), EDGE, 1.2); vein(c, `M34,0.8 L${X(46)},-0.8 L${X(58)},2 L${X(72)},-0.6 L${X(84)},1.8 L${X(97)},0.6`, b.glow, b.core, b.hot ? 2.6 : 1.3);
@@ -40,10 +40,14 @@ function broad(c, b, X, Y) {
 function slender(c, b, X, Y) {
   if (STONE.has(b.kind)) {
     form(c, `M12,${Y(-5)} L${X(34)},${Y(-8)} L${X(52)},${Y(-6)} L${X(80)},${Y(-11)} L${X(104)},${Y(-9)} L${X(142)},-11 L${X(112)},0 L${X(88)},${Y(2)} L${X(66)},${Y(6)} L${X(42)},${Y(4)} L12,${Y(6)} Z`, pale(b.stone, 0.12), 'tas'); ink(c, `M12,0.6 L${X(42)},-1 L${X(66)},0 L${X(88)},-4 L${X(142)},-11 L${X(112)},0 L${X(88)},${Y(2)} L${X(66)},${Y(6)} L${X(42)},${Y(4)} L12,${Y(6)} Z`, 'rgba(0,0,0,0.3)', null);
-    vein(c, `M16,0 L${X(38)},-3 L${X(54)},0 L${X(80)},-6 L${X(100)},-4.6 L${X(130)},-9`, b.glow, b.core, 1.7); vein(c, `M${X(38)},-3 L${X(46)},${Y(-6)} M${X(54)},0 L${X(62)},${Y(4)} M${X(80)},-6 L${X(88)},-1`, b.glow, b.core, 1); return;
+    vein(c, `M16,0 L${X(38)},-3 L${X(54)},0 L${X(80)},-6 L${X(100)},-4.6 L${X(130)},-9`, b.glow, b.core, 1.7); vein(c, `M${X(38)},-3 L${X(46)},${Y(-6)} M${X(54)},0 L${X(62)},${Y(4)} M${X(80)},-6 L${X(88)},-1`, b.glow, b.core, 1); if (b.kind === 'altin') mend(c, b, [[46, -1.6], [72, -3.4], [98, -5]], X, Y); return;
   }
   form(c, `M12,${Y(-4.8)} Q${X(66)},${Y(-13)} ${X(142)},-12 Q${X(100)},${Y(2.6)} 12,${Y(5.6)} Z`, b.face, 'celik'); ink(c, `M12,0.8 Q${X(74)},-3 ${X(142)},-12 Q${X(100)},${Y(2.6)} 12,${Y(5.6)} Z`, dark(b.back, 0.12), null); vein(c, `M20,-1 Q${X(70)},-6 ${X(118)},-9`, b.glow, b.core, 1);
   seam(c, `M16,${Y(4.6)} Q${X(98)},${Y(1.4)} ${X(136)},-10`, '#ffffff', 1.5); seam(c, `M16,${Y(-4)} Q${X(66)},${Y(-11.4)} ${X(130)},-11.4`, 'rgba(255,255,255,0.65)', 1); mark(c, b, 18);
+}
+/* Affedişin kılıcı: kırık parçalar altın kenetlerle birbirine tutturulmuştur. */
+function mend(c, b, spots, X, Y) {
+  for (const [x, y] of spots) { const u = X(x), h = Y(5.4); vein(c, `M${u},${y - h} L${u + 2.4},${y} L${u},${y + h}`, b.glow, b.core, 1.6); seam(c, `M${u - 5},${y - h * 0.5} L${u + 6},${y - h * 0.5} M${u - 4},${y + h * 0.5} L${u + 7},${y + h * 0.5}`, b.core, 1.8); disc(c, u + 1.2, y, 1.7, b.core, b.glow, 1); }
 }
 /* Aktarım damgası: ustasının eli çeliğe geçmiştir. Mühürle dönen kılıçta damganın çevresi zincirlenir, çalınanda ortadan yarılır. */
 function mark(c, b, at) {

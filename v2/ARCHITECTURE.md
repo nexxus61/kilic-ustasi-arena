@@ -19,6 +19,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları | Yazıldı |
 | 11 | Kalibrasyon: tek parça tırmanış, ekonomi, Ayna, evrimleşmiş rakipler, kahraman seçimi ve sahneler | Yazıldı |
 | 12 | Admin Modu: test sürümünün her ekrandan açılan çekmecesi. Yeni kural yok | Yazıldı |
+| 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve hikâye kitabı. Yeni kural yok | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -51,15 +52,16 @@ js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü topl
 js/showroom.js Vitrin sayfası
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
-js/refuge.js  sığınağın canlı sahnesi; js/loops.js Kayıp Döngüler penceresi
+js/refuge.js  canlı Sığınak: kayıttan sahnenin tarifini çıkarır, her sekmenin tuvalini çalıştırır; js/loops.js Kayıp Döngüler penceresi
 js/scenes.js  hikâyenin anları: kahraman seçimi, sahneler, anılar, finaller. Neyin sırası geldiğini story.js söyler, görüleni kayda o işler
 js/director.js Sahne Yönetmeni: scenes.json'daki sahneyi savaşın veya sığınağın üstünde oynatır. Kayda yazmaz
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
-js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
+js/practice.js kuralların canlı gösterimi: ustalık, rün, tılsım, kostüm, rakip tanıtımı, Admin'in geçidi. Savaşın kendi motorunu ve çizimini koşturur
 js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
 js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
 js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, sahneler ve dört final, simgeler, sözler, bantlar
 js/atlas-admin.js Admin Modu: yedek, ışınlanma, bayraklar, yükseltmeler, savaşa karışma ve sahne merkezi. Oyun açıldıktan sonra arkadan iner
+js/atlas-show.js Admin'in görsel denemesi: sekmeler, dövme, kostümler, rakipler, bosslar, hamleler; js/atlas-book.js bütün hikâyenin okunacak sırası
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir
 assets/audio/ iki özel müziğin yeri (şimdilik boş); dosya konunca kendiliğinden çalar
@@ -108,8 +110,12 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `core/timeline.js` | Sahnenin zaman çizelgesi: süre dolunca veya dokununca ilerler, "Atla" kuralı |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
-| `view/kit.js`, `heroes.js`, `foes.js`, `chiefs.js` | Karakterler: ortak fırçalar, iki kahraman, rakipler, bosslar. Parça bir kez çizilir, savaşta kopyalanır; `figures.js` onları yerine ve hamlesine oturtur |
-| `view/portraits.js`, `sanctuary.js` | Büyük portreler ve sığınağın altı hâli |
+| `view/kit.js`, `rig.js`, `motion.js` | Çizim motoru: ortak fırçalar ve hazır parçalar; eklemli beden ve çok noktalı kumaş; hareketin dili |
+| `view/heroes.js`, `garb.js`, `blades.js` | İki kahramanın bedeni, altı kostüm ile dört Son Mühür zırhı, kılıçlar |
+| `view/foes.js`, `chiefs.js`, `ages.js`, `arms.js` | Sekiz rakip, yüz boss, on çağın giyimi, taşıdıkları silahlar |
+| `view/figures.js`, `trails.js`, `ghosts.js`, `wisps.js` | Savaşan bedenin hamlesi, kılıç izi, gölge ve yeminin ruhu, çevresinde yaşayan süsler |
+| `view/sanctuary.js`, `rooms.js`, `horizons.js` | Canlı Sığınak: her sekmenin sahnesi, duran eşya, kapının ardındaki on çağ |
+| `view/actor.js`, `hammer.js`, `veil.js`, `portraits.js` | Savaş dışında oynayan kişi, çekicin ritmi, sekme geçişi, seçim kartındaki duruş |
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
@@ -292,6 +298,25 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 - **Güce sayılanlar** (`DUEL.gear`). Damga, kural, rün, tılsım, ulti, kostüm, kırılım, uyanış ve kahraman pasifi Ayna'nın gücüne işler.
 - **Ayar.** Ayna'nın sayısı değişince dört botla ölçülür: VUR basılı tutan, yeni başlayan, ortalama, iyi (kademe başına 200 düello). Basılı tutan Acemi'yi %10, Çırak'ı %4, Gerçek Ayna'yı hiç yenemez; iyi bot onuncu yansımada yaklaşık %51 kazanır. Hiçbir kademe öncekinden %10'dan fazla yumuşak olamaz (testte).
 
+## Görünüş
+
+- **Tek beden, tek motor.** Kahraman, rakip, boss, Ayna, sahnedeki ortak ve menüdeki kişi aynı iskeleti ve aynı parçaları kullanır; ikinci bir "önizleme çizimi" yazılmaz.
+- **Katman sırası** (`rig.js` → `figure`): yer gölgesi, arka kumaş, arka bacak ve kol, gövde ve kemer, omuzluk, baş, ön kol ve silah, süs. Kumaş çok noktalı bir zincirdir, koşuya ve savuruşa ağırlığıyla uyar.
+- **Hareket kuraldan okunur.** Gerilme, atılma, savrulma ve toparlanma `kit` ve rakip evresinin süresidir; `motion.js` yalnızca aralarını yumuşatır. Bu yüzden görünen vuruş ile vuruş anı ayrılmaz.
+- **İz menzilin kendisidir.** Dış kenarı `reach`, açısı `arc`'tır (Alaz 140°, Sera 95°); süs hep içeride kalır. Birim testi çizilen yayı motorun sayısıyla ölçer.
+- **Kostüm renk değildir.** `garb.js` satırı başlığını, omuzluğunu, göğsünü, kemerini, kolunu, bacağını ve kumaş kesimini taşır; test her ikisinin şeklini karşılaştırır. Uyanış her kademede yeni bir ışık ekler.
+- **Kılıç hikâyeyi izler** (`story.js` → `bladeOf`): 500'e dek damgalı çelik, ihanetten sonra obsidyen, affedince altın kenetli, mühürleyince zincirli eski kılıç.
+- **Renk anlamı.** Kırmızı uyarınındır, mor Ayna'nın. Işıma `glow` ve `halo` ile gelir; `shadowBlur`, süzgeç ve kare başına geçişli renk yoktur.
+
+## Canlı Sığınak
+
+- **Her sekme bir yerdir** (`sanctuary.js` → `PLACES`): kamera, ışık, eşya ve kişilerin tavrı ona göredir. Eşya bir kez boyanır (`rooms.js`), hareket eden her şey karede çizilir. Sahneyi `refuge.js` → `refugeOf` kayıttan tarif eder.
+- **Altı hâl** `lobiDurumu`'ndan gelir (`rooms.js` → `MOODS`). Ortak yalnızca `sicak` ve `final_affet`'te oradadır.
+- **Demirci** (`story.js` → `smithOf`): o iki hâlde çekiç ortağındır, ötekilerde oyuncunun. Kabul edilen her güçlendirme bir vuruştur (`act('dov')`): hızlı basınca sıraya girer, ses ve kıvılcım çekicin değdiği karede doğar.
+- **Kostüm deneme.** Dokunulan kostüm kaydı değiştirmeden sahnede giyilir; giysi değişince veya kuşanınca kılıç çevirme bir kez oynar (`savur`). Son Mühür rafında ışık o finalindir, seçilmeyen yol silüettir.
+- **Geçiş** 0,3 sn'dir (`veil.js`): eski sahnenin son karesi yenisinin üstünde erir. Hareketi azaltan cihazda oynamaz.
+- **Hız.** Sahne menü hızında döner; çekiç, gösteri veya geçiş sürerken tam hıza çıkar. Yeni sekme `PLACES`'e bir satır, `rooms.js`'e eşyasıyla gelir.
+
 ## Kostümler
 
 Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Sayıları `GUISE` tablosundadır, metin oradan üretilir.
@@ -307,7 +332,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Bedel ve sıra.** İlki baştan senindir; ötekileri 2, 4, 6, 8 ve 10. perdenin bossu sırayla açar. Eski kayıttaki kostüm geri alınmaz. Açmak 3, sonraki dört basamak 4, 5, 6 ve 8 Kırık'tır; altısında da aynıdır. Dördüncü basamak 20., beşincisi 35. perdeyi bekler. Basamak yalnızca kostümün kendi darbesini büyütür.
 - **Sınırlar.** Kostüm yürüyüş hızına dokunmaz; can ve kalkan `heal` ve `guardUp`'tan geçer. Darbesi kritik, rün ve ulti dolumu tetiklemez.
-- **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `heroes.js` görünümü ve `effects.js` → `GUISED` efektiyle gelir.
+- **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `garb.js` giysisi ve `effects.js` → `GUISED` efektiyle gelir.
 
 ## Günlük Görevler
 
@@ -321,6 +346,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Sıfır stat.** Dört raf vardır: kılıç izi, parıltı, amblem, unvan. İlk üçü takımda `kit.style` olarak taşınır ve yalnızca `view/` okur; unvan savaşa hiç gitmez. Birim testi aynı tohumlu savaşı her parçayla oynatır, sonuç bire bir aynı çıkmalıdır.
 - **Açılış.** Her parçanın tek koşulu vardır: altın, geçilen perde, yenilen Ayna kademesi veya biten görev sayısı. Koşullu parça satılmaz.
+- **Son Mühür.** Verilen kararın zırhı istenirse giyilir (`showcase.js` → `wearGarb`); savaşa hiçbir sayı taşımaz. Başka finalin zırhı giyilemez.
 - **Kurucu.** Kayıttaki `kurucu` bayrağı ana menüde ve Unvan rafında taçlı rozettir, "Kurucu" unvanını da açar. Satılmaz.
 - **Okunurluk.** İzler uyarının kırmızısına ve Ayna'nın moruna benzemez, amblem taştan yalnızca bir ton koyudur.
 - **Yeni parça** `SHELVES`'e bir satır, `view/styles.js`'e rengi veya çizimiyle gelir.
@@ -399,8 +425,9 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 
 Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarında duran **ADMIN** düğmesiyle açılan çekmecedir. Ayarlar'daki anahtar düğmeyi bütün ekranlardan kaldırır; tercih cihazındır.
 
-- **Altı sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
+- **Sekiz sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
   *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
+  *Görsel*: bütün sekmeler, dövme, kostümler, rakipler, bosslar ve hamleler; her biri tek dokunuşta canlı oynar. *Hikâye*: oyundaki bütün sözler, okunacak sırayla ve iki kahramanın gözünden.
 - **Asıl kayıt yitmez.** İlk değişiklikten hemen önce kayıt `kua2_yedek`'e kendiliğinden yazılır (`oto`); elle alınan yedek (`elle`) ayrı durur. Aynı deneme sürdükçe otomatik yedek yenilenmez: yerini denenmiş kayıt alırdı. Dönülen yedek yerinde kalır.
 - **Her kayıt onarımdan geçer.** `atlas/admin.js` kaydın kopyasını değiştirir ve `openSave`'den geçirir: panelin verdiği, yenilenen sayfanın açacağıyla aynıdır. Bu yüzden bayraklar tek tek değil, onları doğuran yolla birlikte yazılır;
   bir yükseltmenin tavanı da yolun izin verdiği yerdir. Yol geri gidince kırpılan takım rafta bekler, ilerleyince geri gelir.
