@@ -122,7 +122,7 @@ async function startShell(userId) {
       const [{ createAdmin }] = await Promise.all([import('./atlas-admin.js'), loadStyle('./css/admin.css')]); if (!alive || admin) return;
       admin = createAdmin({
         getSave: () => save, own: () => real || save, testing: () => !!real, amend(next) { save = next; persist(true); panel?.showSave(); }, restore(next) { real = trial = null; ahead = false; save = next; persist(true); }, store: store.vault,
-        lobby, director, audio, music, feel, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
+        lobby, director, audio, music, feel, quality, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
       });
     } catch (e) { log.write('hata', e?.message || e); }
   }

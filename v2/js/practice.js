@@ -35,18 +35,18 @@ export function watchKit(kit) { let at = -1, text = ''; return () => { if (at !=
  * onFrame(ms): kare süresi • shaky: sarsıntı da oynar • time: { k: son iki adımın arası, rate: efektlerin hızı }, ağır çekimde sahne değiştirir
  * Dönen işlev sahneyi kapatır ve belleğini bırakır. */
 export function runScene(canvas, quality, { view, focus, inset = () => NONE, lazy = false, onFrame, shaky = false, time = { k: 1, rate: 1 } }, advance) {
-  const scene = createScene(canvas, { calm: !shaky, view, focus, floor: () => ({ amblem: w?.hero.kit.style?.amblem }) });
-  let raf = 0, last = 0, size = '', w = null;
+  const scene = createScene(canvas, { calm: !shaky, view, focus, floor: () => ({ amblem: w?.hero.kit.style?.amblem, cag: w?.plan.cag }) });
+  let raf = 0, last = 0, size = '', w = null; const ground = () => `${w?.hero.kit.style?.amblem}${w?.plan.cag}`; // zemini değiştiren iki şey
   function frame(t) {
     raf = requestAnimationFrame(frame);
     const p = quality.profile(), ms = last ? t - last : 0;
     if (lazy && last && ms < 1000 / (w?.hero.act === 'free' ? p.menuFps : p.body ? 60 : 30) - 4) return;
     last = t; onFrame?.(ms);
     const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const ratio = quality.pixelRatio(cw, ch, window.devicePixelRatio || 1), i = inset(), now = [cw, ch, ratio, p.id, i.top, i.left, i.right, i.bottom, w?.hero.kit.style?.amblem].join();
+    const ratio = quality.pixelRatio(cw, ch, window.devicePixelRatio || 1), i = inset(), now = [cw, ch, ratio, p.id, i.top, i.left, i.right, i.bottom, ground()].join();
     if (now !== size) { size = now; scene.resize(cw, ch, i, ratio, p); }
     const dt = Math.min(0.1, ms / 1000);
-    const old = w?.hero.kit.style?.amblem; w = advance(dt, scene); if (w.hero.kit.style?.amblem !== old) return; // yeni zemin önce kurulur
+    const old = ground(); w = advance(dt, scene); if (ground() !== old) return; // yeni zemin önce kurulur
     scene.draw(w, time.k, dt * time.rate);
   }
   raf = requestAnimationFrame(frame);
@@ -185,12 +185,12 @@ export const GUISES = Object.freeze({
 function perform(demo, kit, rules = []) {
   const w = createBattle({ kit: { ...withRules(kit, rules), crit: demo.kritik ? 1 : 0 }, seed: 5 }), h = w.hero, [x, y] = demo.at || [420, 500];
   w.phase = 'resim'; w.axes = { ...axesAt(0), speed: 0 }; w.events.length = 0;
-  Object.assign(h, { x, y, px: x, py: y, face: 0, hp: h.hpMax * (demo.can || 1), ult: demo.dolu ? 1 : 0, shield: h.hpMax * (demo.kalkan || 0) });
-  const late = [];
+  Object.assign(h, { x, y, px: x, py: y, face: 0, hp: h.hpMax * (demo.can || 1), ult: demo.dolu ? 1 : 0, shield: h.hpMax * (demo.kalkan || 0), yuk: demo.yuk ? kit.pasif?.yuk || 0 : 0 });
+  const late = []; if (demo.cag) w.plan = { ...w.plan, cag: demo.cag };
   for (const [role, dx, dy, more = {}] of demo.put) {
-    const e = createEnemy(w, role, x + dx, y + dy), poise = more.denge?.(kit) || 4000, hp = typeof more.hp === 'function' ? more.hp(kit) : more.hp;
+    const e = createEnemy(w, role, x + dx, y + dy, 0, more.chief), poise = more.denge?.(kit) || 4000, hp = typeof more.hp === 'function' ? more.hp(kit) : more.hp;
     Object.assign(e, { hp: hp || 4000, hpMax: hp > 1 ? hp : 4000, poise, poiseMax: poise, face: Math.atan2(-dy, -dx) });
-    if (more.move) e.move = ROLES[role].moves[more.move];
+    if (more.move) e.move = e.cfg.moves[more.move]; if (more.faz === 2) { e.faz = 2; e.rage = true; e.sealT = 0.4; }
     if (more.kirik) e.broken = true; if (more.gec) late.push([typeof more.gec === 'function' ? more.gec(kit) : more.gec, e]);
     setState(e, more.sersem ? 'stagger' : more.vur ? 'windup' : 'roam', 99); if (more.vur) e.blow = ++w.blows;
     w.enemies.push(e);
@@ -198,7 +198,9 @@ function perform(demo, kit, rules = []) {
   w.traps = createTraps((demo.traps || []).map(([kind, dx, dy, a = 0]) => ({ kind, x: x + dx, y: y + dy, area: areaOf(kind, { x: x + dx, y: y + dy, a }) }))); w.traps.forEach((t, i) => { t.wait = demo.traps[i][4] || 0; });
   const len = demo.len(kit), hold = demo.hold?.(kit), hand = { x: 0, y: 0, act: '' };
   let t = 0, next = 0, until = 0;
-  const input = { move: () => ({ x: hand.x, y: hand.y }), held: a => a === 'vur' && !!hold && t >= hold[0] && t < hold[1], consume(a) { if (a === 'vur' || a !== hand.act) return false; hand.act = ''; return true; } };
+  /* avla: bu andan sonra kahraman rakibin yanına yürür */
+  const chase = () => { const e = w.enemies[0], dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy); return d > h.r + e.r + 26 && e.state !== 'dead' ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }; };
+  const input = { move: () => (demo.avla && t >= demo.avla && !hand.act ? chase() : { x: hand.x, y: hand.y }), held: a => a === 'vur' && !!hold && t >= hold[0] && t < hold[1], consume(a) { if (a === 'vur' || a !== hand.act) return false; hand.act = ''; return true; } };
   return {
     w, len, done: () => t >= len,
     tick() {
@@ -247,13 +249,30 @@ export const runStyle = (canvas, quality, pick) => runShow(canvas, quality, pick
 /* role(): gösterilecek rakibin rolü veya tuzağın türü */
 export const runMeeting = (canvas, quality, role, kit = () => kitOf()) => runShow(canvas, quality, () => ({ id: role(), kit }), ({ id, kit }) => meeting(id, kit()), 1);
 
+/* ==================== RESMİGEÇİT ==================== */
+/* Admin'in görsel denetimi: rakip bildiği bütün hamleleri sırayla yapar, kahraman her birine karşılık verir, son turda rakip düşer.
+ * pick(): { id, role, chief, cag, faz, kit() } */
+export function parading({ role, chief, cag = 1, faz = 1, kit }, turn) {
+  const cfg = chief || ROLES[role], list = cfg.moves ? Object.entries(cfg.moves).filter(([, m]) => !(m.from > ARENA.w)) : [['', cfg.attack]], [move, m] = list[turn % list.length], last = turn % list.length === list.length - 1;
+  const { min = 0 } = m, far = Math.max(cfg.r + 62, Math.min(210, min + 30, (m.range || 300) - 20)), hit = LOCK(m) + (m.strike || 0.1);
+  return perform({ at: [ARENA.w / 2 - far / 2, ARENA.h / 2 + 24], cag, len: () => hit + 2.6, avla: hit + 0.2, hold: () => [hit + 0.35, hit + 2.2], put: [[role, far, 0, { vur: true, move, chief, faz, hp: last ? k => k.base.dmg * 2 : 4000 }]] }, kit());
+}
+export const runParade = (canvas, quality, pick, view = 240) => runShow(canvas, quality, pick, parading, 3, view);
+/* Kahramanın hamleleri: zincir, dönüş ve kaçış, pasifi yüklüyken • ulti kendi gösterimiyle oynar (BOONS) */
+const DRILLS = Object.freeze({
+  zincir: { len: k => chain(k, 1.2), hold: three, put: [[B, 96, 0]] }, don: { len: () => 2.4, play: [[0.4, 'don']], put: circle(6, 104) }, atil: { len: () => 2, play: [[0.4, 'atil', 1, 0.2], [1.1, 'atil', -1, -0.2]], put: [[H, 120, 30], [H, 176, 44]] },
+  pasif: { yuk: true, len: k => chain(k, 2.2), hold: three, put: [[B, 96, 0]] }
+});
+export const drilling = (id, kit, cag = 1) => perform({ ...DRILLS[id], cag }, kit);
+export const runDrill = (canvas, quality, pick) => runShow(canvas, quality, pick, ({ id, kit, cag }) => drilling(id, kit(), cag), 2, 260);
+
 /* ==================== PORTRE ==================== */
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
-const FRAME = { hamleci: [74, 4, -10], okcu: [80, 3, -14], kalkanli: [86, 2, -10], bekci: [160, 4, -36], mizrakci: [76, 2, -12], davulcu: [80, 1, -13], akinci: [74, 5, -11], kancaci: [70, 5, -10], havanci: [80, 6, -14], ayna: [72, 3, -12] };
+const FRAME = { hamleci: [76, 4, -12], okcu: [84, 3, -18], kalkanli: [94, 2, -19], bekci: [172, 4, -43], mizrakci: [88, 2, -19], davulcu: [80, 1, -13], akinci: [74, 5, -11], kancaci: [84, 5, -20], havanci: [80, 6, -14], ayna: [72, 3, -12] };
 const plaque = size => { const c = document.createElement('canvas'), r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true'); return c; };
 /* chief: bossun kimliği (bosses.js → chiefAt) • air: çevresindeki boşluk; sahnede silahı da sığsın diye 1'den büyüktür */
 export function portrait(role, size = 56, chief = undefined, air = 1) {
-  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [96, 2, -18] : chief && chief.no > 100 ? [176, 4, -40] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span / air;
+  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [96, 2, -18] : chief && chief.no > 100 ? [188, 4, -48] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span / air;
   if (TRAPS[role]) { g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawTrap(g, role, areaOf(role, { x: 0, y: 0, a: 0 }), role === 'ates' ? 1 : 0.99, { trim: true }, 0); return c; }
   const e = createEnemy(createBattle(), role, 0, 0, 0, chief); setState(e, 'roam'); e.face = 0.42;
   sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);
