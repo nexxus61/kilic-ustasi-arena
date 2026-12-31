@@ -33,6 +33,10 @@ export function guardUp(w, share, renew = false) {
   if (h.shield - was >= 1) tell(w, 'kalkan', h.x, h.y, { amount: h.shield - was });
   return h.shield - was;
 }
+/* Hiçlik Kalkanı (void.js): yalnızca Sonsuz Çember'de, dalga başında yenilenir ve tavanı yoktur. */
+export function voidShield(w, share) { const h = w.hero, was = h.shield; h.shield = Math.max(was, h.hpMax * share); if (h.shield > was) tell(w, 'kalkan', h.x, h.y, { amount: h.shield - was }); }
+/* Savaş sürerken takım değişir (void.js): can ve kalkan paylarıyla taşınır, değişim iyileştirmez. */
+export function refit(h, kit) { const k = kit.hp / h.hpMax; h.kit = kit; h.hpMax = kit.hp; h.hp *= k; h.shield *= k; }
 /* Odalar arası dinlenme; bütçeden düşmez. */
 export function breathe(w, share) { const h = w.hero; h.hp = Math.min(h.hpMax, h.hp + h.hpMax * share); }
 

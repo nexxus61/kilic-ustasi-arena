@@ -92,7 +92,7 @@ function sweep(w, reach, half, hit) {
     const { has, crit: chance } = h.kit, behind = has.jilet && Math.abs(turnTo(e.face, Math.atan2(-dy, -dx))) > 2; // jilet: sırtından vurdun
     if (h.riposte > 0) { h.riposte = 0; h.sure = h.strike; } // Karşılık bütün savuruşa işler
     const crit = behind || h.sure === h.strike || w.random() < chance;
-    let dmg = hit.dmg * (crit ? HERO.crit.mul : 1);
+    let dmg = hit.dmg * (crit ? h.kit.kritik || HERO.crit.mul : 1);
     if (has.uzun && hit.kind === 'vur' && d > reach * STAMPS.tipFrom) dmg *= STAMPS.tip;
     if (has.acik && hit.kind === 'vur' && (e.state === 'stagger' || e.state === 'recover')) dmg *= RULES.open;
     const result = hitEnemy(w, e, { ...hit, dmg, crit, x: h.x, y: h.y, tip: d / reach });

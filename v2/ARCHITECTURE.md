@@ -21,6 +21,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 12 | Admin Modu: test sürümünün her ekrandan açılan çekmecesi. Yeni kural yok | Yazıldı |
 | 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve kanon hikâye özeti. Yeni kural yok | Yazıldı |
 | 14 | Mağaza ve Online kapısı: yalnızca arayüz ve kilit, ikisi de etkin değil. Yeni kural yok | Yazıldı |
+| 15 | Faz 5A: aşamalı görünürlük, on çağ arenası ve tehlikesi, ortam sesleri, Sonsuz Çember | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -48,6 +49,7 @@ js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, s
 js/workshop.js Demirci (501'den sonra Yasak Ocak) ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
 js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/duel-room.js Ayna Düellosu sayfası: kademe seçimi, düelloyu açma, Kırık
+js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası ve Mühür Taşı
 js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
@@ -87,6 +89,8 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/traits.js` | Nitelikler: açıldıkları bölüm, odadaki payları, etkileri ve yürüyüş tavanı |
 | `core/seals.js` | Yere serilen mühürler: Mühürlü nitelik ve Sevgili |
 | `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
+| `core/hazards.js` | On çağ tehlikesi: bekle, uyar, vur. Yol da Çember de buradan oynar |
+| `core/endless.js`, `void.js`, `endless-ending.js`, `big.js` | Sonsuz Çember: dalgalar, kayıt ve Mühür Taşı; Hiçlik Gücü; finalin nötr kancası; büyük sayılar |
 | `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı, rakibin canı (`wound`) yalnızca burada değişir |
 | `core/hooks.js` | Kuralın olaya bağlandığı tek yer: `listen` ve her adımın sonunda `hear` |
@@ -120,19 +124,21 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/sanctuary.js`, `rooms.js`, `horizons.js` | Canlı Sığınak: her sekmenin sahnesi, duran eşya, kapının ardındaki on çağ |
 | `view/actor.js`, `hammer.js`, `veil.js`, `portraits.js` | Savaş dışında oynayan kişi, çekicin ritmi, sekme geçişi, seçim kartındaki canlı duruş |
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
+| `view/arena.js`, `epochs.js`, `weather.js`, `perils.js` | Arenanın saklanan resmi; on çağın zemini ve kenarı; havası ve canlı ışığı; tehlikelerin uyarısı ve vuruşu |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
-| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `store-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `store-screen.js`, `endless-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
 | `shell/scene-screen.js` | Çağ kapısı ve anı kartı, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sözü atlatmaz |
 | `shell/stage-screen.js` | Büyük sahnelerin katmanı: tuval, alt yazı, başlık, dört mühür kartı; "Atla" ilk izleyişte hiç kurulmaz |
 | `shell/scene-sfx.js`, `music.js` | Sahnelerin ses tarifleri; klasöre konan iki müziği bulup çalan parça |
 | `shell/emblem.js`, `speech.js` | Beş simge tek yerden; konuşma balonu ve savaşı durdurmayan bant |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `atlas/admin.js`, `shell/atlas-admin.js`, `css/admin.css` | Admin Modu'nun hesabı ve çekmecesi. İkisini `atlas-admin.js` bağlar |
-| `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
+| `shell/ambience.js` | Ortam sesleri: iki sığınak, on çağ ve Ayna. `audio.js`'in tek bağlamına bağlanır |
+| `shell/feel.js`, `shell/back.js` | Ses, ortam, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
 | `atlas/journey.js` | Yolcu: yalnızca kazandığını harcayarak istenen bölüme gelen bir oyuncunun kaydı |
 | `atlas/machines.js`, `difficulty.js`, `systems.js`, `buttons.js`, `functions.js` | Hesaplar, zorluk, parçalar ve bağları, düğmeler, işlevlerin birer cümlesi |
@@ -222,6 +228,29 @@ Zemin iki tarafa da aynı kuralla işler: seni de rakibini de vurur. Kalıcı g�
 - **Yerleşim** (`layTraps`) tohumludur: başlangıç noktasından uzak, araları geçilir ve ilki her zaman duvar dibindedir; kenardan koşanın yolu kesilir. Av baskısı tuzağın bekleyişini kısaltır, uyarısını değil.
 - **Düğmeler.** Dikeyde arena düğmelerin üstünde biter. Kahraman tuzağa yaklaşınca tuzağın serbest alanda kaldığını birim testi on ekran boyunda denetler.
 - **Yol.** 5. bölümde Diken ile başlar, ilk dört perdenin her biri birini öğretir, sayı `CURVES.trap` ile artar: en çok 4, 601'den sonra 5. Oda başında ve biterken uykudadırlar. Yeni tuzak metni, tanıtım sahnesi ve çizimiyle gelir.
+
+## Çağ arenaları, tehlikeler ve ortam
+
+- **Görünen tavan** (`story.js` → `getVisibleProgressionCap`): 500'ün ihaneti izlenene kadar oyun 500 bölümdür, sonra 1000; final seçilince Sonsuz Çember görünür. Bütün ekranlar buradan okur;
+  görünmeyen yarı kilitli düğme, perde, kademe veya sayı olarak bile söylenmez. Yolun kendisi (`OPEN`) değişmez.
+- **Arena** (`epochs.js`) çağ değişince bir kez çizilir ve kopyalanır; 500, 750 ve 1000'in kendi hâli vardır. Her karede yalnızca `weather.js` ve `perils.js` çalışır: gradyan ve gölge üretmez, tane sayısı sabittir. Ayna Düellosu Sırça Galerisi'nin koyu hâlidir.
+- **Tehlike** (`hazards.js`) her çağda birdir. Odanın ilk 3 sn'si güvenlidir, sonra 8–14 sn'de bir gelir; uyarısı 1,1–1,4 sn'dir ve hiçbir zorlukta kısalmaz. İlk iki bölümde ve Ayna'da yoktur.
+- **Darbe canın payıdır:** en çok %12, Çember'de bile %20'yi aşmaz; iki kahramana aynı ağırlıkta gelir. ATIL ile içinden geçilir. Kendi zarını tutar: tehlikesiz savaş bir adım bile değişmez, planlar da (`road.js`) onsuzdur; `withHazards` yolda ekler.
+- **Sıra.** Sahne açılınca, boss yüz değiştirince ve oda bitince `clearHazards` tehlikeyi izsiz kaldırır. 1000'in ikinci yüzünde Bozuk Tutulma mühürleri önce gelir: yerde mühür varken tehlike başlamaz.
+- **Haber.** İsabet `hazardHit`, tehdit altından hasarsız çıkış `hazardDodged` (`perfect`: üstündeyken ATIL) olur. Rün, görev ve ulti dolumu bunları saymaz.
+- **Ortam sesleri** dosyasızdır ve oyunun tek ses bağlamında çalar. Duraklatınca, sekme arkaya geçince ve ses kapanınca söner; sahnede kısılır, sahnenin tam sessizliği onu da susturur. Ayarlar'da kendi anahtarı vardır.
+
+## Sonsuz Çember
+
+Finalden sonra açılır. Yolun altınına, takımına, görevlerine, DNA'sına ve ilerlemesine hiçbir şey yazmaz.
+
+- **Dalga** yalnızca numarasından kurulur (`endlessRoom`), oyuncunun gücüne bakmaz. Can, hasar ve denge katlanarak, tavansız büyür. Ekrandaki gövde sayısı ve kilit süresi sınırlıdır: biri 60 kare, öteki insanın tepkisi içindir.
+  Arena 5 dalgada bir değişir, 50'den sonra iki çağın tehlikesi sırayla gelir. Elit mutasyonlar var olan niteliklerdir (`MUTATIONS`).
+- **Eşik Odası** her 10. dalgadır: yirmi büyük boss sırayla, her beşincisi ve ikinci tur Taçlı yankıdır. Geçilince dinlendirir ve Mühür Taşı'nı sorar.
+- **Hiçlik Gücü** (`void.js`): sonu olmayan beş yükseltme. Takımı büyüten tek yer `voidKit`'tir, onu yalnızca `endlessSetup` çağırır; `gear.js` bilmez. Yol, Ayna ve antrenman bu gücü göremez.
+- **Mühür Taşı** tektir ve yalnızca eşikte çakılır; o anın tam kopyasını saklar. İlki bedavadır, ileri taşımak Kül Mührü ister. Ölünce taş varsa o ana (dalga, güç, öz) dönülür, yoksa 1. dalgadan ve sıfırdan başlanır. Rekorlar ikisinde de kalır.
+- **Final kancası** (`endless-ending.js` → `getEndlessEndingProfile`): şimdilik yalnızca rozet ve renk taşır, bütün çarpanları 1'dir. Finale özel kural ileride yalnızca bu dosyaya yazılır.
+- **Büyük sayı** `big.js`'ten geçer: `NaN` ve `Infinity` üretilmez, ekranda 12.4K, 3.8M, 1.2B yazar.
 
 ## Rünler
 
@@ -424,7 +453,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişte oyunla açılır; oda seçimi saklanmaz.
 
-- **Beş bölüm.** *Bağlar*: 35 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
+- **Beş bölüm.** *Bağlar*: 37 parçanın haritası, motorun tek adımı, olaylar. *Düğmeler*: her ekranın düğmesi ve çalıştırdığı işlevler. *Zorluk*: yolun eğrisi, baskının sekiz ayarı,
   senin gücün. *Hesaplar*: ayarları çevrilen formüller. *İşlevler*: bütün işlevler, arama ve çağrı zinciri.
 - **Koddan ayrılamaz.** Sayılar çekirdekten okunur veya `lab.js` ile gerçek motorda ölçülür. Otuz sekiz hesap formülün sonucunu motorun ölçtüğüyle yan yana gösterir; birim testi binlerce ayarda ikisini karşılaştırır.
 - **Yalnızca okur.** Kayda, ayara ve ağa dokunmaz; denemeler kaydın kopyasında yapılır.
@@ -438,8 +467,9 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 
 Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarında duran **ADMIN** düğmesiyle açılan çekmecedir. Ayarlar'daki anahtar düğmeyi bütün ekranlardan kaldırır; tercih cihazındır.
 
-- **Sekiz sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
+- **Dokuz sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
   *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
+  *Çağ ve Çember*: görünen tavanın üç hâli, on çağın arenası, tehlikesi ve ortam sesi; Çember'de dalgaya ışınlanma, öz ve mühür, Mühür Taşı'nın canlı hâli, ölüm denemesi.
   *Görsel*: bütün sekmeler, dövme, kostümler, rakipler, bosslar ve hamleler; her biri tek dokunuşta canlı oynar. *Hikâye*: kanon özeti (`data/story/kanon.js`), baştan sona tek sayfa; oyunun replik dökümü değildir. Son başlığı oyunun belgeden ayrıldığı yerleri sayar.
 - **Asıl kayıt yitmez.** İlk değişiklikten hemen önce kayıt `kua2_yedek`'e kendiliğinden yazılır (`oto`); elle alınan yedek (`elle`) ayrı durur. Aynı deneme sürdükçe otomatik yedek yenilenmez: yerini denenmiş kayıt alırdı. Dönülen yedek yerinde kalır.
 - **Her kayıt onarımdan geçer.** `atlas/admin.js` kaydın kopyasını değiştirir ve `openSave`'den geçirir: panelin verdiği, yenilenen sayfanın açacağıyla aynıdır. Bu yüzden bayraklar tek tek değil, onları doğuran yolla birlikte yazılır;
@@ -455,7 +485,7 @@ Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarın
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (11)
+v          şema sürümü (12)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
@@ -473,7 +503,8 @@ gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret],
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
-tanidik    tanıtılmış rakipler, tuzaklar ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
+sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can }; tas: Mühür Taşı, koşunun can'sız kopyası
+tanidik    tanıtılmış rakipler, tuzaklar, tehlikeler ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 
@@ -481,6 +512,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
+- Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.
 - Şema 8'de uyanış kademeleri, 500 ve 750 bayrakları ve bugünkü `dna` yoktu: ilerleme, altın, Kırık ve bütün yükseltmeler aynen taşınır; bayraklar yoldan hesaplanır, kademeler sıfırdan, alışkanlıklar nötrden başlar.
 - Şema 7 yolu 100 bölümde bitiriyordu: ilerleme aynen taşınır, geçilmiş Ayna kademeleri korunur. O sürüm yeni kaydı açmaz, yoksa 100'den ilerisini kırpardı.

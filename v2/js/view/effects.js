@@ -3,6 +3,7 @@
  * Olayları yalnızca burası efekte çevirir; kurallara geri dönen bir şey yoktur.
  * ==========================================================================*/
 import { ROLES } from '../core/tuning.js';
+import { formatBig } from '../core/big.js';
 import { TAU } from '../core/geometry.js';
 import { REACTIONS } from '../core/runes.js';
 import { GUISE } from '../core/costumes.js';
@@ -15,8 +16,13 @@ const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24, CUTS = 10, STARS = 10, HAZE
 const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'], SILVER = ['#ffffff', '#e6f2ff', '#a9d8f0'];
 const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], mizrakci: ['#3f7f94', '#2c5a6b', '#e6f3f5'], davulcu: ['#b98a3e', '#7a4a86', '#f3e3bb'], akinci: ['#8e8f9a', '#4a4652', '#ded6c4'], kancaci: ['#8a7a4a', '#5a4a2c', '#dfe6ee'], havanci: ['#8a5668', '#4c5466', '#ffb347'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
 
-const LAYERS = [[1.6, null], [0.6, '#ffffff']], ASH = ['#4a4050', '#6a5f70', '#2c2632'], BLAZE = ['#fff6d0', '#ffc64a', '#ff7a2a'], QUIET = new Set(['koz', 'firtina', 'kostum', 'kirilim', 'uyanis', 'pasif', 'tuzak', 'rakip']); // kendi vuruşun olmayan darbeler
+const LAYERS = [[1.6, null], [0.6, '#ffffff']], ASH = ['#4a4050', '#6a5f70', '#2c2632'], BLAZE = ['#fff6d0', '#ffc64a', '#ff7a2a'], QUIET = new Set(['koz', 'firtina', 'kostum', 'kirilim', 'uyanis', 'pasif', 'tuzak', 'rakip', 'tehlike', 'yanki']); // kendi vuruşun olmayan darbeler
+const VOIDS = ['#ffffff', '#c8b4ff', '#7a5cff'];
 const RUNE = Object.fromEntries(Object.entries(INK).map(([id, c]) => [id, ['#ffffff', `rgb(${c})`, `rgb(${c})`]])), UPPER = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [id, r.ad.toLocaleUpperCase('tr-TR')]));
+
+/* Sonsuz Çember'in sayıları kısalır; yolun hasarı olduğu gibi yazılır. */
+const tag = n => (n < 1e4 ? String(Math.round(n)) : formatBig(n));
+const PERIL = { zincir: [DUST, '255,190,130'], sirca: [COLD, '200,240,255'], lav: [BLAZE, '255,140,60'], nabiz: [BLAZE, '255,206,120'], catlak: [RUNE.kul || SILVER, '206,176,255'], kiliclar: [ASH, '238,206,124'] };
 
 export function createEffects() {
   const bits = Array.from({ length: MAX }, () => ({ life: 0 })), rings = Array.from({ length: RINGS }, () => ({ life: 0 })), words = Array.from({ length: WORDS }, () => ({ life: 0 })), coins = Array.from({ length: COINS }, () => ({ on: false }));
@@ -51,10 +57,10 @@ export function createEffects() {
   };
   const ON = {
     isabet(e) {
-      const mine = !QUIET.has(e.kind), pal = mine ? (hot ? BLAZE : SILVER) : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : COLD, y = e.y - 10, big = e.crit ? 1.5 : e.heavy ? 1.25 : 1;
+      const mine = !QUIET.has(e.kind), pal = mine ? (hot ? BLAZE : SILVER) : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'rakip' || e.kind === 'tuzak' || e.kind === 'tehlike' ? WOUND : COLD, y = e.y - 10, big = e.crit ? 1.5 : e.heavy ? 1.25 : 1;
       if (mine) { cut(e.x, y, e.a + Math.PI / 2 + (Math.random() - 0.5) * 0.7, 40 * big, (hot ? 6 : 3.6) * big, pal[1]); if (e.crit || e.heavy) cut(e.x, y, e.a + Math.PI / 2 + (hot ? 1.1 : -1), 34 * big, 3.4 * big, pal[0], 0.2); star(e.x, y, 15 * big, pal[0], 0.13); burst(e.heavy ? 7 : 4, e.x, y, { a: e.a, spread: 1.1, speed: e.heavy ? 560 : 430, line: true, size: 3, life: 0.26, colors: pal }); if (e.heavy) puff(4, e.x, e.y + 8, 9, 60); }
-      burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : mine ? pal : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
-      word(e.x + (Math.random() - 0.5) * 26, e.y - 30 - Math.random() * 10, e.crit ? `${Math.round(e.dmg)}!` : `${Math.round(e.dmg)}`, e.crit ? '#ffd166' : '#f3ece2', e.crit ? 24 : 15, e.crit ? 0.8 : 0.5); },
+      burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' || e.kind === 'tehlike' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : mine ? pal : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
+      word(e.x + (Math.random() - 0.5) * 26, e.y - 30 - Math.random() * 10, e.crit ? `${tag(e.dmg)}!` : tag(e.dmg), e.crit ? '#ffd166' : '#f3ece2', e.crit ? 24 : 15, e.crit ? 0.8 : 0.5); },
     blok(e) { star(e.x + Math.cos(e.a) * 24, e.y - 8 + Math.sin(e.a) * 24, 20, '#e8f4ff', 0.16); burst(9, e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { a: e.a, spread: 1.9, speed: 340, line: true, size: 2.4, colors: COLD }); ring(e.x + Math.cos(e.a) * 22, e.y + Math.sin(e.a) * 22, 4, 26, 0.16, '191,228,255', 4); },
     kalkan_kir(e) { star(e.x, e.y - 8, 34, '#e8f4ff', 0.2); puff(6, e.x, e.y, 13, 90); burst(26, e.x + Math.cos(e.a) * 20, e.y + Math.sin(e.a) * 20, { a: e.a, spread: 3, speed: 380, size: 5, life: 0.6, colors: SKIN.kalkanli }); ring(e.x, e.y, 14, 90, 0.35, '191,228,255', 8); word(e.x, e.y - 46, 'KALKAN KIRILDI', '#bfe4ff', 19); },
     sersem(e) { ring(e.x, e.y, 10, 54, 0.28, '255,228,92'); },
@@ -89,7 +95,7 @@ export function createEffects() {
       ring(e.x, e.y, 10, e.r || 64, 0.34, INK[a], 7); ring(e.x, e.y, 4, (e.r || 64) * 0.7, 0.26, INK[b], 5); word(e.x, e.y - 70, UPPER[e.id], `rgb(${INK[b]})`, 19, 0.95);
       for (const [x, y] of e.to || []) { const d = Math.hypot(x - e.x, y - e.y), t = Math.atan2(y - e.y, x - e.x); for (let k = 12; k < d; k += 15) burst(2, e.x + Math.cos(t) * k, e.y + Math.sin(t) * k, { speed: 60, size: 3, life: 0.35, colors: RUNE[b] }); }
     },
-    kalkan(e) { ring(e.x, e.y, 44, 30, 0.3, '124,196,255', 5); burst(5, e.x, e.y, { speed: 150, size: 2.6, life: 0.4, colors: COLD }); if (e.amount >= 6) word(e.x, e.y - 84, `+${Math.round(e.amount)} kalkan`, '#bfe4ff', 17, 0.9); },
+    kalkan(e) { ring(e.x, e.y, 44, 30, 0.3, '124,196,255', 5); burst(5, e.x, e.y, { speed: 150, size: 2.6, life: 0.4, colors: COLD }); if (e.amount >= 6) word(e.x, e.y - 84, `+${tag(e.amount)} kalkan`, '#bfe4ff', 17, 0.9); },
     ulti_hazir(e) { ring(e.x, e.y, 20, 92, 0.45, '255,214,120', 6); word(e.x, e.y - 104, 'ULTİ HAZIR', '#ffd166', 20, 1.1); },
     ulti_basla(e) { ring(e.x, e.y, 70, 16, 0.4, GLOW[e.id], 5); },
     ulti(e) {
@@ -97,7 +103,7 @@ export function createEffects() {
       else { burst(26, e.x, e.y, { speed: 460, line: true, size: 2.8, life: 0.5, colors: e.id === 'siginak' ? COLD : GOLD }); ring(e.x, e.y, 20, 150, 0.4, GLOW[e.id], 9); }
     },
     sicra(e) { burst(8, e.x, e.y, { a: e.a + Math.PI, spread: 1.6, speed: 200, size: 4.5, life: 0.4, colors: DUST }); },
-    iyiles(e) { burst(6, e.x, e.y, { speed: 120, size: 3, life: 0.6, colors: HEAL }); word(e.x, e.y - 64, `+${Math.max(1, Math.round(e.amount))} can`, '#a8f0bf', 17, 0.9); },
+    iyiles(e) { burst(6, e.x, e.y, { speed: 120, size: 3, life: 0.6, colors: HEAL }); word(e.x, e.y - 64, `+${tag(Math.max(1, e.amount))} can`, '#a8f0bf', 17, 0.9); },
     kusursuz(e) { if (spark) glitter(e, 150); ring(e.x, e.y, 16, 130, 0.45, '124,196,255', 8); burst(16, e.x, e.y, { speed: 300, line: true, size: 2.6, life: 0.45, colors: COLD }); word(e.x, e.y - 44, 'KUSURSUZ', '#bfe4ff', 22); },
     /* Kostümün işi kendi renginde görünür; sayısı ve alanı kurallardan gelir. */
     kostum(e) { GUISED[e.id](e); },
@@ -120,6 +126,17 @@ export function createEffects() {
     },
     kacis(e) { burst(60, e.x, e.y, { speed: 420, size: 6, life: 0.9, colors: DUST }); ring(e.x, e.y, 10, 220, 0.6, '214,150,255', 10); if (e.gold) drop(e.gold, e.x, e.y); word(e.x, e.y - 74, 'KAÇTI', '#e2c6ff', 24, 1.4); },
     faz(e) { ring(e.x, e.y, 30, 300, 0.7, '196,90,255', 14); burst(50, e.x, e.y, { speed: 460, size: 5, life: 0.8, colors: WOUND }); word(e.x, e.y - 74, 'TUTULMA BOZULDU', '#e2a6ff', 24, 1.5); },
+    /* Çağ tehlikesi: her vurduğu yere tozu ve kıvılcımı; sürekli olanların görüntüsü perils.js'tedir. */
+    tehlike(e) {
+      const look = PERIL[e.hazard]; if (!look) return; const [colors, rgb] = look;
+      for (const s of e.shapes) { if (s.kind === 'lane') { for (let k = 0.1; k < 1; k += 0.16) burst(5, s.x + (s.x2 - s.x) * k, s.y + (s.y2 - s.y) * k, { speed: 230, size: 4.5, life: 0.6, colors }); continue; } const x = s.x ?? e.x, y = s.y ?? e.y; burst(e.shapes.length > 1 ? 12 : 24, x, y, { speed: 360, size: 5, life: 0.55, colors }); if (s.r) ring(x, y, 14, s.r + 10, 0.3, rgb, 9); if (e.hazard === 'zincir' || e.hazard === 'kiliclar') { scar(x, y, s.r * 0.6, '24,16,26', 1.8); puff(6, x, y, 18, 120); } }
+    },
+    tehlike_patla(e) { burst(30, e.x, e.y, { speed: 460, line: true, size: 3, life: 0.5, colors: COLD }); ring(e.x, e.y, 14, e.r + 12, 0.34, '190,200,255', 11); },
+    hazardDodged(e) { word(e.x, e.y - 58, e.perfect ? 'KUSURSUZ SIYRILIŞ' : 'SIYRILDIN', e.perfect ? '#ffe9b0' : '#d6e6f2', e.perfect ? 18 : 15, 0.9); if (e.perfect) ring(e.x, e.y, 16, 84, 0.34, '255,226,150', 5); },
+    /* Sonsuz Çember */
+    sok(e) { ring(e.x, e.y, 16, e.r, 0.32, '190,150,255', 9); burst(14, e.x, e.y, { speed: 420, line: true, size: 2.8, life: 0.36, colors: VOIDS }); },
+    kure(e) { ring(e.x, e.y, 6, 34, 0.4, '190,150,255', 4); },
+    kure_al(e) { ring(e.x, e.y, 60, 20, 0.4, '190,150,255', 7); burst(16, e.x, e.y, { speed: 300, size: 3.4, life: 0.5, colors: VOIDS }); word(e.x, e.y - 62, 'GÜÇ KÜRESİ', '#d9c8ff', 17, 1); },
     muhur_uyari(e) { ring(e.x, e.y, e.r + 30, e.r, 0.4, '214,150,255', 4); },
     muhur(e) { burst(22, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: WOUND }); ring(e.x, e.y, 14, e.r + 6, 0.28, '255,120,130', 9); },
     siper(e) { star(e.x + Math.cos(e.a) * 26, e.y - 8 + Math.sin(e.a) * 26, 38, '#ffffff', 0.22); burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },

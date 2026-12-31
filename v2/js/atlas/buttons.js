@@ -19,6 +19,8 @@ import { TASKS, collectDaily, rollDaily } from '../core/daily.js';
 import { SHELVES, buyPiece, garbOf, titleOf, wearGarb, wearPiece } from '../core/showcase.js';
 import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 import { onlineOpen } from '../core/goods.js';
+import { breakStone, buyPower, clearWave, openRun, sealStone } from '../core/endless.js';
+import { formatBig } from '../core/big.js';
 
 const copy = s => JSON.parse(JSON.stringify(s)), firstOf = act => (act - 1) * ACT + 1;
 /* Denemenin yapılabildiği bir kopya: gereken altın, bölüm veya puan yoksa eklenir. */
@@ -29,6 +31,8 @@ const bare = s => { const c = rich(s, OPEN), empty = resetSave(c); return Object
 const smithy = s => { const c = rich(s, OPEN); c.kirilim = resetSave(c).kirilim; c.altin = Math.max(c.altin, COST.altin[0]); crossGate(c); return c; };
 /* Uyanış: 500'ü geçmiş, bedeli yeten, istenen şeyi açılmış kopya. */
 const woken = s => { const c = bare(s); c.enBolum = OPEN; crossGate(c); Object.assign(c, { altin: 1e5, kirik: 200 }); raiseCostume(c, 'gece'); wearCostume(c, 'gece'); buy(c, ELEMENTS.kor, 'kor', c.runler.acik); setRune(c, 0, 'kor'); setUlti(c, 'firtina'); return c; };
+/* Sonsuz Çember: finali seçilmiş, 10. dalganın eşiğini geçmiş, özü yeten kopya. */
+const ringed = s => { const c = woken(s); c.hikaye.kopru = false; c.hikaye.finalSecimi ||= 'affet'; c.sonsuz.kosu = c.sonsuz.tas = null; openRun(c); for (let n = 1; n <= 10; n++) clearWave(c, n); return c; };
 const go = (from, to) => () => ({ ad: 'Ekran', once: from, sonra: to });
 const flip = (ad, once = 'Açık', sonra = 'Kapalı') => () => ({ ad, once, sonra });
 
@@ -77,13 +81,14 @@ export const SCREENS = Object.freeze([
       { id: 'kostumler', ad: 'Kostümler', ico: 'kostum', tur: 'door', yer: 3, ne: 'Kırığın bir kostüme yetiyorsa işaret durur.', zincir: 'lobby.open.show home-screen.show | wardrobe.open wardrobe-screen.showWardrobe refuge.runTab refuge.live refuge.runSanctuary | wardrobe.show', dene: go('Ana menü', 'Kostümler') },
       { id: 'duello', ad: 'Ayna Düellosu', ico: 'ayna', tur: 'door', yer: 3, ne: 'Dövüşebileceğin yeni kademe varsa işaret durur.', zincir: 'lobby.open.show home-screen.show | duel-room.open duel.rollDuel duel-screen.showDuel refuge.runTab refuge.live refuge.runSanctuary | duel-room.show', dene: go('Ana menü', 'Ayna Düellosu') },
       { id: 'vitrin', ad: 'Vitrin', ico: 'vitrin', tur: 'door', yer: 3, ne: 'Yalnızca görünüştür; bu yüzden işaretle çağırmaz.', zincir: 'lobby.open.show home-screen.show | showroom.open showcase-screen.showShowcase refuge.runTab refuge.live refuge.runSanctuary | showroom.show', dene: go('Ana menü', 'Vitrin') },
+      { id: 'sonsuz', ad: 'Sonsuz Çember', ico: 'dongu', tur: 'door', yer: 3, ne: 'Yalnızca finalini seçmiş oyuncuda görünür; ondan önce kilitli bile durmaz.', zincir: 'lobby.open.show story.getVisibleProgressionCap home-screen.show | endless-room.open endless.endlessOpen endless-screen.showEndless | endless-room.show endless-screen.showEndless.show', dene: go('Ana menü', 'Sonsuz Çember') },
       { id: 'antrenman', ad: 'Antrenman', ico: 'hedef', tur: 'door', yer: 3, ne: 'Takımın işlemez, altın verilmez.', zincir: 'lobby.open.show home-screen.show | lobby.openTraining side-screens.showTraining practice.portrait lobby.visit', dene: go('Ana menü', 'Antrenman') }
     ]
   },
   {
     id: 'yol', ad: 'Bölümler', ico: 'yol', dugme: [
       { id: 'geri', ad: 'Menüye Dön', ico: 'geri', tur: 'tool', yer: 0, ne: 'Her alt sayfada aynıdır. Esc ve telefonun geri tuşu da buraya çıkar.', zincir: 'lobby.openRoad road-screen.showRoad ui.page | lobby.open home-screen.showHome lobby.visit refuge.runSanctuary | lobby.chat lines.speak', dene: go('Bölümler', 'Ana menü') },
-      { id: 'perde', ad: 'Perde 1', ico: 'yol', tur: 'where', yer: 1, ne: 'Dokunulan perdenin ayrıntısı açılır.', zincir: 'lobby.openRoad.show road-screen.show | lobby.openRoad.show road.lastAct road.actGold | road-screen.show road-screen.detail', dene: () => ({ ad: 'Açık ayrıntı', once: 'Perde 2', sonra: 'Perde 1' }) },
+      { id: 'perde', ad: 'Perde 1', ico: 'yol', tur: 'where', yer: 1, ne: 'Dokunulan perdenin ayrıntısı açılır.', zincir: 'lobby.openRoad.show road-screen.show | lobby.openRoad.show lobby.reach road.lastAct | lobby.openRoad.show road.actGold | road-screen.show road-screen.detail', dene: () => ({ ad: 'Açık ayrıntı', once: 'Perde 2', sonra: 'Perde 1' }) },
       { id: 'perde-gir', ad: 'Savaşa Gir', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Yarıda kalan koşu varsa önce sorar.', zincir: 'lobby.openRoad.show road-screen.show road-screen.detail | lobby.fresh ui.ask lobby.playRoad fight.startFight', dene: s => ({ ad: 'Yarıda kalan yer', once: s.kosu ? `Bölüm ${s.kosu.bolum}` : 'Yok', sonra: 'Perdenin başı' }) },
       { id: 'perde-devam', ad: 'Devam Et', ico: 'kilic', tur: 'primary', yer: 3, ne: 'Aynı odaya, çıktığın canla.', zincir: 'lobby.openRoad.show road-screen.show road-screen.detail | lobby.playRoad fight.startFight fight.begin lobby.setup road.actPlan road.roomPlan', dene: s => ({ ad: 'Başladığın can', once: 'Menü', sonra: `%${Math.round((s.kosu?.can ?? 1) * 100)}` }) },
       { id: 'son-muhur', ad: 'Son Mühür', ico: 'kirik', tur: 'primary', yer: 3, ne: 'Taht\'tan sonra çıkar: dört yoldan biri bir kez seçilir ve kalıcı yazılır.', zincir: 'lobby.openSeal scenes.finale director.play stage-screen.showStage | director.onEnd stage-screen.choose | scenes.seal ui.ask | scenes.seal story.chooseEnding main.persist | showroom.open showroom.show showroom.finals lines.sealShelf', dene(s) { const c = bare(s); c.enBolum = THRONE; crossGate(c); c.hikaye.finalSecimi = null; const read = () => c.hikaye.finalSecimi || 'Bekliyor', once = read(); chooseEnding(c, 'reddet'); return { ad: 'Final', once, sonra: read() }; } },
@@ -137,9 +142,18 @@ export const SCREENS = Object.freeze([
   {
     id: 'ayna', ad: 'Ayna Düellosu', ico: 'ayna', dugme: [
       { id: 'd-kademe', ad: 'Acemi', ico: 'ayna', tur: 'seg', yer: 0, ne: 'Kademeyi seçer. Kilitliyse büyük düğme neyi beklediğini yazar.', zincir: 'duel-room.show duel-screen.show duel-screen.tier | duel-room.show duel.tierOpen duel.shardsFor duel-screen.show', dene: () => ({ ad: 'Seçili kademe', once: TIERS[1].ad, sonra: TIERS[0].ad }) },
-      { id: 'd-gir', ad: 'Düelloya Gir', ico: 'kilic', tur: 'primary', yer: 1, ne: 'Ayna o anki takımından kurulur; tek oda, tuzaksız.', zincir: 'duel-room.show duel-screen.show | duel-room.play lobby.fight lobby.away fight.startFight fight.begin duel-room.setup lobby.geared gear.gearOf duel.duelPlan duel.mirrorGrowth | battle.createBattle | fight.run fight.frame', dene: go('Ayna Düellosu', 'Düello') },
+      { id: 'd-gir', ad: 'Düelloya Gir', ico: 'kilic', tur: 'primary', yer: 1, ne: 'Ayna o anki takımından kurulur; tek oda, tuzaksız.', zincir: 'duel-room.show duel-screen.show | duel-room.play lobby.createLobby.fight lobby.away fight.startFight fight.begin duel-room.setup lobby.geared gear.gearOf duel.duelPlan duel.mirrorGrowth | battle.createBattle | fight.run fight.frame', dene: go('Ayna Düellosu', 'Düello') },
       { id: 'd-zafer', ad: 'Sonraki Kademe', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Zafer Kırık verir ve sıradaki kademeyi açar. Yenilgi hiçbir şey götürmez.', zincir: 'fight.finish fight.verdict duel-room.onResult fight-screen.result | duel-room.onResult duel.winDuel duel.shardsFor main.persist | fight.again fight.begin duel-room.setup', dene(s) { const c = bare(s); c.ayna.gecti = 0; c.ayna.bugun = []; const once = c.kirik; winDuel(c, 0, 1); return { ad: 'Kırık', once, sonra: c.kirik }; } },
       { id: 'd-yine', ad: 'Yeniden Dövüş', ico: 'yenile', tur: 'btn', yer: 2, ne: 'Geçtiğin kademe günde bir kez öder; aynı gün ikincisi yalnızca alıştırmadır.', zincir: 'fight.finish fight.verdict duel-room.onResult fight-screen.result | fight.again fight.begin duel-room.setup duel.duelPlan', dene(s) { const c = bare(s); c.ayna.gecti = 1; c.ayna.gun = 1; c.ayna.bugun = []; const once = shardsFor(c, 0); winDuel(c, 0, 1); return { ad: 'Bu kademenin bugünkü ödülü', once, sonra: shardsFor(c, 0) }; } }
+    ]
+  },
+  {
+    id: 'cember', ad: 'Sonsuz Çember', ico: 'dongu', dugme: [
+      { id: 'c-gir', ad: 'Çembere Gir', ico: 'kilic', tur: 'primary', yer: 0, ne: 'Süren koşu varsa oradan, yoksa taştan, o da yoksa 1. dalgadan başlar.', zincir: 'endless-room.show endless-screen.showEndless.show | endless-room.play endless.openRun | lobby.createLobby.fight lobby.away fight.startFight fight.begin | endless-room.setup endless.endlessSetup endless.endlessRoom void.voidKit | battle.createBattle | fight.run fight.frame', dene: go('Sonsuz Çember', 'Dalga') },
+      { id: 'c-guc', ad: 'Sınırsız Çelik', ico: 'kilic', tur: 'seg', yer: 1, ne: 'Hiçlik Özü ile yükselir, üst seviyesi yoktur. Alınan güç sıradaki dalgada hemen işler.', zincir: 'endless-room.rest endless-screen.showBreak endless-screen.showBreak.show endless-screen.powers endless-screen.power | endless-room.powers endless-room.powers.run endless.buyPower void.costOf | void.rearm void.voidKit combat.refit', dene(s) { const c = ringed(s), once = c.sonsuz.kosu.guc.celik; buyPower(c, 'celik'); return { ad: 'Seviye', once, sonra: c.sonsuz.kosu.guc.celik }; } },
+      { id: 'c-tas', ad: 'Mühür Taşını Çak', ico: 'tam', tur: 'btn', yer: 1, ne: 'Yalnızca Eşik Odası\'nda çıkar. O anın tam kopyasını saklar; ileri taşımak Kül Mührü ister.', zincir: 'endless-room.rest endless-screen.showBreak endless-screen.showBreak.show endless-screen.stone | endless-room.view endless-room.thresholdStone endless.sealBlock endless.sealPrice | endless-room.thresholdStone.run endless.sealStone endless.copyOf', dene(s) { const c = ringed(s); sealStone(c); return { ad: 'Ölünce döneceğin dalga', once: 1, sonra: c.sonsuz.tas.dalga }; } },
+      { id: 'c-sonraki', ad: 'Sonraki Dalga', ico: 'kilic', tur: 'primary', yer: 2, ne: 'Pencereyi kapatır, sıradaki dalga aynı savaşın içinde başlar.', zincir: 'endless-room.rest endless-screen.showBreak | battle.step battle.direct battle.enterRoom', dene(s) { const c = ringed(s), once = formatBig(c.sonsuz.kosu.oz); clearWave(c, 11); return { ad: 'Hiçlik Özü', once, sonra: formatBig(c.sonsuz.kosu.oz) }; } },
+      { id: 'c-kir', ad: 'Taşı Kır', ico: 'yenile', tur: 'danger', yer: 3, ne: 'Önce sorar. Taş ve güç gider, 1. dalgadan temiz başlanır; rekorların kalır.', zincir: 'endless-room.show endless-screen.showEndless.show endless-screen.stone | endless-room.smash ui.ask | endless-room.smash endless.breakStone main.persist endless-room.open', dene(s) { const c = ringed(s); sealStone(c); breakStone(c); return { ad: 'Mühür Taşı', once: '10. dalga', sonra: c.sonsuz.tas ? 'Duruyor' : 'Yok' }; } }
     ]
   },
   {
@@ -174,6 +188,7 @@ export const SCREENS = Object.freeze([
   {
     id: 'ayarlar', ad: 'Ayarlar', ico: 'ayar', dugme: [
       { id: 'a-ses', ad: 'Ses', ico: 'ses', tur: 'switch', yer: 0, ne: 'Kapanınca çalan bütün sesler söner.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set store.set audio.mute', dene: flip('Ses') },
+      { id: 'a-ortam', ad: 'Ortam Sesleri', ico: 'ses', tur: 'switch', yer: 0, ne: 'Sığınağın ocağı ve çağların uğultusu. Ses kapalıyken o da susar.', zincir: 'main.startShell main.openSettingsPage settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set store.set | ambience.sync ambience.end', dene: flip('Ortam Sesleri') },
       { id: 'a-sarsinti', ad: 'Ekran sarsıntısı', ico: 'sarsinti', tur: 'switch', yer: 0, ne: 'Yalnızca kamera durulur; savaş aynıdır.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set store.set | scene.react reactions.shakeOf', dene: flip('Sarsıntı') },
       { id: 'a-titresim', ad: 'Titreşim', ico: 'uyari', tur: 'switch', yer: 0, ne: 'Yalnızca destekleyen telefonlarda görünür.', zincir: 'settings.openSettings side-screens.showSettings ui.switcher | settings.set feel.set | feel.buzz feel.on', dene: flip('Titreşim') },
       { id: 'a-dene', ad: 'Sesi Dene', ico: 'ses', tur: 'btn', yer: 1, ne: 'Üç örnek ses çalar.', zincir: 'settings.openSettings side-screens.showSettings | settings.testAudio audio.unlock audio.play audio.voice', dene: flip('Hoparlör', 'Sessiz', 'Üç vuruş') },

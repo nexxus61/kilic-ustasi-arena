@@ -133,6 +133,10 @@ export const dueMemory = save => Object.keys(MEMORIES).find(id => memoryReady(sa
 export function openMemory(save, id) { const list = save.hikaye.acilanAnilar; if (!Object.hasOwn(MEMORIES, id) || !memoryReady(save, id) || list.includes(id)) return false; list.push(id); return true; }
 /* Taht'ta seçim bekliyor mu? Seçmeden çıkan oyuncuya yeniden sorulur. */
 export const endingDue = save => save.hikaye.kitap === 2 && save.enBolum >= THRONE && !save.hikaye.finalSecimi;
+/* Yolun GÖRÜNEN tavanı: bütün ekranların okuduğu tek kontrat. 500'ün sahnesi izlenene kadar oyun 500 bölümdür; ikinci yarı ve Sonsuz Çember kilitli düğme olarak bile söylenmez.
+ * kademe: 1 | 2 | 3 • bolum, perde, cag: görünen son bölüm, perde ve çağ • sonsuz: Sonsuz Çember lobide var mı */
+const CAPS = locked([500, 1000, 1000].map((bolum, i) => ({ kademe: i + 1, bolum, perde: bolum / 10, cag: bolum / 100, sonsuz: i === 2 })));
+export const getVisibleProgressionCap = ({ hikaye: s }) => CAPS[!s.ihanetGecildi || s.kopru ? 0 : s.finalSecimi ? 2 : 1];
 /* Final bir kez seçilir, geri alınmaz. Seçim, sığınağın hâli ve sahnenin izi birlikte yazılır. */
 export function chooseEnding(save, id) { if (!Object.hasOwn(ENDINGS, id) || !endingDue(save)) return false; save.hikaye.finalSecimi = id; save.hikaye.lobiDurumu = `final_${id}`; save.hikaye.sahne.final1000 = true; return true; }
 

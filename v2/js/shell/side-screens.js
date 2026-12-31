@@ -59,12 +59,13 @@ function testCard(t) {
 /* ==================== AYARLAR ==================== */
 const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['auto', 'Otomatik']];
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
-/* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı), restart: sıfırlama düğmesinin adı }
+/* feel: { sound, ambient, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı), restart: sıfırlama düğmesinin adı }
  * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), atlas (Motor Odası), restart, remove, readLog } — olmayan işlev çizilmez */
 export function showSettings({ feel, about, test: trial, admin, actions, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' }), active = line('', 'note val'), save = line('', 'val'), saveNote = line(''), rows = el('ol', { className: 'log' });
   const picks = CHOICES.map(([id, name]) => pickable(button(name, () => actions.choose(id), 'seg'), false, `kalite-${id}`));
   const sound = switcher('Ses', '', feel.sound, on => { actions.set('ses', on); test.disabled = !on; }), test = keyed(button('Sesi Dene', actions.testAudio, 'btn small', 'ses'), 'ses-dene'); test.disabled = !feel.sound; keyed(sound, 'ses');
+  const ambient = keyed(switcher('Ortam Sesleri', 'Sığınağın ocağı ve çağların havası, kısık sesle.', feel.ambient, on => actions.set('ortam', on)), 'ortam');
   const trouble = actions.readLog && el('details', {}, el('summary', { textContent: 'Sorun giderme' }), saveNote, rows, actions.remove && removeSection(actions.remove));
   if (trouble) trouble.ontoggle = async () => {
     if (!trouble.open) return;
@@ -76,7 +77,7 @@ export function showSettings({ feel, about, test: trial, admin, actions, onBack 
     actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: 'Motor Odası' }), line('Oynamak yerine oyunun içini gör: neyin neye bağlı olduğunu, bütün hesapları, düğmeleri ve zorluğu.')), keyed(button('Motor Odasına Geç', actions.atlas, 'btn primary', 'motor'), 'motor')),
     admin && card('Admin Modu', keyed(switcher('ADMIN düğmesi', 'Ekranın sol kenarında durur. Kaydı yedekler, istediğin bölüme götürür, her yükseltmeyi, sahneyi ve sesi denetir.', admin.on, admin.flip), 'admin')),
     trial && testCard(trial),
-    card('Ses ve his', sound, keyed(switcher('Ekran sarsıntısı', 'Sert darbelerde ekran sarsılır.', feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
+    card('Ses ve his', sound, ambient, keyed(switcher('Ekran sarsıntısı', 'Sert darbelerde ekran sarsılır.', feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
       feel.buzz === null ? null : keyed(switcher('Titreşim', 'Darbe yediğinde telefon titrer.', feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button('Tam Ekran', actions.full, 'btn small', 'tam'), 'tam'))),
     card('Grafik', el('div', { className: 'stage' }, canvas), el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,
       line('Otomatik, cihazına uygun seviyeyi seçer ve savaş yavaşlarsa kendisi düşürür. Elle seçtiğin seviye değişmez.')),

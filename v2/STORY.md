@@ -72,6 +72,7 @@ Oyuncu üç ultiden (Kılıç Fırtınası, Yargı, Sığınak) birini seçer; Y
 - **Kitabı 500 zaferi açar.** Oda temizlenince `kitap` 2, `lobiDurumu` `bos` ve `ihanetGecildi` aynı kayıt yazmasında döner (`save.js` → `clearRoom` → `story.js` → `advanceStory`). Hiçbir altın, Kırık veya yükseltme
   silinmez. Zafer kartı çıkmaz, ihanet sahnesi oynar.
 - **Köprü.** 500'ü sahne yazılmadan geçmiş kayıtta `kopru` yanar, sahne borçtur: menü açılınca sorulur, `seeScene` borcu kapatır. Borç varken Sevgili'nin adı hiçbir yerde görünmez; 1000'e öyle varan karşısında "Taçlı Gölge"yi bulur.
+- **Yolun sonu söylenmez.** İhanet sahnesi izlenene kadar oyunun görünen sonu 500'dür; İkinci Kitap'ın çağları ve 1000 ancak ondan sonra, Sonsuz Çember ancak final seçilince görünür (`getVisibleProgressionCap`).
 - **Geçilmiş bölümü yeniden oynamak** hikâyeyi geri almaz: sahne bir kez oynar, kitap değişmez.
 - **Yenilgi** iki kitapta da perdenin ilk odasına döndürür; değişen, seni kimin çektiğidir (`BOOKS` → `ceken`). Birinci Kitap'ta Sevgili'nin elidir. İkinci Kitap'ta bir insan değil, göğsündeki **Kırık Yemin Mührü**'dür:
   Çember yarım kalmış yeminin sahibini, hesap kapanmadan ölüme bırakmaz. Oyuncu boş sığınağın soğuk taşında, kül öksürerek tek başına uyanır; sıcak karşılama ve teselli sözü yoktur.

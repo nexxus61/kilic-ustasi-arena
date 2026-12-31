@@ -3,33 +3,38 @@
  * karışır; sahneleri, bantları, konuşmaları ve sesleri tek dokunuşla oynatır. Hesap atlas/admin.js'te, görünüş shell/atlas-admin.js'tedir.
  * Yalnızca bu cihazdaki kayda dokunur: v2'nin sunucuya yazdığı hiçbir şey yoktur. İlk değişiklikten önce asıl kaydın yedeği kendiliğinden alınır.
  * ==========================================================================*/
-import { ENDING_IDS, GOLD_CAP, HABIT_IDS, LEVERS, PROFILES, SPOTS, after, before, bossIn, bottom, ceiling, chargePassive, clearHabits, createShelf, createVault, exportText, fillUlti, flagsOf, freshMeddling, healUp, jump, maxAll, profile, pull, readImport, rename, retrain, setBossLife, setEnding, setGate, setHabit, setLobby, setPurse, setSeen, strip, swapHero } from './atlas/admin.js';
+import { ENDING_IDS, GOLD_CAP, HABIT_IDS, HAZARD_LIST, LEVERS, PROFILES, SPOTS, WAVES, after, before, bossIn, bottom, ceiling, chargePassive, clearHabits, createShelf, createVault, dropRun, exportText, fillUlti, flagsOf, freshMeddling, grant, healUp, jump, maxAll, plantStone, profile, pull, readImport, rename, retrain, setBossLife, setCap, setEnding, setGate, setHabit, setLobby, setPurse, setSeen, smashStone, strip, swapHero, toWave } from './atlas/admin.js';
 import { HABITS, habitsOf } from './core/dna.js';
+import { formatBig } from './core/big.js';
+import { endlessOpen } from './core/endless.js';
 import { capOf } from './core/forge.js';
 import { OPEN } from './core/road.js';
 import { resetSave } from './core/save.js';
-import { ENDINGS, HEROES, NAME, namesOf } from './core/story.js';
+import { ENDINGS, HEROES, NAME, getVisibleProgressionCap, namesOf } from './core/story.js';
+import { POWERS, POWER_IDS } from './core/void.js';
 import { BANNER_AT, LOBBY_LIST, SCORE, bossLine, scriptOf, shardsOf, speak } from './lines.js';
-import { habitLine } from './lore.js';
+import { AGE_NAMES, habitLine } from './lore.js';
 import { CUES, STAGES, film } from './atlas-story.js';
 import { KANON } from '../data/story/kanon.js';
 import { createShow } from './atlas-show.js';
+import { AMBIENCES } from './shell/ambience.js';
 import { SCENE_SFX } from './shell/scene-sfx.js';
 import { ask, line, switcher, toast, keyed } from './shell/ui.js';
 import { createBanner } from './shell/speech.js';
 import { acts, block, codeBox, copyText, createAir, createDrawer, entry, fold, keys, picks, purse, rows, saveFile, slider, stepper, tale } from './shell/atlas-admin.js';
 
-const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sahne', 'Sahne'], ['gorsel', 'Görsel'], ['hikaye', 'Hikâye']];
+const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sonsuz', 'Çağ ve Çember'], ['sahne', 'Sahne'], ['gorsel', 'Görsel'], ['hikaye', 'Hikâye']];
 /* Sahne düğmeleri: [ad, art arda oynayacak sahneler, sahnenin sorulduğu bölüm] */
 const REELS = [['500 • İhanet', ['ihanet500'], 500], ['501 • Sığınağın sönüşü', ['lobi501'], 501], ['750 • Giriş', ['yuzlesme750'], 750], ['750 • Kaçış', ['kacis750'], 750], ['1000 • Giriş', ['giris1000'], 1000], ['1000 • İkinci yüz', ['faz1000'], 1000], ['1000 • Karar', ['final1000'], 1000], ['1000 • Baştan sona', ['giris1000', 'faz1000', 'final1000'], 1000]];
 const at = ms => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), tr = n => n.toLocaleString('tr-TR');
 
 /* getSave(): oynanan kayıt • own(): asıl kayıt; Test Modu açıkken ondan ayrıdır • testing(): Test Modu açık mı • amend(kayıt): yerine koyar ve yazar • restore(kayıt): Test Modu'nu da kapatarak yerine koyar
  * store: { read, write } yedeğin durduğu anahtar • probe: savaşa ve sayfalara giden müdahaleler (lobby.js) • onShift(açık): çekmece açıldı veya kapandı; geri tuşu önce onu kapatır • get, ready: müzik dosyası sorma yolu (music.js ile aynı) */
-export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, director, audio, music, feel, quality, probe, onShift, get, ready, log = () => {} }) {
+export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, director, audio, ambience, music, feel, quality, probe, onShift, get, ready, log = () => {} }) {
   const vault = createVault({ ...store, now: Date.now }), shelf = createShelf(), set = freshMeddling(), banner = createBanner(), air = createAir(banner.node), open = new Set();
-  const view = { tab: 'kayit', ilk: true, tam: false, oda: 0, atla: true, evre: 50, tracks: null };
+  const view = { tab: 'kayit', ilk: true, tam: false, oda: 0, atla: true, evre: 50, tracks: null, guclu: true };
   const gallery = createShow({ getSave, quality, audio, onDraw: () => draw() });
+  let duyulan = null; // Admin'in çaldığı ortamdan önceki; çekmece kapanınca geri gelir
   let held = false; // savaşı çekmece durdurdu; kapanınca o sürdürür
   probe.before = w => before(w, set); probe.after = w => after(w, set);
   const drawer = createDrawer({ tabs: TABS, onOpen: () => show(), onShut: () => hide(), onTab(id) { if (id !== 'gorsel') gallery.stop(); view.tab = id; draw(); } });
@@ -40,7 +45,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
     director.hold(true); drawer.open(); onShift(true); draw();
   }
   /* go: çekmecenin durdurduğu savaş sürsün mü */
-  function hide(go = true) { gallery.stop(); if (drawer.isOpen()) { drawer.close(); onShift(false); } director.hold(false); if (go && held) { held = false; lobby.fight()?.resume(); } }
+  function hide(go = true) { gallery.stop(); mute(); if (drawer.isOpen()) { drawer.close(); onShift(false); } director.hold(false); if (go && held) { held = false; lobby.fight()?.resume(); } }
   const inFight = () => { const w = lobby.fight()?.battle(); return w && w.phase !== 'won' && w.phase !== 'lost' ? w : null; };
 
   /* ==================== KAYDI DEĞİŞTİRMEK ==================== */
@@ -64,6 +69,15 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
   function meddle(run) { const w = inFight(); if (!w) { toast('Önce bir savaşa gir.'); return; } const said = run(w); if (!said) return; if (said !== true) toast(said); held = false; hide(false); lobby.fight().resume(); }
   const boss = share => meddle(w => { const left = setBossLife(w, share); if (left < 0) { toast('Bu odada boss yok ya da henüz gelmedi.'); return ''; } return true; });
   function cheat(k, on) { set[k] = on; drawer.hot(set.olumsuz || set.tek); log(`${k}: ${on}`); }
+
+  /* Bir çağın arenası: savaş o çağdaysa sürer, değilse çağın bir odasına girilir. id: hemen doğacak tehlike */
+  function visitAge(cag, id = '') { const w = inFight(); set.tehlike = id; if (id && w && !w.plan.duel) { held = false; hide(false); lobby.fight().resume(); return; } travel((cag - 1) * 100 + 14, true); }
+  function mute() { if (!duyulan) return; const was = duyulan; duyulan = null; ambience.play(was.istenen); ambience.hold(was.duruyor); }
+  /* Çekmece savaşı durdurunca ortam da susar; deneme çalarken durdurma kalkar, kapanınca geri gelir. */
+  async function breeze(id) { if (!feel.on('ses') || !feel.on('ortam')) { toast('Ses veya Ortam Sesleri kapalı.'); return; } if (!await audio.unlock()) { toast('Ses açılamadı, yeniden dokun.'); return; } duyulan ||= ambience.state(); ambience.hold(false); ambience.play(id); toast(`Ortam: ${id}`); }
+  /* Çember: savaş sürüyorsa eski koşuyla bitmesin diye kapanır. */
+  const ring = (next, text) => { if (!next) { toast('Taş zaten bu eşikte ya da Kül Mührün yetmiyor.'); return; } apply(next, text, true); };
+  function toRing(n) { apply(toWave(getSave(), n, view.guclu), `Dalga ${n}.`, false, true); held = false; hide(false); lobby.circle(); }
 
   /* ==================== SAHNE, BANT, SÖZ, SES ==================== */
   function reel(roll, n) {
@@ -144,6 +158,20 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
         block('Bossun canı', w ? foe ? `Şimdi %${Math.round(foe.hp / foe.hpMax * 100)}${foe.floor > 0 ? `, eşiği %${Math.round(foe.floor / foe.hpMax * 100)}` : ''}.` : 'Bu odada boss yok ya da henüz gelmedi.' : '', acts('boss', ['%50 (1000: ikinci yüz)', () => boss(0.5), '', no], ['%30 (750: kaçış)', () => boss(0.3), '', no], ['%1 (son vuruş)', () => boss(0.01), '', no])),
         block('Kahraman', '', acts('dolum', ['Ultiyi Doldur', () => meddle(x => (fillUlti(x) || (toast('Ulti takılı değil: Güç sekmesinden aç ve tak.'), ''))), '', no], ['Pasifi Yükle', () => meddle(x => { const ad = chargePassive(x); if (!ad) toast('Bu savaşta kahramanın pasifi yok.'); return ad && `${ad} yüklü.`; }), '', no], ['Canı Doldur', () => meddle(x => { healUp(x); return 'Can dolu.'; }), '', no])),
         block('Oda', 'Yenilgi 1–499\'da ortağın kurtarışını, 501\'den sonra soğuk taşta uyanışı gösterir.', acts('oda', ['Odayı Anında Kazan', () => meddle(x => { set.kazan = { w: x, room: x.room }; return true; }), 'primary', no], ['Odayı Anında Kaybet', () => meddle(() => { set.kaybet = true; return true; }), 'danger', no]))
+      ];
+    },
+    /* Görünen tavan, çağ arenaları ve Sonsuz Çember */
+    sonsuz(s) {
+      const cap = getVisibleProgressionCap(s), { kosu, tas, ...best } = s.sonsuz, w = inFight(), inRing = !!w?.plan.sonsuz;
+      const tell = r => (r ? `${r.dalga}. dalga • ${formatBig(r.oz)} öz • ${formatBig(r.kul)} mühür • güç ${POWER_IDS.map(id => r.guc[id]).join('/')}` : 'yok');
+      return [
+        block('Aşamalı Görünürlük Önizleme', 'Oyunun görünen sonu. Tavanı doğuran yol kurulur, sığınağa dönülür.', keys('tavan', '', [[1, '500 tavanı'], [2, '1000 tavanı'], [3, 'Sonsuz Çember açık']], n => move(x => setCap(x, n), ['Görünen yol 500 bölüm.', 'Görünen yol 1000 bölüm.', 'Sonsuz Çember lobide.'][n - 1]), n => n === cap.kademe), rows([['Görünen son bölüm', String(cap.bolum), true], ['Görünen çağ', `1–${cap.cag}`, true], ['Sonsuz Çember', cap.sonsuz ? 'Görünür' : 'Gizli', cap.sonsuz]])),
+        block('10 Çağ Arenası & Tehlike Testi', 'Arena: o çağın bir odasına girer. Tehlike: süren savaşta, savaş yoksa kendi çağında hemen doğar.', keys('cag', 'Arena', AGE_NAMES.map((ad, i) => [i + 1, `${i + 1}. ${ad}`]), n => visitAge(n)), keys('ozel', 'Özel odalar', [[500, '500 • Mühür'], [750, '750 • Kanlı Ay'], [1000, '1000 • Taht']], n => { view.ilk = false; travel(n, true); }),
+          keys('tehlike', 'Tehlike', HAZARD_LIST, id => visitAge(HAZARD_LIST.find(x => x[0] === id)[2], id)), keys('ortam', 'Ortam sesi', Object.keys(AMBIENCES).map(id => [id, id === 'ocak' ? 'Sığınak: ocak' : id === 'tas' ? 'Sığınak: taş' : id === 'ayna' ? 'Ayna' : AGE_NAMES[id.slice(3) - 1]]), breeze), acts('ortam-dur', ['Ortamı Durdur', () => { mute(); if (!w) ambience.stop(); }])),
+        block('Sonsuz Çember Testi', endlessOpen(s) ? 'Sonsuz Çember açık.' : 'Kapalı: herhangi bir düğme 1000\'in kilidini aşar.', picks('yeten', 'Işınlanınca', [[true, 'Dalgaya yeten güçle'], [false, 'Sıfır güçle']], view.guclu, v => { view.guclu = v; draw(); }), keys('dalga', 'Dalgaya git', WAVES.map(n => [n, String(n)]), toRing), entry('dalga-no', 'Başka bir dalga', { type: 'number', value: (kosu?.dalga || 0) + 1, most: 1e5, yes: 'Çembere Gir' }, n => toRing(Math.max(1, n))),
+          acts('oz', ['+1.000 Öz', () => ring(grant(getSave(), 1e3, 0), 'Öz eklendi.')], ['+1 Milyar Öz', () => ring(grant(getSave(), 1e9, 0), 'Öz eklendi.')], ['+10 Kül Mührü', () => ring(grant(getSave(), 0, 10), 'Mühür eklendi.')])),
+        block('Mühür Taşı', `Güç sırası: ${POWER_IDS.map(id => POWERS[id].ad).join(' / ')}`, rows([['Süren koşu', tell(kosu), !!kosu], ['Mühür Taşı', tell(tas), !!tas], ['En yüksek dalga', formatBig(best.sonsuzEnYuksekDalga), true], ['Sonsuz Boss', formatBig(best.sonsuzBoss), true], ['Taş çakmadan', formatBig(best.muhurTasiCakmadanEnYuksekDalga), true]]),
+          acts('tas', ['Taşı Son Eşiğe Çak', () => ring(plantStone(getSave()), 'Mühür Taşı çakıldı.')], [tas ? 'Öl: Taşa Dön' : 'Öl: Sıfıra Düş', () => { if (inRing) { meddle(() => { set.kaybet = true; return true; }); return; } const next = dropRun(getSave()); ring(next, next.sonsuz.kosu ? `Taştaki ana dönüldü: ${next.sonsuz.kosu.dalga}. dalga.` : 'Taş yoktu: 1. dalga, sıfır güç.'); }, 'danger'], ['Taşı Kır', () => ring(smashStone(getSave()), 'Taş kırıldı.'), '', !tas && !kosu]))
       ];
     },
     sahne(s) {

@@ -13,6 +13,8 @@ import { WHOLE, floorScale, paintArena } from './arena.js';
 import { drawArrow, drawBars, drawEcho, drawShell, drawEnemy, drawHero, drawSlash } from './figures.js';
 import { drawSpawn, drawWarning } from './warnings.js';
 import { drawSeals, drawTraps } from './snares.js';
+import { drawOrbs, drawPeril, drawPerilSky } from './perils.js';
+import { airOf, drawAir, drawGlow } from './weather.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
 import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
@@ -25,7 +27,7 @@ const PLAIN = Object.freeze({}), FALL = 1.1; // yenilen kahraman bu kadar saniye
 export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null, floor: dressOf = () => PLAIN } = {}) {
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = createGhosts(), thrift = createThrift();
-  let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], hurt = 0, snap = true;
+  let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], hurt = 0, snap = true, air = null, oda = 0;
   const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
 
   /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
@@ -42,9 +44,9 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       canvas.width = Math.max(1, Math.round(w * ratio)); canvas.height = Math.max(1, Math.round(h * ratio));
       camera.resize(w, h, inset); fx.setQuality(profile);
       if (focus) { camera.follow(focus.x, focus.y, 0, 0, -1); area = camera.sight(); }
-      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${dress.cag || 1}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
+      const scale = camera.scale * ratio, dress = dressOf(), key = `${scale.toFixed(4)}${profile.trim}${dress.ayna ? 'ayna' : ''}${dress.amblem || ''}${dress.cag || 1}/${dress.oda || 0}${focus ? [area.x, area.y, area.w, area.h] : ''}`;
       if (key !== floorKey) { if (floor) floor.width = floor.height = 1; stretch = scale / floorScale(scale, area); floor = paintArena(scale / stretch, profile.trim, area, dress); floorKey = key; } // eskisi önce bırakılır
-      edge ||= paintEdge();
+      air = dress.cag || dress.ayna ? airOf(dress.cag, dress.ayna) : null; oda = dress.oda || 0; edge ||= paintEdge(); // antrenman ve tanıtım kartında hava yoktur
     },
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
     release() { canvas.width = canvas.height = 1; ghosts.drop(); thrift.drop(); if (floor) floor.width = floor.height = 1; }, // iOS bırakılan tuvalin belleğini geç verir
@@ -62,7 +64,8 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       const left = ox + Math.round(area.x * scale), top = oy + Math.round(area.y * scale); if (stretch === 1) g.drawImage(floor, left, top); else g.drawImage(floor, left, top, floor.width * stretch, floor.height * stretch);
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      drawTraps(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, clock);
+      const see = air && camera.sight(); if (air) drawGlow(g, air, oda, profile, clock, see);
+      drawTraps(g, w, profile, clock); drawPeril(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, clock); drawOrbs(g, w, clock);
       drawOmen(g, h, h.dx_, h.dy_);
       for (const e of w.enemies) { drawSpawn(g, e, clock); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
       fx.drawFloor(g); fx.drawCoins(g); if (h.act === 'dash') castGhost(ghosts, h, h.dx_, h.dy_, clock, scale, dt); drawGhosts(g, ghosts, dt);
@@ -77,7 +80,8 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.guise > 0 && h.kit.costume?.id === 'gece') { g.beginPath(); g.arc(h.dx_, h.dy_, 30, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.guise / GUISE.gece.time)); g.strokeStyle = 'rgba(127,212,255,0.8)'; g.lineWidth = 2.5; g.stroke(); }
       drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_, clock); drawSurge(g, h, h.dx_, h.dy_, profile, clock); for (const e of w.enemies) { drawEcho(g, e, e.dx_, e.dy_, clock); drawShell(g, e, e.dx_, e.dy_); }
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
-      fx.draw(g, profile.light);
+      drawPerilSky(g, w, profile, clock); if (h.kure > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 38, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.kure / 8)); g.strokeStyle = 'rgba(190,160,255,0.9)'; g.lineWidth = 3; g.stroke(); }
+      fx.draw(g, profile.light); if (air) drawAir(g, air, profile, clock, see, calm);
       for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawTrait(g, e, e.dx_, e.dy_); drawBars(g, e, e.dx_, e.dy_); }
       fx.drawWords(g);
 

@@ -10,8 +10,8 @@ import { moveList } from './side-screens.js';
 
 const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don'], ['ulti', 'ULTİ', 'ulti']];
 
-/* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü */
-export function showFight({ input, onPause, gold }) {
+/* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü • short(n): büyük sayının kısası */
+export function showFight({ input, onPause, gold, short = String }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const canvas = el('canvas', { className: 'field', role: 'img', 'aria-label': 'Savaş alanı' });
   const life = el('i', { className: 'life' }), lost = el('i', { className: 'lost' }), shield = el('i', { className: 'guard' }), lifeText = el('b', { className: 'num' });
@@ -62,8 +62,8 @@ export function showFight({ input, onPause, gold }) {
     },
     life(hp, max, guard) {
       const n = Math.ceil(hp), s = Math.ceil(guard);
-      if (last.hp !== n || last.max !== max) { last.hp = n; last.max = max; life.style.transform = lost.style.transform = `scaleX(${hp / max})`; lifeText.textContent = n; bar.classList.toggle('low', hp < max * 0.3); }
-      if (last.guard !== s) { last.guard = s; shield.style.transform = `scaleX(${guard / max})`; }
+      if (last.hp !== n || last.max !== max) { last.hp = n; last.max = max; life.style.transform = lost.style.transform = `scaleX(${hp / max})`; lifeText.textContent = short(n); bar.classList.toggle('low', hp < max * 0.3); }
+      if (last.guard !== s) { last.guard = s; shield.style.transform = `scaleX(${Math.min(1, guard / max)})`; }
     },
     gold(n) { if (last.gold === n) return; last.gold = n; purse.textContent = n.toLocaleString('tr-TR'); },
     /* boss: son oda. Bossun çubuğu aynı satıra gelir ki arena kaymasın. */
@@ -84,7 +84,9 @@ export function showFight({ input, onPause, gold }) {
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
     /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. badge: dolunca yanan yemin simgesi */
     ulti(id, ad, badge) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.emblem')?.remove(); if (badge) ulti.prepend(emblem(badge)); ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
-    say(big, small = '', ms = 1600) { say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
+    say(big, small = '', ms = 1600, tur = '') { say.dataset.tur = tur; say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
+    /* Yazıyı beklemeden kaldırır; tur verilirse yalnızca o türden olanı. Metin de silinir: sönerken sahnenin üstünde okunmasın. */
+    unsay(tur) { if (tur && say.dataset.tur !== tur) return; clearTimeout(sayTimer); say.classList.remove('on'); say.replaceChildren(); },
     /* Yeni rakip veya tuzak kartı. tag: üstündeki etiket • scene: sahnenin sözlü tarifi • moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
     meet({ tag, ad, scene, about, moves, play, onStart }) {
       const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': scene });
@@ -114,6 +116,8 @@ export function showFight({ input, onPause, gold }) {
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))
       ], actions.map(([text, run, ico], i) => button(text, run, i ? 'btn' : 'btn primary', ico)), true);
     },
+    /* Dalga arası: gövdeyi çağıran kurar ve canlı tutar. */
+    pane(kind, heading, body, buttons) { banner.hide(); open(kind, heading, body, buttons, true); },
     close,
     leave() { clearTimeout(sayTimer); banner.hide(); close(); document.documentElement.classList.remove('fighting'); root.remove(); }
   };

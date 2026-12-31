@@ -1,9 +1,9 @@
 /* ============================================================================
  * tests/v2.duman.mjs — Duman testi: v2'yi başsız tarayıcıda açar, kahraman seçer, bir oda oynar, Çırak düellosunu 20 sn sürdürür; sonra Admin Modu'yla
  * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; ayrıca canlı Sığınak'ı ve Admin'in görsel
- * denemesini gezer.
+ * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
- * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
+ * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
  * ==========================================================================*/
 import assert from 'node:assert/strict';
@@ -48,7 +48,7 @@ async function fight(page, done, most) {
   const WAY = ['KeyD', 'KeyS', 'KeyA', 'KeyW']; let cards = 0; const end = Date.now() + most;
   await page.keyboard.down('Space');
   for (let i = 0; Date.now() < end && !await done(); i++) {
-    if (await page.locator('.sheet').count()) { await page.keyboard.up('Space'); await page.waitForTimeout(500); const again = page.locator('.sheet .btn', { hasText: 'Yeniden' }); await (await again.count() ? again : page.locator('.sheet .btn')).first().click().catch(() => {}); cards++; await page.waitForTimeout(200); await page.keyboard.down('Space'); continue; }
+    if (await page.locator('.sheet').count()) { await page.keyboard.up('Space'); await page.waitForTimeout(500); if (await done()) break; /* beklenen kart tam arada açılmış olabilir */ const again = page.locator('.sheet .btn', { hasText: 'Yeniden' }); await (await again.count() ? again : page.locator('.sheet .btn')).first().click().catch(() => {}); cards++; await page.waitForTimeout(200); await page.keyboard.down('Space'); continue; }
     const way = WAY[i % 4]; await page.keyboard.down(way); await page.waitForTimeout(160); if (i % 5 === 2) await page.keyboard.press('ShiftLeft'); if (i % 7 === 4) await page.keyboard.press('KeyE'); await page.keyboard.up(way); await page.waitForTimeout(380);
   }
   await page.keyboard.up('Space'); return cards;
@@ -81,9 +81,12 @@ async function escape() {
   const won = await run.saved(); assert.equal(won.enBolum, 750); assert.ok(won.hikaye.ilkYuzlesmeGecildi); await h.open('yol'); await h.k('kip-false').click(); await h.k('git-750').click(); await page.waitForSelector('.fight .field'); await h.none(1500); await h.open(); await h.k('boss-1').click(); await h.strike('.sheet .btn, .scenario'); await h.none(300); await run.close('750');
   console.log('ok: 750 yüzleşmesi, %30 kaçışı ve sahnesiz tekrarı');
 }
+/* Tehlikenin adı sahnenin üstünde ve dönüşte görünmez. */
+const named = page => page.locator('.fight .say').evaluate(n => n.textContent);
 async function throne() {
-  const run = await open(fresh('alaz')), { page } = run, h = hand(page); await h.open('guc'); await h.k('profil-1').click(); await h.open('savas'); await h.k('h-olum').click(); await h.open('yol'); await h.k('git-1000').click(); await h.watch(); await page.waitForTimeout(1400); await h.open(); await h.k('boss-0').click(); await h.strike('.scenario'); await h.watch(); await page.waitForTimeout(1200);
-  await h.open(); await h.k('boss-2').click(); await h.strike('.scenario'); await h.watch(); assert.equal(await page.locator('.fate').count(), 4); await h.k('son-affet').click(); await page.locator('.btn', { hasText: 'Evet, mühürle' }).click(); await h.until(async () => (await run.saved()).hikaye.finalSecimi === 'affet', 'final yazılmadı'); await h.watch();
+  const run = await open(fresh('alaz')), { page } = run, h = hand(page); await h.open('guc'); await h.k('profil-1').click(); await h.open('savas'); await h.k('h-olum').click(); await h.open('yol'); await h.k('git-1000').click(); await h.watch(); await page.waitForTimeout(1400);
+  await h.until(async () => { await h.open('sonsuz'); await h.k('tehlike-lav').click(); await page.waitForTimeout(400); return /Lav Yarığı/.test(await named(page)); }, 'tehlike adını söylemedi'); await h.open('savas'); await h.k('boss-0').click(); await h.strike('.scenario'); assert.equal(await named(page), '', 'tehlikenin adı sahneye kaldı'); await h.watch(); assert.doesNotMatch(await named(page), /Lav Yarığı/); await page.waitForTimeout(1200);
+  await h.open('savas'); await h.k('boss-2').click(); await h.strike('.scenario'); await h.watch(); assert.equal(await page.locator('.fate').count(), 4); await h.k('son-affet').click(); await page.locator('.btn', { hasText: 'Evet, mühürle' }).click(); await h.until(async () => (await run.saved()).hikaye.finalSecimi === 'affet', 'final yazılmadı'); await h.watch();
   assert.equal((await run.saved()).hikaye.lobiDurumu, 'final_affet'); await page.reload(); await page.waitForSelector('.camp .btn.primary'); await h.open('yol'); await h.k('kip-false').click(); await h.k('git-1000').click(); await page.waitForSelector('.fight .field'); await h.none(1500); await run.close('1000');
   console.log('ok: 1000\'in iki yüzü, final kararı ve sahnesiz tekrarı');
 }
@@ -120,8 +123,37 @@ async function sanctuary() {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı'); await run.close('canlı Sığınak'); console.log(`ok: canlı Sığınak, dövme, kostüm deneme, ${all.length} görsel, ${parts.length} hikâye bölümü, Mağaza ve Online`);
 }
 
+/* Görünen tavan ve Sonsuz Çember: ilk yarıda ikinci yarının adı hiçbir sayfada geçmez; taş varken ölüm o ana, taşsız ölüm sıfıra döner. */
+const SPOILER = /\b1000\b|\b50[1-9]\b|Sonsuz|Kırık Eşik|Unutulmuş|Kanlı Ay|Dilsiz|Bininci|Mühür Taşı|Hiçlik|Yasak Ocak/;
+async function endless() {
+  const s = fresh('sera', 'Işıl'); s.enBolum = 120; s.altin = 5000; const run = await open(s), { page } = run, h = hand(page), camp = page.locator('.camp'), wait = ms => page.waitForTimeout(ms);
+  const quiet = async () => { for (let calm = 0, i = 0; calm < 5; i++) { assert.ok(i < 80, 'sahne kapanmadı'); if (await page.locator('.tale').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++; await wait(150); } }; // biri kapanınca borç kalan öteki sahne açılabilir
+  await quiet(); const doors = await page.locator('.camp .door').evaluateAll(l => l.map(b => b.dataset.k)); assert.ok(!doors.includes('sonsuz')); assert.match(await camp.innerText(), /120 \/ 500/); assert.doesNotMatch(await camp.innerText(), SPOILER, 'ana menü');
+  for (const id of doors) { await quiet(); await h.k(id).click(); await wait(250); assert.doesNotMatch(await page.locator('body').innerText().then(t => t.replace('ADMIN', '')), SPOILER, `sayfa ${id}`); if (await page.locator('.fight').count()) { await page.reload(); } else await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); }
+  const cap = async (n, text) => { await h.open('sonsuz'); await h.k(`tavan-${n}`).click(); await wait(500); await page.keyboard.press('Escape'); await quiet(); assert.match(await camp.innerText(), text); return h.k('sonsuz').count(); };
+  assert.equal(await cap(2, /\d+ \/ 1000/), 0, 'finalden önce Çember görünmez'); await h.k('bolumler').click(); await wait(300); assert.match(await page.locator('body').innerText(), /Kırık Eşik[^]*500 \/ 1000/); await page.keyboard.press('Escape'); await quiet(); assert.equal(await cap(3, /1000 \/ 1000/), 1);
+  await quiet(); await h.k('sonsuz').click(); assert.match(await page.locator('.endless').innerText(), /Mühür Taşı çakılı değil/); await h.open('savas'); await h.k('h-olum').click(); await h.k('h-tek').click(); await h.open('sonsuz'); await h.k('dalga-10').click(); await page.waitForSelector('.fight .field');
+  /* Dövüş gerçektir, bitişi Admin'dendir: dalganın süresi makinenin hızına bağlı kalmasın */
+  const over = async () => !!await page.locator('.sheet .void-list').count(), play = async () => { await fight(page, over, 6000); if (!await over()) { await h.open('savas'); await h.k('oda-0').click(); await h.until(over, 'dalga bitmedi'); } }; await play(); assert.match(await page.locator('.sheet').innerText(), /Eşik Odası 10 geçildi/); await h.k('tas').click(); const stone = (await run.saved()).sonsuz.tas; assert.equal(stone.dalga, 10); await h.k('guc-akis').click(); await h.k('sonraki').click(); await wait(600); await play(); assert.match(await page.locator('.sheet').innerText(), /Dalga 11 geçildi/); assert.equal(await h.k('tas').count(), 0, 'taş yalnızca eşikte');
+  await h.k('sonraki').click(); await wait(400); const die = async () => { await h.open('sonsuz'); await h.k('tas-1').click(); await h.until(async () => { if (await page.locator('.sheet .stats').count()) return true; await page.locator('.sheet .btn').first().click({ timeout: 500 }).catch(() => {}); return false; }, 'düşüş ekranı gelmedi'); }; // yeni rakip kartı açıksa önce o kapanır
+  await die(); assert.match(await page.locator('.sheet').innerText(), /10\. dalgadaki ana/); let now = (await run.saved()).sonsuz; assert.deepEqual(now.kosu, { ...stone, can: 1 }); assert.deepEqual(now.tas, stone); assert.equal(now.sonsuzEnYuksekDalga, 11);
+  await page.reload(); await page.waitForSelector('.camp .btn.primary'); assert.deepEqual((await run.saved()).sonsuz, now); await h.k('sonsuz').click(); await h.k('tas').click(); await page.locator('.ask[open] .btn.danger, .ask[open] .danger').first().click(); await h.until(async () => (await run.saved()).sonsuz.tas === null, 'taş kırılmadı'); await h.k('savas').click(); await page.waitForSelector('.fight .field'); await wait(500); await die(); now = (await run.saved()).sonsuz; assert.equal(now.kosu, null); assert.equal(now.sonsuzEnYuksekDalga, 11);
+  await run.close('Sonsuz Çember'); console.log('ok: görünen tavan 500 → 1000 → Sonsuz Çember; taşla ölüm o ana, taşsız ölüm sıfıra döndü');
+}
+/* On çağın arenası, tehlikesi ve ortam sesi savaşın içinde */
+async function epochs() {
+  const run = await open(fresh('alaz')), { page } = run, h = hand(page), looks = new Set();
+  await h.open('savas'); await h.k('h-olum').click(); await h.open('sonsuz'); const ids = await page.locator('[data-k^="tehlike-"]').evaluateAll(l => l.map(b => b.dataset.k)); assert.equal(ids.length, 10); assert.equal(await page.locator('[data-k^="ortam-"].seg').count(), 13);
+  for (let i = 0; i < 10; i++) {
+    await h.open('sonsuz'); await h.k(`cag-${i + 1}`).click(); await page.waitForSelector('.fight .field'); await page.keyboard.down('Space'); await page.waitForTimeout(500); await page.keyboard.up('Space');
+    if (await page.locator('.sheet').count()) { await page.locator('.sheet .btn').first().click(); } await page.waitForTimeout(700); looks.add(await page.locator('.fight canvas').first().evaluate(c => { const x = document.createElement('canvas'); x.width = x.height = 12; const g = x.getContext('2d'); g.drawImage(c, 0, 0, 12, 12); return [...g.getImageData(0, 0, 12, 12).data].map(v => v >> 3).join(); }));
+    await h.open('sonsuz'); await h.k(ids[i]).click(); await page.waitForTimeout(900); await h.open('sonsuz'); await page.locator('[data-k^="ortam-"].seg').nth(i + 2).click(); await page.waitForTimeout(120);
+  }
+  assert.equal(looks.size, 10, 'iki çağ aynı görünüyor'); await run.close('on çağ'); console.log('ok: on çağın arenası, tehlikesi ve ortam sesi');
+}
+
 try {
   const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
   /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
-  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary });
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs });
 } finally { await browser.close(); server.close(); }

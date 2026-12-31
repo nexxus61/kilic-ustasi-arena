@@ -8,6 +8,7 @@ import { SHARD_STEPS } from './core/forge.js';
 import { awakeOpen } from './core/awaken.js';
 import { plainOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
+import { getVisibleProgressionCap } from './core/story.js';
 import { runMeeting } from './practice.js';
 import { runTab } from './refuge.js';
 import { murmur } from './shell/ui.js';
@@ -22,6 +23,7 @@ const USES = s => (awakeOpen(s) ? `Kostümler, ulti, Demirci'nin ${Object.keys(S
 /* fight(ayarlar): savaşı açar (lobby.js) • geared(): savaş takımı • mark(an): sığınağa dönünce ortak bundan söz eder • visit, persist, onBack: öteki sayfalardaki gibi */
 export function createDuelRoom({ getSave, geared, mark = () => {}, persist, quality, visit, fight, onBack, log = () => {} }) {
   const next = s => (tierOpen(s, s.ayna.gecti) ? s.ayna.gecti : Math.max(0, s.ayna.gecti - 1)); // sıradaki açık kademe, yoksa son geçilen
+  const shown = s => { const { perde } = getVisibleProgressionCap(s); let n = tierCount(); while (n > 1 && tierOpensAt(n - 1) > perde) n--; return n; }; // yolun görünmeyen yarısının kademeleri söylenmez
   const why = (s, i) => (s.enBolum < tierOpensAt(i) * 10 ? `Perde ${tierOpensAt(i)} bitince açılır` : `Önce ${tierOf(i - 1).ad} kademesini yen`);
 
   function open(at = -1) {
@@ -35,7 +37,7 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
       screen.show({
         shards: s.kirik, about: 'Ayna senin kılıcınla ve senin gücünle gelir: sen güçlendikçe o da güçlenir. Onu yenen el hızı değil, okuyuştur.',
         go: { text: free ? `Düelloya Gir • ${t.ad}` : why(s, chosen), off: !free, run: () => play(chosen) },
-        tiers: Array.from({ length: tierCount() }, (_, i) => {
+        tiers: Array.from({ length: shown(s) }, (_, i) => {
           const x = tierOf(i), openNow = tierOpen(s, i), done = i < s.ayna.gecti, prize = shardsFor(s, i);
           return { id: i, no: String(i + 1), ad: x.ad, ne: x.ne, state: done ? 'gecti' : openNow ? 'acik' : 'kilit', text: done ? 'Yenildi' : openNow ? 'İlk zaferin iki kat öder' : why(s, i), prize, on: i === chosen, run() { chosen = i; tab.act('parla'); show(); } };
         }),

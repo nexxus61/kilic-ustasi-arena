@@ -70,7 +70,7 @@ export const SOUNDS = Object.freeze(Object.keys(RECIPES));
 const recipeOf = name => (Object.hasOwn(RECIPES, name) ? RECIPES[name] : Object.hasOwn(SCENE_SFX, name) ? SCENE_SFX[name] : null);
 
 export function createAudio({ hidden = () => document.hidden, Context = window.AudioContext || window.webkitAudioContext } = {}) {
-  let ctx = null, master = null, bed = null, noise = null, muted = false; // bed: müziğin kazancı
+  let ctx = null, master = null, bed = null, noise = null, muted = false, woke = null; // bed: müziğin kazancı • woke: bağlam çalışmaya başladı (ambience.js)
   const voices = [];           // çalan kaynaklar, eskiden yeniye
   const startedAt = new Map(); // tür → son başlangıç
   const running = () => ctx?.state === 'running';
@@ -88,7 +88,7 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     /* resume() tamamlanmadan arka plana geçildiyse bağlam sonradan açılabilir: geri kapat. */
-    ctx.onstatechange = () => { if (running() && hidden()) suspend(); };
+    ctx.onstatechange = () => { if (!running()) return; if (hidden()) suspend(); else woke?.(); };
   }
   /* Kullanıcı dokunuşunun içinden çağrılır. Dönen: ses çalabiliyor mu. */
   async function unlock() {
@@ -155,6 +155,8 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
 
   return {
     unlock, suspend, fade,
+    /* Ortam sesleri aynı bağlama buradan bağlanır; sessizken ve bağlam uyurken null. */
+    host: () => (running() && !muted ? { ctx, out: master } : null), onRun(fn) { woke = fn; },
     /* Müzik dosyasını açar. Bağlam yoksa veya dosya çözülemiyorsa null; hata fırlatmaz. */
     async decode(bytes) { try { return ctx ? await ctx.decodeAudioData(bytes) : null; } catch { return null; } },
     /* Müziği döngüyle çalar. Dönen: { level(yükseklik), stop(sönme süresi) }; ses çalışmıyorsa null */
