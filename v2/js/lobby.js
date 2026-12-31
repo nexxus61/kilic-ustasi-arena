@@ -46,7 +46,7 @@ import { locale, txt } from './core/i18n.js';
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
 
 /* getSave(): canlı kayıt • persist(): kaydı yazar • notice(): menüde gösterilecek uyarı • onSettings(): Ayarlar'ı açar
- * onScreen(derin): ekran değişti; derin: ana menünün dışındayız • probe: v2 Admin'in geçici müdahaleleri { before, after, kirik }; boşken oyun kendi başınadır • playAd(ödülün sözü): ödüllü reklamı gösteren işlev */
+ * onScreen(derin): ekran değişti; derin: ana menünün dışındayız • probe: v2 Admin'in geçici müdahaleleri { before, after, kirik, open }; boşken oyun kendi başınadır • playAd(ödülün sözü): ödüllü reklamı gösteren işlev */
 export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, ambience = NO_AMBIENCE, quality, feel, director, log = () => {}, onLanguage, onSettings, onScreen = () => {}, probe = {}, playAd = async () => false }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
@@ -262,7 +262,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     circle() { quit(); circle.play(); },
     /* Sığınakta konuşma balonu; menü açık değilse false */
     say(lines) { if (!view?.say) return false; view.say(lines); return true; },
-    busy: tales.active, quiet: () => tales.active() || !!fight?.quiet(), profile: at => profile.open(at), market: market.open, skip: () => tales.skip(true),
+    busy: tales.active, quiet: () => tales.active() || !!fight?.quiet(), profile: at => profile.open(at), market: market.open,
     stop() { window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
   };
 }

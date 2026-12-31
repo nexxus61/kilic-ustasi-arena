@@ -62,7 +62,15 @@ const fresh = (hero, name = '') => { const s = freshSave(Date.now()); chooseHero
 function hand(page) {
   const k = id => page.locator(`[data-k="${id}"]`), panel = page.locator('.adm'), stage = page.locator('.scenario'), wait = ms => page.waitForTimeout(ms);
   return {
-    k, stage, async open(tab) { if (!await panel.isVisible()) await page.click('.adm-tab'); if (tab) await k(`adm-${tab}`).click(); },
+    /* Panelin iki kapısı vardır: savaşta duraklatma kartı, dışarıda Ayarlar. Açık kart önce kapanır; sonuç kartından menüye dönülür. */
+    k, stage, async open(tab) {
+      for (const end = Date.now() + 15000, tap = x => x.click({ timeout: 700 }).catch(() => {}); !await panel.isVisible(); await wait(60)) {
+        assert.ok(Date.now() < end, 'Admin Paneli açılmadı'); const card = page.locator('.sheet');
+        if (await k('admin').count()) await tap(k('admin')); else if (await card.count()) await tap(await card.locator('.stats').count() ? card.locator('.btn').last() : card.locator('.btn').first());
+        else if (await page.locator('.fight').count()) await tap(page.locator('.pause')); else if (await k('ayar').isVisible()) await tap(k('ayar')); else await page.keyboard.press('Escape');
+      }
+      if (tab) await k(`adm-${tab}`).click();
+    },
     /* Sahneyi dokunarak bitirir; karar ekranında durur. */
     async watch(most = 40000) { await stage.waitFor(); const end = Date.now() + most; while (await stage.count() && !await page.locator('.fate').count()) { assert.ok(Date.now() < end, 'sahne bitmedi'); await page.locator('.scenario .set').click({ position: { x: 200, y: 160 }, timeout: 800 }).catch(() => {}); await wait(140); } },
     async none(ms) { for (const end = Date.now() + ms; Date.now() < end; await wait(120)) assert.equal(await stage.count(), 0, 'geçilmiş kapıda sahne açıldı'); },
@@ -134,7 +142,7 @@ async function endless() {
   const s = fresh('sera', 'Işıl'); s.enBolum = 120; s.altin = 5000; const run = await open(s), { page } = run, h = hand(page), camp = page.locator('.camp'), wait = ms => page.waitForTimeout(ms);
   const quiet = async () => { for (let calm = 0, i = 0; calm < 5; i++) { assert.ok(i < 80, 'sahne kapanmadı'); if (await page.locator('.tale').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++; await wait(150); } }; // biri kapanınca borç kalan öteki sahne açılabilir
   await quiet(); const doors = await page.locator('.camp .door').evaluateAll(l => l.map(b => b.dataset.k)); assert.ok(!doors.includes('sonsuz')); assert.match(await camp.innerText(), /120 \/ 500/); assert.doesNotMatch(await camp.innerText(), SPOILER, 'ana menü');
-  for (const id of doors) { await quiet(); await h.k(id).click(); await wait(250); assert.doesNotMatch(await page.locator('body').innerText().then(t => t.replace('ADMIN', '')), SPOILER, `sayfa ${id}`); if (await page.locator('.fight').count()) { await page.reload(); } else await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); }
+  for (const id of doors) { await quiet(); await h.k(id).click(); await wait(250); assert.doesNotMatch(await page.locator('body').innerText(), SPOILER, `sayfa ${id}`); if (await page.locator('.fight').count()) { await page.reload(); } else await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); }
   const cap = async (n, text) => { await h.open('sonsuz'); await h.k(`tavan-${n}`).click(); await wait(500); await page.keyboard.press('Escape'); await quiet(); assert.match(await camp.innerText(), text); return h.k('sonsuz').count(); };
   assert.equal(await cap(2, /\d+ \/ 1000/), 0, 'finalden önce Çember görünmez'); await h.k('bolumler').click(); await wait(300); assert.match(await page.locator('body').innerText(), /Kırık Eşik[^]*500 \/ 1000/); await page.keyboard.press('Escape'); await quiet(); assert.equal(await cap(3, /1000 \/ 1000/), 1);
   await quiet(); await h.k('sonsuz').click(); assert.match(await page.locator('.endless').innerText(), /Mühür Taşı çakılı değil/); await h.open('savas'); await h.k('h-olum').click(); await h.k('h-tek').click(); await h.open('sonsuz'); await h.k('dalga-10').click(); await page.waitForSelector('.fight .field');
@@ -175,7 +183,7 @@ async function record() {
   await enter(); await close('oda-0', '.sheet .stats'); const before = await run.saved(); assert.ok(before.sicil.acik.includes('lekesiz1')); await page.locator('#band.show').waitFor(); await h.k('odul-zafer').waitFor(); await watch('odul-zafer', true); now = await run.saved(); assert.ok(now.altin > before.altin); assert.equal(now.kirik, before.kirik + 1); assert.ok(await h.k('odul-zafer').isDisabled(), 'zafer ödülü ikinci kez sunuldu'); assert.match(await page.locator('.offer').innerText(), /eklendi/); await page.locator('.sheet .btn', { hasText: 'Menüye Dön' }).click(); await page.waitForSelector('.camp .btn.primary');
   /* Admin: sekiz kaydırıcı, simülasyon, limit, başarım ve prova */
   await h.open('kahraman'); assert.equal(await page.locator('.adm-body input[type="range"]').count(), 8); await h.open('sicil'); await h.k('r-kaldir').click(); await page.locator('.adm button', { hasText: 'Günlük Limitleri Sıfırla' }).click(); await page.locator('.adm button', { hasText: 'Hepsini Aç' }).click(); now = await run.saved(); assert.ok(now.reklam.kaldir); assert.equal(now.reklam.sayac.kivilcim, 0); assert.ok(now.sicil.acik.length > 15); await page.locator('.adm button', { hasText: 'Unvanlı Bant' }).click(); await page.locator('#band.show').waitFor();
-  if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await h.k('demirci').click(); await h.k('odul-kivilcim').click(); await h.until(async () => (await run.saved()).kirik > now.kirik, 'Reklamları Kaldır beklemeden vermedi'); assert.equal(await ad.count(), 0); await home();
+  if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await home(); await h.k('demirci').click(); await h.k('odul-kivilcim').click(); await h.until(async () => (await run.saved()).kirik > now.kirik, 'Reklamları Kaldır beklemeden vermedi'); assert.equal(await ad.count(), 0); await home();
   await h.k('profil').click(); await h.k('unvan').click(); await h.k('sec-ciziksiz').click(); await h.until(async () => (await run.saved()).vitrin.secili.unvan === 'ciziksiz', 'unvan takılmadı'); await home(); assert.match(await page.locator('.camp').innerText(), /Tek Çiziksiz/); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı');
   await run.close('profil'); console.log('ok: profil, Bilek Karnesi, başarım bandı, dört ödüllü yer, erken kapanış ve Admin sicili');
 }
@@ -190,7 +198,7 @@ const spills = page => page.evaluate(() => {
   const out = [], W = innerWidth, scrolls = n => { for (let p = n; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth) return true; return false; };
   if (document.documentElement.scrollWidth > W + 1) out.push(`sayfa ${document.documentElement.scrollWidth} > ${W}`);
   for (const n of document.querySelectorAll('body *')) {
-    if (n.closest('svg, canvas, .adm, .adm-tab') || !n.offsetParent || !n.textContent.trim()) continue; const own = [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()), press = n.matches('button, a'); if (!own && !press) continue;
+    if (n.closest('svg, canvas, .adm') || !n.offsetParent || !n.textContent.trim()) continue; const own = [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()), press = n.matches('button, a'); if (!own && !press) continue;
     const r = n.getBoundingClientRect(), css = getComputedStyle(n), what = `${n.tagName}.${n.className} "${n.textContent.trim().slice(0, 40)}"`; if (!r.width || css.visibility === 'hidden' || /clip|rect/.test(css.clipPath) || r.width <= 2) continue;
     if ((r.right > W + 1 || r.left < -1) && !scrolls(n)) out.push(`ekran dışı ${what}`);
     if (css.display !== 'inline' && n.scrollWidth > n.clientWidth + 2 && !scrolls(n)) out.push(`kutudan taşan ${what} ${n.scrollWidth} > ${n.clientWidth}`);
@@ -244,7 +252,7 @@ async function secondChance() {
   await h.open('savas'); await h.k('boss-1').click(); await wait(500); const left = await foe(); assert.ok(left > 10 && left <= 30, `boss %${left}`); await h.k('oda-1').click(); await page.waitForSelector('.sheet .stats'); assert.match(await h.k('odul-sans').innerText(), /where you fell/i);
   await h.k('odul-sans').click(); await page.locator('.ask.ad').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); await h.until(async () => !await page.locator('.sheet .stats').count(), 'ayağa kalkmadı'); const life = () => page.locator('.hud .bar .num').innerText().then(t => t.match(/\d[\d.,]*/g).map(x => +x.replace(/[.,]/g, '')));
   await wait(150); const [hp, max] = await life(); assert.ok(max ? Math.abs(hp / max - 0.5) < 0.03 : hp > 0, `can ${hp}/${max}`); await wait(1000); assert.equal((await life())[0], hp, 'dokunulmazken can düştü'); const now = await foe(); assert.ok(Math.abs(now - left) <= 1, `boss %${left} → %${now}`);
-  await h.open('sonsuz'); await h.k('tehlike-lav').click(); await h.until(async () => /Lava Fissure/.test(await named(page)), 'tehlike adını söylemedi'); if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await page.locator('.pause').click(); await page.waitForSelector('.sheet .btn'); await page.locator('.sheet .btn').last().click(); await h.until(async () => { if (await page.locator('.ask[open]').count()) await page.locator('.ask[open] button').last().click(); return !!await page.locator('.camp .btn.primary').count(); }, 'lobiye dönülmedi'); assert.doesNotMatch(await page.locator('body').innerText(), /Lava Fissure/);
+  await h.open('sonsuz'); await h.k('tehlike-lav').click(); await h.until(async () => /Lava Fissure/.test(await named(page)), 'tehlike adını söylemedi'); if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await page.locator('.pause').click(); await page.waitForSelector('.sheet .btn'); await page.locator('.sheet .btn', { hasText: 'Back to Menu' }).click(); await h.until(async () => { if (await page.locator('.ask[open]').count()) await page.locator('.ask[open] button').last().click(); return !!await page.locator('.camp .btn.primary').count(); }, 'lobiye dönülmedi'); assert.doesNotMatch(await page.locator('body').innerText(), /Lava Fissure/);
   await run.close('İkinci Şans'); console.log(`ok: İkinci Şans boss'u %${left} canda bıraktı; çıkışta tehlikenin adı silindi`);
 }
 

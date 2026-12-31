@@ -133,9 +133,9 @@ async function startShell(userId) {
       if (panel) openRoom({ getSave: () => save, quality, audio, feel, director, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
     } catch (e) { log.write('hata', e?.message || e); toast(txt('main.startShell.openAtlas')); }
   }
-  /* ADMIN çekmecesi de ayrı iner. Ayarlar'dan kapatılırsa düğmesi hiçbir ekranda durmaz ve açık hileler söner. */
+  /* Admin çekmecesi de ayrı iner. Ayarlar'daki düğme açar; açılışta inememişse o an yeniden denenir. */
   async function startAdmin() {
-    if (!ADMIN_MODE || admin || store.settings.get('admin') === false) return;
+    if (!ADMIN_MODE || admin) return;
     try {
       const [{ createAdmin }] = await Promise.all([import('./atlas-admin.js'), loadStyle('./css/admin.css')]); if (!alive || admin) return;
       admin = createAdmin({
@@ -144,9 +144,9 @@ async function startShell(userId) {
       });
     } catch (e) { log.write('hata', e?.message || e); }
   }
-  function flipAdmin(on) { store.settings.set('admin', on); if (on) startAdmin(); else { admin?.stop(); admin = null; } }
+  async function openAdmin() { await startAdmin(); if (!panel) return; if (admin) admin.open(); else toast(txt('main.startShell.openAdmin')); }
   function openSettingsPage() {
-    panel = openSettings({ getSave: () => save, kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, language: { now: lang(), pick(id) { chooseLang(id); openSettingsPage(); document.querySelector(`[data-k="dil-${id}"]`)?.focus({ preventScroll: true }); } }, onBack: lobby.open, test: testPanel(), admin: ADMIN_MODE ? { on: store.settings.get('admin') !== false, flip: flipAdmin } : null, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ getSave: () => save, kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, language: { now: lang(), pick(id) { chooseLang(id); openSettingsPage(); document.querySelector(`[data-k="dil-${id}"]`)?.focus({ preventScroll: true }); } }, onBack: lobby.open, test: testPanel(), admin: ADMIN_MODE ? openAdmin : null, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {

@@ -18,7 +18,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak, üç rakip, altı nitelik, Ayna'nın yansımaları | Yazıldı |
 | 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları | Yazıldı |
 | 11 | Kalibrasyon: tek parça tırmanış, ekonomi, Ayna, evrimleşmiş rakipler, kahraman seçimi ve sahneler | Yazıldı |
-| 12 | Admin Modu: test sürümünün her ekrandan açılan çekmecesi. Yeni kural yok | Yazıldı |
+| 12 | Admin Modu: test sürümünün Ayarlar'dan ve duraklatma kartından açılan çekmecesi. Yeni kural yok | Yazıldı |
 | 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve kanon hikâye özeti. Yeni kural yok | Yazıldı |
 | 14 | Mağaza ve Online kapısı: yalnızca arayüz ve kilit, ikisi de etkin değil. Yeni kural yok | Yazıldı |
 | 15 | Faz 5A: aşamalı görünürlük, on çağ arenası ve tehlikesi, ortam sesleri, Sonsuz Çember | Yazıldı |
@@ -509,7 +509,7 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 
 ## Admin Modu
 
-Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarında duran **ADMIN** düğmesiyle açılan çekmecedir. Ayarlar'daki anahtar düğmeyi bütün ekranlardan kaldırır; tercih cihazındır.
+Test sürümünde (`shell/config.js` → `ADMIN_MODE`) Ayarlar'daki **Admin Paneli** düğmesiyle açılan çekmecedir. Süren savaşa karışabilmek için aynı düğme duraklatma kartında da vardır; oyun ekranlarının kenarında hiçbir şey durmaz.
 
 - **On sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
   *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sicil ve Mağaza*: Bilek Karnesi, başarım aç-kapa ve bant denemesi, Reklamları Kaldır Simülasyonu, günlük hakların sıfırlanması, Mağaza provası anahtarı. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
@@ -519,8 +519,8 @@ Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarın
 - **Her kayıt onarımdan geçer.** `atlas/admin.js` kaydın kopyasını değiştirir ve `openSave`'den geçirir: panelin verdiği, yenilenen sayfanın açacağıyla aynıdır. Bu yüzden bayraklar tek tek değil, onları doğuran yolla birlikte yazılır;
   bir yükseltmenin tavanı da yolun izin verdiği yerdir. Yol geri gidince kırpılan takım rafta bekler, ilerleyince geri gelir.
 - **Motorun kuralı değişmez.** Savaşa her adımın iki yanından dokunulur (`fight.js` → `probe`). Kazanılan oda, kaçan boss ve ikinci yüz motorun kendi yolundan geçer; hiçbir hile açık değilken savaş bayt bayt aynıdır.
-- **Çekmece açıkken** savaş durur, sahne bekler. Geri tuşu ve Esc önce çekmeceyi kapatır; yazılan harf savaşa gitmez.
-- **Önizleme iz bırakmaz.** Sahne, bant ve sözler kaydın kopyasıyla oynar; anı kırıklarının açılması yalnızca o oturumluktur. "İlk izleyiş" seçilince "Atla" gizlidir, çıkış yine çekmecededir.
+- **Çekmece açıkken** savaş durur. Oynayan sahnenin üstünde açılmaz. Geri tuşu ve Esc önce çekmeceyi kapatır; yazılan harf savaşa gitmez.
+- **Önizleme iz bırakmaz.** Sahne, bant ve sözler kaydın kopyasıyla oynar; anı kırıklarının açılması yalnızca o oturumluktur. "İlk izleyiş" seçilince "Atla" gizlidir, sözler dokunarak geçilir.
 - **Yalnızca bu cihaz.** v2'nin sunucuya yazdığı hiçbir şey yoktur, Admin de eklemez. Test Modu açıkken değişiklikler onun kopyasında kalır, yedek yine asıl kayıttan alınır.
 - **Ayrı yüklenir.** İnmezse oyun aynen sürer, yalnızca günlüğe yazılır.
 

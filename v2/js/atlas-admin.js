@@ -1,5 +1,5 @@
 /* ============================================================================
- * atlas-admin.js — v2 Admin Modu: her ekrandan açılan çekmece. Kaydı yedekler ve geri döner; kahramanı, yolu, bayrakları ve bütün yükseltmeleri değiştirir; süren savaşa
+ * atlas-admin.js — v2 Admin Modu: Ayarlar'dan ve duraklatma kartından açılan çekmece. Kaydı yedekler ve geri döner; kahramanı, yolu, bayrakları ve bütün yükseltmeleri değiştirir; süren savaşa
  * karışır; sahneleri, bantları, konuşmaları ve sesleri tek dokunuşla oynatır. Hesap atlas/admin.js'te, görünüş shell/atlas-admin.js'tedir.
  * Yalnızca bu cihazdaki kayda dokunur: v2'nin sunucuya yazdığı hiçbir şey yoktur. İlk değişiklikten önce asıl kaydın yedeği kendiliğinden alınır.
  * ==========================================================================*/
@@ -44,8 +44,8 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
   const gallery = createShow({ getSave, quality, audio, onDraw: () => draw() });
   let duyulan = null; // Admin'in çaldığı ortamdan önceki; çekmece kapanınca geri gelir
   let held = false; // savaşı çekmece durdurdu; kapanınca o sürdürür
-  probe.before = w => before(w, set); probe.after = w => after(w, set);
-  const drawer = createDrawer({ tabs: TABS, onOpen: () => show(), onShut: () => hide(), onTab(id) { if (id !== 'gorsel') gallery.stop(); view.tab = id; draw(); } });
+  probe.before = w => before(w, set); probe.after = w => after(w, set); probe.open = () => show();
+  const drawer = createDrawer({ tabs: TABS, onShut: () => hide(), onTab(id) { if (id !== 'gorsel') gallery.stop(); view.tab = id; draw(); } });
 
   /* stay: sahneden dönülüyor, bölüm değişmesin; yoksa savaşta doğrudan Savaş açılır */
   function show(stay = false) {
@@ -76,7 +76,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
   /* run(w): '' dönerse iş yapılamamıştır, çekmece açık kalır • true: sonucu savaşın kendisi gösterir • metin: kısa bir bildirim */
   function meddle(run) { const w = inFight(); if (!w) { toast(txt('atlasAdmin.createAdmin.meddle')); return; } const said = run(w); if (!said) return; if (said !== true) toast(said); held = false; hide(false); lobby.fight().resume(); }
   const boss = share => meddle(w => { const left = setBossLife(w, share); if (left < 0) { toast(txt('atlasAdmin.createAdmin.boss')); return ''; } return true; });
-  function cheat(k, on) { set[k] = on; drawer.hot(set.olumsuz || set.tek); log(`${k}: ${on}`); }
+  function cheat(k, on) { set[k] = on; log(`${k}: ${on}`); }
 
   /* Bir çağın arenası: savaş o çağdaysa sürer, değilse çağın bir odasına girilir. id: hemen doğacak tehlike */
   function visitAge(cag, id = '') { const w = inFight(); set.tehlike = id; if (id && w && !w.plan.duel) { held = false; hide(false); lobby.fight().resume(); return; } travel((cag - 1) * 100 + 14, true); }
@@ -200,7 +200,6 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
       const forced = probe.kirik ||= {}, shards = shardsOf(s, forced), put = on => { for (const x of shards) forced[x.id] = on; lobby.refresh(); draw(); }, spots = BANNER_AT.map(n => [n, String(n)]);
       if (view.tracks === null) { view.tracks = undefined; sound(); }
       return [
-        lobby.busy() && block(txt('atlasAdmin.PAGES.sahne.0'), txt('atlasAdmin.PAGES.sahne.0.2'), acts('atla', [txt('atlasAdmin.sahne.0.0'), () => { hide(false); lobby.skip(); }, 'primary'])),
         block(txt('atlasAdmin.PAGES.sahne.1'), txt('atlasAdmin.PAGES.sahne.1.2'), picks('izle', txt('atlasAdmin.PAGES.sahne.1.3'), [[true, txt('atlasAdmin.1.0.1.2')], [false, txt('atlasAdmin.1.1.1.2')]], view.atla, v => { view.atla = v; draw(); }),
           keys('film', '', REELS.map(([ad], i) => [i, ad]), i => reel(REELS[i][1], REELS[i][2])), keys('son', txt('atlasAdmin.PAGES.sahne.1.4'), ENDING_IDS.map(id => [id, scriptOf(s, `son-${id}`).title || ENDINGS[id].ad]), id => reel([`son-${id}`], OPEN))),
         block(txt('atlasAdmin.PAGES.sahne.2'), txt('atlasAdmin.PAGES.sahne.2.2'), keys('kirik', '', shards.map(x => [x.id, txt('atlasAdmin.sahne.2.1', { a: x.bolum })]), id => { forced[id] = !shards.find(x => x.id === id).open; lobby.refresh(); draw(); }, id => shards.find(x => x.id === id).open), acts('kirik', [txt('atlasAdmin.sahne.2.0'), () => put(true)], [txt('atlasAdmin.sahne.2.0.2'), () => put(false)], [txt('atlasAdmin.sahne.2.0.3'), () => { for (const k of Object.keys(forced)) delete forced[k]; lobby.refresh(); draw(); }])),
@@ -221,8 +220,9 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
   function draw() { const s = getSave(); drawer.show(view.tab, state(s), PAGES[view.tab](s), { wide: view.tab === 'hikaye' }); }
 
   return {
+    open: () => show(),
     /* Geri tuşu: çekmece açıksa yalnızca o kapanır. */
     shut() { if (!drawer.isOpen()) return false; hide(); return true; },
-    stop() { hide(); delete probe.before; delete probe.after; delete probe.kirik; banner.hide(); air.remove(); drawer.remove(); }
+    stop() { hide(); delete probe.before; delete probe.after; delete probe.kirik; delete probe.open; banner.hide(); air.remove(); drawer.remove(); }
   };
 }

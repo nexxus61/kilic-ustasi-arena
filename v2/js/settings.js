@@ -9,7 +9,7 @@ import { runTab } from './refuge.js';
 import { RESET } from './lines.js';
 import { txt } from './core/i18n.js';
 
-/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • language: { now, pick(dil) } • test: Test Modu (side-screens.js → testCard) • admin: ADMIN düğmesi { on, flip(açık) }, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
+/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • language: { now, pick(dil) } • test: Test Modu (side-screens.js → testCard) • admin(): Admin Paneli'ni açar, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
 export function openSettings({ getSave, kit, quality, audio, feel, saveState, version, old = false, language, test = null, admin = null, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({

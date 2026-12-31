@@ -1865,7 +1865,7 @@
   "main.startAdmin": "Downloads the ADMIN drawer; if it does not come, the game goes on as it was.",
   "main.amend": "Puts the save Admin changed in place and writes it.",
   "main.restore": "Puts the backed-up save back; Test Mode closes if it was on.",
-  "main.flipAdmin": "Turns the ADMIN button on or removes it from every screen.",
+  "main.openAdmin": "Opens the Admin Panel from the button in Settings.",
   "main.openSettingsPage": "Opens the Settings page.",
   "main.startShell.remove": "Stops the game and deletes v2's traces.",
   "main.stop": "Closes the battle, the sound and the back button.",
