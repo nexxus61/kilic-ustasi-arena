@@ -63,7 +63,7 @@ export const MEMORIES = locked({ elYazisi: { bolum: 550 }, dongu1: { bolum: 650,
 export const SHARDS = locked(Object.fromEntries([[1, 550], [5, 600], [12, 650], [14, 700], [21, 750], [27, 800], [32, 850], [38, 880], [41, 920], [46, 960]].map(([dongu, bolum]) => [dongu, MEMORIES[`dongu${dongu}`]?.bolum || bolum])));
 /* Beş simge (assets/emblems/): kahramanın kendi simgesi ve yeminin üç hâli. */
 export const EMBLEMS = locked({ alaz: 'kor-kirigi', sera: 'gumus-girdap', tam: 'tam-tutulma', kirik: 'kirik-yemin', onarilmis: 'onarilmis-yemin' });
-/* Finaller ve ödülleri. Ödül yalnızca görünüştür, satılmaz; Vitrin'deki Son Mühür rafında durur. Görünüşleri son dilimde gelir. */
+/* Finaller ve ödülleri. Ödül yalnızca görünüştür, satılmaz; Son Mühür rafında durur. Görünüşleri son dilimde gelir. */
 export const LAST_SEAL = 'Kırk Yedinci Döngü — Son Mühür';
 export const ENDINGS = locked({
   affet: { ad: 'Affet', son: 'Kırk Sekizinci Şafak', odul: { unvan: ['merhametli', 'Merhametli Çelik'], giysi: ['altinCatlak', 'Altın Çatlak Zırhı'] } },

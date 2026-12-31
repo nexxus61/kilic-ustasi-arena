@@ -1,5 +1,5 @@
 /* ============================================================================
- * atlas-screen.js — Motor Odası'nın çerçevesi: başlık, beş bölümün düğmeleri ve alttan açılan işlev kartı.
+ * atlas-screen.js — Motor Odası'nın çerçevesi: başlık, altı bölümün düğmeleri ve alttan açılan işlev kartı.
  * ==========================================================================*/
 import { app, el, keyed, tool } from './ui.js';
 import { icon } from './icons.js';

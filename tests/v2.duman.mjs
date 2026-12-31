@@ -15,7 +15,7 @@ import { advanceStory, chooseHero, seeScene } from '../v2/js/core/story.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // NODE_PATH'ten gelir
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SUB = '/kilic-ustasi-arena/', DUEL_MS = 20000;
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
 /* Oyun canlıda da bir alt dizinde yaşar: kökten başlayan adres burada da kırılır. */
 const server = createServer(async (q, a) => {
@@ -26,7 +26,7 @@ const server = createServer(async (q, a) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
 
-async function open(save = null) {
+async function open(save = null, ready = '.camp .btn.primary') {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(15000);
   page.on('console', m => m.type() === 'error' && errors.push(m.text())); page.on('pageerror', e => errors.push(e.stack || String(e)));
   await ctx.route(url => url.origin !== base, r => {
@@ -38,7 +38,7 @@ async function open(save = null) {
     localStorage.setItem('kilic_ustasi_auth_v1', JSON.stringify({ access_token: 'sahte', user: { id: 'duman' }, expires_at: Date.now() / 1000 + 9e4 }));
     if (save) localStorage.setItem('kua2_save', JSON.stringify({ damga: Date.now(), veri: save }));
   }, save);
-  await page.goto(`${base}${SUB}v2/`); await page.waitForSelector('.camp .btn.primary');
+  await page.goto(`${base}${SUB}v2/`); await page.waitForSelector(ready);
   return { page, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('kua2_save') || '{}').veri), async close(what) { assert.deepEqual(errors, [], `${what}: konsol hatası`); await ctx.close(); } };
 }
 /* VUR basılı; arada ATIL ve DÖN, yön her turda döner. Kart çıkarsa "Yeniden"e, yoksa ilk düğmesine basar. Beklenen olunca veya süre bitince döner. */
@@ -53,10 +53,12 @@ async function fight(page, done, most) {
 }
 
 try {
-  /* 1 — Boş kayıt: Yemin, sonra ilk oda. */
-  const first = await open(); await first.page.click('.camp .btn.primary'); await first.page.click('[data-k="kahraman-sera"]'); await first.page.click('[data-k="yemin"]'); await first.page.click('.ask .btn.primary'); await first.page.waitForSelector('.fight .field');
+  /* 1 — Boş kayıt: açılış, seçim ve ad, sığınak, sonra ilk oda. Ortağın adı alınamaz; seçim bir daha sorulmaz. */
+  const first = await open(null, '.prologue .btn'); await first.page.click('.prologue .btn'); await first.page.click('[data-k="kahraman-sera"]');
+  await first.page.fill('#ad', 'alaz'); assert.ok(await first.page.locator('[data-k="yemin"]').isDisabled(), 'ortağın adı alınabildi'); await first.page.fill('#ad', 'Deniz'); await first.page.click('[data-k="yemin"]'); await first.page.waitForSelector('.camp .btn.primary');
+  await first.page.reload(); await first.page.waitForSelector('.camp .btn.primary'); assert.equal(await first.page.locator('.dawnless').count(), 0, 'seçim yeniden soruldu'); await first.page.click('.camp .btn.primary'); await first.page.waitForSelector('.fight .field');
   await fight(first.page, async () => (await first.saved())?.enBolum >= 1, 60000);
-  const after = await first.saved(); assert.equal(after.hikaye.seciliKarakter, 'sera'); assert.ok(after.enBolum >= 1, 'ilk oda 60 sn içinde temizlenmedi'); assert.ok(after.altin > 0, 'oda altın vermedi'); await first.close('ilk oda');
+  const after = await first.saved(); assert.equal(after.hikaye.seciliKarakter, 'sera'); assert.equal(after.hikaye.oyuncuAdi, 'Deniz'); assert.ok(after.enBolum >= 1, 'ilk oda 60 sn içinde temizlenmedi'); assert.ok(after.altin > 0, 'oda altın vermedi'); await first.close('ilk oda');
   console.log('ok: yemin edildi, ilk oda temizlendi');
 
   /* 2 — Çırak düellosu: Ayna'nın uyarıları burada çizilir. Erken biten düello yeniden açılır. */

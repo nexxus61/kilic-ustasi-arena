@@ -1,14 +1,6 @@
-/* sahneler.js — Sahne Yönetmeni'nin konuşmaları (biçimi: sema.js → POOLS.sahneler). Aynı sahnenin satırları yazıldığı sırayla oynar.
- * an: kendiliğinden oynamaz, o anda sorulur: gec (seçimi kaçıran eski kayıt) • kacis (750 zaferi) • final kimlikleri (seçimden sonra) */
+/* sahneler.js — Sahne Yönetmeni'nin konuşmaları (biçimi: sema.js → POOLS.sahneler). Açılışın sözleri paketin kendisindedir (paket.js). Aynı sahnenin satırları yazıldığı sırayla oynar.
+ * an: kendiliğinden oynamaz, o anda sorulur: kacis (750 zaferi) • final kimlikleri (seçimden sonra) */
 export const SAHNELER = [
-  { id: 'acilis-cagri', sahne: 'acilis', satir: [
-    ['anlatici', 'Çember\'in dibinde iki kişisiniz. Üstünüzde bin oda, en tepede bir Taht var.'],
-    ['anlatici', 'Yemin Kılıcı\'nı biriniz taşıyacak. Öteki sığınakta ocağı yakacak ve dönüşünü bekleyecek.']
-  ] },
-  { id: 'acilis-gec', sahne: 'acilis', an: 'gec', satir: [
-    ['anlatici', '750\'yi adını söylemeden geçtin. Orada karşına çıkan yüzü örtülüydü.'],
-    ['anlatici', 'Şimdi seçtiğin sensin. O gün örtünün altındaki, seçmediğindi.']
-  ] },
   { id: 'ihanet-kapi', sahne: 'ihanet500', satir: [
     ['anlatici', 'Büyük Kapı aralanır. Çember Anahtarı taşların üstüne düşer.'],
     ['anlatici', '{sevgili} güneyden, ağır adımlarla gelir. Kolundaki sargı yere düşer. Altında kırık yoktur.'],

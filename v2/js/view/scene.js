@@ -24,6 +24,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = Array.from({ length: GHOSTS }, () => ({ life: 0, x: 0, y: 0, face: 0 }));
   let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], ghostT = 0, ng = 0, hurt = 0, snap = true;
+  const echo = {}, echoKit = {};
   const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
 
   /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
@@ -67,6 +68,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = 'rgba(150,220,255,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
       order.sort((a, b) => a.dy_ - b.dy_);
+      if (h.act === 'ulti' && h.kit.golge) partner(h);
       for (const o of order) if (o !== h) drawEnemy(g, o, o.dx_, o.dy_, profile.trim, clock, h.kit); else if (h.hp > 0 || w.phaseT < 0.9) { if (h.hp <= 0) g.globalAlpha = 1 - w.phaseT / 0.9; else if (h.safe > 0 && h.act !== 'dash' && Math.floor(clock * 16) % 2) g.globalAlpha = 0.55; drawHero(g, h, h.dx_, h.dy_, profile.trim, w.phase === 'resim' && !calm ? clock : 0); g.globalAlpha = 1; }
       if (h.shield > 0.5 && h.hp > 0) { const s = Math.min(1, h.shield / (h.hpMax * 0.12)); g.beginPath(); g.arc(h.dx_, h.dy_, 34, -Math.PI / 2, -Math.PI / 2 + TAU * s); g.strokeStyle = 'rgba(124,196,255,0.9)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
@@ -86,6 +88,11 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     }
   };
 
+  /* Yemin'in gölgesi: ulti sürerken ortak yanında aynı hamleyi yapar. Yalnızca görüntüdür. */
+  function partner(h) {
+    Object.assign(echo, h); Object.assign(echo.kit = echoKit, h.kit); echoKit.kahraman = h.kit.golge; echoKit.kitap = 1; const side = Math.min(1, h.t * 6) * 52;
+    g.globalAlpha = 0.5; drawHero(g, echo, h.dx_ - Math.sin(h.aim) * side, h.dy_ + Math.cos(h.aim) * side, false, 0); g.globalAlpha = 1;
+  }
   /* ATIL'ın ardında kalan gölgeler. */
   function trail(h, dt) {
     ghostT -= dt;

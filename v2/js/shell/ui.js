@@ -50,6 +50,9 @@ export function page(name, title, onBack, ...children) {
   return slot;
 }
 
+/* Başlığın altındaki ince fısıltı. Yeni söz eskisinin yerini alır; '' kaldırır. */
+export function murmur(text) { const bar = app.querySelector('.page > .bar'), old = app.querySelector('.page > .murmur'); if (old?.textContent === text) return; old?.remove(); if (bar && text) bar.after(line(text, 'murmur')); }
+
 /* Yalnızca açılınca gereken sayfanın biçimi. Yüklenemezse bir daha istenebilsin diye bağlantı geri alınır. */
 const styles = {};
 export const loadStyle = href => (styles[href] ||= new Promise((done, fail) => { const link = el('link', { rel: 'stylesheet', href, onload: done, onerror() { link.remove(); delete styles[href]; fail(new Error(`${href} yüklenemedi`)); } }); document.head.append(link); }));

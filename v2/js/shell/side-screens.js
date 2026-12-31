@@ -42,13 +42,6 @@ export function showGuide({ moves, rules, foes, traits, watched, onWatch, onBack
   return { canvas: seen ? canvas : null };
 }
 
-/* ==================== SON MÜHÜR ==================== */
-/* Dört yolun rafı. v: { note, shelf: [{ ad, text, on }] } */
-export function showEndings({ title, onBack }) {
-  const main = el('div', { className: 'branch' }); page('guide', title, onBack, main);
-  return { show(v) { main.replaceChildren(card('Son Mühür', line(v.note), el('ul', { className: 'moves' }, ...v.shelf.map(x => el('li', {}, icon(x.on ? 'tamam' : 'kilit', 'ico move'), el('p', {}, el('b', { textContent: x.ad }), el('span', { textContent: x.text }))))))); } };
-}
-
 /* ==================== TEST MODU ==================== */
 /* t: { on, set: { bolum, kahraman, tam, son }, heroes: [[id, ad]], ends: [[id, ad]], start(set), stop } */
 function testCard(t) {
@@ -64,7 +57,7 @@ function testCard(t) {
 /* ==================== AYARLAR ==================== */
 const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['auto', 'Otomatik']];
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
-/* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı) }
+/* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı), restart: sıfırlama düğmesinin adı }
  * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), atlas (Motor Odası), restart, remove, readLog } — olmayan işlev çizilmez */
 export function showSettings({ feel, about, test: trial, actions, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' }), active = line('', 'note val'), save = line('', 'val'), saveNote = line(''), rows = el('ol', { className: 'log' });
@@ -83,7 +76,7 @@ export function showSettings({ feel, about, test: trial, actions, onBack }) {
       feel.buzz === null ? null : keyed(switcher('Titreşim', 'Darbe yediğinde telefon titrer.', feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button('Tam Ekran', actions.full, 'btn small', 'tam'), 'tam'))),
     card('Grafik', el('div', { className: 'stage' }, canvas), el('div', { className: 'segs', role: 'group', 'aria-label': 'Grafik kalitesi' }, ...picks), active,
       line('Otomatik, cihazına uygun seviyeyi seçer ve savaş yavaşlarsa kendisi düşürür. Elle seçtiğin seviye değişmez.')),
-    card('Kayıt', line('İlerlemen bu cihazda kendiliğinden saklanır, hiçbir yere gönderilmez.', ''), save, el('div', { className: 'line' }, keyed(button('İlerlemeyi Sıfırla', actions.restart, 'btn small danger', 'yenile'), 'sifirla'))),
+    card('Kayıt', line('İlerlemen bu cihazda kendiliğinden saklanır, hiçbir yere gönderilmez.', ''), save, el('div', { className: 'line' }, keyed(button(about.restart, actions.restart, 'btn small danger', 'yenile'), 'sifirla'))),
     el('section', { className: 'card about' }, el('h2', { textContent: 'Kılıç Ustası: Arena' }), line(`Sürüm ${about.version}`, 'val'), line('Geliştirici: Hüseyin Kadıoğlu'), line('Yazı karakteri: Grenze (SIL Open Font License)'),
       about.old && el('div', { className: 'line' }, el('a', { href: '../', className: 'btn small', textContent: 'v1.3.4\'e Dön' })), trouble));
   return {

@@ -2,6 +2,7 @@
  * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Vitrin, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
  * Çalıştırma: node --test   (Küçük bir sahte sayfa kullanır; ağa çıkmaz.)
  * ==========================================================================*/
+import { gearOf } from '../v2/js/core/gear.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -82,7 +83,7 @@ test('takılı yuvada ikon çizilir, boş yuvada delik kalır', () => {
 
 /* ==================== AYNA DÜELLOSU ==================== */
 function duel(save) {
-  let set = null, left = null; const saved = [], room = createDuelRoom({ getSave: () => save, persist: () => saved.push(JSON.stringify(save)), quality: { view: () => ({}), level: 'low' }, visit() {}, fight(x) { set = x; }, onBack() {} });
+  let set = null, left = null; const saved = [], room = createDuelRoom({ getSave: () => save, geared: () => gearOf(save), persist: () => saved.push(JSON.stringify(save)), quality: { view: () => ({}), level: 'low' }, visit() {}, fight(x) { set = x; }, onBack() {} });
   const end = phase => { const x = set.setup(), w = createBattle(x); w.phase = phase; return set.onResult(w, { again() { left = 'yine'; }, leave(to) { left = to; } }); };
   return { room, saved, end, set: () => set, left: () => left };
 }

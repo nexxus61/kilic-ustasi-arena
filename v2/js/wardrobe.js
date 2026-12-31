@@ -6,16 +6,18 @@ import { COSTUMES, STEPS, costumeAct, costumeBlocked, costumePower, raiseCostume
 import { awakeBlocked, awaken } from './core/awaken.js';
 import { wakeRow } from './arsenal.js';
 import { plainOf } from './core/gear.js';
+import { whisperOf } from './lines.js';
+import { murmur } from './shell/ui.js';
 import { showWardrobe } from './shell/wardrobe-screen.js';
 import { likeness, runGuise } from './practice.js';
 
 const NOTE = 'Altısı da eşit güçtedir, yalnızca oynayışı değiştirir. Hangi hamleyi seviyorsan onu ödüllendireni giy; değiştirmek bedavadır.';
 
-export function createWardrobe({ getSave, persist, audio, quality, visit, onward, onBack }) {
+export function createWardrobe({ getSave, mark = () => {}, persist, audio, quality, visit, onward, onBack }) {
   const ready = s => Object.keys(COSTUMES).filter(id => !costumeBlocked(s, id) || !awakeBlocked(s, 'kostum', id)).length;
   function open() {
     let looked = getSave().kostum.secili; const screen = showWardrobe({ onBack }), faces = Object.fromEntries(Object.keys(COSTUMES).map(id => [id, likeness(id, 46, getSave().hikaye.seciliKarakter || 'alaz')]));
-    visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: () => plainOf(s), power: costumePower(s.kostum.seviye[looked]) }; })); show();
+    visit(show, runGuise(screen.canvas, quality, () => { const s = getSave(); return { id: looked, kit: () => plainOf(s), power: costumePower(s.kostum.seviye[looked]) }; })); show(); murmur(whisperOf(getSave(), 'kostum'));
 
     function show() {
       const s = getSave(), { secili, seviye } = s.kostum, c = COSTUMES[looked], n = seviye[looked], stop = costumeBlocked(s, looked), price = STEPS.price[n], now = c.guc(costumePower(n));
@@ -29,8 +31,8 @@ export function createWardrobe({ getSave, persist, audio, quality, visit, onward
         }
       });
     }
-    function look(id) { looked = id; if (id !== getSave().kostum.secili && wearCostume(getSave(), id)) { persist(); audio.play('dokun'); } show(); }
-    function raise() { const s = getSave(); if (raiseCostume(s, looked)) { wearCostume(s, looked); persist(); audio.play('dovme'); } show(); }
+    function look(id) { looked = id; if (id !== getSave().kostum.secili && wearCostume(getSave(), id)) { mark('kostum'); persist(); audio.play('dokun'); } show(); }
+    function raise() { const s = getSave(); if (raiseCostume(s, looked)) { wearCostume(s, looked); mark('kostum'); persist(); audio.play('dovme'); } show(); }
   }
   return {
     open,

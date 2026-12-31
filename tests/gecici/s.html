@@ -1,6 +1,0 @@
-<!DOCTYPE html><body style="margin:0;background:#4a4048;display:grid;grid-template-columns:repeat(3,480px);gap:6px"><script type=module>
-import {createSanctuary} from '/home/user/kilic-ustasi-arena/v2/js/view/sanctuary.js';
-const E={sicak:'tam-tutulma',bos:'kirik-yemin',final_affet:'onarilmis-yemin',final_infaz:'kirik-yemin',final_muhurle:'kirik-yemin',final_reddet:''};let i=0;
-for(const [state,e] of Object.entries(E)){const c=document.createElement('canvas');c.style.cssText='width:480px;height:440px';document.body.append(c);let art=null;if(e){art=new Image;art.src='/home/user/kilic-ustasi-arena/v2/assets/emblems/'+e+'.webp';await art.decode()}
-const who=i++%2?'sera':'alaz';createSanctuary(c).draw({state,who,es:who==='sera'?'alaz':'sera',tarz:'kizil',art},480,440,{top:90,left:0,right:0,bottom:60},1.5,2.3,false)}
-</script>

@@ -8,6 +8,8 @@ import { buy, passed } from './core/unlock.js';
 import { ELEMENTS, REACTIONS, SLOTS, TRAP_RUNE, activeRunes, reachable, reactionOf, runeLock, setRune, slotOpen } from './core/runes.js';
 import { CHARMS, CHARM_SLOTS, charmLock, charmSlotOpen, setCharm } from './core/charms.js';
 import { RANK, ULTIS, powerOf, raiseUlti, rankBlocked, setUlti, ultiLock } from './core/ulti.js';
+import { oathText, whisperOf } from './lines.js';
+import { murmur } from './shell/ui.js';
 import { showRunes } from './shell/rune-screen.js';
 import { showBoons } from './shell/boon-screen.js';
 import { RANK_AT, RANKS, WAKES, awakeBlocked, awakeOpen, awaken } from './core/awaken.js';
@@ -43,7 +45,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
     const s0 = getSave(), faces = Object.keys(TRAP_RUNE).map(kind => ({ face: portrait(kind, 40), ad: TRAPS[kind].ad, el: TRAP_RUNE[kind], elAd: ELEMENTS[TRAP_RUNE[kind]].ad }));
     let slot = Math.max(0, emptySlot(s0)), looked = s0.runler.yuva[slot] || Object.keys(ELEMENTS).find(id => runeLock(s0, id) === 'al') || 'kor', watched = reachable(activeRunes(s0))[0] || 'buhar';
     const screen = showRunes({ onBack });
-    visit(show, runRune(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }))); show();
+    visit(show, runRune(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }))); show(); murmur(whisperOf(getSave(), 'run'));
 
     function show() {
       const s = getSave(), { yuva } = s.runler, live = reachable(activeRunes(s)), kit = gearOf(s), lock = runeLock(s, looked), e = ELEMENTS[looked], open = slotOpen(s, slot), here = yuva[slot] === looked;
@@ -87,8 +89,8 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       screen.show({
         gold: s.altin, shards: isUlti ? s.kirik : null, fight: onward(s), watch: { ico: id, ad: x.ad, ne: x.ne },
         tabs: [['tilsim', 'Tılsımlar'], ['ulti', 'Ulti']].map(([t, ad]) => ({ id: t, ad, on: t === tab, run() { tab = t; draw(); } })),
-        ...(isUlti ? ultiPage(s, x) : charmPage(s, x))
-      });
+        oath: isUlti && s.hikaye.seciliKarakter ? oathText(s, ulti) : null, ...(isUlti ? ultiPage(s, x) : charmPage(s, x))
+      }); murmur(whisperOf(s, isUlti ? 'ulti' : 'tilsim'));
     }
     function settle(ok, sound) { if (ok) { persist(); audio.play(sound); } draw(); }
 

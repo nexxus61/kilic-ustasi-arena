@@ -49,13 +49,16 @@ js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
+js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
+js/refuge.js  sığınağın canlı sahnesi; js/loops.js Kayıp Döngüler penceresi
 js/scenes.js  Sahne Yönetmeni: kahraman seçimi, 500 ihaneti, anılar, son yüz ve finaller. Neyin sırası geldiğini story.js söyler
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
 js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
 js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
+js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, simgeler, sözler, bantlar
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
-data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez
+data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir
 assets/audio/ iki özel müziğin yeri (şimdilik boş)
 ```
 
@@ -92,6 +95,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/showcase.js` | Vitrin: raflar, bedel ve eşikler. Hiçbir savaş dosyası onu okumaz |
 | `core/unlock.js` | Ortak açılma yolu: önce perde, sonra altın. Keseye giren altın da buradan geçer (`earn`) |
 | `core/gear.js` | Kayıttan savaş takımı (`gearOf`). Savaş kaydı bilmez, yalnızca takımı okur |
+| `core/testbed.js` | Test Modu'nun kaydı: gerçek kaydın istenen bölüme gelmiş kopyası. Hiçbir zaman saklanmaz |
 | `core/story.js` | Hikâyenin iskeleti: kahramanlar, çağlar, sahne tetikleri, anılar, finaller, `hikaye` alanının onarımı |
 | `core/fighter-kits.js` | Alaz ve Sera'nın dövüş kontratı: ortak tavanlar ve stil farkı. `gear.js` okur, savaş yalnızca takımı görür |
 | `core/instinct.js` | İki kahramanın pasifi: Kızgın Uç ve Akış |
@@ -100,13 +104,16 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/lover.js` | Sevgili (750, 1000): karşıt kitten türeyen hamleler, uyarlanma, can eşiği, kaçış, ikinci faz, mühürler |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
+| `view/kit.js`, `heroes.js`, `foes.js`, `chiefs.js` | Karakterler: ortak fırçalar, iki kahraman, rakipler, bosslar. Parça bir kez çizilir, savaşta kopyalanır; `figures.js` onları yerine ve hamlesine oturtur |
+| `view/portraits.js`, `sanctuary.js` | Büyük portreler ve sığınağın altı hâli |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
 | `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
-| `shell/scene-screen.js` | Hikâye sahnesi, kahraman seçimi ve Son Mühür. Basılı tutulan tuş sahneyi atlatmaz |
+| `shell/scene-screen.js` | Hikâye sahnesi, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sahneyi atlatmaz |
+| `shell/emblem.js`, `speech.js` | Beş simge tek yerden; konuşma balonu ve savaşı durdurmayan bant |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
@@ -292,7 +299,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Bedel ve sıra.** İlki baştan senindir; ötekileri 2, 4, 6, 8 ve 10. perdenin bossu sırayla açar. Eski kayıttaki kostüm geri alınmaz. Açmak 3, sonraki dört basamak 4, 5, 6 ve 8 Kırık'tır; altısında da aynıdır. Dördüncü basamak 20., beşincisi 35. perdeyi bekler. Basamak yalnızca kostümün kendi darbesini büyütür.
 - **Sınırlar.** Kostüm yürüyüş hızına dokunmaz; can ve kalkan `heal` ve `guardUp`'tan geçer. Darbesi kritik, rün ve ulti dolumu tetiklemez.
-- **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `figures.js` görünümü ve `effects.js` → `GUISED` efektiyle gelir.
+- **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `heroes.js` görünümü ve `effects.js` → `GUISED` efektiyle gelir.
 
 ## Günlük Görevler
 
@@ -401,7 +408,7 @@ ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
 kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
-hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, dna }   alanları STORY.md'de
+hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
 tanidik    tanıtılmış rakipler, tuzaklar ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
@@ -414,7 +421,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.
 - Şema 8'de uyanış kademeleri, 500 ve 750 bayrakları ve bugünkü `dna` yoktu: ilerleme, altın, Kırık ve bütün yükseltmeler aynen taşınır; bayraklar yoldan hesaplanır, kademeler sıfırdan, alışkanlıklar nötrden başlar.
 - Şema 7 yolu 100 bölümde bitiriyordu: ilerleme aynen taşınır, geçilmiş Ayna kademeleri korunur. O sürüm yeni kaydı açmaz, yoksa 100'den ilerisini kırpardı.
-- Şema 6'da hikâye yoktu: ilerleme aynen taşınır, kahraman seçilmemiş gelir.
+- Şema 6'da hikâye yoktu: ilerlemiş ama kahramansız kayıt saklanır (`kua2_bozuk`) ve yol baştan başlar; hiç oynanmamış kayıt açılışı görür.
 - Şema 5'te Ayna, kostüm, görev ve Vitrin yoktu: ilerleme ve varsa Kırık aynen taşınır, yeni alanlar baştan başlar. Senin olmayan kostüm ve parça ilkine döner.
 - Şema 4'te rün, tılsım, ulti ve Kırık yoktu: ilerleme aynen taşınır, yuvalar boş gelir. Perdesi geçilmemiş yuva, alınmamış element, tılsım ve ulti boşalır; senin olmayan ultinin basamağı sıfırlanır.
 - Şema 3'te Ustalık yoktu: ilerleme aynen taşınır, geçilen perdelerin puanı hazır bekler. Kazanılandan çok puan yazan kayıtta puanlar sıfırlanır, seçimler kalır.

@@ -4,6 +4,8 @@
  * ==========================================================================*/
 import { app, button, coin, el, keyed, line, tool } from './ui.js';
 import { icon } from './icons.js';
+import { emblem } from './emblem.js';
+import { createBanner } from './speech.js';
 import { moveList } from './side-screens.js';
 
 const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don'], ['ulti', 'ULTİ', 'ulti']];
@@ -18,7 +20,7 @@ export function showFight({ input, onPause, gold }) {
   const place = el('b', { className: 'place num' }), pips = el('div', { className: 'pips', role: 'img' }), track = el('div', { className: 'track-line' }, place, pips);
   const bossName = el('b'), bossLife = el('i', { className: 'life' }), bossPoise = el('i', { className: 'poise' }), bossBar = el('div', { className: 'boss', role: 'img', 'aria-label': 'Boss canı', hidden: true }, el('div', { className: 'gauge' }, bossLife, bossPoise), el('span', { className: 'boss-name' }, icon('kafa'), bossName));
   const pauseBtn = tool('dur', 'Duraklat', onPause); pauseBtn.classList.add('pause');
-  const say = el('div', { className: 'say', role: 'status', 'aria-live': 'polite' }), knob = el('i'), stick = el('div', { className: 'stick' }, knob);
+  const banner = createBanner(), say = el('div', { className: 'say', role: 'status', 'aria-live': 'polite' }), knob = el('i'), stick = el('div', { className: 'stick' }, knob);
   const keys = Object.fromEntries(ACTS.map(([id, name, ico]) => {
     const fill = el('i'), b = el('button', { type: 'button', className: `act ${id}`, tabIndex: -1 }, fill, icon(ico), el('span', { textContent: name }));
     input.bindButton(b, id);
@@ -26,7 +28,7 @@ export function showFight({ input, onPause, gold }) {
   }));
   const pad = el('div', { className: 'pad' }, stick, ...Object.values(keys).map(k => k.b)); pad.hidden = !touch;
   const ulti = keys.ulti.b; ulti.hidden = true; if (!touch) { ulti.classList.add('solo'); ulti.lastChild.textContent = 'Q'; } // dokunmatik değilse düğmesi tek başına durur: doluluğu oradan görünür
-  const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, pad, !touch && ulti);
+  const root = el('div', { className: 'fight' }, canvas, el('div', { className: 'hud' }, el('div', { className: 'top' }, bar, purseBox, pauseBtn), el('div', { className: 'under' }, track, bossBar)), say, banner.node, pad, !touch && ulti);
   let sheet = null, resume = null, onShut = null, rest = null, sayTimer = 0, last = {};
   input.bindStick(canvas, {
     accepts: e => e.clientX < root.clientWidth * 0.55,
@@ -52,7 +54,7 @@ export function showFight({ input, onPause, gold }) {
     box.onkeydown = e => { if (e.key === 'Enter' && !e.repeat && e.target === box && !row.inert) { e.preventDefault(); row.querySelector('.btn').click(); } };
   }
   return {
-    canvas, touch,
+    canvas, touch, banner,
     /* Düğmelerin payı arenadan ayrılır: dikeyde altta, yatayda iki yanda. Kahraman parmağın altında kalmaz. */
     insets() {
       const w = root.clientWidth, h = root.clientHeight, tall = h > w, top = root.querySelector('.hud').offsetHeight;
@@ -80,9 +82,9 @@ export function showFight({ input, onPause, gold }) {
     cool(id, left) { const k = keys[id], v = Math.round(left * 50) / 50; if (k.left === v) return; k.left = v; k.fill.style.transform = `scaleY(${v})`; k.b.classList.toggle('ready', v === 0); },
     /* Çift Adım: kaç atılış hazır */
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
-    /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. */
-    ulti(id, ad) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
-    say(big, small = '', ms = 1600) { say.replaceChildren(el('strong', { textContent: big }), ...(small ? [el('span', { textContent: small })] : [])); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
+    /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. badge: dolunca yanan yemin simgesi */
+    ulti(id, ad, badge) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.emblem')?.remove(); if (badge) ulti.prepend(emblem(badge)); ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
+    say(big, small = '', ms = 1600) { say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
     /* Yeni rakip veya tuzak kartı. tag: üstündeki etiket • scene: sahnenin sözlü tarifi • moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
     meet({ tag, ad, scene, about, moves, play, onStart }) {
       const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': scene });
@@ -103,15 +105,16 @@ export function showFight({ input, onPause, gold }) {
     /* Son darbeden sonra ekran kararır; kutlama yoktur. */
     hush() { root.classList.add('hush'); },
     /* still: kutlamasız kart • gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
-    result({ won, still, heading, record, gains, rows, notes, actions }) {
+    result({ won, still, heading, record, gains, rows, notes, whisper, actions }) {
+      banner.hide();
       root.classList.remove('hush'); open(`end ${still ? 'still' : won ? 'won' : 'lost'}`, heading, [
         el('div', { className: 'verdict' }, icon(still ? 'kirik' : won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
         gains.length ? el('ul', { className: 'gains' }, ...gains.map(g => el('li', {}, g.ico === 'altin' ? coin(g.value) : el('b', { className: 'num' }, icon(g.ico), String(g.value)), el('small', { textContent: g.label })))) : null,
-        ...notes.map(n => n && line(n)),
+        ...notes.map(n => n && line(n)), whisper && line(whisper, 'murmur'),
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))
       ], actions.map(([text, run, ico], i) => button(text, run, i ? 'btn' : 'btn primary', ico)), true);
     },
     close,
-    leave() { clearTimeout(sayTimer); close(); document.documentElement.classList.remove('fighting'); root.remove(); }
+    leave() { clearTimeout(sayTimer); banner.hide(); close(); document.documentElement.classList.remove('fighting'); root.remove(); }
   };
 }

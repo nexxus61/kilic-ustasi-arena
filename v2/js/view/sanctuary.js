@@ -39,7 +39,7 @@ function sky(c, m, [x, y, w]) {
   else { ink(c, `M${x},0 L${x},-26 L-150,-44 L-96,-20 L-30,-58 L34,-24 L92,-50 L160,-18 L${x + w},-34 L${x + w},0 Z`, '#12141b', null); ink(c, `M${x},0 L${x},-10 L-90,-22 L-20,-8 L70,-26 L${x + w},-8 L${x + w},0 Z`, '#0d0f15', null); }
 }
 /* İnfazdan sonra duvarın üstü çökmüştür: arkasında karanlık gök. */
-function ruin(c, m, box) { const [x, y, w] = box; sky(c, m, box); c.save(); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, -190); for (const [px, py] of [[-190, -196], [-168, -150], [-140, -162], [-120, -128], [-84, -140], [-62, -118], [60, -116], [84, -146], [112, -138], [136, -176], [170, -168], [196, -214]]) c.lineTo(px, py); c.lineTo(x + w, -230); c.lineTo(x + w, 0); c.closePath(); c.save(); c.clip(); wall(c, m, box); c.restore(); c.strokeStyle = EDGE; c.lineWidth = 3; c.stroke(); c.restore(); }
+function ruin(c, m, box) { const [x, , w] = box; sky(c, m, box); c.save(); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, -190); for (const [px, py] of [[-190, -196], [-168, -150], [-140, -162], [-120, -128], [-84, -140], [-62, -118], [60, -116], [84, -146], [112, -138], [136, -176], [170, -168], [196, -214]]) c.lineTo(px, py); c.lineTo(x + w, -230); c.lineTo(x + w, 0); c.closePath(); c.save(); c.clip(); wall(c, m, box); c.restore(); c.strokeStyle = EDGE; c.lineWidth = 5; c.stroke(); c.strokeStyle = '#5a6480'; c.lineWidth = 1.6; c.stroke(); c.restore(); }
 function hearth(c, m) {
   const stone = pale(m.duvar, 0.14), g = c.createLinearGradient(-60, -120, 60, 0); g.addColorStop(0, pale(stone, 0.14)); g.addColorStop(1, dark(stone, 0.3));
   ink(c, 'M-62,0 L-62,-92 L-54,-104 L54,-104 L62,-92 L62,0 Z', g, EDGE, 2.6); ink(c, 'M-40,0 L-40,-52 Q-38,-82 0,-84 Q38,-82 40,-52 L40,0 Z', '#120a10', EDGE, 2.6);
@@ -51,7 +51,7 @@ function hearth(c, m) {
   if (m.ates === 0) for (let i = 0; i < 9; i++) disc(c, -26 + i * 6.4, -1, 2.6 + noise(i) * 2.4, '#4a4a55', null);
 }
 function anvil(c, m, who, tarz) {
-  c.save(); c.translate(72, 6); c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 2, 30, 6, 0, 0, TAU); c.fill();
+  const alone = !m.ortak; c.save(); if (alone) { c.translate(-104, 12); c.scale(1.24, 1.24); } else c.translate(72, 6); // tek kalınca örs, ortağın yerindedir c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 2, 30, 6, 0, 0, TAU); c.fill();
   ink(c, 'M-15,0 L-17,-24 L17,-24 L15,0 Z', '#4b3226', EDGE, 2.2); seam(c, 'M-16,-17 L16,-17 M-15.4,-7 L15.4,-7', '#2a1b16', 2); const g = c.createLinearGradient(-20, -52, 20, -24); g.addColorStop(0, '#8b8c9a'); g.addColorStop(0.5, '#565764'); g.addColorStop(1, '#2f303a');
   ink(c, 'M-36,-47 Q-24,-51 -14,-51 L24,-51 L24,-43 Q12,-41 10,-33 L15,-24 L-15,-24 L-10,-33 Q-12,-41 -22,-42 Q-31,-42 -36,-47 Z', g, EDGE, 2.4); seam(c, 'M-29,-47.6 L22,-49', 'rgba(255,255,255,0.45)', 1.6);
   if (m.ors) { c.translate(-31, -56); c.rotate(-Math.PI / 2 + 0.03); c.scale(0.66, 0.66); restingBlade(c, who, tarz, m.ors === 'kirik'); } c.restore();
@@ -65,9 +65,9 @@ function daylight(c, [x, y, w]) {
   for (const [px, py, k] of [[-86, -150, 1], [96, -162, -1], [-150, -108, 1]]) { c.save(); c.translate(px, py); const g = c.createLinearGradient(0, 0, 60 * k, 170); g.addColorStop(0, 'rgba(255,236,176,0.42)'); g.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-4, -26); c.lineTo(8, 22); c.lineTo(84 * k + 24, 190); c.lineTo(84 * k - 46, 190); c.closePath(); c.fill(); seam(c, 'M-6,-34 L4,-20 L-3,-6 L7,8 L1,24 M4,-20 L16,-26 M7,8 L-8,14', '#c98a2c', 5.4); seam(c, 'M-6,-34 L4,-20 L-3,-6 L7,8 L1,24 M4,-20 L16,-26 M7,8 L-8,14', '#fff3c4', 2.6); c.restore(); }
 }
 /* Ortağın bıraktığı sargı */
-function bandage(c) { c.save(); c.translate(-SPOT + 8, 10); c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(4, 3, 40, 6, 0, 0, TAU); c.fill(); ink(c, 'M-34,2 Q-22,-9 -8,-2 Q6,6 18,-3 Q30,-10 40,0 L36,5 Q28,-3 19,3 Q6,12 -10,4 Q-22,-2 -30,7 Z', '#efe9de', EDGE, 1.8); ink(c, 'M-12,-3 Q-16,-13 -4,-14 Q9,-13 6,-4 Q3,3 -4,1 Z', '#f7f3ea', EDGE, 1.8); seam(c, 'M-7,-10 Q0,-12 2,-7 Q1,-2 -5,-4 M20,-2 L24,2 M28,-6 L31,0 M-22,-4 L-20,2', '#b5a998', 1.2); ink(c, 'M10,2 l5,-1.6 l2,2.6 l-5,1.8 Z', '#8f3a34', null); c.restore(); }
+function bandage(c) { c.save(); c.translate(-30, 26); c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(4, 3, 40, 6, 0, 0, TAU); c.fill(); ink(c, 'M-34,2 Q-22,-9 -8,-2 Q6,6 18,-3 Q30,-10 40,0 L36,5 Q28,-3 19,3 Q6,12 -10,4 Q-22,-2 -30,7 Z', '#efe9de', EDGE, 1.8); ink(c, 'M-12,-3 Q-16,-13 -4,-14 Q9,-13 6,-4 Q3,3 -4,1 Z', '#f7f3ea', EDGE, 1.8); seam(c, 'M-7,-10 Q0,-12 2,-7 Q1,-2 -5,-4 M20,-2 L24,2 M28,-6 L31,0 M-22,-4 L-20,2', '#b5a998', 1.2); ink(c, 'M10,2 l5,-1.6 l2,2.6 l-5,1.8 Z', '#8f3a34', null); c.restore(); }
 /* Yere düşmüş, ikiye bölünmüş mühür */
-function broken(c, art) { if (!art) return; for (const s of [-1, 1]) { c.save(); c.translate(-74 + s * 17, 16 + s * 3); c.scale(1, 0.38); c.rotate(s * 0.34); c.globalAlpha = 0.8; c.beginPath(); c.rect(s < 0 ? -34 : 0, -34, 34, 68); c.clip(); c.drawImage(art, -32, -32, 64, 64); c.restore(); } }
+function broken(c, art) { if (!art) return; for (const s of [-1, 1]) { c.save(); c.translate(-16 + s * 17, 24 + s * 3); c.scale(1, 0.38); c.rotate(s * 0.34); c.globalAlpha = 0.8; c.beginPath(); c.rect(s < 0 ? -34 : 0, -34, 34, 68); c.clip(); c.drawImage(art, -32, -32, 64, 64); c.restore(); } }
 
 /* ==================== SAHNE ==================== */
 const glowOf = (r, color) => { const img = document.createElement('canvas'); img.width = img.height = r * 2; const c = img.getContext('2d'), g = c.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, `rgba(${color},0.8)`); g.addColorStop(0.4, `rgba(${color},0.26)`); g.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g; c.fillRect(0, 0, r * 2, r * 2); return img; };
@@ -76,25 +76,25 @@ const TONGUES = [[-20, 30, 9, 5.1], [-9, 46, 12, 4.2], [3, 58, 13, 3.6], [14, 42
 function fire(g, t, power) {
   for (const [color, k] of FLAME) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < TONGUES.length; i++) { const [x, h, w, v] = TONGUES[i], top = h * k * power * (0.84 + 0.16 * Math.sin(t * v + i * 2)), lean = Math.sin(t * v * 0.6 + i) * 4, half = w * (0.4 + k * 0.6); g.moveTo(x - half, -4); g.quadraticCurveTo(x - half * 0.9, -4 - top * 0.55, x + lean, -6 - top); g.quadraticCurveTo(x + half * 0.9, -4 - top * 0.55, x + half, -4); } g.fill(); }
 }
-/* look: { state, who, es, tarz, art } • art: mührün görüntüsü (yüklenene kadar null) */
+
 export function createSanctuary(canvas) {
   const g = canvas.getContext('2d'); let key = '', back = null, me = null, mate = null, warm = null, view = null, m = MOODS.sicak;
   const drop = img => { if (img) img.width = img.height = 1; };
-  function build(look, W, H, v) {
+  function build(look, art, W, H, v) {
     [back, me, mate, warm].forEach(drop); mate = null; m = MOODS[look.state] || MOODS.sicak; view = v;
     back = document.createElement('canvas'); back.width = W; back.height = H; const c = back.getContext('2d'), { z, x, y } = v, box = [-x / z, -y / z, W / z, H / z]; c.lineJoin = c.lineCap = 'round'; c.setTransform(z, 0, 0, z, x, y);
     if (m.gok === 'ruzgar') sky(c, m, box); else if (m.gok) ruin(c, m, box); else wall(c, m, box); floor(c, m, box);
-    if (m.gun) daylight(c, box); if (m.taht) throne(c); if (m.ates >= 0) hearth(c, m); if (look.art && m.ates > 0) { c.save(); c.globalAlpha = 0.96; c.drawImage(look.art, -33, -184, 66, 66); c.restore(); }
-    if (m.yarim) broken(c, look.art); if (m.ates >= 0) anvil(c, m, look.who, look.tarz); if (m.sargi) bandage(c);
+    if (m.gun) daylight(c, box); if (m.taht) throne(c); if (m.ates >= 0) hearth(c, m); if (art && m.ates > 0) { c.save(); c.globalAlpha = 0.96; c.drawImage(art, -33, -184, 66, 66); c.restore(); }
+    if (m.yarim) broken(c, art); if (m.ates >= 0) anvil(c, m, look.who, look.tarz); if (m.sargi) bandage(c);
     const px = Math.min(6, z); me = bakeFigure(look.who, { tarz: look.tarz, kol: m.sen }, px); if (m.ortak) mate = bakeFigure(look.es, { kol: m.ortak }, px); warm = glowOf(128, m.isik);
   }
   const spot = side => (m.gok === 'ruzgar' ? 0 : side * SPOT * (m.gun ? 0.92 : 1));
   function body(img, side, t, flip) { const [fx, fy, fw, fh] = FIGURE, x = spot(side), k = 1 + Math.sin(t * 1.7 + side) * 0.006; g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(x, 9, 42, 8, 0, 0, TAU); g.fill(); const { z, x: ox, y: oy } = view; g.setTransform(flip ? -z : z, 0, 0, z * k, ox + x * z, oy + 10 * z); g.drawImage(img, fx, fy, fw, fh); g.setTransform(z, 0, 0, z, ox, oy); }
   return {
-    /* cw, ch: CSS pikseli • inset: başlığın ve menünün örttüğü pay */
-    draw(look, cw, ch, inset, ratio, t, calm) {
+    /* look: { state, who, es, tarz } • art: mührün görüntüsü, inene kadar null • cw, ch: CSS pikseli • inset: başlığın ve menünün örttüğü pay */
+    draw(look, art, cw, ch, inset, ratio, t, calm) {
       const W = Math.round(cw * ratio), H = Math.round(ch * ratio), w = cw - inset.left - inset.right, h = Math.max(60, ch - inset.top - inset.bottom), z = Math.min(clamp(h / 232, 0.36, 1.9), w / 340) * ratio, v = { z, x: (inset.left + w / 2) * ratio, y: (inset.top + h) * ratio - 16 * z };
-      const now = [W, H, Math.round(v.z * 100), Math.round(v.x), Math.round(v.y), look.state, look.who, look.tarz, !!look.art].join(); if (now !== key) { key = now; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } build(look, W, H, v); }
+      const now = [W, H, Math.round(v.z * 100), Math.round(v.x), Math.round(v.y), look.state, look.who, look.tarz, !!art].join(); if (now !== key) { key = now; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } build(look, art, W, H, v); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.setTransform(view.z, 0, 0, view.z, view.x, view.y);
       const beat = calm ? 0.9 : 0.86 + 0.08 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 11.9);
       if (m.ates === 2) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * beat; g.drawImage(warm, -170, -210, 340, 340); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; fire(g, calm ? 1 : t, 1); }

@@ -18,18 +18,19 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
 /* setup(): createBattle ayarları, her başlangıçta yeniden okunur • gold(): eldeki altın (yoksa sayaç çizilmez) • lessons: { bölüm: ipucu }
  * known(ad), onMeet(ad): rakip veya tuzak daha önce tanıtıldı mı, tanıtıldı • onBegin(w): savaş kuruldu, haberleri dinlenebilir • onRoom(w, bölüm, iz), onPause(w), onLost(w): kaydın işleneceği anlar
  * interlude(an, bölüm): 'oda' veya 'temiz' anının sahnesi; işlev verirse savaş durur, bitince çağrılan sürdürür • hushed(bölüm): bu zafer sessizdir • stance(): tanıtım kartında dövüşen kahramanın takımı • bossOf(boss): bossun ekrandaki adı
- * onResult(w, { again, leave }): { heading, record, gains, rows, news, note, actions } • onLeave(): ekran kapandı */
-export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, interlude = () => null, hushed = () => false, stance, bossOf = chief => chief?.ad || '', onResult, onLeave, input, audio, quality, feel }) {
+ * wordsOf(bölüm, 'entry' | 'defeat'): bossun bandı { ad, text, ms } veya null • oathOf(ulti, basıldı mı): ultinin yemini, söylenmeyecekse null
+ * onResult(w, { again, leave }): { heading, record, gains, rows, news, whisper, note, actions } • onLeave(): ekran kapandı */
+export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, interlude = () => null, hushed = () => false, stance, bossOf = chief => chief?.ad || '', wordsOf = () => null, oathOf = () => null, onResult, onLeave, input, audio, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold });
   const scene = createScene(screen.canvas, { calm, steady: () => !feel.on('sarsinti'), floor: () => ({ ayna: !!w?.plan.duel, cag: w?.plan.cag, amblem: w?.hero.kit.style?.amblem }) });
-  let w, met, paused = false, seed = Date.now() % 2147483647, raf = 0, last = 0, debt = 0, freeze = 0, slow = 0, over = 0, running = false, ended = false, stopped = false, hush = false;
+  let w, met, paused = false, seed = Date.now() % 2147483647, raf = 0, last = 0, debt = 0, freeze = 0, slow = 0, over = 0, running = false, ended = false, stopped = false, hush = false, words = false; // words: bossun son sözü akıyor, sonuç kartı onu bekler
 
   function begin() {
     seed = (seed * 16807 + 11) % 2147483647;
     w = createBattle({ ...setup(), seed }); onBegin(w); met = new Set();
-    debt = freeze = slow = over = 0; ended = hush = false;
-    input.clear(true); screen.close(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad); layout(); run();
+    debt = freeze = slow = over = 0; ended = hush = words = false;
+    input.clear(true); screen.close(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad, own && oathOf(own.id, false)?.emblem); layout(); run();
   }
   function layout() {
     if (stopped) return;
@@ -53,7 +54,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     while (running && debt >= TICK && freeze <= 0) { debt -= TICK; input.tick(TICK * 1000); step(w, input); react(); }
     scene.draw(w, Math.min(1, debt / TICK), dt);
     show();
-    if (running && isOver(w) && !ended && (over += dt) > (w.phase === 'lost' ? 1.1 : hush ? 1.2 : 0.4)) finish();
+    if (running && isOver(w) && !ended && (over += dt) > (w.phase === 'lost' ? 1.1 : hush ? 1.2 : words ? 2 : 0.4)) finish();
   }
   function show() {
     const h = w.hero, { dash, spin, has } = h.kit;
@@ -80,8 +81,10 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
       slow = slowOf(e) || slow;
       if (e.type === 'yara') feel.buzz(35); if (e.type === 'ulti_hazir') feel.buzz(20);
       if (e.type === 'oda') enter(e.room);
+      if (e.type === 'ulti') { const vow = oathOf(e.id, true); if (vow && !screen.banner.busy()) screen.banner.show({ emblem: vow.emblem, ad: `${vow.yemin}: ${vow.ad}`, text: vow.soz }, 2200); }
       if (e.type === 'yenilgi') { feel.buzz([60, 50, 120]); onLost(w); } // hemen: sonuç ekranını beklemeden kapatan yenilgiden kaçamasın
       if (e.type === 'temiz') {
+        const bye = wordsOf(e.bolum, 'defeat'); if (bye) { words = true; screen.banner.show(bye, bye.ms); }
         if (gold) screen.gold(gold());
         if (quality.settle()) layout(); // çözünürlük yalnızca iki oda arasında değişir
       }
@@ -95,7 +98,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     here.forEach(id => met.add(id));
     const opening = bolum > 100 && bolum % 100 === 1; // yeni çağın ilk odası
     const trait = w.plan.rooms[room].marks?.flat().find(id => id && !known(id)); // yeni nitelik kart açmaz, odanın başında bir satırla tanıtılır
-    const greet = () => { if (trait) onMeet(trait); const tip = trait ? `${TRAITS[trait].ad}: ${TRAITS[trait].ne}` : stranger ? '' : boss ? habitLine(w.enemies.find(e => e.cfg.sevgili)?.cfg.aliskanlik) || bossTip(w.act, w.plan.rooms[room].chief) || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); screen.say(boss ? bossName() : opening ? AGE_NAMES[w.plan.cag - 1] : name, tip, tip ? 5200 : 1400); };
+    const greet = () => { if (trait) onMeet(trait); const tip = trait ? `${TRAITS[trait].ad}: ${TRAITS[trait].ne}` : stranger ? '' : boss ? habitLine(w.enemies.find(e => e.cfg.sevgili)?.cfg.aliskanlik) || bossTip(w.act, w.plan.rooms[room].chief) || TIPS[chief] : lessons[bolum] || (!w.act && fresh ? `${nameOf(fresh)}: ${TIPS[fresh]}` : ''); const hail = boss && wordsOf(bolum, 'entry'); if (hail) screen.banner.show(hail, hail.ms); screen.say(hail ? '' : boss ? bossName() : opening ? AGE_NAMES[w.plan.cag - 1] : name, tip, tip ? 5200 : 1400); }; // bant bossun adını zaten söyler
     const meet = () => { if (stranger) introduce(stranger, greet); else greet(); }, tale = bolum && interlude('oda', bolum); // odada en çok bir kart: ötekini sonraki oda tanıtır
     if (tale) aside(tale, () => { run(); meet(); }); else meet();
   }
@@ -134,7 +137,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     const time = `${Math.floor(w.time / 60) ? `${Math.floor(w.time / 60)} dk ` : ''}${Math.floor(w.time % 60)} sn`;
     screen.result({
       heading: out.heading || (won ? 'Kazandın' : 'Yenildin'), record: out.record, still: out.still,
-      won, gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${calledOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
+      won, whisper: out.whisper || '', gains: out.gains || [], rows: [...out.rows, ['Süre', time], ['Yediğin darbe', worst.length ? worst.map(([role, n]) => `${calledOf(role)} × ${n}`).join(', ') : 'Hiç'], ['Kusursuz kaçınma', String(s.perfect)], ['İsabet', s.swings ? `%${Math.round((s.swings - s.missed) / s.swings * 100)}` : '–']],
       notes: [out.news, out.note, !won && worst.length ? `${calledOf(worst[0][0])}: ${worst[0][0] === 'bekci' && bossTip(w.act, w.plan.rooms[w.room].chief) || TIPS[worst[0][0]]}` : ''], actions: [...out.actions, ['Menüye Dön', () => leave()]]
     });
   }
