@@ -2,7 +2,7 @@
  * main.js — v2'nin giriş noktası: kapı, kayıt, ayarlar ve sayfanın yaşam döngüsü. Oyunun ekranlarını lobby.js yönetir.
  * Kapı açılmadan menü kurulmaz ve cihaza hiçbir şey yazılmaz.
  * ==========================================================================*/
-import { SAVE_KEY, V2_VERSION } from './shell/config.js';
+import { ADMIN_MODE, SAVE_KEY, V2_VERSION } from './shell/config.js';
 import { SESSION_KEY, checkAdmin, sameUser } from './shell/gate.js';
 import { createStore } from './shell/store.js';
 import { hasTraces, installWorker, wipeTraces } from './shell/traces.js';
@@ -20,7 +20,8 @@ import { openSettings } from './settings.js';
 import { openBest, openSave, resetSave } from './core/save.js';
 import { plainOf } from './core/gear.js';
 import { testSave } from './core/testbed.js';
-import { ENDINGS, HEROES, stranded } from './core/story.js';
+import { EMBLEMS, ENDINGS, HEROES, stranded } from './core/story.js';
+import { emblemArt } from './shell/emblem.js';
 import { RESET, SCORE } from './lines.js';
 import { renew } from './practice.js';
 import { createDirector } from './director.js';
@@ -53,7 +54,8 @@ window.addEventListener('pageshow', e => { if (e.persisted) reload(); });
 /* ==================== KABUK ==================== */
 async function startShell(userId) {
   const worker = installWorker(sw, SCOPE);
-  let save = null, panel = null, lobby = null, alive = true; // alive: v2 bu sayfada hâlâ kurulu
+  let save = null, panel = null, lobby = null, admin = null, deep = false, alive = true; // alive: v2 bu sayfada hâlâ kurulu
+  const probe = {}; // Admin'in savaşa ve sayfalara geçici müdahalesi; boşken hiçbir şey değişmez
   let real = null, trial = null; // Test Modu açıkken gerçek kayıt burada bekler, `save` saklanmayan kopyadır
   let ahead = false; // kaydı daha yeni bir v2 yazmış: sıfırlanmadıkça üstüne yazılmaz
 
@@ -113,8 +115,20 @@ async function startShell(userId) {
       if (panel) openRoom({ getSave: () => save, quality, audio, feel, director, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
     } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
   }
+  /* ADMIN çekmecesi de ayrı iner. Ayarlar'dan kapatılırsa düğmesi hiçbir ekranda durmaz ve açık hileler söner. */
+  async function startAdmin() {
+    if (!ADMIN_MODE || admin || store.settings.get('admin') === false) return;
+    try {
+      const [{ createAdmin }] = await Promise.all([import('./atlas-admin.js'), loadStyle('./css/admin.css')]); if (!alive || admin) return;
+      admin = createAdmin({
+        getSave: () => save, own: () => real || save, testing: () => !!real, amend(next) { save = next; persist(true); panel?.showSave(); }, restore(next) { real = trial = null; ahead = false; save = next; persist(true); }, store: store.vault,
+        lobby, director, audio, music, feel, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
+      });
+    } catch (e) { log.write('hata', e?.message || e); }
+  }
+  function flipAdmin(on) { store.settings.set('admin', on); if (on) startAdmin(); else { admin?.stop(); admin = null; } }
   function openSettingsPage() {
-    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, test: testPanel(), actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, test: testPanel(), admin: ADMIN_MODE ? { on: store.settings.get('admin') !== false, flip: flipAdmin } : null, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {
@@ -123,15 +137,16 @@ async function startShell(userId) {
     stop();
     showRemoved(await wipeTraces({ store, storage, ...browser }), reload);
   }
-  function stop() { alive = false; back.set(false); lobby?.stop(); lobby = panel = null; audio.suspend(); }
+  function stop() { alive = false; admin?.stop(); admin = null; back.set(false); lobby?.stop(); lobby = panel = null; audio.suspend(); }
 
-  const back = createBack(() => !!lobby?.back());
+  const back = createBack(() => !!admin?.shut() || !!lobby?.back());
   lobby = createLobby({
     getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, director, log: text => log.write('oyun', text),
-    onSettings: openSettingsPage,
-    onScreen: deep => back.set(deep)
+    onSettings: openSettingsPage, probe,
+    onScreen(on) { deep = on; back.set(on); }
   });
-  lobby.open();
+  lobby.open(); startAdmin();
+  setTimeout(() => { if (alive) Object.values(EMBLEMS).forEach(emblemArt); }, 2000); // henüz görülmemiş simge de önbelleğe girsin: internetsiz açılan sahnede eksik kalırdı
 
   /* ==================== YAŞAM DÖNGÜSÜ ==================== */
   input.listen(window, () => !!lobby?.fight()?.active()); // menüde ve duraklatmada tuşlar sayfanındır

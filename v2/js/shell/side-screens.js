@@ -59,7 +59,7 @@ const CHOICES = [['low', 'Düşük'], ['med', 'Orta'], ['high', 'Yüksek'], ['au
 export const LEVEL_NAME = Object.fromEntries(CHOICES);
 /* feel: { sound, shake, buzz (null: cihaz desteklemiyor) } • about: { version, old (v1.3.4'e dönüş bağlantısı var mı), restart: sıfırlama düğmesinin adı }
  * actions: { set(ad, açık), testAudio, choose, full (null: desteklenmiyor), atlas (Motor Odası), restart, remove, readLog } — olmayan işlev çizilmez */
-export function showSettings({ feel, about, test: trial, actions, onBack }) {
+export function showSettings({ feel, about, test: trial, admin, actions, onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Grafik kalitesi önizlemesi' }), active = line('', 'note val'), save = line('', 'val'), saveNote = line(''), rows = el('ol', { className: 'log' });
   const picks = CHOICES.map(([id, name]) => pickable(button(name, () => actions.choose(id), 'seg'), false, `kalite-${id}`));
   const sound = switcher('Ses', '', feel.sound, on => { actions.set('ses', on); test.disabled = !on; }), test = keyed(button('Sesi Dene', actions.testAudio, 'btn small', 'ses'), 'ses-dene'); test.disabled = !feel.sound; keyed(sound, 'ses');
@@ -71,6 +71,7 @@ export function showSettings({ feel, about, test: trial, actions, onBack }) {
   };
   page('settings', 'Ayarlar', onBack,
     actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: 'Motor Odası' }), line('Oynamak yerine oyunun içini gör: neyin neye bağlı olduğunu, bütün hesapları, düğmeleri ve zorluğu.')), keyed(button('Motor Odasına Geç', actions.atlas, 'btn primary', 'motor'), 'motor')),
+    admin && card('Admin Modu', keyed(switcher('ADMIN düğmesi', 'Ekranın sol kenarında durur. Kaydı yedekler, istediğin bölüme götürür, her yükseltmeyi, sahneyi ve sesi denetir.', admin.on, admin.flip), 'admin')),
     trial && testCard(trial),
     card('Ses ve his', sound, keyed(switcher('Ekran sarsıntısı', 'Sert darbelerde ekran sarsılır.', feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
       feel.buzz === null ? null : keyed(switcher('Titreşim', 'Darbe yediğinde telefon titrer.', feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button('Tam Ekran', actions.full, 'btn small', 'tam'), 'tam'))),

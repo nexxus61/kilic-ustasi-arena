@@ -83,11 +83,11 @@ export const freshStory = () => ({
   seciliKarakter: null, oyuncuAdi: '', oyuncuAdiKilitli: false, kitap: 1, lobiDurumu: 'sicak', acilanAnilar: [], finalSecimi: null, kopru: false, ihanetGecildi: false, lobiDonusumuGoruldu: false, ilkYuzlesmeGecildi: false, sohbet: { duyulan: [], kalan: 0 }, yalnizUlti: false,
   sahne: Object.fromEntries(Object.keys(SCENES).map(id => [id, false])), dna: freshDna()
 });
-/* Oyuncunun yazdığı ad: görünmez ve yön değiştiren karakterler atılır. Uymayan ad '' olur, varsayılan kullanılır. */
+/* Oyuncunun yazdığı ad: görünmez ve yön değiştiren karakterler ile yer tutucunun ayraçları atılır. Uymayan ad '' olur, varsayılan kullanılır. */
 export const NAME = Object.freeze({ min: 2, max: 20 });
 export function cleanName(text) {
   if (typeof text !== 'string') return '';
-  const plain = text.slice(0, 200).replace(/\s+/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u034F\u115F\u1160\u17B4\u17B5\u2800\u3164\uFFA0]/gu, '').normalize('NFC').replace(/ +/g, ' ').trim();
+  const plain = text.slice(0, 200).replace(/[{}]/g, '').replace(/\s+/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u034F\u115F\u1160\u17B4\u17B5\u2800\u3164\uFFA0]/gu, '').normalize('NFC').replace(/ +/g, ' ').trim();
   const name = [...plain].slice(0, NAME.max).join('').trim();
   return [...name].length < NAME.min ? '' : name;
 }

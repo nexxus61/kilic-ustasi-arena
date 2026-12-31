@@ -1,0 +1,35 @@
+/* admin.css — ADMIN çekmecesi. Oyunun levha ve düğme dilini kullanır, yalnızca Admin Modu açıkken iner. Canlı tuvalin üstünde bulanıklaştırma yoktur. */
+.adm-tab { position: fixed; left: var(--pl); top: 26%; z-index: 26; width: 44px; height: 92px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.adm-tab span { position: absolute; left: 0; top: 0; bottom: 0; width: 26px; display: grid; place-items: center; writing-mode: vertical-rl; font: 700 14px/1 var(--title); letter-spacing: .08em; color: var(--gold-hi); background: rgba(30, 23, 38, .86); border: 1.5px solid var(--trim); border-left: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.adm-tab.hot span { color: #2b1a03; background: var(--gold); border-color: var(--gold-hi); }
+.adm-tab:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: -3px; }
+
+.adm { position: fixed; inset: 0; z-index: 27; }
+.adm-veil { position: absolute; inset: 0; background: rgba(8, 5, 11, .55); }
+.adm-box { position: absolute; top: 0; right: 0; bottom: 0; width: min(480px, 100%); display: grid; grid-template-rows: auto auto minmax(0, 1fr); background: var(--bg); border-left: 1.5px solid var(--trim); box-shadow: -12px 0 30px rgba(0, 0, 0, .5); }
+.adm-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: calc(10px + var(--pt)) calc(14px + var(--pr)) 8px calc(16px + var(--pl)); }
+.adm-head h2 { font-size: 22px; color: var(--gold); } .adm-head h2:focus { outline: none; } .adm-head .note { font-size: 13.5px; line-height: 1.3; }
+.adm-nav { display: grid; grid-template-columns: repeat(6, auto); gap: 5px; padding: 0 calc(12px + var(--pr)) 10px calc(12px + var(--pl)); border-bottom: 1.5px solid var(--rim); }
+.adm-nav .seg { min-width: 44px; padding-inline: 4px; font-size: 14.5px; }
+.adm-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px calc(12px + var(--pr)) calc(24px + var(--pb)) calc(12px + var(--pl)); display: grid; gap: 12px; align-content: start; }
+.adm-body > * { min-width: 0; } .adm-body .card { padding: 14px; } .adm-body h2 { font-size: 20px; } .adm-body .note { font-size: 14px; }
+.adm small { font-size: 13px; line-height: 1.3; color: var(--dim); }
+
+.adm-acts, .adm-chips { display: flex; flex-wrap: wrap; gap: 7px; } .adm-acts .btn { flex: 1 1 auto; } .adm-acts .btn.primary, .adm-acts .btn.danger { flex-basis: 46%; }
+.adm-picks { display: grid; gap: 5px; } .adm-chips .seg { min-width: 46px; padding-inline: 12px; font-size: 16px; overflow-wrap: anywhere; }
+.adm input:not([type=range]), .adm textarea { width: 100%; min-width: 0; min-height: 46px; padding: 8px 12px; font: 16px/1.3 inherit; font-family: inherit; color: var(--text); background: #0c0910; border: 1.5px solid var(--rim); border-radius: 0; } /* 16 pikselden küçük kutuda iOS sayfayı büyütür */
+.adm textarea { display: block; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; resize: vertical; user-select: text; -webkit-user-select: text; }
+.adm-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; } .adm-entry label, .adm-code, .adm-code label { display: grid; gap: 5px; }
+.adm-purse { display: grid; gap: 7px; } .adm-purse > span { display: flex; justify-content: space-between; align-items: baseline; font: 700 17px/1.2 var(--title); } .adm-purse .num { color: var(--gold-hi); font-size: 20px; }
+
+.adm-step { display: grid; grid-template-columns: minmax(0, 1fr) 44px 64px 44px auto; gap: 6px; align-items: center; } .adm-step > span { display: grid; font: 700 16px/1.15 var(--title); } .adm-step > span small { font: 400 12.5px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.adm-step > .num { text-align: center; font-size: 21px; color: var(--gold-hi); } .adm-step input:not([type=range]) { padding-inline: 4px; text-align: center; -moz-appearance: textfield; appearance: textfield; } .adm-step .seg:disabled { opacity: .4; cursor: default; } .adm-step .seg:last-child { padding-inline: 10px; font-size: 15px; }
+.adm-slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; font: 700 16px/1.3 var(--title); } .adm-slide .num { justify-self: end; color: var(--gold-hi); font-size: 19px; } .adm-slide input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--gold); touch-action: pan-y; } .adm-slide small { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 400; } .adm-slide small:last-child { text-align: right; }
+.adm-fold { border: 1.5px solid var(--rim); padding: 0 12px; } .adm-fold[open] { padding-bottom: 12px; display: grid; gap: 9px; } .adm-fold summary { min-height: 46px; display: flex; align-items: center; justify-content: space-between; font: 700 17px/1.2 var(--title); cursor: pointer; list-style: none; } .adm-fold summary::-webkit-details-marker, .adm-fold summary::before { display: none; } .adm-fold summary::after { content: "+"; color: var(--gold); font-size: 22px; } .adm-fold[open] summary::after { content: "–"; }
+.adm-rows { display: grid; gap: 6px; } .adm-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 14.5px; font-weight: 400; color: var(--dim); overflow-wrap: anywhere; } .adm-rows b { font-weight: 600; } .adm-rows .good, .adm-rows .good b { color: var(--ok); }
+
+body:has(.adm:not([hidden])) #toast { top: auto; bottom: calc(18px + var(--pb)); } /* açık çekmecenin sekmelerini örtmesin */
+.adm-air { position: fixed; inset: 0 0 auto; z-index: 28; pointer-events: none; } .adm-air .banner { top: calc(92px + var(--pt)); }
+@media (max-width: 380px) { .adm-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } .adm-step { grid-template-columns: 44px minmax(0, 1fr) 44px auto; } .adm-step > span { grid-column: 1 / -1; } }
+@media (max-height: 480px) { .adm-tab { top: calc(76px + var(--pt)); } .adm-head { padding-top: calc(6px + var(--pt)); padding-bottom: 4px; } .adm-nav { padding-bottom: 6px; } }
+@media (min-width: 900px) { .adm-box { width: 520px; } }

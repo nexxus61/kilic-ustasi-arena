@@ -135,7 +135,7 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
     g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     g.connect(master);
-    const v = { src, nodes, urgent };
+    const v = { src, nodes, urgent, gain: g.gain };
     voices.push(v);
     src.onended = () => release(v); // biten düğüm zincirde asılı kalmasın
     src.start(t); src.stop(t + dur + 0.02);
@@ -143,12 +143,18 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
 
   /* Bütün zincir `after` sonra susar, `hold` boyunca hiçbir şey duyulmaz (müzik de), sonra geri açılır. */
   function silence([after, hold]) {
-    const g = master.gain, t = ctx.currentTime + after;
+    const g = master.gain, t = ctx.currentTime + after; g.cancelScheduledValues(ctx.currentTime); // üst üste binen iki sessizlikte ilkinin açılışı ikincisini delmesin
     g.setValueAtTime(MASTER, t); g.linearRampToValueAtTime(0, t + 0.02); g.setValueAtTime(0, t + 0.02 + hold); g.linearRampToValueAtTime(MASTER, t + 0.06 + hold);
   }
 
+  /* Atlanan sahnenin uzun sesleri altındaki ekrana taşmaz: çalan her şey `sec` içinde söner, yarıda kalan sessizlik kalkar. Müziğe dokunmaz. */
+  function fade(sec = 0.25) {
+    if (!running()) return; const t = ctx.currentTime, now = p => { const was = p.value; p.cancelScheduledValues(t); p.setValueAtTime(was, t); return p; };
+    now(master.gain).linearRampToValueAtTime(MASTER, t + 0.02); for (const v of [...voices]) try { now(v.gain).linearRampToValueAtTime(0, t + sec); v.src.stop(t + sec); } catch { /* çoktan bitti */ }
+  }
+
   return {
-    unlock, suspend,
+    unlock, suspend, fade,
     /* Müzik dosyasını açar. Bağlam yoksa veya dosya çözülemiyorsa null; hata fırlatmaz. */
     async decode(bytes) { try { return ctx ? await ctx.decodeAudioData(bytes) : null; } catch { return null; } },
     /* Müziği döngüyle çalar. Dönen: { level(yükseklik), stop(sönme süresi) }; ses çalışmıyorsa null */

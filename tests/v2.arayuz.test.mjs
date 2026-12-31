@@ -91,7 +91,7 @@ test('tablet belleği: zemin önbelleği ve tuval 8 milyon pikseli aşmaz, küç
 test('dar düzen: Motor Odası\'nın biçimi açılışta inmez; on kapılı menü iki eşit sıradır; hiçbir dokunma hedefi 44 pikselin altında yazılmaz', () => {
   assert.doesNotMatch(read('index.html'), /atlas\.css/); assert.match(read('js/main.js'), /loadStyle\('\.\/css\/atlas\.css'\)/); const menu = read('css/menu.css');
   assert.doesNotMatch(menu, /\.door:nth-child\(6\) \{/); assert.equal(menu.match(/\.door:nth-child\(6\):nth-last-child\(4\)/g).length, 2); assert.match(menu, /\.road \.act-detail \{[^}]*top: calc\(84px \+ var\(--pt\)\)/);
-  for (const f of ['shell', 'menu', 'fight', 'atlas']) for (const m of read(`css/${f}.css`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.(btn|seg|tool|take|quest-strip|door|where|act-row|trial|nudge)(?![\w-])[^ ]*$/.test(m[1].trim())) for (const [, n] of m[2].matchAll(/min-height: (\d+)px/g)) assert.ok(+n >= 44, `${f}: ${m[1].trim()} ${n}`);
+  for (const f of ['shell', 'menu', 'fight', 'atlas', 'admin']) for (const m of read(`css/${f}.css`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.(btn|seg|tool|take|quest-strip|door|where|act-row|trial|nudge)(?![\w-])[^ ]*$/.test(m[1].trim())) for (const [, n] of m[2].matchAll(/min-height: (\d+)px/g)) assert.ok(+n >= 44, `${f}: ${m[1].trim()} ${n}`);
 });
 test('ilk perde her odada en çok bir yeni rakip tanıtır: iki kart arka arkaya gelmez', () => {
   const met = new Set();
@@ -131,4 +131,9 @@ test('yazı karakterleri oyunun harflerini taşır ve sayfa izni vardır', () =>
   for (const f of ['fonts/grenze.woff2', 'fonts/grenze-gotisch.woff2']) { const b = readFileSync(new URL(f, v2)); assert.equal(b.subarray(0, 4).toString(), 'wOF2', f); assert.ok(b.length < 20000, `${f} küçük kalır`); }
   assert.match(read('fonts/OFL.txt'), /SIL OPEN FONT LICENSE Version 1\.1/);
   assert.ok(Object.keys(TRIALS).length && Object.keys(LEVELS).length);
+});
+/* Yoğun satırlarda araya giren "//" satırın kalanını sessizce söndürür: örsün gölgesi böyle hiç çizilmemişti. */
+test('yorumun içinde kalmış kod yoktur', () => {
+  const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
+  for (const f of walk('js/').filter(f => f.endsWith('.js'))) read(f).split('\n').forEach((l, i) => { const note = l.match(/(?<![:'"`/])\/\/ (.*)$/)?.[1]; assert.ok(!note || !/(^|[ ;])(const |let |if \(|for \(|return |[a-z]{1,3}\.\w+( = |\()).*[;}]\s*$/.test(note), `${f}:${i + 1}: ${note}`); });
 });

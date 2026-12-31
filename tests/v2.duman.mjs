@@ -1,5 +1,6 @@
 /* ============================================================================
- * tests/v2.duman.mjs — Duman testi: v2'yi başsız tarayıcıda açar, kahraman seçer, bir oda oynar, Çırak düellosunu 20 sn sürdürür.
+ * tests/v2.duman.mjs — Duman testi: v2'yi başsız tarayıcıda açar, kahraman seçer, bir oda oynar, Çırak düellosunu 20 sn sürdürür; sonra Admin Modu'yla
+ * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
  * Çalıştırma: node tests/v2.duman.mjs   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
@@ -36,7 +37,7 @@ async function open(save = null, ready = '.camp .btn.primary') {
   });
   await ctx.addInitScript(save => {
     localStorage.setItem('kilic_ustasi_auth_v1', JSON.stringify({ access_token: 'sahte', user: { id: 'duman' }, expires_at: Date.now() / 1000 + 9e4 }));
-    if (save) localStorage.setItem('kua2_save', JSON.stringify({ damga: Date.now(), veri: save }));
+    if (save && !localStorage.getItem('kua2_save')) localStorage.setItem('kua2_save', JSON.stringify({ damga: Date.now(), veri: save }));
   }, save);
   await page.goto(`${base}${SUB}v2/`); await page.waitForSelector(ready);
   return { page, saved: () => page.evaluate(() => JSON.parse(localStorage.getItem('kua2_save') || '{}').veri), async close(what) { assert.deepEqual(errors, [], `${what}: konsol hatası`); await ctx.close(); } };
@@ -50,6 +51,40 @@ async function fight(page, done, most) {
     const way = WAY[i % 4]; await page.keyboard.down(way); await page.waitForTimeout(160); if (i % 5 === 2) await page.keyboard.press('ShiftLeft'); if (i % 7 === 4) await page.keyboard.press('KeyE'); await page.keyboard.up(way); await page.waitForTimeout(380);
   }
   await page.keyboard.up('Space'); return cards;
+}
+
+/* ==================== ADMIN MODU ==================== */
+const fresh = (hero, name = '') => { const s = freshSave(Date.now()); chooseHero(s, hero, name); seeScene(s, 'acilis'); return s; };
+function hand(page) {
+  const k = id => page.locator(`[data-k="${id}"]`), panel = page.locator('.adm'), stage = page.locator('.scenario'), wait = ms => page.waitForTimeout(ms);
+  return {
+    k, stage, async open(tab) { if (!await panel.isVisible()) await page.click('.adm-tab'); if (tab) await k(`adm-${tab}`).click(); },
+    /* Sahneyi dokunarak bitirir; karar ekranında durur. */
+    async watch(most = 40000) { await stage.waitFor(); const end = Date.now() + most; while (await stage.count() && !await page.locator('.fate').count()) { assert.ok(Date.now() < end, 'sahne bitmedi'); await page.locator('.scenario .set').click({ position: { x: 200, y: 160 }, timeout: 800 }).catch(() => {}); await wait(140); } },
+    async none(ms) { for (const end = Date.now() + ms; Date.now() < end; await wait(120)) assert.equal(await stage.count(), 0, 'geçilmiş kapıda sahne açıldı'); },
+    /* Boss eşiğe inince savaşın kendi akışı sürer; tanımadığı rakip varsa vurmak gerekir. */
+    async strike(done) { await page.keyboard.down('Space'); for (const end = Date.now() + 25000; !await page.locator(done).count(); await wait(120)) assert.ok(Date.now() < end, `${done} gelmedi`); await page.keyboard.up('Space'); },
+    async until(ask, why) { for (const end = Date.now() + 15000; !await ask(); await wait(80)) assert.ok(Date.now() < end, why); }
+  };
+}
+async function betrayal() {
+  const run = await open(fresh('alaz', 'Işıl')), { page } = run, h = hand(page); await h.open('guc'); await h.k('profil-0').click(); await h.until(async () => (await run.saved()).enBolum === 498, 'hazır profil kurulmadı'); await h.open('kayit'); await h.k('yedek-0').click(); const kept = await run.saved();
+  await h.open('yol'); await h.k('git-500').click(); await page.waitForSelector('.fight .field'); await page.waitForTimeout(1500); await h.open(); await h.k('oda-0').click(); await h.stage.waitFor(); assert.equal(await page.locator('.scenario .leap').count(), 0, 'ilk izleyişte Atla olmaz');
+  const won = await run.saved(); for (const k of ['kirik', 'demirci', 'kostum', 'runler', 'ulti', 'tilsim', 'ustalik']) assert.deepEqual(won[k], kept[k], `500: ${k} değişti`); assert.ok(won.altin >= kept.altin); await page.reload(); await h.watch(); await h.until(async () => { if (await h.stage.count()) await h.watch(); return (await run.saved()).hikaye.lobiDonusumuGoruldu; }, 'sığınak dönüşmedi');
+  assert.match(await h.k('demirci').textContent(), /Yasak Ocak/); await page.reload(); await page.waitForSelector('.camp .btn.primary'); await h.none(1000); await h.open('kayit'); await h.k('yedek-1').click(); await h.until(async () => (await run.saved()).enBolum === 498, 'yedeğe dönülmedi'); assert.deepEqual(await run.saved(), kept);
+  await page.keyboard.press('Escape'); await h.k('ayar').click(); await page.locator('.btn.danger', { hasText: 'Yeni Döngü' }).click(); await page.locator('.btn', { hasText: 'Devam Et' }).click(); await page.locator('.btn', { hasText: 'Evet, Kaydı Sil' }).click(); await page.waitForSelector('.prologue .btn'); const none = await run.saved(); assert.deepEqual([none.enBolum, none.altin, none.hikaye.seciliKarakter, none.hikaye.oyuncuAdi], [0, 0, null, '']); await run.close('500');
+  console.log('ok: 500 ihaneti, sığınağın dönüşümü, yedeğe dönüş ve yeni döngü');
+}
+async function escape() {
+  const run = await open(fresh('sera')), { page } = run, h = hand(page); await h.open('guc'); await h.k('profil-1').click(); await h.open('savas'); await h.k('h-olum').click(); await h.open('yol'); await h.k('git-750').click(); await h.watch(); await page.waitForTimeout(1400); await h.open(); await h.k('boss-1').click(); await h.strike('.scenario'); await h.watch(); await page.waitForSelector('.sheet .btn');
+  const won = await run.saved(); assert.equal(won.enBolum, 750); assert.ok(won.hikaye.ilkYuzlesmeGecildi); await h.open('yol'); await h.k('kip-false').click(); await h.k('git-750').click(); await page.waitForSelector('.fight .field'); await h.none(1500); await h.open(); await h.k('boss-1').click(); await h.strike('.sheet .btn, .scenario'); await h.none(300); await run.close('750');
+  console.log('ok: 750 yüzleşmesi, %30 kaçışı ve sahnesiz tekrarı');
+}
+async function throne() {
+  const run = await open(fresh('alaz')), { page } = run, h = hand(page); await h.open('guc'); await h.k('profil-1').click(); await h.open('savas'); await h.k('h-olum').click(); await h.open('yol'); await h.k('git-1000').click(); await h.watch(); await page.waitForTimeout(1400); await h.open(); await h.k('boss-0').click(); await h.strike('.scenario'); await h.watch(); await page.waitForTimeout(1200);
+  await h.open(); await h.k('boss-2').click(); await h.strike('.scenario'); await h.watch(); assert.equal(await page.locator('.fate').count(), 4); await h.k('son-affet').click(); await page.locator('.btn', { hasText: 'Evet, mühürle' }).click(); await h.until(async () => (await run.saved()).hikaye.finalSecimi === 'affet', 'final yazılmadı'); await h.watch();
+  assert.equal((await run.saved()).hikaye.lobiDurumu, 'final_affet'); await page.reload(); await page.waitForSelector('.camp .btn.primary'); await h.open('yol'); await h.k('kip-false').click(); await h.k('git-1000').click(); await page.waitForSelector('.fight .field'); await h.none(1500); await run.close('1000');
+  console.log('ok: 1000\'in iki yüzü, final kararı ve sahnesiz tekrarı');
 }
 
 try {
@@ -67,4 +102,7 @@ try {
   const ink = () => duel.page.evaluate(() => { const c = document.querySelector('.fight .field'); return c.width * c.height; }); assert.ok(await ink() > 0, 'savaş alanı boş');
   const cards = await fight(duel.page, async () => false, DUEL_MS); assert.ok(await duel.page.locator('.fight .field').count(), 'düello ekranı kapandı'); await duel.close('Çırak düellosu');
   console.log(`ok: Çırak düellosu 20 sn sürdü (${cards} kart)`);
+
+  /* 3 — Admin Modu ve hikâyenin üç kapısı; üçü ayrı bağlamda birlikte yürür. */
+  await Promise.all([betrayal(), escape(), throne()]);
 } finally { await browser.close(); server.close(); }

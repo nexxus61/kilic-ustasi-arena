@@ -16,7 +16,8 @@ export function createTimeline(beats, { skippable = false, grace = 0, onBeat = (
     /* Artan süre sonraki adıma geçer: kare hızı ne olursa olsun sahne aynı sürede biter. */
     tick(dt) { if (done || at < 0) return; clock += dt; t += dt; while (!done && t >= beats[at].duration) go(t - beats[at].duration); },
     tap() { if (done || at < 0 || clock < grace) return false; go(); return true; },
-    skip() { if (!skippable || done) return false; finish(true); return true; },
+    /* force: "Atla"sı olmayan ilk izleyişi de bitirir; yalnızca Admin kullanır */
+    skip(force = false) { if (!skippable && !force || done) return false; finish(true); return true; },
     done: () => done, at: () => at, time: () => t
   };
 }

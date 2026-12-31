@@ -7,11 +7,11 @@ import { toast } from './shell/ui.js';
 import { runHall } from './practice.js';
 import { RESET } from './lines.js';
 
-/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • test: Test Modu (side-screens.js → testCard) • actions: { atlas, restart, remove, readLog } */
-export function openSettings({ kit, quality, audio, feel, saveState, version, old = false, test = null, onBack, actions, log = () => {} }) {
+/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • test: Test Modu (side-screens.js → testCard) • admin: ADMIN düğmesi { on, flip(açık) }, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
+export function openSettings({ kit, quality, audio, feel, saveState, version, old = false, test = null, admin = null, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({
-    feel: { sound: feel.on('ses'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, onBack,
+    feel: { sound: feel.on('ses'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, admin, onBack,
     actions: {
       ...actions, full: feel.full,
       set(name, on) { feel.set(name, on); if (name === 'titresim' && on) feel.buzz(35); },

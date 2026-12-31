@@ -35,11 +35,11 @@ import { AGE_NAMES, FOES, LESSONS, RULES, bossTip, moveTexts } from './lore.js';
 const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fallback);
 
 /* getSave(): canlı kayıt • persist(): kaydı yazar • notice(): menüde gösterilecek uyarı • onSettings(): Ayarlar'ı açar
- * onScreen(derin): ekran değişti; derin: ana menünün dışındayız */
-export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, director, log = () => {}, onSettings, onScreen = () => {} }) {
+ * onScreen(derin): ekran değişti; derin: ana menünün dışındayız • probe: v2 Admin'in geçici müdahaleleri { before, after, kirik }; boşken oyun kendi başınadır */
+export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, director, log = () => {}, onSettings, onScreen = () => {}, probe = {} }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
-  let fight = null, view = null, moment = ''; // view: açık menü sayfası { refresh, stop, deep, up } • moment: sığınağa dönünce ortağın söz edeceği an
+  let fight = null, view = null, moment = '', sworn = true; // view: açık menü sayfası { refresh, stop, deep, up } • moment: sığınağa dönünce ortağın söz edeceği an • sworn: kahraman seçilmiş mi; değilse açılış ekranındayız
   const faces = {}, face = n => (faces[n] ||= portrait('bekci', 56, chiefAt(n))), firstOf = act => (act - 1) * ACT + 1;
 
   /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
@@ -53,7 +53,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
   const quests = createQuests({ getSave, persist, audio, visit, onBack: open, today: mirror.today, log });
 
-  const past = createLoops({ getSave, visit, onBack: open, replay: id => tales.replay(id) });
+  const past = createLoops({ getSave, visit, onBack: open, probe, replay: id => tales.replay(id) });
   const tales = createScenes({ getSave, persist, audio, director, visit, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
@@ -66,11 +66,11 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* ==================== ANA MENÜ ==================== */
   /* Yemin edilmeden sığınak yoktur: önce açılış. */
   function open() {
-    shut(); if (!getSave().hikaye.seciliKarakter) { tales.choose(open); return; }
+    shut(); sworn = !!getSave().hikaye.seciliKarakter; if (!sworn) { moment = ''; tales.choose(open); return; }
     let timer = 0, hall = null;
     const home = showHome({ loops: LOOPS.title, onLoops: past.open, onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings, headOf: kim => hall.head(kim) });
     visit(show, null, false); show(); home.sound(feel.on('ses')); hall = runSanctuary(home.canvas, quality, () => refugeOf(getSave()), home.inset); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
-    view.stop = () => { clearTimeout(timer); home.talk.stop(); hall.stop(); };
+    view.say = lines => { clearTimeout(timer); home.talk.say(lines); }; view.stop = () => { clearTimeout(timer); home.talk.stop(); hall.stop(); };
     tales.menu(seen => { show(); if (seen !== 'lobi501') chat(); }); chat(); // sönen ocağın başında oyuncunun tek cümlesi vardır, üstüne konuşulmaz
 
     /* Önce varsa hikâye sahnesi oynar, konuşma ondan sonra başlar. */
@@ -161,7 +161,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   }
 
   /* ==================== SAVAŞ ==================== */
-  const stance = () => kitOf(undefined, fighterOf(getSave())), spare = { input, audio, quality, feel, stance, oathOf: oathCall, known: role => getSave().tanidik.includes(role), onMeet(role) { const s = getSave(); if (!s.tanidik.includes(role)) s.tanidik.push(role); persist(); } };
+  const stance = () => kitOf(undefined, fighterOf(getSave())), spare = { input, audio, quality, feel, stance, probe, oathOf: oathCall, known: role => getSave().tanidik.includes(role), onMeet(role) { const s = getSave(); if (!s.tanidik.includes(role)) s.tanidik.push(role); persist(); } };
   /* Ultinin adı ve simgesi. Kırık Yemin'in ilk ultisi sessizdir: gölgenin neden gelmediğini oyuncu kendisi görür. */
   function oathCall(ulti, used) {
     const s = getSave(), { hikaye } = s; if (!hikaye.seciliKarakter) return null;
@@ -221,6 +221,9 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     });
   }
 
+  /* Ne açıksa kapatır: sahne, savaş veya sayfa. */
+  function quit() { tales.stop(); fight?.stop(); fight = null; }
+  function homeward() { quit(); open(); }
   /* Klavyede Esc bir geri çıkarır; savaşın Esc'i fight.js'tedir. */
   const onKey = e => { if (e.code !== 'Escape' || asking()) return; if (tales.active()) tales.skip(); else if (view?.deep) view.up(); };
   window.addEventListener('keydown', onKey);
@@ -228,8 +231,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     open, visit, fight: () => fight,
     /* Geri tuşu. Hâlâ menünün dışındaysak true. */
     back() { if (asking()) { document.querySelector('.ask[open]').close(''); return true; } if (tales.active()) { tales.skip(); return true; } if (fight) return fight.back(); if (view?.deep) view.up(); return !!view?.deep; },
-    /* Kayıt dışarıdan değişti (başka sekme, sıfırlama): açık sayfa yeni kayıtla çizilir. */
-    refresh() { view?.refresh?.(); },
+    /* Kayıt dışarıdan değişti (başka sekme, sıfırlama): açık sayfa yeni kayıtla çizilir. Yeni kayıtta yemin yoksa savaş da sürmez: oynanan oda kahramansız kayda yazılırdı. */
+    refresh() { if (sworn && !getSave().hikaye.seciliKarakter) homeward(); else view?.refresh?.(); },
+    home: homeward,
+    /* Doğrudan bir odaya girer (Admin). Kahramanı ve yolu çağıran hazırlamıştır. */
+    enter(n) { quit(); playRoad(actOf(n), n, 1); },
+    /* Sığınakta konuşma balonu; menü açık değilse false */
+    say(lines) { if (!view?.say) return false; view.say(lines); return true; },
+    busy: tales.active, skip: () => tales.skip(true),
     stop() { window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
   };
 }

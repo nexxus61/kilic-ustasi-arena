@@ -112,7 +112,9 @@ Büyük sahnelerin adımları, süreleri ve sözleri `data/story/scenes.json`'da
 | `final1000` | `temiz` | 1000 | `scene_1000_choice`, seçilince o yolun kapanışı |
 
 - **Akış** (`core/timeline.js`). Adım süresi dolunca kendiliğinden, dokununca (veya Enter, boşluk) hemen ilerler. Sahnenin ilk yarım saniyesinde dokunuş sayılmaz: savaştan taşan basış ilk sözü yutmasın.
-- **"Atla"** yalnızca yeniden izlerken (`isReplay`) ve Admin önizlemesinde (`isAdminPreview`) vardır. İlk izleyişte düğme hiç kurulmaz; Esc ve geri tuşu da sahneyi kapatmaz.
+- **"Atla"** yalnızca yeniden izlerken (`isReplay`) ve Admin önizlemesinde (`isAdminPreview`) vardır. İlk izleyişte düğme hiç kurulmaz; Esc ve geri tuşu da sahneyi kapatmaz. Karar bekleyen sahnede "Atla" yalnızca sözleri geçer, kararı sorar.
+- **Boss eşiği.** 750'nin %30'u ve 1000'in %50'si sahneye giderken savaş duraklatılamaz: menüye çıkan oyuncu kaçış sahnesini bir daha göremezdi.
+- **Yarıda kesilen sahne** (`director.stop`, "Atla") çalan uzun seslerini de çeyrek saniyede söndürür (`audio.fade`); sesleri sığınağa taşmaz.
 - **Kullanım.** `dueScene(kayıt, an, bölüm)` sıradaki sahneyi söyler; bitince `seeScene` yazar ve kayıt saklanır.
 - **Önce kayıt, sonra sahne.** Oda altını ve ilerleme sahne başlamadan yazılır. Yarıda kalan sahne kaybolmasın diye menü açılırken önce `dueScene(kayıt, 'temiz')`, sonra `'lobi'` sorulur. Final kararı da kapanıştan önce yazılır;
   karar verilmeden kapanan sayfa açılınca sahne yeniden başlar. "Sonra Karar Ver" diyene o oturumda kendiliğinden sorulmaz, Son Mühür kapısı bekler.
