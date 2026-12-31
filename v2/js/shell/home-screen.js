@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 import { logo } from './screens.js';
 import { founder } from './showcase-screen.js';
 import { createTalk } from './speech.js';
+import { txt } from '../core/i18n.js';
 
 /* Perdenin on odası: geçilen, sıradaki, kalan; sonuncusu boss. */
 export const steps = (rooms, className = 'steps') => el('span', { className, 'aria-hidden': 'true' }, ...rooms.map((state, i) => el('i', { className: `${state}${i === rooms.length - 1 ? ' boss' : ''}` }, i === rooms.length - 1 && icon('kafa'))));
@@ -16,10 +17,10 @@ const gate = (k, ico, { shut = false, text, note, run }) => keyed(el('button', {
 
 /* loops: Kayıp Döngüler'in adı • onProfile: Oyuncu Profili • onLoops, onGuide, onSound, onSettings: başlık düğmeleri • headOf(kim): konuşanın başının yeri */
 export function showHome({ loops, onLoops, onGuide, onSound, onSettings, onProfile, headOf }) {
-  const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Sığınak' });
-  const purse = el('div', { className: 'purse' }), badge = keyed(el('button', { type: 'button', className: 'tool face-badge', onclick: onProfile, 'aria-label': 'Oyuncu Profili', title: 'Oyuncu Profili' }), 'profil'), sound = keyed(tool('ses', 'Ses', onSound), 'ses'), rank = el('p', { className: 'rank' }), title = el('div', { className: 'crest' }, logo(), rank), camp = el('section', { className: 'camp' });
+  const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': txt('homeScreen.showHome.canvas.arialabel') });
+  const purse = el('div', { className: 'purse' }), badge = keyed(el('button', { type: 'button', className: 'tool face-badge', onclick: onProfile, 'aria-label': txt('homeScreen.showHome.badge.arialabel'), title: txt('homeScreen.showHome.badge.title') }), 'profil'), sound = keyed(tool('ses', txt('homeScreen.showHome.sound'), onSound), 'ses'), rank = el('p', { className: 'rank' }), title = el('div', { className: 'crest' }, logo(), rank), camp = el('section', { className: 'camp' });
   const root = el('div', { className: 'home' }, canvas, el('div', { className: 'dusk' }),
-    el('header', { className: 'tools' }, badge, purse, keyed(tool('dongu', loops, onLoops), 'donguler'), keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
+    el('header', { className: 'tools' }, badge, purse, keyed(tool('dongu', loops, onLoops), 'donguler'), keyed(tool('kitap', txt('homeScreen.showHome.root'), onGuide), 'rehber'), sound, keyed(tool('ayar', txt('homeScreen.showHome.root.2'), onSettings), 'ayar')), title, camp);
   app.replaceChildren(root); window.scrollTo(0, 0); const talk = createTalk(root, headOf);
   return {
     canvas, talk,
@@ -42,7 +43,7 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, onProfi
         v.quests,
         keyed(el('button', { type: 'button', className: 'btn primary enter', onclick: v.main.run }, icon('kilic'), el('span', {}, el('b', { textContent: v.main.text }), el('small', { textContent: v.main.note }))), 'gir'),
         el('div', { className: 'wings' }, gate('magaza', 'magaza', v.shop), gate('online', v.online.shut ? 'kilit' : 'cevrim', v.online)),
-        el('nav', { className: `doors${v.doors.length > 9 ? ' many' : ''}`, 'aria-label': 'Menü' }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
+        el('nav', { className: `doors${v.doors.length > 9 ? ' many' : ''}`, 'aria-label': txt('homeScreen.showHome.show.arialabel') }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
       v.doors.forEach(d => { if (d.badge) camp.querySelector(`[data-k=${d.k}]`).append(el('i', { className: 'badge num', 'aria-hidden': 'true', textContent: d.badge })); });
     }
   };

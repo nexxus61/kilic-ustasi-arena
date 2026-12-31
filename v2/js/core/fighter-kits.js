@@ -6,6 +6,7 @@
 import { HERO } from './tuning.js';
 import { ULTIS, WINDUP } from './ulti.js';
 import { BOOKS, HEROES, locked } from './story.js';
+import { txt } from './i18n.js';
 
 const RAD = Math.PI / 180;
 const lengthOf = chain => chain.reduce((t, c) => t + c.windup + c.active + c.recover, 0), sum = (chain, k) => chain.reduce((t, c) => t + c[k], 0);
@@ -26,48 +27,50 @@ function chainOf(rows) {
 }
 /* tur: DÖN'ün kaç kez kestiği. Toplamı değişmez, turlara bölünür. */
 const spinOf = (tur, push) => ({ ...HERO.spin, tur, dmg: HERO.spin.dmg / tur, poise: HERO.spin.poise / tur, push });
-function fighter(id, { swing, spin, ...rest }) {
+/* Sözler (get) değere çevrilmeden taşınır: dil değişince kontrat da yeni dili söyler. */
+function fighter(id, kit) {
+  const { swing, spin } = kit, says = Object.getOwnPropertyDescriptors, { swing: rows, spin: turns, ...rest } = says(kit);
   const chain = chainOf(swing), long = lengthOf(chain), last = swing.at(-1);
   /* Kuralların payı (forge.js → kitOf). isabet: isabet başına dolanlar (ulti, sayaçlar), seri vuran saniyede daha çok doldurmasın • bitis: bitirici başına işleyenler •
    * vurus, sarsma: bitiriciyi yüzdeyle büyütenler; bitiricisi bütçenin büyük payı olan aynı kuraldan daha çok kazanmasın */
   const pay = { isabet: SHARED.isabet * long / chain.length, bitis: long / TIME, vurus: lastShare('dmg') / last.pay, sarsma: lastShare('poise') / last.sars };
-  return { id, ...HEROES[id], swing: chain, spin: spinOf(...spin), dash: HERO.dash, pay, ...rest };
+  return Object.defineProperties({ id }, { ...says(HEROES[id]), ...says({ swing: chain, spin: spinOf(...spin), dash: HERO.dash, pay }), ...rest });
 }
 
 /* yuva: savuruşların rün yuvası; DÖN iki stilde de üçüncü yuvayı taşır • pasif.dolar, siler: savaşın haberleri (combat.js → tell) • olcu: pasifin sayıları (instinct.js okur). dmg ortak ölçünün katıdır, uc menzilin dış payının başladığı yer
  * yemin: ultinin kitaba göre üst kimliği. Oyuncunun seçtiği ultiyi (ulti.js) değiştirmez, üstüne ad, renk ve görüntü giydirir; sayı taşımaz */
 export const FIGHTER_KITS = locked({
   alaz: fighter('alaz', {
-    stil: 'Kor Kesimi', ne: 'Ağır, geniş, kırıcı.', yuva: [0, 1], spin: [1, 160],
+    get stil() { return txt('fighterKits.alaz.stil'); }, get ne() { return txt('fighterKits.alaz.ne'); }, yuva: [0, 1], spin: [1, 160],
     swing: [
       { windup: 0.13, active: 0.09, recover: 0.24, derece: 140, reach: 100, push: 150, step: 58, pay: 0.4, sars: 0.32 },
       { windup: 0.22, active: 0.09, recover: 0.39, derece: 140, reach: 115, push: 320, step: 70, pay: 0.6, sars: 0.68 }
     ],
-    pasif: { ad: 'Kızgın Uç', ne: 'Kılıcın ucuyla veya saldırmaya hazırlanan rakibe vurunca kılıç ısınır; sıradaki vuruş kalkan kırar.', yuk: 1, dolar: ['isabet', 'blok', 'olum'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir', olcu: { uc: 0.85, rest: 2.4, dmg: 0.9, poise: 14, push: 60 } },
+    pasif: { get ad() { return txt('fighterKits.alaz.pasif.ad'); }, get ne() { return txt('fighterKits.alaz.pasif.ne'); }, yuk: 1, dolar: ['isabet', 'blok', 'olum'], kosul: ['uc', 'hazirlik'], siler: [], is: 'kalkanKir', olcu: { uc: 0.85, rest: 2.4, dmg: 0.9, poise: 14, push: 60 } },
     yemin: {
-      1: { ad: 'Tutulma Yarığı', renk: ['kor altını', 'ay gümüşü'], ne: 'Mühür yanar; hamleyi Sera\'nın gümüş kesikleri tamamlar.' },
-      2: { ad: 'Yalnız Kor', renk: ['karanlık kor'], ne: 'Yanında kimse belirmez; eksik halkanın yerinde kırık, karanlık kor çatlakları patlar.' }
+      1: { get ad() { return txt('fighterKits.yemin.1.ad'); }, get renk() { return [txt('fighterKits.1.renk.0'), txt('fighterKits.1.renk.1')]; }, get ne() { return txt('fighterKits.yemin.1.ne'); } },
+      2: { get ad() { return txt('fighterKits.yemin.2.ad'); }, get renk() { return [txt('fighterKits.2.renk.0')]; }, get ne() { return txt('fighterKits.yemin.2.ne'); } }
     },
-    kilic: { 1: 'Geniş, düz, tek ağızlı ağır uzun kılıç', 2: 'Çatlak Obsidyen Büyük Kırığı' }, iz: 'Kısa kor kıvılcımı', ses: 'Tok, ağır metal çınlaması ve alçak kor harlaması'
+    kilic: { get 1() { return txt('fighterKits.alaz.kilic.1'); }, get 2() { return txt('fighterKits.alaz.kilic.2'); } }, get iz() { return txt('fighterKits.alaz.iz'); }, get ses() { return txt('fighterKits.alaz.ses'); }
   }),
   sera: fighter('sera', {
-    stil: 'Gümüş Akış', ne: 'Seri, uzun, akışkan.', yuva: [0, 1, 2], spin: [2, 0],
+    get stil() { return txt('fighterKits.sera.stil'); }, get ne() { return txt('fighterKits.sera.ne'); }, yuva: [0, 1, 2], spin: [2, 0],
     swing: [
       { windup: 0.06, active: 0.06, recover: 0.11, derece: 95, reach: 107, push: 60, step: 62, pay: 0.28, sars: 0.24 },
       { windup: 0.06, active: 0.06, recover: 0.11, derece: 95, reach: 107, push: 60, step: 62, pay: 0.28, sars: 0.24 },
       { windup: 0.1, active: 0.07, recover: 0.22, derece: 95, reach: 124, push: 160, step: 80, pay: 0.44, sars: 0.52 }
     ],
-    pasif: { ad: 'Akış', ne: 'Darbe yemeden zinciri bitirmek ve kusursuz kaçınmak birer yük verir; üç yükte sıradaki saplama veya DÖN 3 saniyelik gümüş kanama bırakır. Darbe yükleri siler.', yuk: 3, dolar: ['isabet', 'blok', 'olum', 'kusursuz'], kosul: ['bitirici', 'temiz'], siler: ['yara'], is: 'gumusKanama', olcu: { time: 3, dmg: 1.1 } },
+    pasif: { get ad() { return txt('fighterKits.sera.pasif.ad'); }, get ne() { return txt('fighterKits.sera.pasif.ne'); }, yuk: 3, dolar: ['isabet', 'blok', 'olum', 'kusursuz'], kosul: ['bitirici', 'temiz'], siler: ['yara'], is: 'gumusKanama', olcu: { time: 3, dmg: 1.1 } },
     yemin: {
-      1: { ad: 'Gümüş Kafes', renk: ['ay gümüşü', 'kor altını'], ne: 'Mühür yanar; hamleyi Alaz\'ın kor darbesi tamamlar.' },
-      2: { ad: 'Çatlak Hilal', renk: ['soğuk mavi-gümüş'], ne: 'Yanında kimse belirmez; merkezdeki boşluğu soğuk mavi-gümüş kesikler tek başına doldurur.' }
+      1: { get ad() { return txt('fighterKits.yemin.1.ad.2'); }, get renk() { return [txt('fighterKits.1.renk.0.2'), txt('fighterKits.1.renk.1.2')]; }, get ne() { return txt('fighterKits.yemin.1.ne.2'); } },
+      2: { get ad() { return txt('fighterKits.yemin.2.ad.2'); }, get renk() { return [txt('fighterKits.2.renk.0.2')]; }, get ne() { return txt('fighterKits.yemin.2.ne.2'); } }
     },
-    kilic: { 1: 'İnce, hafif kavisli uzun kılıç', 2: 'Jilet İnce Obsidyen Kırığı' }, iz: 'İnce gümüş rüzgâr izi', ses: 'İnce, keskin rüzgâr yırtılması ve kristal çelik tınısı'
+    kilic: { get 1() { return txt('fighterKits.sera.kilic.1'); }, get 2() { return txt('fighterKits.sera.kilic.2'); } }, get iz() { return txt('fighterKits.sera.iz'); }, get ses() { return txt('fighterKits.sera.ses'); }
   })
 });
 
 /* Affedilen yemin: gölge geri döner. Kitap değişmez, savaşın hiçbir kuralı buna bakmaz. */
-const MENDED = Object.freeze({ yemin: 'Onarılmış Yemin', muhur: 'onarilmis', golge: true });
+const MENDED = Object.freeze({ get yemin() { return txt('fighterKits.yemin'); }, muhur: 'onarilmis', golge: true });
 /* Ulti basılınca görünen kimlik. ulti: oyuncunun seçtiği • alt: onun kendi adı • golge: hamleyi tamamlayan kahraman, yoksa ''. Gölge görüntüdür: vurmaz, süreyi uzatmaz. */
 export function oathOf(hero, kitap, ulti, durum = '') {
   const { yemin, muhur, golge } = durum === 'onarilmis' ? MENDED : BOOKS[kitap];

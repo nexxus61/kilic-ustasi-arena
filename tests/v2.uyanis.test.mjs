@@ -2,6 +2,7 @@
  * tests/v2.uyanis.test.mjs — Hikâyenin mekanik iskeleti: iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000.
  * Her sayı gerçek motorda ölçülür. Çalıştır: node --test   (Kurallar: v2/STORY.md, v2/ARCHITECTURE.md)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FAIR, HERO, TICK } from '../v2/js/core/tuning.js';

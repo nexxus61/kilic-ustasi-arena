@@ -4,9 +4,10 @@
 import { button, coin, el, keyed, off, page, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 import { steps } from './home-screen.js';
+import { txt } from '../core/i18n.js';
 
 export function showRoad({ onBack }) {
-  const { canvas, box } = vista('Seçtiğin çağın kapısı'), bar = el('nav', { className: 'age-bar', 'aria-label': 'Çağ' }), far = el('div', { className: 'far' }), list = el('div', { className: 'road-list' }), purse = page('road', 'Bölümler', onBack, box, bar, far, list);
+  const { canvas, box } = vista(txt('roadScreen.showRoad')), bar = el('nav', { className: 'age-bar', 'aria-label': txt('roadScreen.showRoad.bar.arialabel') }), far = el('div', { className: 'far' }), list = el('div', { className: 'road-list' }), purse = page('road', txt('roadScreen.showRoad.purse'), onBack, box, bar, far, list);
   let age = null;
   return {
     canvas,
@@ -15,11 +16,11 @@ export function showRoad({ onBack }) {
     show(v) {
       purse.replaceChildren(coin(v.gold));
       const turn = (k, label, run) => keyed(off(el('button', { type: 'button', className: `tool turn ${k}`, 'aria-label': label, onclick: run }, icon('geri')), !run), k);
-      swap(bar, turn('once', 'Önceki çağ', v.age.back), el('p', {}, el('b', { textContent: v.age.ad }), el('small', { className: 'val', textContent: `${v.age.no}. Çağ • ${v.age.range}` })), turn('sonra', 'Sonraki çağ', v.age.next));
-      const fill = el('i'); fill.style.width = `${v.total.at / v.total.of * 100}%`; swap(far, el('div', { className: 'fillbar' }, fill), el('b', { className: 'num', textContent: v.total.text })); far.setAttribute('role', 'img'); far.setAttribute('aria-label', `Yolun ${v.total.of} bölümünün ${v.total.at} bölümü geçildi`);
+      swap(bar, turn('once', txt('roadScreen.showRoad.show'), v.age.back), el('p', {}, el('b', { textContent: v.age.ad }), el('small', { className: 'val', textContent: txt('roadScreen.showRoad.show.textContent', { a: v.age.no, b: v.age.range }) })), turn('sonra', txt('roadScreen.showRoad.show.2'), v.age.next));
+      const fill = el('i'); fill.style.width = `${v.total.at / v.total.of * 100}%`; swap(far, el('div', { className: 'fillbar' }, fill), el('b', { className: 'num', textContent: v.total.text })); far.setAttribute('role', 'img'); far.setAttribute('aria-label', txt('roadScreen.showRoad.show.3', { a: v.total.of, b: v.total.at }));
       const rows = v.acts.map(a => {
         const on = a.n === v.picked, b = keyed(off(el('button', { type: 'button', className: `plate act-row ${a.state}${on ? ' on' : ''}`, onclick: a.run, 'aria-expanded': on },
-          el('b', { className: 'medal num', textContent: a.n }), el('span', { className: 'act-name' }, el('b', { textContent: `Perde ${a.n}` }), el('small', { className: 'val', textContent: a.range })),
+          el('b', { className: 'medal num', textContent: a.n }), el('span', { className: 'act-name' }, el('b', { textContent: txt('roadScreen.rows.b.textContent', { a: a.n }) }), el('small', { className: 'val', textContent: a.range })),
           el('span', { className: 'act-state' }, a.state !== 'acik' && icon(a.state === 'gecti' ? 'tamam' : 'kilit'), el('small', { textContent: a.text })), steps(a.rooms)), a.state === 'kilit'), `perde${a.n}`);
         return on ? [b, detail(v.detail)] : [b];
       });

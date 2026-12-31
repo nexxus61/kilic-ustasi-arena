@@ -2,6 +2,7 @@
  * tests/v2.admin.test.mjs — v2 Admin Modu: yedek kasası, kayıt metni, ışınlanma, bayraklar, yükseltme kolları, hazır profiller ve savaşa karışma.
  * Panelin verdiği her kayıt, yenilenen sayfanın açacağı kayıtla aynı olmalıdır; savaş müdahaleleri motorun kurallarını ve kaydı değiştirmez.
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

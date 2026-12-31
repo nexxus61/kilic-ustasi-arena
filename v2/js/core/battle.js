@@ -10,7 +10,7 @@ import { stepMirror } from './mirror.js';
 import { loverOf, readyLover, stepLover } from './lover.js';
 import { stepSeals } from './seals.js';
 import { createTraps, stepTraps } from './traps.js';
-import { createHazards, stepHazards } from './hazards.js';
+import { clearHazards, createHazards, stepHazards } from './hazards.js';
 import { layTraps } from './ground.js';
 import { breathe, kill, tell } from './combat.js';
 import { kitOf } from './forge.js';
@@ -42,7 +42,7 @@ export function createBattle({ trial = 'karma', level = 'orta', plan = null, kit
   const w = {
     trial, level, plan, act: plan.act, rooms: plan.rooms.map(r => r.waves), room: 0, wave: 0, phase: 'intro', phaseT: 0, time: 0, // time: dövüş süresi
     random: createRandom(seed), ids: 0, blows: 0, dice: 0, gap: 0, slow: 0, slowAt: -99, axes: null, growth: null, helped: 0, loot: 0, gold: 0, // loot: yerde duran altın; oda temizlenince gold'a geçer
-    iz: null, healed: 0, entry: life, run: 0, hunt: 0, landed: 0, // iz: Savaş DNA'sının bu odadaki ölçümü (dna.js) • healed: bu odada dönen can • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
+    iz: null, healed: 0, fell: null, entry: life, run: 0, hunt: 0, landed: 0, // iz: Savaş DNA'sının bu odadaki ölçümü (dna.js) • healed: bu odada dönen can • fell: düşülen anın evresi (revive) • entry: odaya girilen can payı • run, hunt, landed: av (enemies.js → stalk)
     hero: null, enemies: [], arrows: [], traps: [], fields: [], seals: [], hazard: null, orbs: [], events: [], news: [], hooks: {}, // seals: yerdeki mühürler (seals.js) • hazard: çağın tehlikesi (hazards.js) • orbs: güç küreleri, yalnızca Sonsuz Çember (void.js) • events: ekran için • news, hooks: kurallar için (hooks.js)
     tally: { kills: 0, hits: 0, lost: 0, by: {}, perfect: 0, dashes: 0, swings: 0, landed: 0, missed: 0, spins: 0, cut: 0, friendly: 0, crits: 0, healed: 0, trapped: 0, reactions: 0, ultis: 0, chains: 0, finished: 0, sparks: 0 } // trapped: tuzağın vurduğu rakip • chains, finished: başlanan ve son vuruşuna varan zincir • sparks: pasifin işlediği vuruş
   };
@@ -79,7 +79,7 @@ function watchBoss(w) {
 }
 function direct(w) {
   w.phaseT += TICK;
-  if (w.hero.hp <= 0) { if (w.phase !== 'lost') { w.phase = 'lost'; w.phaseT = 0; } return; }
+  if (w.hero.hp <= 0) { if (w.phase !== 'lost') { w.fell = { phase: w.phase, phaseT: w.phaseT }; w.phase = 'lost'; w.phaseT = 0; } return; }
   if (w.phase === 'intro') { if (w.phaseT >= ROOM.intro) { w.phase = 'fight'; w.phaseT = 0; sendWave(w); } return; }
   if (w.phase === 'fight') {
     if (w.plan.rooms[w.room].boss) watchBoss(w);
@@ -94,6 +94,14 @@ function direct(w) {
     breathe(w, w.plan.rooms[w.room].dinlen ?? w.plan.heal); // Eşik Odası dinlendirir
     enterRoom(w, w.room + 1);
   }
+}
+/* İkinci Şans: düşen kahraman aynı odada, aynı anda kalkar. Rakiplerin canına, boss'un yüzüne ve dalgaya dokunulmaz; yalnızca süren tehlike kalkar.
+ * share: dönen canın payı • safe: dokunulmaz geçen saniye. Dönen: kalktı mı */
+export function revive(w, share, safe) {
+  const h = w.hero; if (w.phase !== 'lost') return false;
+  w.phase = w.fell.phase; w.phaseT = w.fell.phaseT; w.fell = null; w.slow = 0; clearHazards(w);
+  Object.assign(h, { hp: h.hpMax * share, safe, act: 'free', t: 0, vx: 0, vy: 0, kx: 0, ky: 0, flash: 0, chain: 0, recoil: 0, dashRest: 0, spare: 1 });
+  tell(w, 'kalkis', h.x, h.y); return true;
 }
 export const isOver = w => w.phase === 'won' || w.phase === 'lost';
 

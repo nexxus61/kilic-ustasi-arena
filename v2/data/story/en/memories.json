@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "The 46 Lost Cycles — Memory Shards",
+    "note": "Default unlock stages are listed below; where v2/STORY.md or core/story.js already define thresholds, they are matched to the existing schema."
+  },
+  "shards": [
+    {
+      "id": "ani_01_ilk_dongu",
+      "loopNumber": 1,
+      "defaultUnlockStage": 550,
+      "title": "Cycle 1 — Rain and a Nameless Sword",
+      "excerpt": "The night we first fell into the Circle, the Sanctuary held neither anvil nor bandage. Back to back, we swore to climb out of the Pit. Before the 500th Gate we were both laughing; we did not yet know that the Gate asks for exactly one life."
+    },
+    {
+      "id": "ani_02_ilk_silinis",
+      "loopNumber": 5,
+      "defaultUnlockStage": 600,
+      "title": "Cycle 5 — The Scent of Forgetting",
+      "excerpt": "When I opened my eyes for the fifth time, you looked at a stranger once again. 'What is your name?' you asked. That night, for the first time, {ORTAK} wept by the hearth until morning; for while the Circle erased me each time, it had sentenced them to remember every second."
+    },
+    {
+      "id": "ani_03_sol_omuz",
+      "loopNumber": 12,
+      "defaultUnlockStage": 650,
+      "title": "Cycle 12 — The Open Left Shoulder",
+      "excerpt": "In the Crimson Hearths, one careless moment left my left shoulder open. The blow was mine; by the time {ORTAK} carried me to the Sanctuary, my pulse had long since stopped. When I next awoke, the first warning I heard was 'Cover your left shoulder.' I never asked how they knew."
+    },
+    {
+      "id": "ani_04_atesin_bedeli",
+      "loopNumber": 14,
+      "defaultUnlockStage": 700,
+      "title": "Cycle 14 — The Body Thrown in Place of Mine",
+      "excerpt": "They threw themselves before me to stop the Ember Sultan's flame. It was they who fell burning, yet the law of the Circle held: the next morning I awoke remembering nothing, and on their right arm remained a mark of ash that would never fade."
+    },
+    {
+      "id": "ani_05_sargili_yalan",
+      "loopNumber": 21,
+      "defaultUnlockStage": 750,
+      "title": "Cycle 21 — Where the Bandage Began",
+      "excerpt": "The first cycle in which they stopped fighting at my side. 'My arm is broken, I will stay behind you,' they said. In truth there was only one reason they laid down the sword: watching me die before their eyes, time after time, their own hand had begun to shake."
+    },
+    {
+      "id": "ani_06_ayna_deneyi",
+      "loopNumber": 27,
+      "defaultUnlockStage": 800,
+      "title": "Cycle 27 — The Shadow in the Glass",
+      "excerpt": "To corrupt the Circle from within, they carved the trace of their own fighting into the Glass Gallery. That is why the shadow in the mirror sometimes looked at me the way they did: they were raising the one flawless wrist that could carry me beyond the 500th Gate."
+    },
+    {
+      "id": "ani_07_birlikte_yaslanmak",
+      "loopNumber": 32,
+      "defaultUnlockStage": 850,
+      "title": "Cycle 32 — The Swords Laid Down",
+      "excerpt": "In the thirty-second cycle we neither forced the Gate nor hunted bosses. We stayed in the Sanctuary; we only talked by the fire, and smiled. In the third season the Circle's mist came down as far as the hearth. It swallowed me again; and again they were left with nothing but cold stone."
+    },
+    {
+      "id": "ani_08_aktarim_damgasi",
+      "loopNumber": 38,
+      "defaultUnlockStage": 880,
+      "title": "Cycle 38 — The Forbidden Seal",
+      "excerpt": "The night they understood there was no way out, they carved the hidden mark of transfer beneath my hilt. 'If the two of us cannot leave together,' they whispered to the empty hearth, 'I will walk to the Throne alone and bring this Circle down from above. Even if they hate me for it...'"
+    },
+    {
+      "id": "ani_09_son_prova",
+      "loopNumber": 41,
+      "defaultUnlockStage": 920,
+      "title": "Cycle 41 — The Unfinished Betrayal",
+      "excerpt": "In the forty-first cycle, at the 500th Gate, they raised their sword against me for the first time... and could not bring it down. They looked into my eyes and let the dagger fall. That hesitation buried us both in the Pit once more. That night they swore never to hesitate again."
+    },
+    {
+      "id": "ani_10_kirk_yedinci",
+      "loopNumber": 46,
+      "defaultUnlockStage": 960,
+      "title": "Cycle 46 — The Last Letter",
+      "excerpt": "Lines carved along the edge of the stone an hour before my forty-seventh awakening, then half scratched out: 'This will be the last. I will leave you below and climb. If the Throne changes me too... please, do not remember. And if you do remember, stop me.'"
+    }
+  ]
+}

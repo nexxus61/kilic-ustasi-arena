@@ -12,6 +12,7 @@ import { hazardOf } from './hazards.js';
 import { getEndlessEndingProfile } from './endless-ending.js';
 import { getVisibleProgressionCap } from './story.js';
 import { POWER_IDS, costOf, effectOf, freshPower, voidKit } from './void.js';
+import { txt } from './i18n.js';
 
 const own = o => Object.freeze(o);
 /* esik: her kaçıncı dalga Eşik Odası'dır • cag: kaç dalgada bir arena değişir • iki: bu dalgadan sonra iki çağın tehlikesi sırayla gelir
@@ -23,7 +24,7 @@ export const CIRCLE = own({
   oz: own([16, 1.075]), ozEsik: 4, tasima: own([2, 100])
 });
 /* Elit mutasyonlar: huyların Çember'deki adı. Aynı kural, aynı işaret (traits.js). */
-export const MUTATIONS = own({ zirhli: own(['demir', 'Zırhlı']), hizli: own(['cevik', 'Hızlı']), patlayici: own(['muhurlu', 'Patlayıcı']), cifte: own(['ikili', 'Çifte Saldırı']), kalkanli: own(['siperli', 'Kalkanlı']) });
+export const MUTATIONS = own({ get zirhli() { return own(['demir', txt('endless.zirhli.1')]); }, get hizli() { return own(['cevik', txt('endless.hizli.1')]); }, get patlayici() { return own(['muhurlu', txt('endless.patlayici.1')]); }, get cifte() { return own(['ikili', txt('endless.cifte.1')]); }, get kalkanli() { return own(['siperli', txt('endless.kalkanli.1')]); } });
 const LIST = Object.values(MUTATIONS).map(([id]) => id), BASIC = Object.keys(EVOLVED), GREATS = CHIEFS.filter(c => c.buyuk);
 
 export const isThreshold = n => n > 0 && n % CIRCLE.esik === 0;
@@ -35,7 +36,7 @@ const grown = ([from, by], n, k) => bounded(from * rise(by, n - 1) * k, 1e280);
 export function endlessChief(n) {
   const k = n / CIRCLE.esik, base = GREATS[(k - 1) % GREATS.length], crowned = k % 5 === 0 || k > GREATS.length;
   const calm = { ...base, sevgili: false, mass: Math.max(6, base.mass) };
-  return Object.freeze(crowned ? { ...calm, ad: `Taçlı ${base.ad}`, yanki: true, hp: base.hp * 1.4, speed: base.speed * 1.08, rage: Object.freeze({ ...base.rage, at: 0.65, combo: 0.75 }) } : calm);
+  return Object.freeze(crowned ? { ...calm, ad: txt('endless.endlessChief.ad', { a: base.ad }), yanki: true, hp: base.hp * 1.4, speed: base.speed * 1.08, rage: Object.freeze({ ...base.rage, at: 0.65, combo: 0.75 }) } : calm);
 }
 function pick(R, list) { return list[R() * list.length | 0]; }
 /* Karma dalga: her dalganın bir ağırlığı vardır, yanına ötekiler karışır. Dalga ilerledikçe Yeminsizler çoğalır. */

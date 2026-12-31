@@ -3,6 +3,7 @@
  * Metin tutmaz (data/story/), çizmez ve savaşa dokunmaz. Anlatının kuralları STORY.md'dedir.
  * ==========================================================================*/
 import { cleanDna, freshDna } from './dna.js';
+import { txt } from './i18n.js';
 
 export const locked = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') locked(v); return Object.freeze(o); };
 
@@ -10,33 +11,25 @@ export const BETRAYAL = 500, THRONE = 1000; // ihanet: Birinci Kitap'ın sonu �
 
 /* Adların tek yeri. es: seçilmeyen kahraman, yani Sevgili • cinsiyet kayda yazılmaz, seçilen kahramandan okunur: ikisi ayrışamaz */
 export const HEROES = locked({
-  alaz: { ad: 'Alaz', cinsiyet: 'erkek', es: 'sera', simge: { ad: 'Kor Kırığı', renk: ['kor altını', 'koyu kızıl'] } },
-  sera: { ad: 'Sera', cinsiyet: 'kadin', es: 'alaz', simge: { ad: 'Gümüş Girdap', renk: ['ay gümüşü', 'buz camgöbeği'] } }
+  alaz: { get ad() { return txt('story.alaz.ad'); }, cinsiyet: 'erkek', es: 'sera', simge: { get ad() { return txt('story.alaz.simge.ad'); }, get renk() { return [txt('story.simge.renk.0'), txt('story.simge.renk.1')]; } } },
+  sera: { get ad() { return txt('story.sera.ad'); }, cinsiyet: 'kadin', es: 'alaz', simge: { get ad() { return txt('story.sera.simge.ad'); }, get renk() { return [txt('story.simge.renk.0.2'), txt('story.simge.renk.1.2')]; } } }
 });
-export const SEAL = 'Tam Tutulma Mührü'; // iki simge aynı merkezde, hiçbir çizgi eksilmeden
+export const SEAL = () => txt('story.SEAL'); // iki simge aynı merkezde, hiçbir çizgi eksilmeden
 export const isHero = id => typeof id === 'string' && Object.hasOwn(HEROES, id);
 
 /* Kitapla birlikte değişen her şey. İhanet yalnızca bu kimlikleri çevirir; altına, Demirci'ye, ultiye ve hiçbir yükseltmeye dokunmaz.
  * muhur: ultide yanan mühür • golge: hamleyi Sevgili'nin gölgesi tamamlar mı • ocak: Demirci'nin adı • ceken: yenilince seni kim geri çeker */
 export const BOOKS = locked({
-  1: { ad: 'Yemin ve Küller', yemin: 'İkili Yemin', muhur: 'tam', golge: true, ocak: 'Demirci', ceken: 'sevgili', lobi: 'sicak' },
-  2: { ad: 'Kırık Yemin', yemin: 'Kırık Yemin', muhur: 'kirik', golge: false, ocak: 'Yasak Ocak', ceken: 'muhur', lobi: 'bos' }
+  1: { get ad() { return txt('story.1.ad'); }, get yemin() { return txt('story.1.yemin'); }, muhur: 'tam', golge: true, get ocak() { return txt('story.1.ocak'); }, ceken: 'sevgili', lobi: 'sicak' },
+  2: { get ad() { return txt('story.2.ad'); }, get yemin() { return txt('story.2.yemin'); }, muhur: 'kirik', golge: false, get ocak() { return txt('story.2.ocak'); }, ceken: 'muhur', lobi: 'bos' }
 });
 
 /* ==================== YOL ==================== */
-/* Çağ yüz bölümdür. boss: 50. ve 100. odasının sahibi */
-export const EPOCHS = locked([
-  ['Pas ve Kül Çukuru', 'Zincirli Cellat', 'Pas Lordu Demirkıran'],
-  ['Sırça Galerisi', 'Aynasız Suikastçı', 'Kırık Sırça Hanımı'],
-  ['Kızıl Ocaklar', 'Körük Bekçisi', 'Kor Padişahı'],
-  ['Sessiz Zirve', 'Fırtına Okçusu', 'Buzul Hakemi'],
-  ['Büyük Kapı Eşiği', 'Kızıl General', 'Mühür Bekçisi'],
-  ['Kırık Eşik', 'Küllerin Muhafızı', 'Eşik Yargıcı'],
-  ['Unutulmuş Döngüler', 'Kum Saati Bekçisi', 'İkiz Anılar'],
-  ['Kanlı Ay Çemberi', 'Sevgilin', 'Tutulma Şövalyesi'],
-  ['Dilsiz Boşluk', 'Suskun Gözcü', 'Boşluğun Mimarı'],
-  ['Bininci Kılıç', 'Kusursuz Yankı', 'Taçlı Sevgilin']
-].map(([ad, orta, son], i) => ({ no: i + 1, ad, ilk: i * 100 + 1, son: (i + 1) * 100, kitap: i < 5 ? 1 : 2, boss: [orta, son] })));
+/* Çağ yüz bölümdür. boss: 50. ve 100. odasının sahibi. Adları sözlüktedir (story.cag<no>). */
+export const EPOCHS = locked(Array.from({ length: 10 }, (_, i) => ({
+  no: i + 1, ilk: i * 100 + 1, son: (i + 1) * 100, kitap: i < 5 ? 1 : 2,
+  get ad() { return txt(`story.cag${i + 1}.ad`); }, get boss() { return [txt(`story.cag${i + 1}.orta`), txt(`story.cag${i + 1}.son`)]; }
+})));
 export const LOVER_AT = Object.freeze([750, THRONE]); // karşındaki, seçmediğin kahramandır ve kendi stiliyle dövüşür
 export const epochOf = n => EPOCHS[Math.max(0, Math.min(EPOCHS.length, Math.ceil(n / 100)) - 1)];
 /* Büyük boss değilse ''. */
@@ -67,12 +60,12 @@ export const SHARDS = locked(Object.fromEntries([[1, 550], [5, 600], [12, 650], 
 /* Beş simge (assets/emblems/): kahramanın kendi simgesi ve yeminin üç hâli. */
 export const EMBLEMS = locked({ alaz: 'kor-kirigi', sera: 'gumus-girdap', tam: 'tam-tutulma', kirik: 'kirik-yemin', onarilmis: 'onarilmis-yemin' });
 /* Finaller ve ödülleri. Ödül yalnızca görünüştür, satılmaz; Son Mühür rafında durur. Görünüşleri son dilimde gelir. */
-export const LAST_SEAL = 'Kırk Yedinci Döngü — Son Mühür';
+export const LAST_SEAL = () => txt('story.LAST_SEAL');
 export const ENDINGS = locked({
-  affet: { ad: 'Affet', son: 'Kırk Sekizinci Şafak', odul: { unvan: ['merhametli', 'Merhametli Çelik'], giysi: ['altinCatlak', 'Altın Çatlak Zırhı'] } },
-  infaz: { ad: 'İnfaz Et', son: 'Kısas', odul: { unvan: ['yalnizHukumdar', 'Yalnız Hükümdar'], giysi: ['kizilInfaz', 'Kızıl İnfaz Pelerini'] } },
-  muhurle: { ad: 'Mühürle', son: 'Tersine Döngü', odul: { unvan: ['sogukAdalet', 'Soğuk Adalet'], giysi: ['obsidyenGardiyan', 'Obsidyen Gardiyan Zırhı'] } },
-  reddet: { ad: 'İkisini de Reddet', son: 'Mühür Kıran', odul: { unvan: ['muhurKiran', 'Mühür Kıran'], giysi: ['kulHiclik', 'Kül ve Hiçlik Örtüsü'] } }
+  affet: { get ad() { return txt('story.affet.ad'); }, get son() { return txt('story.affet.son'); }, odul: { get unvan() { return ['merhametli', txt('story.odul.unvan.1')]; }, get giysi() { return ['altinCatlak', txt('story.odul.giysi.1')]; } } },
+  infaz: { get ad() { return txt('story.infaz.ad'); }, get son() { return txt('story.infaz.son'); }, odul: { get unvan() { return ['yalnizHukumdar', txt('story.odul.unvan.1.2')]; }, get giysi() { return ['kizilInfaz', txt('story.odul.giysi.1.2')]; } } },
+  muhurle: { get ad() { return txt('story.muhurle.ad'); }, get son() { return txt('story.muhurle.son'); }, odul: { get unvan() { return ['sogukAdalet', txt('story.odul.unvan.1.3')]; }, get giysi() { return ['obsidyenGardiyan', txt('story.odul.giysi.1.3')]; } } },
+  reddet: { get ad() { return txt('story.reddet.ad'); }, get son() { return txt('story.reddet.son'); }, odul: { get unvan() { return ['muhurKiran', txt('story.odul.unvan.1.4')]; }, get giysi() { return ['kulHiclik', txt('story.odul.giysi.1.4')]; } } }
 });
 
 /* ==================== KAYIT ==================== */

@@ -6,6 +6,7 @@ import { HERO } from './tuning.js';
 import { TAU } from './geometry.js';
 import { STAMPS } from './forge.js';
 import { ACT, PILOT } from './road.js';
+import { locale, txt } from './i18n.js';
 
 export const GATES = Object.freeze([1, 3, 5]);            // dalın kaçıncı puanında yeni kural seçilir
 export const BRANCH_MAX = GATES[GATES.length - 1];
@@ -15,23 +16,23 @@ export const RULES = Object.freeze({
   twin: 1.15, far: 1.3, farSafe: 0.09, riposte: 3, shadow: Object.freeze({ dmg: 1.8, poise: 18, push: 60, half: 24 }), cool: Object.freeze({ perfect: 0.24, slow: 1 }), guard: 0.04,
   ring: 1.32, quick: 0.35, pull: Object.freeze({ range: 230, force: 1700, push: 0.8 }), fling: Object.freeze({ push: 3.2, time: 0.45, dmg: 1.6, poise: 60 }), back: Object.freeze({ dmg: 2.2, speed: 1.35 }), wind: Object.freeze({ back: 1, most: 0.5 }) // most: bir DÖN'ün geri kazanabileceği en çok pay
 });
-const pct = n => Math.round(n * 100), sn = n => n.toLocaleString('tr-TR');
+const pct = n => Math.round(n * 100), sn = n => n.toLocaleString(locale());
 /* per: puan başına küçük kazanç • kat: her kapıda sunulan iki kural */
 export const MASTERY = Object.freeze({
-  vur: { ad: 'VUR', per: 0.02, etki: n => `+%${n * 2} hasar`, kat: [
-    [{ id: 'yay', ad: 'Geniş Yay', ne: 'Zincirin son savuruşu neredeyse tam daire çizer, arkandakini de keser.' }, { id: 'saplama', ad: 'Saplama', ne: `Zincirin son savuruşu uzun bir saplama olur: önündeki sırayı deler, %${pct(RULES.thrust.dmg - 1)} daha sert vurur.` }],
-    [{ id: 'acik', ad: 'Açık Yakala', ne: `Iskalayıp açık kalan veya sersemleyen rakibe %${pct(RULES.open - 1)} daha sert vurursun.` }, { id: 'ritim', ad: 'Ritim Tut', ne: `Üst üste isabet ettikçe %${pct(RULES.rhythm.step * RULES.rhythm.max)}'e kadar hızlanırsın. Darbe yiyince söner.` }],
-    [{ id: 'bicme', ad: 'Biçme', ne: 'Rakip düşürünce sıradaki savuruşun hemen zincirin sonuncusu olur.' }, { id: 'belkir', ad: 'Bel Kır', ne: `Zincirin son savuruşu dengeyi %${pct(RULES.crush - 1)} daha çok bozar, rakip daha çabuk sersemler.` }]
+  vur: { get ad() { return txt('mastery.vur.ad'); }, per: 0.02, etki: n => txt('mastery.vur.etki', { a: n * 2 }), kat: [
+    [{ id: 'yay', get ad() { return txt('mastery.0.0.ad'); }, get ne() { return txt('mastery.0.0.ne'); } }, { id: 'saplama', get ad() { return txt('mastery.0.1.ad'); }, get ne() { return txt('mastery.0.1.ne', { a: pct(RULES.thrust.dmg - 1) }); } }],
+    [{ id: 'acik', get ad() { return txt('mastery.1.0.ad'); }, get ne() { return txt('mastery.1.0.ne', { a: pct(RULES.open - 1) }); } }, { id: 'ritim', get ad() { return txt('mastery.1.1.ad'); }, get ne() { return txt('mastery.1.1.ne', { a: pct(RULES.rhythm.step * RULES.rhythm.max) }); } }],
+    [{ id: 'bicme', get ad() { return txt('mastery.2.0.ad'); }, get ne() { return txt('mastery.2.0.ne'); } }, { id: 'belkir', get ad() { return txt('mastery.2.1.ad'); }, get ne() { return txt('mastery.2.1.ne', { a: pct(RULES.crush - 1) }); } }]
   ] },
-  atil: { ad: 'ATIL', per: 0.03, etki: n => `%${n * 3} daha çabuk dolar`, kat: [
-    [{ id: 'cift', ad: 'Çift Adım', ne: 'Arka arkaya iki kez atılırsın. Dolması biraz uzar.' }, { id: 'uzunadim', ad: 'Uzun Adım', ne: `%${pct(RULES.far - 1)} daha uzağa atılırsın, darbe işlemeyen anın da biraz uzar.` }],
-    [{ id: 'karsilik', ad: 'Karşılık', ne: 'Kusursuz kaçınmadan sonraki ilk vuruşun kesin kritiktir.' }, { id: 'golge', ad: 'Gölge İzi', ne: 'İçinden geçtiğin her rakibi kesersin.' }],
-    [{ id: 'sogukkan', ad: 'Soğukkanlı', ne: 'Daha erken atılsan da kusursuz sayılır, rakipler daha uzun yavaşlar.' }, { id: 'kalkanadim', ad: 'Kalkan Adımı', ne: `Kusursuz kaçınma canının %${pct(RULES.guard)}'ü kadar kalkan verir. Birikmez, kırılınca yenilenir.` }]
+  atil: { get ad() { return txt('mastery.atil.ad'); }, per: 0.03, etki: n => txt('mastery.atil.etki', { a: n * 3 }), kat: [
+    [{ id: 'cift', get ad() { return txt('mastery.0.0.ad.2'); }, get ne() { return txt('mastery.0.0.ne.2'); } }, { id: 'uzunadim', get ad() { return txt('mastery.0.1.ad.2'); }, get ne() { return txt('mastery.0.1.ne.2', { a: pct(RULES.far - 1) }); } }],
+    [{ id: 'karsilik', get ad() { return txt('mastery.1.0.ad.2'); }, get ne() { return txt('mastery.1.0.ne.2'); } }, { id: 'golge', get ad() { return txt('mastery.1.1.ad.2'); }, get ne() { return txt('mastery.1.1.ne.2'); } }],
+    [{ id: 'sogukkan', get ad() { return txt('mastery.2.0.ad.2'); }, get ne() { return txt('mastery.2.0.ne.2'); } }, { id: 'kalkanadim', get ad() { return txt('mastery.2.1.ad.2'); }, get ne() { return txt('mastery.2.1.ne.2', { a: pct(RULES.guard) }); } }]
   ] },
-  don: { ad: 'DÖN', per: 0.04, etki: n => `%${n * 4} daha çabuk dolar`, kat: [
-    [{ id: 'cember', ad: 'Geniş Çember', ne: `Dönüşün %${pct(RULES.ring - 1)} daha uzağa yetişir.` }, { id: 'cabuk', ad: 'Çabuk Dönüş', ne: 'Hazırlığı üçte birine iner: saldıran rakibi son anda durdurursun.' }],
-    [{ id: 'girdap', ad: 'Girdap', ne: 'Dönmeden önce çevrendeki rakipleri dibine çeker.' }, { id: 'savurma', ad: 'Savurma', ne: 'Rakipleri uzağa fırlatır. Duvara veya birbirine çarpan ezilir ve sarsılır.' }],
-    [{ id: 'siper', ad: 'Siper Dönüş', ne: 'Dönerken darbe işlemez, oklar sahibine geri döner.' }, { id: 'yel', ad: 'Çelik Yel', ne: `Kestiği her rakip DÖN'ü ${sn(RULES.wind.back)} saniye erken doldurur; bir dönüş en çok bekleyişin yarısını geri kazanır.` }]
+  don: { get ad() { return txt('mastery.don.ad'); }, per: 0.04, etki: n => txt('mastery.don.etki', { a: n * 4 }), kat: [
+    [{ id: 'cember', get ad() { return txt('mastery.0.0.ad.3'); }, get ne() { return txt('mastery.0.0.ne.3', { a: pct(RULES.ring - 1) }); } }, { id: 'cabuk', get ad() { return txt('mastery.0.1.ad.3'); }, get ne() { return txt('mastery.0.1.ne.3'); } }],
+    [{ id: 'girdap', get ad() { return txt('mastery.1.0.ad.3'); }, get ne() { return txt('mastery.1.0.ne.3'); } }, { id: 'savurma', get ad() { return txt('mastery.1.1.ad.3'); }, get ne() { return txt('mastery.1.1.ne.3'); } }],
+    [{ id: 'siper', get ad() { return txt('mastery.2.0.ad.3'); }, get ne() { return txt('mastery.2.0.ne.3'); } }, { id: 'yel', get ad() { return txt('mastery.2.1.ad.3'); }, get ne() { return txt('mastery.2.1.ne.3', { a: sn(RULES.wind.back) }); } }]
   ] }
 });
 export const BRANCHES = Object.freeze(Object.keys(MASTERY));

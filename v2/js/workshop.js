@@ -11,8 +11,9 @@ import { showForge } from './shell/forge-screen.js';
 import { showMastery } from './shell/mastery-screen.js';
 import { runDemo } from './practice.js';
 import { runTab, vowOf } from './refuge.js';
+import { locale, percent, txt } from './core/i18n.js';
 
-const tr = n => n.toLocaleString('tr-TR'), secs = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const tr = n => n.toLocaleString(locale()), secs = n => n.toLocaleString(locale(), { maximumFractionDigits: 2 });
 const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(r => [r.id, { ...r, branch: b }])));
 
 /* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • mark(an): sığınağa dönünce ortak bundan söz eder • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü • ads: ödüllü düğmeler (ads-room.js) */
@@ -29,18 +30,18 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
       const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d), melt = shardsIn(d);
       const change = (ok, sound) => { if (!ok) return; persist(); if (sound === 'dovme') tab.act('dov'); else audio.play(sound); show(); };
       screen.show({
-        gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s), spark: ads && { ad: 'Günlük Kırık Kıvılcımı', ne: 'Örsten sıçrayan küçük bir kırık. İsteğe bağlıdır; Kırık yine Ayna Düellosu\'ndan gelir.', offer: ads.spark(show) },
-        stats: [['Can', tr(kit.hp)], ['Vuruş', kit.swing.map(c => Math.round(c.dmg)).join(' / ')], ['Kritik', `%${Math.round(kit.crit * 100)}`], ['Tam zincir', `${secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0))} sn`]],
+        gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s), spark: ads && { ad: txt('workshop.show.spark.ad'), ne: txt('workshop.show.spark.ne'), offer: ads.spark(show) },
+        stats: [[txt('workshop.stats.0.0'), tr(kit.hp)], [txt('workshop.stats.1.0'), kit.swing.map(c => Math.round(c.dmg)).join(' / ')], [txt('workshop.stats.2.0'), percent(Math.round(kit.crit * 100))], [txt('workshop.stats.3.0'), txt('workshop.stats.3.1', { a: secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0)) })]],
         weights: Object.entries(WEIGHTS).map(([id, w]) => ({ id, ad: w.ad, ne: w.ne, on: d.agirlik === id, run: () => change(setWeight(s, id), 'blok') })),
-        refund: back ? { text: `Parçaları Sök (${tr(back)} altın${melt ? ` ve ${melt} Kırık` : ''} geri gelir)`, run: refund } : null,
+        refund: back ? { text: txt('workshop.show.refund.text', { a: tr(back), b: melt ? txt('workshop.show.refund.text.2', { melt }) : '' }), run: refund } : null,
         parts: Object.entries(PARTS).map(([id, p]) => {
           const level = d.seviye[id], stop = blocked(s, id), shut = stop === 'son' || stop === 'kilit', price = shut ? 0 : priceOf(level), shards = shut ? 0 : shardPrice(level);
           const from = cap > DEEP && level >= DEEP ? DEEP : level < CORE || cap <= CORE ? 0 : CORE; // şerit yalnızca içinde olduğun dönemi çizer
           return {
             id, ico: id, ad: p.ad, ne: p.ne, level, max: { 0: CORE, [CORE]: DEEP, [DEEP]: MAX_LEVEL }[from], from, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, shards, blocked: stop,
-            why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : stop === 'kirik' ? `${shards - s.kirik} Kırık daha gerekiyor. Kırık, Ayna Düellosu'ndan gelir.` : '',
+            why: stop === 'son' ? txt('workshop.show.parts.why') : stop === 'kilit' ? txt('workshop.show.parts.why.2', { a: opensAt(level + 1) }) : stop === 'altin' ? txt('workshop.show.parts.why.3', { a: tr(price - s.altin) }) : stop === 'kirik' ? txt('workshop.show.parts.why.4', { a: shards - s.kirik }) : '',
             run() { const ok = upgrade(s, id); if (ok) mark('demirci'); change(ok, 'dovme'); },
-            stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) },
+            stamps: { open: level >= STAMP_AT, text: txt('workshop.parts.stamps.text', { STAMP_AT, b: p.damga.map(x => x.ad).join(txt('workshop.parts.stamps.veya')) }), list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) },
             ember: emberOpen(s) ? fracture(s, id, change) : null
           };
         })
@@ -48,15 +49,15 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
     }
     /* Kademe geri alınmaz: bedeli düğmenin üstünde durur. Kırılmamış parçada iki seçenek ilk kademesiyle okunur. */
     function fracture(s, id, change) {
-      const tier = s.kirilim.kademe[id], stop = emberBlocked(s, id), short = { oz: 'Yeni özü perdenin bossu verir.', altin: `${tr(COST.altin[tier] - s.altin)} altın daha gerekiyor.`, kirik: `${COST.kirik[tier] - s.kirik} Kırık daha gerekiyor.` };
+      const tier = s.kirilim.kademe[id], stop = emberBlocked(s, id), short = { oz: txt('workshop.fracture.short.oz'), altin: txt('workshop.fracture.short.altin', { a: tr(COST.altin[tier] - s.altin) }), kirik: txt('workshop.fracture.short.kirik', { a: COST.kirik[tier] - s.kirik }) };
       return {
         tier, max: TIERS, blocked: stop, cost: stop === 'son' ? null : { oz: COST.oz[tier], altin: COST.altin[tier], kirik: COST.kirik[tier] }, why: short[stop] || '', run: () => change(forgeEmber(s, id), 'dovme'),
         list: EMBERS[id].map(r => ({ id: r.id, ad: r.ad, ne: r.ne(Math.max(0, tier - 1)), on: tier > 0 && s.kirilim.secim[id] === r.id, off: !tier, run: () => change(setEmber(s, id, r.id), 'kritik') }))
       };
     }
     async function refund() {
-      if (!await ask('Parçalar sökülsün mü?', `Bütün seviyeler ve damgalar sıfırlanır, harcadığın altının ve Kırık'ın tamamı geri gelir.${emberOpen(getSave()) ? ' Kırılımların kalır.' : ''}`, 'Evet, sök') || !screen.canvas.isConnected) return;
-      const back = takeApart(getSave()); persist(); toast(`${tr(back)} altın geri geldi.`); show();
+      if (!await ask(txt('workshop.createWorkshop.openForge.refund'), txt('workshop.createWorkshop.openForge.refund.2', { a: emberOpen(getSave()) ? txt('workshop.createWorkshop.openForge.refund.3') : '' }), txt('workshop.createWorkshop.openForge.refund.4')) || !screen.canvas.isConnected) return;
+      const back = takeApart(getSave()); persist(); toast(txt('workshop.createWorkshop.openForge.refund.5', { a: tr(back) })); show();
     }
   }
 
@@ -66,7 +67,7 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
     const s0 = getSave(), pickOf = b => s0.ustalik.secim[b].find(Boolean) || MASTERY[b].kat[0][0].id;
     let tab = BRANCHES.find(b => waits(s0, b)) || BRANCHES[0], watched = pickOf(tab); // seçim bekleyen hamle öne gelir
     const screen = showMastery({ onBack });
-    const scene = runTab(screen.canvas, quality, { getSave, more: s => ({ yer: 'yemin', ...vowOf(s), sec: '', tavir: STANCE[tab] }), flip: screen.flip, demo: () => runDemo(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)) });
+    const scene = runTab(screen.canvas, quality, { getSave, more: s => ({ yer: 'yemin', ...vowOf(s), sec: '', tavir: STANCE[tab] }), flip: screen.flip, demo: () => runDemo(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : txt('workshop.openMastery.scene.demo'), on)) });
     visit(show, scene.stop); show(); murmur(whisperOf(getSave(), 'ustalik'));
 
     function show() {
@@ -74,16 +75,16 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
       const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); } show(); };
       screen.show({
         points: left, fight: onward(s), watch: { ad: RULE[watched].ad, ne: RULE[watched].ne },
-        note: left ? 'Puanını bir hamleye ver. 1, 3 ve 5. puanda iki kuraldan birini seçersin.' : all < POINTS ? `Sıradaki puanı Perde ${pointAct(all + 1)} bossu verir.` : 'Bütün puanları aldın.',
-        refund: spentPoints(m) ? { text: 'Puanları Geri Al', run() { takeBack(s); persist(); toast('Puanların geri geldi. Seçtiğin kurallar unutulmadı.'); show(); } } : null,
+        note: left ? txt('workshop.openMastery.show.note') : all < POINTS ? txt('workshop.openMastery.show.note.2', { a: pointAct(all + 1) }) : txt('workshop.openMastery.show.note.3'),
+        refund: spentPoints(m) ? { text: txt('workshop.show.refund.text.3'), run() { takeBack(s); persist(); toast(txt('workshop.show.refund.run')); show(); } } : null,
         tabs: BRANCHES.map(b => ({ id: b, ico: { vur: 'kilic', atil: 'atil', don: 'don' }[b], ad: MASTERY[b].ad, points: m.puan[b], max: BRANCH_MAX, on: b === tab, wait: waits(s, b), run() { if (b !== tab) { tab = b; watched = getSave().ustalik.secim[b].find(Boolean) || MASTERY[b].kat[0][0].id; scene.demo(false); scene.renew(); } show(); } })),
         branch: {
-          id: tab, ad: name, points: n, max: BRANCH_MAX, gates: GATES, now: n ? etki(n) : 'Puan verilmedi', next: full ? '' : etki(n + 1),
-          buy: { text: full ? 'Bu hamlede ustasın' : left ? 'Puan Ver' : 'Puanın yok', off: full || !left, run() { const ok = givePoint(s, tab); if (ok) { scene.demo(false); scene.act('parla'); } change(ok, 'ustalik'); } },
+          id: tab, ad: name, points: n, max: BRANCH_MAX, gates: GATES, now: n ? etki(n) : txt('workshop.show.branch.now'), next: full ? '' : etki(n + 1),
+          buy: { text: full ? txt('workshop.branch.buy.text') : left ? txt('workshop.branch.buy.text.2') : txt('workshop.branch.buy.text.3'), off: full || !left, run() { const ok = givePoint(s, tab); if (ok) { scene.demo(false); scene.act('parla'); } change(ok, 'ustalik'); } },
           tiers: kat.map((list, i) => {
             const open = gateOpen(m, tab, i), pick = m.secim[tab][i];
             return {
-              open, text: !open ? `${GATES[i]}. puanda açılır` : pick ? `${i + 1}. kural` : `${i + 1}. kural: birini seç`, wait: open && !pick,
+              open, text: !open ? txt('workshop.branch.tiers.text', { a: GATES[i] }) : pick ? txt('workshop.branch.tiers.text.2', { a: i + 1 }) : txt('workshop.branch.tiers.text.3', { a: i + 1 }), wait: open && !pick,
               list: list.map(r => ({ id: r.id, ad: r.ad, ne: r.ne, on: open && pick === r.id, watched: watched === r.id, run() { watched = r.id; scene.demo(true); change(open && pick !== r.id && setRule(s, tab, i, r.id), 'kritik'); } }))
             };
           })
@@ -95,8 +96,8 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
   return {
     openForge, openMastery, ready,
     /* Menüdeki ve sonuç ekranındaki kısa durumlar */
-    forgeNote: s => { const n = ready(s); return cracks(s) ? 'Ocakta kırılacak parçan var' : idle(s) ? 'Seçilmemiş kırılımın var' : n ? `${n} parçayı dövebilirsin` : 'Kılıcını ve zırhını güçlendir'; },
-    masteryNote: s => { const n = pointsLeft(s); return n ? `${n} puanın var` : unchosen(s.ustalik) ? 'Seçilmemiş kuralın var' : pointsOf(s.enBolum) ? 'Kurallarını değiştir' : 'İlk puanı Perde 1 bossu verir'; },
+    forgeNote: s => { const n = ready(s); return cracks(s) ? txt('workshop.createWorkshop.forgeNote') : idle(s) ? txt('workshop.createWorkshop.forgeNote.2') : n ? txt('workshop.createWorkshop.forgeNote.3', { n }) : txt('workshop.createWorkshop.forgeNote.4'); },
+    masteryNote: s => { const n = pointsLeft(s); return n ? txt('workshop.createWorkshop.masteryNote', { n }) : unchosen(s.ustalik) ? txt('workshop.createWorkshop.masteryNote.2') : pointsOf(s.enBolum) ? txt('workshop.createWorkshop.masteryNote.3') : txt('workshop.createWorkshop.masteryNote.4'); },
     masteryMark: s => pointsLeft(s) || (unchosen(s.ustalik) ? '!' : '')
   };
 }

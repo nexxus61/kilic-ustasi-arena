@@ -1,6 +1,7 @@
 /* ============================================================================
  * tests/v2.anlati.test.mjs — Hikâyenin ekrana çıkan yüzü: paket, adlar, sığınak, konuşma havuzu, fısıltılar, boss bantları, Yemin, raf ve Test Modu.
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -17,9 +18,9 @@ const clean = (t, why) => { assert.ok(typeof t === 'string' && t.trim(), why); a
 
 /* ==================== PAKET ==================== */
 test('paket.js, JSON dosyalarından üretilenle bire bir aynıdır; onu yalnızca lines.js okur', () => {
-  assert.equal(read('data/story/paket.js'), packText());
+  assert.equal(read('data/story/paket.js'), packText()); assert.equal(read('data/story/paket-en.js'), packText('en'));
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  assert.deepEqual(walk('js/').filter(f => /paket\.js'/.test(read(f))), ['js/lines.js']);
+  assert.deepEqual(walk('js/').filter(f => /paket(-en)?\.js'/.test(read(f))), ['js/lines.js']);
 });
 test('beş simge optimize WebP dosyasıdır; ekran onlara yalnızca shell/emblem.js ile ulaşır', () => {
   const files = readdirSync(new URL('assets/emblems/', v2)); assert.deepEqual(files.sort(), Object.values(EMBLEMS).map(x => `${x}.webp`).sort());

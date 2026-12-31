@@ -2,6 +2,7 @@
  * tests/v2.sahne.test.mjs — Sahne Yönetmeni: zaman çizelgesi, "Atla" kuralı, ses tarifleri, eksik müzik, ilk oynanış ve tekrar ayrımı, dört final.
  * Çizim burada denenmez, yalnızca her adımın çiziminin var olduğuna bakılır; sahnelerin kendisi tarayıcıda oynatılır.
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,7 +39,7 @@ test('Atla: ilk izleyişte yoktur, yeniden izlerken ve Admin önizlemesinde vard
   assert.deepEqual(PACK.meta.engineRules.skipButton, { firstPlay: false, replayFromArchive: true, adminPreview: true });
   const first = reel([1, 1], { skippable: false, grace: 0.5 }); first.line.start(); assert.equal(first.line.skip(), false); assert.equal(first.line.tap(), false); first.line.tick(0.6); assert.ok(first.line.tap()); assert.deepEqual(first.log, [0, 1]);
   const again = reel([1, 1], { skippable: true }); again.line.start(); assert.ok(again.line.skip()); assert.deepEqual(again.log, [0, 'atlandı']);
-  assert.match(read('js/shell/stage-screen.js'), /skippable && keyed\(button\('Atla'/, 'düğme ilk izleyişte DOM\'da hiç yoktur');
+  assert.match(read('js/shell/stage-screen.js'), /skippable && keyed\(button\(txt\('stageScreen\.showStage\.box'\)/, 'düğme ilk izleyişte DOM\'da hiç yoktur');
 });
 
 /* ==================== METİN, GÖRÜNTÜ, SES ==================== */

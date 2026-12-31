@@ -2,6 +2,7 @@
  * tuning.js — Savaşın bütün sayıları. Kural dosyaları ve çizim buradan okur; başka yere ikinci kez sayı yazılmaz.
  * Uzunluk birimi arena birimidir (kahramanın yarıçapı 18), süre saniyedir. Hiçbir modülü import etmez.
  * ==========================================================================*/
+import { txt } from './i18n.js';
 const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v); return Object.freeze(o); };
 
 export const TICK = 1 / 60;                          // motor her zaman bu adımla yürür; ekran hızı kuralları etkilemez
@@ -41,47 +42,47 @@ export const HERO = freeze({
  * kind: saldırının biçimi; uyarı ve vuruş enemies.js'te bu ada göre seçilir */
 const BORN = {
   hamleci: {
-    ad: 'Hamleci', cost: 1, hp: 58, r: 18, speed: 158, turn: 8, poise: 36, mass: 1, near: 120, far: 205,
+    get ad() { return txt('tuning.hamleci.ad'); }, cost: 1, hp: 58, r: 18, speed: 158, turn: 8, poise: 36, mass: 1, near: 120, far: 205,
     attack: { kind: 'hamle', range: 215, track: 0.42, lock: 0.38, len: 262, half: 24, strike: 0.25, recover: 0.8, dmg: 14, rest: 1.7 }
   },
   okcu: {
-    ad: 'Okçu', cost: 1, hp: 36, r: 16, speed: 172, turn: 9, poise: 20, mass: 0.8, near: 170, far: 238,
+    get ad() { return txt('tuning.okcu.ad'); }, cost: 1, hp: 36, r: 16, speed: 172, turn: 9, poise: 20, mass: 0.8, near: 170, far: 238,
     /* hop: dibine girilince geri sıçrar ve hemen ok kurar. near: bu kadar yaklaşınca • rest: iki sıçrama arası • quick: sıçradıktan sonraki atışta izlemenin payı */
     hop: { near: 175, dist: 120, time: 0.3, rest: 1.3, quick: 0.05 },
     attack: { kind: 'ok', range: FAIR, track: 0.62, lock: 0.32, speed: 560, half: 5, recover: 0.45, dmg: 11, rest: 2 }
   },
   kalkanli: {
-    ad: 'Kalkanlı', cost: 1.6, hp: 92, r: 22, speed: 112, turn: 2.4, poise: 66, mass: 2.4, near: 0, far: 74,
+    get ad() { return txt('tuning.kalkanli.ad'); }, cost: 1.6, hp: 92, r: 22, speed: 112, turn: 2.4, poise: 66, mass: 2.4, near: 0, far: 74,
     guard: { half: 1.15, dmg: 0.1, poise: 0.4 },     // önden gelen VUR'un geçen payı
     attack: { kind: 'darbe', range: 98, track: 0.5, lock: 0.42, reach: 122, half: 0.95, strike: 0.12, recover: 1, dmg: 20, rest: 1.3 }
   },
   /* İlk çağdan sonra gelenler. alone: yanında yoldaşı kalmayınca yaklaştığı uzaklık */
   mizrakci: {
-    ad: 'Mızraklı', cost: 1.3, hp: 62, r: 18, speed: 138, turn: 7, poise: 44, mass: 1.3, near: 122, far: 176,
+    get ad() { return txt('tuning.mizrakci.ad'); }, cost: 1.3, hp: 62, r: 18, speed: 138, turn: 7, poise: 44, mass: 1.3, near: 122, far: 176,
     attack: { kind: 'yargi', min: 84, range: 192, track: 0.5, lock: 0.42, len: 206, half: 17, strike: 0.12, recover: 0.85, dmg: 15, rest: 1.5 } // min: dibindekine uzun silahını çeviremez
   },
   davulcu: {
-    ad: 'Davulcu', cost: 1.5, hp: 68, r: 19, speed: 118, turn: 6, poise: 38, mass: 1.2, near: 196, far: 246, alone: 78,
+    get ad() { return txt('tuning.davulcu.ad'); }, cost: 1.5, hp: 68, r: 19, speed: 118, turn: 6, poise: 38, mass: 1.2, near: 196, far: 246, alone: 78,
     beat: { r: 240, speed: 1.2, rest: 1.6, every: 1.2 }, // çevresindeki yoldaşlarının yürüyüşü ve dinlenmesi bu kat hızlanır
     attack: { kind: 'cark', range: 100, r: 112, track: 0.5, lock: 0.44, strike: 0.14, recover: 0.95, dmg: 13, rest: 1.9 }
   },
   akinci: {
-    ad: 'Akıncı', cost: 1.5, hp: 56, r: 18, speed: 152, turn: 8, poise: 38, mass: 1, near: 150, far: 232,
+    get ad() { return txt('tuning.akinci.ad'); }, cost: 1.5, hp: 56, r: 18, speed: 152, turn: 8, poise: 38, mass: 1, near: 150, far: 232,
     attack: { kind: 'atla', range: 252, track: 0.5, lock: 0.44, r: 78, strike: 0.34, recover: 1, dmg: 16, rest: 1.9 }
   },
   /* Zinciri isabet ederse seni önüne çeker. cek: çekişin hızı */
   kancaci: {
-    ad: 'Kancacı', cost: 1.4, hp: 66, r: 18, speed: 142, turn: 7, poise: 42, mass: 1.4, near: 132, far: 202,
+    get ad() { return txt('tuning.kancaci.ad'); }, cost: 1.4, hp: 66, r: 18, speed: 142, turn: 7, poise: 42, mass: 1.4, near: 132, far: 202,
     attack: { kind: 'kanca', min: 70, range: 216, track: 0.5, lock: 0.42, len: 236, half: 15, strike: 0.14, recover: 1, dmg: 10, rest: 1.6, cek: 1000 }
   },
   /* Uzak durur, olduğun yere gülle düşürür. strike: güllenin havada kaldığı süre */
   havanci: {
-    ad: 'Havancı', cost: 1.5, hp: 62, r: 19, speed: 112, turn: 5, poise: 40, mass: 1.6, near: 186, far: 246,
+    get ad() { return txt('tuning.havanci.ad'); }, cost: 1.5, hp: 62, r: 19, speed: 112, turn: 5, poise: 40, mass: 1.6, near: 186, far: 246,
     attack: { kind: 'havan', min: 90, range: FAIR, track: 0.5, lock: 0.48, r: 78, strike: 0.42, recover: 0.9, dmg: 17, rest: 2 }
   },
   /* İlk boss. Her perdede aynı kişidir ama yeni hamle öğrenir. from: bu perdeden itibaren • min, range: hamleyi seçtiği uzaklık */
   bekci: {
-    ad: 'Zindan Bekçisi', boss: true, cost: 1, hp: 470, r: 34, speed: 128, turn: 3, poise: 150, mass: 9, near: 0, far: 96, calm: 5, stun: 1.7,
+    get ad() { return txt('tuning.bekci.ad'); }, boss: true, cost: 1, hp: 470, r: 34, speed: 128, turn: 3, poise: 150, mass: 9, near: 0, far: 96, calm: 5, stun: 1.7,
     moves: {
       savur: { kind: 'darbe', from: 1, min: 0, range: 170, track: 0.5, lock: 0.44, reach: 172, half: 1.15, strike: 0.14, recover: 0.95, dmg: 18, rest: 0.75 },
       atla: { kind: 'atla', from: 1, min: 130, range: FAIR, track: 0.55, lock: 0.42, r: 94, strike: 0.32, recover: 1.25, dmg: 22, rest: 0.8 },
@@ -92,7 +93,7 @@ const BORN = {
   },
   /* Ayna: senin gölgen. duel: yalnızca düelloda çıkar, aklı mirror.js'tedir • can, denge ve darbe taban değerdir; duel.js takımına göre büyütür */
   ayna: {
-    ad: 'Ayna', boss: true, duel: true, cost: 1, hp: 520, r: 18, speed: 222, turn: 12, poise: 130, mass: 1.1, calm: 3.5, stun: 0.75,
+    get ad() { return txt('tuning.ayna.ad'); }, boss: true, duel: true, cost: 1, hp: 520, r: 18, speed: 222, turn: 12, poise: 130, mass: 1.1, calm: 3.5, stun: 0.75,
     moves: {
       savur: { kind: 'darbe', min: 0, range: 152, track: 0.24, lock: 0.3, reach: 114, half: 0.9, strike: 0.1, recover: 0.46, dmg: 14 },
       cark: { kind: 'cark', min: 0, range: 104, track: 0.26, lock: 0.34, r: 126, strike: 0.16, recover: 0.52, dmg: 17 },
@@ -105,7 +106,7 @@ const BORN = {
 /* İkinci Kitap'ın rakipleri: tanıdığın rakibin yeminini bozmuş hâli. Sayısı değil saldırısı değişir; uyarı dili ve kilit süresi aynıdır.
  * soy: kimden geldiği (gövdesi, renkleri) • from: ilk çıktığı bölüm • sonra: saldırının hemen ardından gelen, kendi başına yapmadığı ikinci saldırı (LINKED) */
 export const LINKED = 999;
-const born = (soy, from, more) => { const b = BORN[soy], { attack, ...body } = b; return { ...body, ad: `Yeminsiz ${b.ad}`, soy, from, cost: Math.round(b.cost * 12) / 10, hp: Math.round(b.hp * 1.12), r: b.r + 1, ...more }; };
+const born = (soy, from, more) => { const b = BORN[soy], { attack, ...body } = b; return { ...body, get ad() { return txt('tuning.born.ad', { a: b.ad }); }, soy, from, cost: Math.round(b.cost * 12) / 10, hp: Math.round(b.hp * 1.12), r: b.r + 1, ...more }; };
 const reap = o => ({ kind: 'cark', from: LINKED, min: 0, range: 150, r: 100, track: 0.14, lock: 0.44, strike: 0.14, recover: 1.05, dmg: 13, rest: 1.7, ...o });
 const { hamleci, kalkanli, akinci, kancaci, havanci, davulcu } = BORN;
 export const ROLES = freeze({
@@ -148,21 +149,21 @@ export const HUNT = freeze({ calm: 4, full: 13, land: 3, speed: 1.55, rest: 0.4,
  * dmg: sana • foe, poise: rakibe (bölümün rakip gücüyle büyür) • again: içinde kalan rakip bu arayla yeniden yanar • plate: basılınca tetiklenir (yarıçap)
  * slow: vurmaz, üstündekini ağırlaştırır: seni yürürken, rakibi her hareketinde */
 export const TRAPS = freeze({
-  diken: { ad: 'Diken', r: 66, warn: 0.85, live: 0.3, rest: 2.2, first: 1.6, dmg: 13, foe: 28, poise: 44, push: 130, again: 9 },
-  buz: { ad: 'Buz', r: 100, slow: 0.65, first: 0 },
-  yildirim: { ad: 'Yıldırım Plakası', plate: 40, blast: 98, warn: 0.8, live: 0.2, rest: 3, first: 1.8, dmg: 14, foe: 34, poise: 60, push: 90, again: 9 },
-  ates: { ad: 'Ateş Ocağı', len: 290, half: 36, warn: 0.95, live: 1.4, rest: 2.4, first: 1.8, dmg: 11, foe: 14, poise: 16, push: 60, again: 0.6 }
+  diken: { get ad() { return txt('tuning.diken.ad'); }, r: 66, warn: 0.85, live: 0.3, rest: 2.2, first: 1.6, dmg: 13, foe: 28, poise: 44, push: 130, again: 9 },
+  buz: { get ad() { return txt('tuning.buz.ad'); }, r: 100, slow: 0.65, first: 0 },
+  yildirim: { get ad() { return txt('tuning.yildirim.ad'); }, plate: 40, blast: 98, warn: 0.8, live: 0.2, rest: 3, first: 1.8, dmg: 14, foe: 34, poise: 60, push: 90, again: 9 },
+  ates: { get ad() { return txt('tuning.ates.ad'); }, len: 290, half: 36, warn: 0.95, live: 1.4, rest: 2.4, first: 1.8, dmg: 11, foe: 14, poise: 16, push: 60, again: 0.6 }
 });
 
 /* ==================== DENEMELER ==================== */
 /* Antrenmanın odaları. Oda = dalgalar; dalga = rol listesi • traps: her odanın tuzakları • show: seçim kartında rakiplerin yerine tuzaklar görünür */
 const H = 'hamleci', O = 'okcu', K = 'kalkanli';
-export const LEVELS = freeze({ kolay: { ad: 'Kolay', base: 0 }, orta: { ad: 'Orta', base: 0.3 }, zor: { ad: 'Zor', base: 0.65 } });
+export const LEVELS = freeze({ kolay: { get ad() { return txt('tuning.kolay.ad'); }, base: 0 }, orta: { get ad() { return txt('tuning.orta.ad'); }, base: 0.3 }, zor: { get ad() { return txt('tuning.zor.ad'); }, base: 0.65 } });
 export const TRIALS = freeze({
-  karma: { ad: 'Karma Deneme', rooms: [[[H], [H, H]], [[H, H], [H, H]], [[O], [H, O]], [[H, H, O], [H, O]], [[K], [K, H]], [[K, O], [H, H, O]], [[H, H, K], [O, O, H]], [[H, H, O, K], [H, H, O, O], [K, K]]], traps: [[], [], [], [], ['diken'], ['buz', 'diken'], ['yildirim', 'diken'], ['ates', 'yildirim', 'diken']] },
-  hamleci: { ad: 'Yalnız Hamleci', rooms: [[[H]], [[H, H]], [[H, H], [H, H, H]], [[H, H, H], [H, H, H, H]]] },
-  okcu: { ad: 'Yalnız Okçu', rooms: [[[O]], [[O, O]], [[O, O], [O, O, O]], [[O, O, O], [O, O, O, O]]] },
-  kalkanli: { ad: 'Yalnız Kalkanlı', rooms: [[[K]], [[K, K]], [[K, K], [K, K]], [[K, K, K], [K, K]]] },
-  tuzakli: { ad: 'Tuzaklı Oda', rooms: [[[H], [H, H]], [[H, H], [O, H]], [[K, H], [H, H, O]], [[H, H, O], [K, H, H]]], traps: [['diken'], ['diken', 'buz'], ['yildirim', 'diken'], ['ates', 'yildirim', 'buz']], show: 'traps' }
+  karma: { get ad() { return txt('tuning.karma.ad'); }, rooms: [[[H], [H, H]], [[H, H], [H, H]], [[O], [H, O]], [[H, H, O], [H, O]], [[K], [K, H]], [[K, O], [H, H, O]], [[H, H, K], [O, O, H]], [[H, H, O, K], [H, H, O, O], [K, K]]], traps: [[], [], [], [], ['diken'], ['buz', 'diken'], ['yildirim', 'diken'], ['ates', 'yildirim', 'diken']] },
+  hamleci: { get ad() { return txt('tuning.hamleci.ad.2'); }, rooms: [[[H]], [[H, H]], [[H, H], [H, H, H]], [[H, H, H], [H, H, H, H]]] },
+  okcu: { get ad() { return txt('tuning.okcu.ad.2'); }, rooms: [[[O]], [[O, O]], [[O, O], [O, O, O]], [[O, O, O], [O, O, O, O]]] },
+  kalkanli: { get ad() { return txt('tuning.kalkanli.ad.2'); }, rooms: [[[K]], [[K, K]], [[K, K], [K, K]], [[K, K, K], [K, K]]] },
+  tuzakli: { get ad() { return txt('tuning.tuzakli.ad'); }, rooms: [[[H], [H, H]], [[H, H], [O, H]], [[K, H], [H, H, O]], [[H, H, O], [K, H, H]]], traps: [['diken'], ['diken', 'buz'], ['yildirim', 'diken'], ['ates', 'yildirim', 'buz']], show: 'traps' }
 });
 export const ROOM = freeze({ ramp: 0.25, heal: 0.18, intro: 0.7, clear: 1.5, next: 1 }); // ramp: son odanın ek baskısı • heal: canın payı • next: bu kadar rakip kalınca yeni dalga gelir

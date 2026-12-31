@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Entry and Defeat Lines of the 20 Great Bosses",
+    "displayRules": {
+      "bannerBosses": {
+        "stages": [
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400,
+          450,
+          550,
+          600,
+          650,
+          700,
+          800,
+          850,
+          900,
+          950
+        ],
+        "pauseCombat": false,
+        "position": "top_or_bottom_minimal_banner",
+        "durationMs": 2800
+      },
+      "sceneBosses": {
+        "stages": [
+          500,
+          750,
+          1000
+        ],
+        "controlledBy": "SahneYonetmeni",
+        "replayBehavior": "Pure duel; the scene and the ending choice are not triggered again (the 30% health victory at 750 is preserved)"
+      }
+    }
+  },
+  "bosses": [
+    {
+      "stage": 50,
+      "book": 1,
+      "era": "I. The Pit of Rust and Ash",
+      "name": "The Chained Headsman",
+      "mode": "banner",
+      "entry": "Fresh meat, familiar scent... Has the Pit spat you out again?",
+      "defeat": "You broke my chains... yet you still cannot see the leash around your own neck."
+    },
+    {
+      "stage": 100,
+      "book": 1,
+      "era": "I. The Pit of Rust and Ash",
+      "name": "Rustlord Ironbreaker",
+      "mode": "banner",
+      "entry": "I know this steel. The same hands have stoked the forge's fire once more.",
+      "defeat": "You think you have climbed out of the Pit. You have only climbed into a larger cage."
+    },
+    {
+      "stage": 150,
+      "book": 1,
+      "era": "II. The Glass Gallery",
+      "name": "The Mirrorless Assassin",
+      "mode": "banner",
+      "entry": "Your shadow came here before you did. I know every step you take by heart.",
+      "defeat": "Back again? How many times has that voice in the Sanctuary pulled you out of death?"
+    },
+    {
+      "stage": 200,
+      "book": 1,
+      "era": "II. The Glass Gallery",
+      "name": "Lady of Broken Glass",
+      "mode": "banner",
+      "entry": "Did you think you were alone when you looked into the mirror? Behind the glass, a pair of eyes is watching you.",
+      "defeat": "Your blade has grown keen... but every blow you strike feeds another's hand."
+    },
+    {
+      "stage": 250,
+      "book": 1,
+      "era": "III. The Crimson Hearths",
+      "name": "The Bellows Warden",
+      "mode": "banner",
+      "entry": "That stamp upon your hilt is no ward. It is a mark of ownership. Whose weapon are you?",
+      "defeat": "No one with a broken arm could forge steel this flawless... Are you still asleep?"
+    },
+    {
+      "stage": 300,
+      "book": 1,
+      "era": "III. The Crimson Hearths",
+      "name": "The Ember Sultan",
+      "mode": "banner",
+      "entry": "Forty times you turned to ash, forty times you were born anew. This time your fire burns higher.",
+      "defeat": "You are not being saved. You are being sharpened. When the 500th Gate opens, you will see whose blood it bathes in."
+    },
+    {
+      "stage": 350,
+      "book": 1,
+      "era": "IV. The Silent Summit",
+      "name": "The Storm Archer",
+      "mode": "banner",
+      "entry": "There is no freedom above. Not even the wind can cross these walls.",
+      "defeat": "Did you never ask what lies beneath that bandage? Do not ask... the answer will kill you."
+    },
+    {
+      "stage": 400,
+      "book": 1,
+      "era": "IV. The Silent Summit",
+      "name": "The Glacial Arbiter",
+      "mode": "banner",
+      "entry": "You never read what the runes say. It is not freedom you carry, but the price of a sacrifice.",
+      "defeat": "The seal is almost full. Tonight the fire in the Sanctuary burns for the last time."
+    },
+    {
+      "stage": 450,
+      "book": 1,
+      "era": "V. Threshold of the Great Gate",
+      "name": "The Crimson General",
+      "mode": "banner",
+      "entry": "You have beaten me before. That blind trust in your eyes has not changed at all.",
+      "defeat": "When you reach the Gate, do not look behind you. The deadliest blow never comes from an enemy."
+    },
+    {
+      "stage": 500,
+      "book": 1,
+      "era": "V. Threshold of the Great Gate",
+      "name": "The Sealkeeper",
+      "mode": "scene",
+      "entry": "For the forty-seventh time, the same gate, the same lie. I will not let you open this lock!",
+      "defeat": "You opened the Gate... but it was not the way out. You broke the chain that held them. Look behind you..."
+    },
+    {
+      "stage": 550,
+      "book": 2,
+      "era": "VI. The Broken Threshold",
+      "name": "The Guardian of Ashes",
+      "mode": "banner",
+      "entry": "The first mortal to fall this far with memory intact... You have broken the law of the Circle.",
+      "defeat": "The broken steel in your hand belongs to no one but you now. The Forbidden Forge has awakened."
+    },
+    {
+      "stage": 600,
+      "book": 2,
+      "era": "VI. The Broken Threshold",
+      "name": "Judge of the Threshold",
+      "mode": "banner",
+      "entry": "Vengeance has carried you this far. Let us see if you can still stand once you face the truth.",
+      "defeat": "The armor you found from other cycles was never someone else's... those were your own old graves."
+    },
+    {
+      "stage": 650,
+      "book": 2,
+      "era": "VII. The Forgotten Cycles",
+      "name": "The Hourglass Keeper",
+      "mode": "banner",
+      "entry": "Forty-six times the sand ran backward. Each time, the one dying in those arms was you.",
+      "defeat": "In the fourteenth cycle they threw themselves into the fire in your place. The Circle erased you, and condemned them to watch."
+    },
+    {
+      "stage": 700,
+      "book": 2,
+      "era": "VII. The Forgotten Cycles",
+      "name": "The Twin Memories",
+      "mode": "banner",
+      "entry": "I still keep the way you both laughed in the first cycle. Will your hatred burn that memory too?",
+      "defeat": "Your name is still carved into the sword they stole from you. They are waiting for you above."
+    },
+    {
+      "stage": 750,
+      "book": 2,
+      "era": "VIII. Ring of the Blood Moon",
+      "name": "{ORTAK}",
+      "mode": "scene",
+      "entry": "How...? You should have gone back to the Pit! Your memory... no, you were never meant to remember this!",
+      "defeat": "You should have died! At least in the Pit you would have been safe... Now we will both burn!"
+    },
+    {
+      "stage": 800,
+      "book": 2,
+      "era": "VIII. Ring of the Blood Moon",
+      "name": "The Eclipse Knight",
+      "mode": "banner",
+      "entry": "The sovereign's shadow passed here before me. That heart is ice now, and those eyes hold the fire of the Throne.",
+      "defeat": "The only steel that can stop them is in your hand. Come too late, and nothing will remain of the one you loved."
+    },
+    {
+      "stage": 850,
+      "book": 2,
+      "era": "IX. The Speechless Void",
+      "name": "The Silent Watcher",
+      "mode": "banner",
+      "entry": "In the thirty-second cycle you laid down your swords and tried to grow old together. Oblivion rotted you both away.",
+      "defeat": "There was no other way out. Either sacrifice you and walk to the Throne, or watch you die forever."
+    },
+    {
+      "stage": 900,
+      "book": 2,
+      "era": "IX. The Speechless Void",
+      "name": "Architect of the Void",
+      "mode": "banner",
+      "entry": "They became a monster to save you; now the Throne has turned that love into an obsession.",
+      "defeat": "All the pain of forty-seven cycles waits at the top of those stairs. You are the judge now."
+    },
+    {
+      "stage": 950,
+      "book": 2,
+      "era": "X. The Thousandth Blade",
+      "name": "The Flawless Echo",
+      "mode": "banner",
+      "entry": "For five hundred rooms the two of you forged me together. Can you now surpass your own old steel?",
+      "defeat": "You have surpassed me. You are no longer the shadow of your past, but the master of your own path."
+    },
+    {
+      "stage": 1000,
+      "book": 2,
+      "era": "X. The Thousandth Blade",
+      "name": "Crowned {ORTAK}",
+      "mode": "scene",
+      "entry": "After forty-seven cycles, we are equals at last. Come... break everything I ever taught you, and take the Throne!",
+      "defeat": "I risked your hatred to save you... and then the Throne swallowed me too. All your memories have come back, haven't they? Then you decide, my love."
+    }
+  ]
+}

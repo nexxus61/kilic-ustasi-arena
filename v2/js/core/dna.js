@@ -3,17 +3,18 @@
  * Sevgilisi en baskın olanına göre hamlelerini tartar (lover.js), Bilek Karnesi oyuncuya gösterir (wrist.js). Yalnızca savaşın kendi sayaçlarını okur: aynı savaş hep aynı ölçümü verir.
  * ==========================================================================*/
 import { TICK } from './tuning.js';
+import { txt } from './i18n.js';
 
 /* Kayıtta hepsi 0–1'dir, 0,5 nötrdür; ekranda ve Online'da yüzdedir (percentOf). ad, az, cok: ekran ve belge için • top: 1 sayılan değer */
 export const HABITS = Object.freeze({
-  atilSikligi: Object.freeze({ ad: 'ATIL sıklığı', az: 'az kaçar', cok: 'sık kaçar', top: 0.6 }),       // saniyedeki ATIL
-  donOrani: Object.freeze({ ad: 'DÖN oranı', az: 'DÖN\'ü saklar', cok: 'doldukça döner', top: 1 }),      // dolabileceği kaç DÖN'ün kaçı kullanıldı
-  mesafeTercihi: Object.freeze({ ad: 'Mesafe tercihi', az: 'dibine girer', cok: 'uzak durur', from: 60, top: 260 }), // en yakın rakibin ortalama uzaklığı
-  ultiZamanlamasi: Object.freeze({ ad: 'Ulti zamanlaması', az: 'dolunca basar', cok: 'bekletir', top: 6 }),  // dolu ultinin ortalama bekleyişi (sn)
-  komboDisiplini: Object.freeze({ ad: 'Kombo disiplini', az: 'vurup çekilir', cok: 'zinciri bitirir', top: 1, least: 2 }), // başlanan zincirlerin kaçı son vuruşuna vardı • least: bundan az zincir ölçülmez
-  agresiflikBaskisi: Object.freeze({ ad: 'Saldırı baskısı', az: 'bekleyip karşılar', cok: 'hiç durmaz', from: 0.15, top: 0.85 }), // dövüşün ne kadarı saldırıyla geçti
-  pasifUstaligi: Object.freeze({ ad: 'Pasif ustalığı', az: 'pasifini unutur', cok: 'pasifini işletir', top: Object.freeze({ kalkanKir: 0.36, gumusKanama: 0.16 }) }), // pasifin saniyede kaç kez işlediği; ısı tek vuruşta, Akış üç yükte dolar
-  tehlikeRefleksi: Object.freeze({ ad: 'Tehlike refleksi', az: 'tehlikeye yakalanır', cok: 'soğukkanlı sıyrılır', top: 1, dar: 0.35, sakin: 12 }) // dar: bu canın altı tehlikedir • sakin: bu kadar saniye darbesiz geçen seri tamdır
+  atilSikligi: Object.freeze({ get ad() { return txt('dna.atilSikligi.ad'); }, get az() { return txt('dna.atilSikligi.az'); }, get cok() { return txt('dna.atilSikligi.cok'); }, top: 0.6 }),       // saniyedeki ATIL
+  donOrani: Object.freeze({ get ad() { return txt('dna.donOrani.ad'); }, get az() { return txt('dna.donOrani.az'); }, get cok() { return txt('dna.donOrani.cok'); }, top: 1 }),      // dolabileceği kaç DÖN'ün kaçı kullanıldı
+  mesafeTercihi: Object.freeze({ get ad() { return txt('dna.mesafeTercihi.ad'); }, get az() { return txt('dna.mesafeTercihi.az'); }, get cok() { return txt('dna.mesafeTercihi.cok'); }, from: 60, top: 260 }), // en yakın rakibin ortalama uzaklığı
+  ultiZamanlamasi: Object.freeze({ get ad() { return txt('dna.ultiZamanlamasi.ad'); }, get az() { return txt('dna.ultiZamanlamasi.az'); }, get cok() { return txt('dna.ultiZamanlamasi.cok'); }, top: 6 }),  // dolu ultinin ortalama bekleyişi (sn)
+  komboDisiplini: Object.freeze({ get ad() { return txt('dna.komboDisiplini.ad'); }, get az() { return txt('dna.komboDisiplini.az'); }, get cok() { return txt('dna.komboDisiplini.cok'); }, top: 1, least: 2 }), // başlanan zincirlerin kaçı son vuruşuna vardı • least: bundan az zincir ölçülmez
+  agresiflikBaskisi: Object.freeze({ get ad() { return txt('dna.agresiflikBaskisi.ad'); }, get az() { return txt('dna.agresiflikBaskisi.az'); }, get cok() { return txt('dna.agresiflikBaskisi.cok'); }, from: 0.15, top: 0.85 }), // dövüşün ne kadarı saldırıyla geçti
+  pasifUstaligi: Object.freeze({ get ad() { return txt('dna.pasifUstaligi.ad'); }, get az() { return txt('dna.pasifUstaligi.az'); }, get cok() { return txt('dna.pasifUstaligi.cok'); }, top: Object.freeze({ kalkanKir: 0.36, gumusKanama: 0.16 }) }), // pasifin saniyede kaç kez işlediği; ısı tek vuruşta, Akış üç yükte dolar
+  tehlikeRefleksi: Object.freeze({ get ad() { return txt('dna.tehlikeRefleksi.ad'); }, get az() { return txt('dna.tehlikeRefleksi.az'); }, get cok() { return txt('dna.tehlikeRefleksi.cok'); }, top: 1, dar: 0.35, sakin: 12 }) // dar: bu canın altı tehlikedir • sakin: bu kadar saniye darbesiz geçen seri tamdır
 });
 export const HABIT_KEYS = Object.freeze(Object.keys(HABITS));
 export const BLEND = 0.2, LEAST = 3; // yeni bölümün ortalamadaki payı • bundan kısa bölüm ölçülmez (sn)

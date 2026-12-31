@@ -25,6 +25,7 @@ import { cleanAds, freshAds } from './ads.js';
 import { setFrame } from './goods.js';
 import { HAZARD_IDS } from './hazards.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
+import { isLang, txt } from './i18n.js';
 
 export const SCHEMA = 13; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları
 const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];  // ilerlemesi taşınan eski şemalar
@@ -40,8 +41,10 @@ const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [reco
 export function freshSave(now = 0, { kurucu = false } = {}) {
   return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), sonsuz: freshEndless(), sicil: freshRecord(), reklam: freshAds(), tanidik: [], deneme: {} };
 }
-/* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
-export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
+/* Oyuncunun seçtiği dil (dilTercihi). Seçim yapılmadıkça alan hiç yoktur: eski kayıt da, cihazın diliyle oynayan da onarılmış sayılmaz. */
+const keepLang = (save, raw) => { if (isLang(raw?.dilTercihi)) save.dilTercihi = raw.dilTercihi; return save; };
+/* "Baştan başlat": yalnızca Kurucu bayrağı ve dil tercihi kalır. */
+export function resetSave(old, now = 0) { return keepLang(freshSave(now, { kurucu: old?.kurucu }), old); }
 
 /* { durum, save, sorunlar } • durum: 'yeni' | 'tamam' | 'onarildi' | 'yukseldi' | 'ileri'
  * 'ileri': kaydı daha yeni bir sürüm yazmış. Yorumlanmaz; çağıran üstüne yazmamalıdır. */
@@ -49,7 +52,7 @@ export function openSave(raw, now = 0) {
   if (!isObject(raw)) return { durum: 'yeni', save: freshSave(now), sorunlar: [] };
   if (Number.isInteger(raw.v) && raw.v > SCHEMA) return { durum: 'ileri', save: freshSave(now), sorunlar: [] };
   if (raw.v !== SCHEMA && !OLDER.includes(raw.v)) return { durum: 'yeni', save: resetSave(raw, now), sorunlar: [] };
-  const save = freshSave(raw.basladi, { kurucu: raw.kurucu });
+  const save = keepLang(freshSave(raw.basladi, { kurucu: raw.kurucu }), raw);
   for (const [key, rooms] of KEYS) {
     const r = isObject(raw.deneme) ? raw.deneme[key] : undefined;
     if (isObject(r)) save.deneme[key] = { oda: whole(r.oda, rooms), sure: whole(r.sure, 1e9), kac: whole(r.kac, 1e6) };
@@ -109,7 +112,7 @@ export function openSave(raw, now = 0) {
   if (raw.v >= 13) cleanAds(save, raw.reklam);
   if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere, başarımlara ve final seçimine bakar
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
-  const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
+  const sorunlar = sameData(save, raw) ? [] : [txt('save.openSave.sorunlar.0')];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };
 }
 /* Cihazdaki kopyalar yeniden eskiye denenir: en yenisi bozuksa sağlam eski kopya açılır. sira: açılan kopya, −1: hiçbiri açılmadı */

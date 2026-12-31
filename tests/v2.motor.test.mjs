@@ -2,6 +2,7 @@
  * tests/v2.motor.test.mjs — Motor Odası (v2/js/atlas) koddan ayrılamaz: her işlev, düğme, bağ ve hesap gerçek motorla karşılaştırılır.
  * Çalıştırma: node --test   (Tarayıcı açmaz; ekranın kendisi tarayıcıda denenir.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

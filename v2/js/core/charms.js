@@ -5,17 +5,18 @@
 import { guardUp, heal } from './combat.js';
 import { listen } from './hooks.js';
 import { lockOf, passed } from './unlock.js';
+import { locale, percent, txt } from './i18n.js';
 
 /* Paylar canının payıdır. */
 export const CHARM = Object.freeze({ ward: 0.1, feather: 0.03, blood: 0.025, wheel: 0.025, last: Object.freeze({ at: 0.25, shield: 0.15, safe: 0.8 }) });
-const pct = x => `%${(x * 100).toLocaleString('tr-TR')}`;
+const pct = x => percent((x * 100).toLocaleString(locale()));
 /* perde: geçilince açılır • altin: bedeli */
 export const CHARMS = Object.freeze({
-  muska: Object.freeze({ ad: 'Kale Muskası', ne: `Her odaya canının ${pct(CHARM.ward)}'u kadar kalkanla girersin.`, perde: 2, altin: 0 }),
-  tuy: Object.freeze({ ad: 'Ak Tüy', ne: `Kusursuz kaçınma canının ${pct(CHARM.feather)}'ünü geri verir.`, perde: 3, altin: 90 }),
-  kan: Object.freeze({ ad: 'Kan Taşı', ne: `Düşen her rakip canının ${pct(CHARM.blood)}'ini geri verir.`, perde: 4, altin: 120 }),
-  cark: Object.freeze({ ad: 'Demir Çark', ne: `DÖN'ün kestiği her rakip ${pct(CHARM.wheel)} kalkan verir.`, perde: 6, altin: 150 }),
-  nefes: Object.freeze({ ad: 'Son Nefes', ne: `Odada bir kez: canın ${pct(CHARM.last.at)}'in altına inince ${pct(CHARM.last.shield)} kalkan ve kısa bir dokunulmazlık.`, perde: 7, altin: 170 })
+  muska: Object.freeze({ get ad() { return txt('charms.muska.ad'); }, get ne() { return txt('charms.muska.ne', { a: pct(CHARM.ward) }); }, perde: 2, altin: 0 }),
+  tuy: Object.freeze({ get ad() { return txt('charms.tuy.ad'); }, get ne() { return txt('charms.tuy.ne', { a: pct(CHARM.feather) }); }, perde: 3, altin: 90 }),
+  kan: Object.freeze({ get ad() { return txt('charms.kan.ad'); }, get ne() { return txt('charms.kan.ne', { a: pct(CHARM.blood) }); }, perde: 4, altin: 120 }),
+  cark: Object.freeze({ get ad() { return txt('charms.cark.ad'); }, get ne() { return txt('charms.cark.ne', { a: pct(CHARM.wheel) }); }, perde: 6, altin: 150 }),
+  nefes: Object.freeze({ get ad() { return txt('charms.nefes.ad'); }, get ne() { return txt('charms.nefes.ne', { a: pct(CHARM.last.at), b: pct(CHARM.last.shield) }); }, perde: 7, altin: 170 })
 });
 export const CHARM_SLOTS = Object.freeze([2, 5]); // yuvanın açıldığı perde
 

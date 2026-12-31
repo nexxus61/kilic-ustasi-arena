@@ -11,6 +11,7 @@ import { activeRunes } from './runes.js';
 import { activeEmbers, emberOpen } from './embers.js';
 import { wokenOf } from './awaken.js';
 import { listen } from './hooks.js';
+import { txt } from './i18n.js';
 
 const road = n => n.bolum > 0, hit = kind => () => ({ isabet: (_, n) => n.kind === kind }), any = type => () => ({ [type]: () => true });
 const clean = () => { let hurt = false; return { oda() { hurt = false; }, yara() { hurt = true; }, temiz: (_, n) => road(n) && !hurt }; };
@@ -21,24 +22,24 @@ const burning = s => emberOpen(s) && Object.keys(activeEmbers(s)).length > 0;
 /* 501'den sonra aynı görevler aynı ödülle sürer, sözü değişir: Çember'de Sevgili'nin izini sürersin (STORY.md → On iki ipucu). iz: [ad, söz]
  * hedef: kaç kez • acik(kayıt): bugün yapılabilir mi • say(): haber → sayılır mı; her savaşta yeniden kurulur */
 export const TASKS = Object.freeze({
-  oda: { grup: 'yol', ad: 'Yol temizliği', ne: '6 oda temizle', iz: ['Ayak izleri', 'Külde kalan izi 6 oda boyunca sür'], ico: 'yol', hedef: 6, say: () => ({ temiz: (_, n) => road(n) }) },
-  olum: { grup: 'yol', ad: 'Kalabalık', ne: '40 rakip düşür', iz: ['Bekçiler', 'Yolunu kesen 40 bekçiyi düşür'], ico: 'kafa', hedef: 40, say: any('olum') },
-  boss: { grup: 'yol', ad: 'Büyük av', ne: 'Bir perdenin bossunu yen', iz: ['Tanık', 'Onu görmüş bir bossu yen'], ico: 'usta', hedef: 1, acik: s => passed(s) >= 1, say: () => ({ temiz: (_, n) => road(n) && n.boss }) },
-  kusursuz: { grup: 'huner', ad: 'Kıl payı', ne: '6 kez kusursuz kaçın', iz: ['Hatırlanan refleks', '6 kez kusursuz kaçın'], ico: 'atil', hedef: 6, say: any('kusursuz') },
-  sersem: { grup: 'huner', ad: 'Denge avı', ne: '12 rakip sersemlet', iz: ['Diz çöktür', '12 rakip sersemlet'], ico: 'balcak', hedef: 12, say: any('sersem') },
-  yarasiz: { grup: 'huner', ad: 'Yara almadan', ne: '2 odayı darbe yemeden temizle', iz: ['Kan bırakma', '2 odayı darbe yemeden temizle'], ico: 'can', hedef: 2, say: clean },
-  don: { grup: 'arac', ad: 'Dönüş talimi', ne: 'DÖN ile 25 isabet yap', iz: ['Boş halka', 'DÖN ile 25 isabet yap'], ico: 'don', hedef: 25, say: hit('don') },
-  tepkime: { grup: 'arac', ad: 'Simyacı', ne: '10 tepkime çıkar', iz: ['Çözülen yazı', '10 tepkime çıkar'], ico: 'run', hedef: 10, acik: s => new Set(activeRunes(s).filter(Boolean)).size > 1, say: any('tepkime') },
-  tuzak: { grup: 'arac', ad: 'Zemin senin', ne: 'Tuzaklarla rakiplere 8 kez vurdur', iz: ['Onun tuzakları', 'Tuzaklarla rakiplere 8 kez vurdur'], ico: 'dag', hedef: 8, acik: s => passed(s) >= 1, say: hit('tuzak') },
-  ulti: { grup: 'arac', ad: 'Büyük hamle', ne: '4 kez ulti kullan', iz: ['Tek başına', '4 kez ulti kullan'], ico: 'ulti', hedef: 4, acik: s => !!s.ulti.secili, say: any('ulti') },
-  ayna: { grup: 'arac', ad: 'Aynaya bak', ne: 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür', iz: ['Kendi yüzün', 'Ayna Düellosu\'nda bir düelloyu sonuna kadar götür'], ico: 'ayna', hedef: 1, acik: s => tierOpen(s, 0), say: duelOver },
-  kirilan: { grup: 'huner', ad: 'Ocağın sesi', ne: 'Kırılımlarını 20 kez işlet', ico: 'oz', hedef: 20, acik: burning, say: any('kirilim') },
-  uyanan: { grup: 'arac', ad: 'Uyanan güç', ne: 'Uyanmış bir kostüm, rün veya ultiyle 8 oda temizle', ico: 'kirik', hedef: 8, acik: worn, say: () => ({ temiz: (_, n) => road(n) }) }
+  oda: { grup: 'yol', get ad() { return txt('daily.oda.ad'); }, get ne() { return txt('daily.oda.ne'); }, get iz() { return [txt('daily.oda.iz.0'), txt('daily.oda.iz.1')]; }, ico: 'yol', hedef: 6, say: () => ({ temiz: (_, n) => road(n) }) },
+  olum: { grup: 'yol', get ad() { return txt('daily.olum.ad'); }, get ne() { return txt('daily.olum.ne'); }, get iz() { return [txt('daily.olum.iz.0'), txt('daily.olum.iz.1')]; }, ico: 'kafa', hedef: 40, say: any('olum') },
+  boss: { grup: 'yol', get ad() { return txt('daily.boss.ad'); }, get ne() { return txt('daily.boss.ne'); }, get iz() { return [txt('daily.boss.iz.0'), txt('daily.boss.iz.1')]; }, ico: 'usta', hedef: 1, acik: s => passed(s) >= 1, say: () => ({ temiz: (_, n) => road(n) && n.boss }) },
+  kusursuz: { grup: 'huner', get ad() { return txt('daily.kusursuz.ad'); }, get ne() { return txt('daily.kusursuz.ne'); }, get iz() { return [txt('daily.kusursuz.iz.0'), txt('daily.kusursuz.iz.1')]; }, ico: 'atil', hedef: 6, say: any('kusursuz') },
+  sersem: { grup: 'huner', get ad() { return txt('daily.sersem.ad'); }, get ne() { return txt('daily.sersem.ne'); }, get iz() { return [txt('daily.sersem.iz.0'), txt('daily.sersem.iz.1')]; }, ico: 'balcak', hedef: 12, say: any('sersem') },
+  yarasiz: { grup: 'huner', get ad() { return txt('daily.yarasiz.ad'); }, get ne() { return txt('daily.yarasiz.ne'); }, get iz() { return [txt('daily.yarasiz.iz.0'), txt('daily.yarasiz.iz.1')]; }, ico: 'can', hedef: 2, say: clean },
+  don: { grup: 'arac', get ad() { return txt('daily.don.ad'); }, get ne() { return txt('daily.don.ne'); }, get iz() { return [txt('daily.don.iz.0'), txt('daily.don.iz.1')]; }, ico: 'don', hedef: 25, say: hit('don') },
+  tepkime: { grup: 'arac', get ad() { return txt('daily.tepkime.ad'); }, get ne() { return txt('daily.tepkime.ne'); }, get iz() { return [txt('daily.tepkime.iz.0'), txt('daily.tepkime.iz.1')]; }, ico: 'run', hedef: 10, acik: s => new Set(activeRunes(s).filter(Boolean)).size > 1, say: any('tepkime') },
+  tuzak: { grup: 'arac', get ad() { return txt('daily.tuzak.ad'); }, get ne() { return txt('daily.tuzak.ne'); }, get iz() { return [txt('daily.tuzak.iz.0'), txt('daily.tuzak.iz.1')]; }, ico: 'dag', hedef: 8, acik: s => passed(s) >= 1, say: hit('tuzak') },
+  ulti: { grup: 'arac', get ad() { return txt('daily.ulti.ad'); }, get ne() { return txt('daily.ulti.ne'); }, get iz() { return [txt('daily.ulti.iz.0'), txt('daily.ulti.iz.1')]; }, ico: 'ulti', hedef: 4, acik: s => !!s.ulti.secili, say: any('ulti') },
+  ayna: { grup: 'arac', get ad() { return txt('daily.ayna.ad'); }, get ne() { return txt('daily.ayna.ne'); }, get iz() { return [txt('daily.ayna.iz.0'), txt('daily.ayna.iz.1')]; }, ico: 'ayna', hedef: 1, acik: s => tierOpen(s, 0), say: duelOver },
+  kirilan: { grup: 'huner', get ad() { return txt('daily.kirilan.ad'); }, get ne() { return txt('daily.kirilan.ne'); }, ico: 'oz', hedef: 20, acik: burning, say: any('kirilim') },
+  uyanan: { grup: 'arac', get ad() { return txt('daily.uyanan.ad'); }, get ne() { return txt('daily.uyanan.ne'); }, ico: 'kirik', hedef: 8, acik: worn, say: () => ({ temiz: (_, n) => road(n) }) }
 });
 export const GROUPS = Object.freeze(['yol', 'huner', 'arac']);
 /* Görevin o kitaptaki adı ve sözü */
 export const taskText = (save, id) => { const { ad, ne, iz } = TASKS[id]; return iz && save.hikaye.kitap === 2 ? { ad: iz[0], ne: iz[1] } : { ad, ne }; };
-export const dailyName = save => (save.hikaye.kitap === 2 ? 'Takip İzleri' : 'Günlük Görevler');
+export const dailyName = save => (save.hikaye.kitap === 2 ? txt('daily.dailyName') : txt('daily.dailyName.2'));
 /* Bir perdenin altınından pay: üç görev ve üçünün primi birlikte yarım perde eder. */
 export const PRIZE = Object.freeze({ each: 0.1, all: 0.2 });
 const DAYS = 1e6;

@@ -9,15 +9,16 @@ import { passed } from './unlock.js';
 import { turnDay } from './day.js';
 import { HABITS, habitOf } from './mirror.js';
 import { crushOf } from './costumes.js';
+import { txt } from './i18n.js';
 
 /* odul: Kırık; her kademe öncekinden bir fazla verir • baski: uyarıların hızı (tuning.js → axesAt) • can, darbe, denge: senin gücünün katı */
 export const TIERS = Object.freeze([
-  { ad: 'Acemi', ne: 'Seni geç görür, seyrek saldırır.', odul: 1, baski: 0.14, can: 1.08, darbe: 1.4, denge: 0.85 },
-  { ad: 'Çırak', ne: 'Kesiklerini ardı ardına bağlar.', odul: 2, baski: 0.26, can: 1.14, darbe: 1.4, denge: 0.92 },
-  { ad: 'Kalfa', ne: 'Uzaktan hamle yapar, yemler.', odul: 3, baski: 0.38, can: 1.22, darbe: 1.52, denge: 1 },
-  { ad: 'Usta', ne: 'Üst üste iki kez kaçabilir.', odul: 4, baski: 0.5, can: 1.24, darbe: 1.42, denge: 1.05 },
-  { ad: 'Üstat', ne: 'Yargı\'yı bilir, boşa giden hamleni affetmez.', odul: 5, baski: 0.62, can: 1.27, darbe: 1.35, denge: 1.1 },
-  { ad: 'Gerçek Ayna', ne: 'Seni neredeyse anında görür.', odul: 6, baski: 0.75, can: 1.3, darbe: 1.45, denge: 1.15 }
+  { get ad() { return txt('duel.0.ad'); }, get ne() { return txt('duel.0.ne'); }, odul: 1, baski: 0.14, can: 1.08, darbe: 1.4, denge: 0.85 },
+  { get ad() { return txt('duel.1.ad'); }, get ne() { return txt('duel.1.ne'); }, odul: 2, baski: 0.26, can: 1.14, darbe: 1.4, denge: 0.92 },
+  { get ad() { return txt('duel.2.ad'); }, get ne() { return txt('duel.2.ne'); }, odul: 3, baski: 0.38, can: 1.22, darbe: 1.52, denge: 1 },
+  { get ad() { return txt('duel.3.ad'); }, get ne() { return txt('duel.3.ne'); }, odul: 4, baski: 0.5, can: 1.24, darbe: 1.42, denge: 1.05 },
+  { get ad() { return txt('duel.4.ad'); }, get ne() { return txt('duel.4.ne'); }, odul: 5, baski: 0.62, can: 1.27, darbe: 1.35, denge: 1.1 },
+  { get ad() { return txt('duel.5.ad'); }, get ne() { return txt('duel.5.ne'); }, odul: 6, baski: 0.75, can: 1.3, darbe: 1.45, denge: 1.15 }
 ].map(Object.freeze));
 /* first: bir kademenin ilk zaferi ödülün bu katı • daily: ilk zaferler dışında bir günde kazanılabilen Kırık • dailyLate: aynısı İkinci Kitap'ta; yansımalar yeni bir kaynak değil, yeni bir sınavdır • opens: ilk altı kademenin perdesi; yol uzasa da değişmez, geçilmiş kademe geri kapanmaz • step: sonrası bu kadar perdede bir
  * more, press: altıncıdan sonraki her kademenin eklediği güç ve baskı; asıl fark aklındadır (mirror.js → HABITS) • bend: Demirci'ye yatırımın Ayna'ya geçen payı (1'den küçük: güçlenen öne geçer) • gear: takılı her kuralın (damga, ustalık), rünün, tılsımın, ultinin, kostümün, kırılım kademesinin, uyanış kademesinin (Rün Aşımı, Kostüm Uyanışı, Kırık Yemin) ve kahraman pasifinin payı */

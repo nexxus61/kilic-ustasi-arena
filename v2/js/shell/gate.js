@@ -6,6 +6,7 @@
  * ==========================================================================*/
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { within } from './wait.js';
+import { txt } from '../core/i18n.js';
 
 export const SESSION_KEY = 'kilic_ustasi_auth_v1'; // v1'in oturumu; v2'de v1'e ait tek ad budur
 const EXPIRY_MARGIN_MS = 15000;                    // istek yoldayken süresi dolmasın
@@ -39,7 +40,7 @@ export async function checkAdmin({ storage, fetch, now = Date.now, online = () =
       return { status: res.status, body: res.ok ? await res.json() : null };
     })();
     const result = await within(reply, timeout, null);
-    if (!result) { stop.abort(); reply.catch(() => {}); throw new Error('Yanıt gelmedi'); }
+    if (!result) { stop.abort(); reply.catch(() => {}); throw new Error(txt('gate.checkAdmin.get')); }
     return result;
   };
   try {

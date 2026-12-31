@@ -71,7 +71,8 @@ js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığına
 js/atlas-admin.js Admin Modu: yedek, ışınlanma, bayraklar, yükseltmeler, savaşa karışma ve sahne merkezi. Oyun açıldıktan sonra arkadan iner
 js/atlas-show.js Admin'in görsel denemesi: sekmeler, dövme, kostümler, rakipler, bosslar, hamleler
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
-data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir, kanon.js Admin'in okuduğu özettir
+data/i18n/*   ekranın sözleri: tr/en.json oyun, motor.tr/en.json Admin ve Motor Odası, islev.en.json işlev defteri. Oyun bunlardan üretilen .js'leri okur
+data/story/*  hikâyenin Türkçe metinleri; en/ aynı şemanın İngilizcesidir. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir, kanon.js Admin'in okuduğu özettir
 assets/audio/ iki özel müziğin yeri (şimdilik boş); dosya konunca kendiliğinden çalar
 ```
 
@@ -123,6 +124,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/awaken.js` | Uyanış Katmanı: Kostüm Uyanışı, Rün Aşımı, Kırık Yemin. Kademeler, bedeller, metin ve savaştaki tetikler |
 | `core/dna.js` | Savaş DNA'sı: sekiz alışkanlığın ölçümü, kayan ortalaması ve onarımı |
 | `core/lover.js` | Sevgili (750, 1000): karşıt kitten türeyen hamleler, uyarlanma, can eşiği, kaçış, ikinci faz, mühürler |
+| `core/i18n.js` | Dil: algılama, seçilen dil, `txt` ile söz, `live` ile dili izleyen tablo |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `core/timeline.js` | Sahnenin zaman çizelgesi: süre dolunca veya dokununca ilerler, "Atla" kuralı |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
@@ -156,6 +158,15 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `atlas/machines.js`, `difficulty.js`, `systems.js`, `buttons.js`, `functions.js` | Hesaplar, zorluk, parçalar ve bağları, düğmeler, işlevlerin birer cümlesi |
 | `atlas/calls.js` | Kim kimi çağırır. Elle yazılmaz, `tests/v2.source.mjs` kaynak koddan üretir; kural tablolarının (`HOOKS`) satırları da ağdadır |
 | `shell/atlas-screen.js`, `atlas-views.js`, `atlas-lab.js`, `atlas-parts.js`, `css/atlas.css` | Motor Odası'nın ekranı. Bilgiyi `atlas-room.js`'ten alır |
+
+## Diller
+
+- **İki dil: `en` (ana dil ve yedek) ve `tr`.** Tek kaynak `core/i18n.js`'tir. Oyuncu seçmediyse cihazın birincil dili okunur: Türkçe ise `tr`, her başka durumda `en`.
+- **Elle seçim** Ayarlar'da ve açılışın köşesindedir; `kua2_ayar` → `dil`'e ve kayıtta `dilTercihi`'ne yazılır, sonraki açılışta cihazın dilini ezer. Kendiliğinden bulunan dil yazılmaz.
+- **Kodda söz durmaz:** her yazı `txt('anahtar', { değer })` ile gelir. `{ad}` yer tutucudur, `{n|shard|shards}` İngilizce çoğuldur. Anahtar o dilde yoksa sessizce İngilizcesi gelir.
+- **Dil sayfa yenilenmeden değişir.** Bu yüzden modül yüklenirken metin saklanmaz: tablo `live(() => …)` ile kurulur veya alan `get ad()` olur. Bir sözü sabite almak, o sözü eski dilde bırakır.
+- **Değiştirmek için** `data/i18n/*.json` veya `data/story/**` düzenlenir, sonra `node tests/v2.paket.mjs` üretilen dosyaları yeniler. Yeni işlevin Türkçe cümlesi `atlas/functions.js`'e, İngilizcesi `islev.en.json`'a yazılır.
+- `tests/v2.dil.test.mjs` iki dilin anahtarlarını, yer tutucularını, boş sözleri ve kodda kalmış Türkçeyi denetler; `tests/v2.duman.mjs` canlı geçişi ve taşmayı tarayıcıda ölçer.
 
 ## Motorun sözleri
 
@@ -248,7 +259,7 @@ Zemin iki tarafa da aynı kuralla işler: seni de rakibini de vurur. Kalıcı g�
 - **Arena** (`epochs.js`) çağ değişince bir kez çizilir ve kopyalanır; 500, 750 ve 1000'in kendi hâli vardır. Her karede yalnızca `weather.js` ve `perils.js` çalışır: gradyan ve gölge üretmez, tane sayısı sabittir. Ayna Düellosu Sırça Galerisi'nin koyu hâlidir.
 - **Tehlike** (`hazards.js`) her çağda birdir. Odanın ilk 3 sn'si güvenlidir, sonra 8–14 sn'de bir gelir; uyarısı 1,1–1,4 sn'dir ve hiçbir zorlukta kısalmaz. İlk iki bölümde ve Ayna'da yoktur.
 - **Darbe canın payıdır:** en çok %12, Çember'de bile %20'yi aşmaz; iki kahramana aynı ağırlıkta gelir. ATIL ile içinden geçilir. Kendi zarını tutar: tehlikesiz savaş bir adım bile değişmez, planlar da (`road.js`) onsuzdur; `withHazards` yolda ekler.
-- **Sıra.** Sahne açılınca, boss yüz değiştirince ve oda bitince `clearHazards` tehlikeyi izsiz kaldırır. 1000'in ikinci yüzünde Bozuk Tutulma mühürleri önce gelir: yerde mühür varken tehlike başlamaz.
+- **Sıra.** Sahne açılınca, boss yüz değiştirince ve oda bitince `clearHazards` tehlikeyi izsiz kaldırır; `fight.js` → `hushPeril` ekrandaki adını, uyarı şeridini ve sayacını da siler. Sahne bitince ve savaştan çıkınca da böyledir. 1000'in ikinci yüzünde Bozuk Tutulma mühürleri önce gelir: yerde mühür varken tehlike başlamaz.
 - **Haber.** İsabet `hazardHit`, tehdit altından hasarsız çıkış `hazardDodged` (`perfect`: üstündeyken ATIL) olur. Rün, görev ve ulti dolumu bunları saymaz.
 - **Ortam sesleri** dosyasızdır ve oyunun tek ses bağlamında çalar. Duraklatınca, sekme arkaya geçince ve ses kapanınca söner; sahnede kısılır, sahnenin tam sessizliği onu da susturur. Ayarlar'da kendi anahtarı vardır.
 
@@ -421,7 +432,8 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Yalnızca isteğe bağlıdır.** Geçiş reklamı, banner ve kendiliğinden açılan pencere yoktur ve eklenmez: `watchAd` yalnızca bir düğmenin `run`'ından çağrılır. Hiç basmayan oyuncunun altını, Kırığı ve savaşı aynıdır; `tests/v2.profil.test.mjs` bunu ölçer.
 - **Gerçek reklam ağı bağlı değildir.** `shell/ad-screen.js` → `previewAd` dört saniyelik Test Modu penceresidir. Ağ gelince yalnızca `main.js`'in `createLobby`'ye verdiği `playAd` değişir; o gün `privacy.html`, `terms.html` ve CSP de aynı PR'da güncellenir.
-- **Beş ödül:** zafer kartında altının %35'i ve ilk kez yenilen büyük bosstan 1 Kırık; yenilgi kartında bölümün başından %50 canla dönüş (perde denemesi başına bir); görev yenileme (günde 2); Günlük Ocak Desteği, ulaşılan perdenin altınının %12'si (günde 2); Kırık Kıvılcımı, ilk kitapta 1, ikincisinde 2 (günde 1).
+- **Beş ödül:** zafer kartında altının %35'i ve ilk kez yenilen büyük bosstan 1 Kırık; yenilgi kartında **İkinci Şans** (perde denemesi başına bir); görev yenileme (günde 2); Günlük Ocak Desteği, ulaşılan perdenin altınının %12'si (günde 2); Kırık Kıvılcımı, ilk kitapta 1, ikincisinde 2 (günde 1).
+- **İkinci Şans savaşı kaldığı yerden sürdürür** (`battle.js` → `revive`): aynı oda, rakiplerin kalan canı, boss'un fazı ve dalga yerindedir; kahraman %50 canla kalkar ve 1,8 sn dokunulmazdır. Havadaki mermi ve tehlike silinir. Savaş kapanıp yeniden açılırsa koşu yarım canla bölümün başındadır.
 - **İkinci şansın kapalı olduğu yerler:** Ayna Düellosu, 500. bölüm, Sonsuz Çember ve antrenman (`chanceOpen`). Orada düğme hiç yoktur.
 - **Erken kapanan reklam ödül vermez;** ödül reklam bittiği andaki kayda işlenir. *Reklamları Kaldır* veya Kurucu hesabı beklemeden alır, günlük haklar aynı kalır.
 
@@ -478,7 +490,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
 - **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
 - **Görünüm.** Renkler ve ölçüler `shell.css` başındadır. Köşesi kesik levha tek biçimdir (`--edge`, `--fill`, `--c`, `--w`). Basılan her öğe en az 44 px'dir. Canlı tuvalin üstünde `backdrop-filter` yoktur.
-- **Yazı.** Başlıklar Grenze ve Grenze Gotisch'tir (`fonts/`, SIL OFL 1.1), yalnızca Türkçe ve Latin harfleri taşır. Yeni harf gerekirse dosya yeniden üretilir.
+- **Yazı.** Başlıklar Grenze ve Grenze Gotisch'tir (`fonts/`, SIL OFL 1.1), yalnızca Türkçe ve Latin harfleri taşır; İngilizceye de yeter. Yeni harf gerekirse dosya yeniden üretilir.
 - **Ayarlar cihazındır** (`kua2_ayar`): `gfx`, `ses`, `sarsinti`, `titresim`, son seçilen antrenman. İlerleme sıfırlanınca kalır. Hareketi azaltan cihazda sarsıntı kapalı başlar, menü sahnesi durur.
 
 ## Motor Odası
@@ -539,6 +551,7 @@ hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, aci
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
 sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can }; tas: Mühür Taşı, koşunun can'sız kopyası
 tanidik    tanıtılmış rakipler, tuzaklar, tehlikeler ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
+dilTercihi 'en' veya 'tr'; yalnızca oyuncu dili elle seçtiyse vardır, sıfırlamada korunur. Şemayı değiştirmez
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
 ```
 

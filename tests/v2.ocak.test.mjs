@@ -2,6 +2,7 @@
  * tests/v2.ocak.test.mjs — Yasak Ocak: Çatlak Özü'nün hesabı, on kırılımın kuralı, tavanlar ve kaydın onarımı.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

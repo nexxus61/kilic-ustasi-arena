@@ -6,21 +6,22 @@
 import { ARENA } from './tuning.js';
 import { TAU, clamp, createRandom, touches } from './geometry.js';
 import { alive, hitEnemy, strikeHero, tell } from './combat.js';
+import { txt } from './i18n.js';
 
 const own = o => Object.freeze(o);
 /* cag: evi • warn: uyarı (sn) • live: sürdüğü süre • pay: darbesi, canının payı (0: vurmaz, konumunu zorlar) • foe, poise: rakibe, temel gücünün katı • basar: yalnızca başladığı anda vurur
  * ne: ilk görüldüğünde söylenen ipucu • r, len, half: alanı */
 export const HAZARDS = own({
-  zincir: own({ cag: 1, ad: 'Çöküş Zinciri', warn: 1.2, live: 0.5, pay: 0.11, foe: 1.6, poise: 40, basar: true, r: 84, ne: 'Yerde büyüyen gölgenin üstüne paslı bir kafes iner. Çemberden çık.' }),
-  sirca: own({ cag: 2, ad: 'Sırça Kırılması', warn: 1.2, live: 0.4, pay: 0.1, foe: 1.2, poise: 24, basar: true, r: 60, n: 3, away: 150, ne: 'Parlayan karolar kırılır. Aralarındaki koyu zeminde dur.' }),
-  lav: own({ cag: 3, ad: 'Lav Yarığı', warn: 1.3, live: 0.8, pay: 0.11, foe: 1.6, poise: 24, half: 26, ne: 'Akkorlaşan çatlaktan lav fışkırır. Çizginin bir yanına geç.' }),
-  firtina: own({ cag: 4, ad: 'Buzul Fırtınası', warn: 1.3, live: 2.5, pay: 0, r: 82, push: 74, slow: 0.62, ne: 'Rüzgâr okların gösterdiği yana iter. Buza basma, ATIL seni savrulmaktan kurtarır.' }),
-  nabiz: own({ cag: 5, ad: 'Mühür Nabzı', warn: 1.3, live: 1.75, pay: 0.1, foe: 1, poise: 20, speed: 370, band: 26, ne: 'Mührün halkası ortadan dışarı açılır. İçinden ATIL ile geç.' }),
-  catlak: own({ cag: 6, ad: 'Çatlak Patlaması', warn: 1.1, live: 0.45, pay: 0.11, foe: 1.6, poise: 30, basar: true, lanes: 5, len: 118, half: 17, ne: 'Az önce durduğun yer çatlar. Olduğun yerde kalma.' }),
-  girdap: own({ cag: 7, ad: 'Zaman Girdabı', warn: 1.2, live: 3.2, pay: 0, r: 112, slow: 0.55, ne: 'Girdabın içinde zaman ağırlaşır; rakibin için de. Onu içeride bırak.' }),
-  isin: own({ cag: 8, ad: 'Kanlı Tutulma Işını', warn: 1.4, live: 3.4, pay: 0.1, foe: 1, poise: 14, half: 32, speed: 96, ne: 'Kızıl huzme okların yönüne kayar. Arkasına geç.' }),
-  cekim: own({ cag: 9, ad: 'Hiçlik Çekimi', warn: 1.2, live: 2.2, pay: 0.12, foe: 1.8, poise: 40, r: 116, push: 82, reach: 640, ne: 'Boşluk seni içine çeker, sonra patlar. Ters yöne yürü.' }),
-  kiliclar: own({ cag: 10, ad: 'Düşen Eski Kılıçlar', warn: 1.2, live: 2, pay: 0.11, foe: 1.4, poise: 26, basar: true, r: 56, n: 3, away: 138, ne: 'Gölgesi düşen yere eski bir kılıç saplanır. İşaretlerin arasından çık.' })
+  zincir: own({ cag: 1, get ad() { return txt('hazards.zincir.ad'); }, warn: 1.2, live: 0.5, pay: 0.11, foe: 1.6, poise: 40, basar: true, r: 84, get ne() { return txt('hazards.zincir.ne'); } }),
+  sirca: own({ cag: 2, get ad() { return txt('hazards.sirca.ad'); }, warn: 1.2, live: 0.4, pay: 0.1, foe: 1.2, poise: 24, basar: true, r: 60, n: 3, away: 150, get ne() { return txt('hazards.sirca.ne'); } }),
+  lav: own({ cag: 3, get ad() { return txt('hazards.lav.ad'); }, warn: 1.3, live: 0.8, pay: 0.11, foe: 1.6, poise: 24, half: 26, get ne() { return txt('hazards.lav.ne'); } }),
+  firtina: own({ cag: 4, get ad() { return txt('hazards.firtina.ad'); }, warn: 1.3, live: 2.5, pay: 0, r: 82, push: 74, slow: 0.62, get ne() { return txt('hazards.firtina.ne'); } }),
+  nabiz: own({ cag: 5, get ad() { return txt('hazards.nabiz.ad'); }, warn: 1.3, live: 1.75, pay: 0.1, foe: 1, poise: 20, speed: 370, band: 26, get ne() { return txt('hazards.nabiz.ne'); } }),
+  catlak: own({ cag: 6, get ad() { return txt('hazards.catlak.ad'); }, warn: 1.1, live: 0.45, pay: 0.11, foe: 1.6, poise: 30, basar: true, lanes: 5, len: 118, half: 17, get ne() { return txt('hazards.catlak.ne'); } }),
+  girdap: own({ cag: 7, get ad() { return txt('hazards.girdap.ad'); }, warn: 1.2, live: 3.2, pay: 0, r: 112, slow: 0.55, get ne() { return txt('hazards.girdap.ne'); } }),
+  isin: own({ cag: 8, get ad() { return txt('hazards.isin.ad'); }, warn: 1.4, live: 3.4, pay: 0.1, foe: 1, poise: 14, half: 32, speed: 96, get ne() { return txt('hazards.isin.ne'); } }),
+  cekim: own({ cag: 9, get ad() { return txt('hazards.cekim.ad'); }, warn: 1.2, live: 2.2, pay: 0.12, foe: 1.8, poise: 40, r: 116, push: 82, reach: 640, get ne() { return txt('hazards.cekim.ne'); } }),
+  kiliclar: own({ cag: 10, get ad() { return txt('hazards.kiliclar.ad'); }, warn: 1.2, live: 2, pay: 0.11, foe: 1.4, poise: 26, basar: true, r: 56, n: 3, away: 138, get ne() { return txt('hazards.kiliclar.ne'); } })
 });
 export const HAZARD_IDS = Object.freeze(Object.keys(HAZARDS));
 export const hazardOf = cag => HAZARD_IDS[clamp(cag || 1, 1, 10) - 1];
@@ -40,7 +41,7 @@ export function createHazards(set, seed = 1) {
 }
 const pause = z => Math.max(HAZARD_RULES.least, (HAZARD_RULES.gap[0] + z.R() * (HAZARD_RULES.gap[1] - HAZARD_RULES.gap[0])) / z.pace);
 /* Sahne açılınca, boss yüz değiştirince ve oda bitince: süren tehlike izsiz kalkar, kimseye değmez. */
-export function clearHazards(w) { const hz = w.hazard; if (!hz) return; if (hz.z) { hz.z = null; tell(w, 'tehlike_sondu', w.hero.x, w.hero.y); } hz.wait = Math.max(hz.wait, HAZARD_RULES.safe); }
+export function clearHazards(w) { const hz = w.hazard; if (!hz) return; if (hz.z) { hz.z = null; tell(w, 'tehlike_sondu', w.hero.x, w.hero.y); } hz.wait = Math.max(hz.wait, HAZARD_RULES.safe); hz.trail = hz.past = null; hz.trailT = 0; }
 
 /* ==================== YERLEŞİM ==================== */
 const disc = (x, y, r) => ({ kind: 'disc', x: clamp(x, r * 0.6, ARENA.w - r * 0.6), y: clamp(y, r * 0.6, ARENA.h - r * 0.6), r });

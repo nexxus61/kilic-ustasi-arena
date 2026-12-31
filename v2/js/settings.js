@@ -7,18 +7,19 @@ import { toast } from './shell/ui.js';
 import { runHall } from './practice.js';
 import { runTab } from './refuge.js';
 import { RESET } from './lines.js';
+import { txt } from './core/i18n.js';
 
-/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • test: Test Modu (side-screens.js → testCard) • admin: ADMIN düğmesi { on, flip(açık) }, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
-export function openSettings({ getSave, kit, quality, audio, feel, saveState, version, old = false, test = null, admin = null, onBack, actions, log = () => {} }) {
+/* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • language: { now, pick(dil) } • test: Test Modu (side-screens.js → testCard) • admin: ADMIN düğmesi { on, flip(açık) }, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
+export function openSettings({ getSave, kit, quality, audio, feel, saveState, version, old = false, language, test = null, admin = null, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({
-    feel: { sound: feel.on('ses'), ambient: feel.on('ortam'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, admin, onBack,
+    feel: { sound: feel.on('ses'), ambient: feel.on('ortam'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, language, test, admin, onBack,
     actions: {
       ...actions, full: feel.full,
       set(name, on) { feel.set(name, on); if (name === 'titresim' && on) feel.buzz(35); },
       choose(id) { quality.choose(id); fps = frames = since = 0; showQuality(); log(LEVEL_NAME[id]); },
       async testAudio() {
-        if (!await audio.unlock()) { toast('Ses açılamadı. Sayfaya dokunup yeniden dene.'); return; }
+        if (!await audio.unlock()) { toast(txt('settings.screen.actions.testAudio')); return; }
         ['vurus', 'kritik', 'clash'].forEach((name, i) => setTimeout(() => audio.play(name), i * 420));
       }
     }

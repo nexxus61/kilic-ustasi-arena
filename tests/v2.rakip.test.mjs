@@ -2,6 +2,7 @@
  * tests/v2.rakip.test.mjs — 101'den sonrası: Mızraklı, Davulcu ve Akıncı, altı nitelik, tanıtım sırası ve kaçarak kazanamama.
  * Çalıştırma: node --test
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA, EVOLVED, FAIR, HERO, HUNT, LINKED, ROLES, TICK, TRAPS, axesAt, movesOf } from '../v2/js/core/tuning.js';

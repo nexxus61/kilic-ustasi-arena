@@ -2,6 +2,7 @@
  * tests/v2.savas.test.mjs — v2 savaş motoru: hareket, VUR, ATIL, DÖN, üç rakip, oda akışı ve antrenman kaydı.
  * Çalıştırma: node --test   (Motorun kendisini tarayıcısız oynatır.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

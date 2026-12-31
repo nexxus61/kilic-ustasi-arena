@@ -16,6 +16,8 @@ const RULE_TABLES = ['HOOKS'];
 const HANDLES = { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', director: 'director', music: 'music', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings', mirror: 'duel-room', closet: 'wardrobe', quests: 'quests', vitrine: 'showroom', market: 'market', ads: 'ads-room', profile: 'profile-room', band: 'feat-band'
 };
 const SHORT = 60; // bundan kısa iç ok işlevi, işlev sayılmaz
+/* Yalnızca sözlükten bir söz veren ok işlevi ve okunurken hesaplanan alan (get) işlev sayılmaz: onlar sözün kendisidir. */
+const SAYS = /^[\w$]+\s*[:=]\s*\(?[\w$, ]*\)?\s*=>\s*(?:\(\{\s*ad:\s*)?txt\([^]*\)$/;
 const WORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'new', 'of', 'in', 'super', 'do', 'else']);
 /* Yerinde yazılmış küçük geri çağrılar: içini saran işlevin parçası sayılır. */
 const INLINE = new Set(['workshop.run', 'practice.held', 'practice.consume', 'lobby.onSound', 'lobby.onPick', 'fight.play', 'scenes.kit', 'showroom.kit', 'ui.onerror']);
@@ -70,6 +72,7 @@ function functionsIn(t, base) {
   list.sort((a, b) => a.from - b.from || b.to - a.to);
   const kept = [];
   for (const f of list) {
+    if (f.name !== 'txt' && SAYS.test(t.slice(f.from, f.to)) || /\bget\s+$/.test(t.slice(Math.max(0, f.from - 8), f.from))) continue;
     const own = tables.find(x => x.from < f.from && f.to <= x.to), up = kept.filter(k => k.from < f.from && f.to <= k.to).at(-1);
     if (own && TABLES.includes(own.name) && !(up && up.from > own.from)) continue;
     if (own && RULE_TABLES.includes(own.name)) { if (!(up && up.from > own.from)) kept.push({ ...f, up, own: own.name }); continue; }

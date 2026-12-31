@@ -222,7 +222,7 @@ dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi
 
 ## Metin ve müzik
 
-- **Metin** `data/story/` altındadır; çekirdeğe metin yazılmaz, metin dosyası kod taşımaz. Hikâye paketinin beş JSON'u kaynaktır, oyun ondan üretilen `paket.js`'i okur: `node tests/v2.paket.mjs > v2/data/story/paket.js`.
+- **Metin** `data/story/` altındadır; çekirdeğe metin yazılmaz, metin dosyası kod taşımaz. Hikâye paketinin beş JSON'u kaynaktır, oyun ondan üretilen `paket.js`'i okur: `node tests/v2.paket.mjs`. İngilizcesi `data/story/en/`'dedir: aynı şema, aynı yer tutucular; biri değişince öteki de değişir (`tests/v2.dil.test.mjs`).
   Paketi yalnızca `lines.js` okur. Eski havuzların biçimi `sema.js`'tedir.
 - **Müzik** yalnızca iki andır (`MUSIC`); kuralları `assets/audio/README.md`'dedir.
 

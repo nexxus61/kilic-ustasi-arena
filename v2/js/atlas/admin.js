@@ -23,6 +23,7 @@ import { freshPower } from '../core/void.js';
 import { RANK, ULTIS, freshUlti, setUlti, ultiLock } from '../core/ulti.js';
 import { GOLD_CAP } from '../core/unlock.js';
 import { RANKS, WAKES } from '../core/awaken.js';
+import { live, txt } from './words.js';
 
 const copy = x => JSON.parse(JSON.stringify(x)), settle = s => openSave(s).save, whole = (v, most) => Math.max(0, Math.min(most, Math.floor(Number(v)) || 0));
 const edit = (save, change) => { const s = copy(save); change(s); return settle(s); };
@@ -48,9 +49,9 @@ export function createVault({ read, write, now }) {
 export const exportText = save => JSON.stringify(save, null, 1);
 /* Kaydın kendisi de zarfı ({ damga, veri }) da okunur. { save } veya { hata } */
 export function readImport(text, now = 0) {
-  let raw; try { raw = JSON.parse(text); } catch { return { hata: 'Metin okunamadı: geçerli bir JSON değil.' }; }
+  let raw; try { raw = JSON.parse(text); } catch { return { hata: txt('motor.admin.readImport.hata') }; }
   const o = openSave(raw?.veri && raw.damga ? raw.veri : raw, now);
-  return o.durum === 'yeni' ? { hata: 'Bu bir v2 kaydı değil.' } : o.durum === 'ileri' ? { hata: 'Kayıt daha yeni bir sürümden, açılamaz.' } : { save: o.save, onarildi: o.durum !== 'tamam' };
+  return o.durum === 'yeni' ? { hata: txt('motor.admin.readImport.hata.2') } : o.durum === 'ileri' ? { hata: txt('motor.admin.readImport.hata.3') } : { save: o.save, onarildi: o.durum !== 'tamam' };
 }
 
 /* ==================== KAHRAMAN VE DNA ==================== */
@@ -60,7 +61,7 @@ export const swapHero = (save, id) => edit(save, s => { awake(s); s.hikaye.secil
 /* { save } veya { hata } • '' varsayılan ada döner */
 export function rename(save, text) {
   const id = save.hikaye.seciliKarakter || 'alaz', name = cleanName(text);
-  if (nameClash(id, text)) return { hata: 'Ortağının adını alamazsın.' }; if (text.trim() && !name) return { hata: `Ad en az ${NAME.min} harf olmalı.` };
+  if (nameClash(id, text)) return { hata: txt('motor.admin.rename.hata') }; if (text.trim() && !name) return { hata: txt('motor.admin.rename.hata.2', { a: NAME.min }) };
   return { save: edit(save, s => { awake(s); s.hikaye.oyuncuAdi = name; }) };
 }
 /* value: 0–1. Hiç öğrenilmemiş kaydın alışkanlığı okunmaz: ayarlanan, bir bölümden öğrenilmiş sayılır. */
@@ -124,7 +125,7 @@ export function plantStone(save) { let done = false; const s = circled(save, (s,
 export const dropRun = save => circled(save, s => { openRun(s); fallRun(s); });
 export const smashStone = save => circled(save, s => { breakStone(s); });
 /* [kimlik, ad, çağ] */
-export const HAZARD_LIST = Object.freeze(Object.entries(HAZARDS).map(([id, h]) => Object.freeze([id, h.ad, h.cag])));
+export const HAZARD_LIST = live(() => Object.entries(HAZARDS).map(([id, h]) => [id, h.ad, h.cag]));
 
 /* İki sahne yoldan bağımsız yeniden borç olabilir: sığınağa dönünce oynar. */
 export const setSeen = (save, id, on) => edit(save, s => { s.hikaye.sahne[id] = on; if (id === 'ihanet500') s.hikaye.kopru = !on; });
@@ -140,20 +141,20 @@ const own = (box, item, id, on) => { box.acik = box.acik.filter(x => x !== id); 
 /* Bir kademenin kolu. get(kayıt): şimdiki kademe • set(kayıt, n): önündeki kilidi de açar • top: en yükseği. Yolun izin vermediğini onarım geri alır. */
 const lever = (id, ad, top, get, set) => ({ id, ad, top, get, set });
 const wake = (kol, id, unlock = () => {}) => (s, n) => { if (n) unlock(s); WAKES[kol].of(s)[id] = n; };
-export const LEVERS = Object.freeze([
-  { id: 'demirci', ad: 'Demirci ve Yasak Ocak', rows: Object.keys(PARTS).map(p => lever(`demirci-${p}`, PARTS[p].ad, MAX_LEVEL, s => s.demirci.seviye[p], (s, n) => { s.demirci.seviye[p] = n; s.demirci.odenen[p] = worthOf(n); })) },
-  { id: 'kirilim', ad: 'Kırılımlar', rows: EMBER_PARTS.map(p => lever(`kirilim-${p}`, PARTS[p].ad, TIERS, s => s.kirilim.kademe[p], (s, n) => { s.kirilim.kademe[p] = n; if (n) s.kirilim.secim[p] ||= EMBERS[p][0].id; })) },
-  { id: 'ustalik', ad: 'Ustalık', rows: BRANCHES.map(b => lever(`ustalik-${b}`, MASTERY[b].ad, BRANCH_MAX, s => s.ustalik.puan[b], (s, n) => { s.ustalik.puan[b] = Math.min(n, s.ustalik.puan[b] + pointsLeft(s)); fillRules(s); })) },
-  { id: 'kostum', ad: 'Kostümler', rows: Object.keys(COSTUMES).map(id => lever(`kostum-${id}`, COSTUMES[id].ad, STEPS.max, s => s.kostum.seviye[id], (s, n) => { s.kostum.seviye[id] = n; })) },
+export const LEVERS = live(() => Object.freeze([
+  { id: 'demirci', ad: txt('motor.admin.0.ad'), rows: Object.keys(PARTS).map(p => lever(`demirci-${p}`, PARTS[p].ad, MAX_LEVEL, s => s.demirci.seviye[p], (s, n) => { s.demirci.seviye[p] = n; s.demirci.odenen[p] = worthOf(n); })) },
+  { id: 'kirilim', ad: txt('motor.admin.1.ad'), rows: EMBER_PARTS.map(p => lever(`kirilim-${p}`, PARTS[p].ad, TIERS, s => s.kirilim.kademe[p], (s, n) => { s.kirilim.kademe[p] = n; if (n) s.kirilim.secim[p] ||= EMBERS[p][0].id; })) },
+  { id: 'ustalik', ad: txt('motor.admin.2.ad'), rows: BRANCHES.map(b => lever(`ustalik-${b}`, MASTERY[b].ad, BRANCH_MAX, s => s.ustalik.puan[b], (s, n) => { s.ustalik.puan[b] = Math.min(n, s.ustalik.puan[b] + pointsLeft(s)); fillRules(s); })) },
+  { id: 'kostum', ad: txt('motor.admin.3.ad'), rows: Object.keys(COSTUMES).map(id => lever(`kostum-${id}`, COSTUMES[id].ad, STEPS.max, s => s.kostum.seviye[id], (s, n) => { s.kostum.seviye[id] = n; })) },
   { id: 'uyanis', ad: WAKES.kostum.ad, rows: Object.keys(COSTUMES).map(id => lever(`uyanis-${id}`, COSTUMES[id].ad, RANKS, s => s.kostum.uyanis[id], wake('kostum', id, s => { s.kostum.seviye[id] ||= 1; }))) },
-  { id: 'run', ad: 'Rünler', rows: Object.keys(ELEMENTS).map(id => lever(`run-${id}`, ELEMENTS[id].ad, 1, s => +!runeLock(s, id), (s, n) => own(s.runler, ELEMENTS[id], id, n))) },
+  { id: 'run', ad: txt('motor.admin.5.ad'), rows: Object.keys(ELEMENTS).map(id => lever(`run-${id}`, ELEMENTS[id].ad, 1, s => +!runeLock(s, id), (s, n) => own(s.runler, ELEMENTS[id], id, n))) },
   { id: 'asim', ad: WAKES.run.ad, rows: Object.keys(ELEMENTS).map(id => lever(`asim-${id}`, ELEMENTS[id].ad, RANKS, s => s.runler.asim[id], wake('run', id, s => own(s.runler, ELEMENTS[id], id, 1)))) },
-  { id: 'tilsim', ad: 'Tılsımlar', rows: Object.keys(CHARMS).map(id => lever(`tilsim-${id}`, CHARMS[id].ad, 1, s => +!charmLock(s, id), (s, n) => own(s.tilsim, CHARMS[id], id, n))) },
-  { id: 'ulti', ad: 'Ultiler', rows: Object.keys(ULTIS).flatMap(id => [lever(`ulti-${id}`, ULTIS[id].ad, 1, s => +!ultiLock(s, id), (s, n) => own(s.ulti, ULTIS[id], id, n)), ...[['altin', 'altın basamağı'], ['kirik', 'Kırık basamağı']].map(([k, ad]) => lever(`ulti-${id}-${k}`, `${ULTIS[id].ad}: ${ad}`, RANK[k].max, s => s.ulti[k][id], (s, n) => { if (n) own(s.ulti, ULTIS[id], id, 1); s.ulti[k][id] = n; }))]) },
-  { id: 'yemin', ad: 'Kırık Yemin Evrimi', rows: Object.keys(ULTIS).map(id => lever(`yemin-${id}`, ULTIS[id].ad, RANKS, s => s.ulti.yemin[id], wake('yemin', id, s => own(s.ulti, ULTIS[id], id, 1)))) },
-  { id: 'ayna', ad: 'Ayna Düellosu', rows: [lever('ayna', 'Geçilen kademe', tierCount(), s => s.ayna.gecti, (s, n) => { s.ayna.gecti = n; })] }
-]);
-const ALL = LEVERS.flatMap(g => g.rows), leverOf = id => ALL.find(x => x.id === id);
+  { id: 'tilsim', ad: txt('motor.admin.7.ad'), rows: Object.keys(CHARMS).map(id => lever(`tilsim-${id}`, CHARMS[id].ad, 1, s => +!charmLock(s, id), (s, n) => own(s.tilsim, CHARMS[id], id, n))) },
+  { id: 'ulti', ad: txt('motor.admin.8.ad'), rows: Object.keys(ULTIS).flatMap(id => [lever(`ulti-${id}`, ULTIS[id].ad, 1, s => +!ultiLock(s, id), (s, n) => own(s.ulti, ULTIS[id], id, n)), ...[['altin', txt('motor.admin.1.0.1')], ['kirik', txt('motor.admin.1.1.1')]].map(([k, ad]) => lever(`ulti-${id}-${k}`, `${ULTIS[id].ad}: ${ad}`, RANK[k].max, s => s.ulti[k][id], (s, n) => { if (n) own(s.ulti, ULTIS[id], id, 1); s.ulti[k][id] = n; }))]) },
+  { id: 'yemin', ad: txt('motor.admin.9.ad'), rows: Object.keys(ULTIS).map(id => lever(`yemin-${id}`, ULTIS[id].ad, RANKS, s => s.ulti.yemin[id], wake('yemin', id, s => own(s.ulti, ULTIS[id], id, 1)))) },
+  { id: 'ayna', ad: txt('motor.admin.10.ad'), rows: [lever('ayna', txt('motor.admin.10.rows.0'), tierCount(), s => s.ayna.gecti, (s, n) => { s.ayna.gecti = n; })] }
+]));
+const leverOf = id => LEVERS.flatMap(g => g.rows).find(x => x.id === id);
 export const pull = (save, id, n) => { const x = leverOf(id); return edit(save, s => x.set(s, whole(n, x.top))); };
 /* Yolun şimdi izin verdiği en yükseği: deneyip onarımdan geçen kopyadan okunur, kural ikinci kez yazılmaz. */
 export function ceiling(save, id) { const x = leverOf(id); for (let n = x.top; n > x.get(save); n--) { const s = pull(save, id, n); if (x.get(s) === n) return n; } return x.get(save); }
@@ -172,12 +173,12 @@ function equip(save) {
 }
 /* Her kol, bulunduğun bölümün izin verdiği yere çekilir. Demirci'nin tavanı da yoldan gelir. */
 export function maxAll(save) {
-  let s = save; for (const x of ALL) { const top = x.id.startsWith('demirci-') ? capOf(s.enBolum) : ceiling(s, x.id); if (top > x.get(s)) s = pull(s, x.id, top); }
+  let s = save; for (const x of LEVERS.flatMap(g => g.rows)) { const top = x.id.startsWith('demirci-') ? capOf(s.enBolum) : ceiling(s, x.id); if (top > x.get(s)) s = pull(s, x.id, top); }
   return equip(s);
 }
 /* Bütün güç gider; yol, para ve hikâye kalır. */
 export const strip = save => edit(save, s => { Object.assign(s, { demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), ayna: freshDuel(), kostum: freshCostumes(), kirilim: freshEmbers() }); s.kostum.secili = FIRST; });
-export const PROFILES = Object.freeze({ kitap1: Object.freeze({ ad: '1. Kitap Hazır Profil', bolum: 499 }), kitap2: Object.freeze({ ad: '2. Kitap Usta Profil', bolum: 999 }) });
+export const PROFILES = live(() => Object.freeze({ kitap1: Object.freeze({ ad: txt('motor.admin.kitap1.ad'), bolum: 499 }), kitap2: Object.freeze({ ad: txt('motor.admin.kitap2.ad'), bolum: 999 }) }));
 export function profile(save, id) { const s = jump(strip(save), PROFILES[id].bolum); s.altin = s.kirik = GOLD_CAP; return maxAll(s); }
 
 /* Yol geri gidince kırpılan takım, yol yeniden ilerleyince geri gelir: 750'yi deneyip 1'e, oradan 999'a atlayan her şeyini yitirmesin.

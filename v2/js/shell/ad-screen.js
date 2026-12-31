@@ -4,15 +4,16 @@
  * ==========================================================================*/
 import { button, el, line, toast } from './ui.js';
 import { icon } from './icons.js';
+import { txt } from '../core/i18n.js';
 
 export const PREVIEW_SEC = 4;
 /* Dönen: sonuna kadar beklendiyse true. Kapat, Esc ve geri tuşu ödülsüz kapatır; sayfa arkadayken süre işlemez. odul: ne kazanılacağı */
 export const previewAd = (odul, sec = PREVIEW_SEC) => new Promise(resolve => {
-  if (typeof HTMLDialogElement === 'undefined') { toast('Bu cihazda önizleme açılamıyor.'); resolve(false); return; }
-  let left = sec * 10, done = false; const num = el('b', { className: 'num', textContent: String(sec) }), bar = el('i'), box = el('dialog', { className: 'ask ad', 'aria-label': 'Ödüllü Reklam Önizleme' });
+  if (typeof HTMLDialogElement === 'undefined') { toast(txt('adScreen.previewAd')); resolve(false); return; }
+  let left = sec * 10, done = false; const num = el('b', { className: 'num', textContent: String(sec) }), bar = el('i'), box = el('dialog', { className: 'ask ad', 'aria-label': txt('adScreen.previewAd.box.arialabel') });
   const timer = setInterval(() => { if (document.hidden) return; left--; num.textContent = String(Math.max(1, Math.ceil(left / 10))); bar.style.transform = `scaleX(${1 - left / (sec * 10)})`; if (left <= 0) { done = true; box.close(); } }, 100);
-  box.append(el('div', { className: 'card' }, el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon('oyna')), el('h2', { textContent: 'Ödüllü Reklam Önizleme' }), el('span', { className: 'soon', textContent: 'Test Modu' })),
-    el('p', { className: 'tick', role: 'timer' }, num, el('span', { textContent: ' saniye' })), el('span', { className: 'fillbar', 'aria-hidden': 'true' }, bar), line(`Süre dolunca: ${odul}.`, 'good'), line('Gerçek reklam bağlı değil. Erken kapatırsan ödül verilmez.'), button('Vazgeç', () => box.close(), 'btn')));
+  box.append(el('div', { className: 'card' }, el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon('oyna')), el('h2', { textContent: txt('adScreen.previewAd.textContent') }), el('span', { className: 'soon', textContent: txt('adScreen.previewAd.textContent.2') })),
+    el('p', { className: 'tick', role: 'timer' }, num, el('span', { textContent: txt('adScreen.previewAd.saniye') })), el('span', { className: 'fillbar', 'aria-hidden': 'true' }, bar), line(txt('adScreen.previewAd.2', { odul }), 'good'), line(txt('adScreen.previewAd.3')), button(txt('adScreen.previewAd.4'), () => box.close(), 'btn')));
   box.onclose = () => { clearInterval(timer); box.remove(); resolve(done); };
   document.body.append(box); box.showModal();
 });

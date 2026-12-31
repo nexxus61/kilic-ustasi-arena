@@ -2,6 +2,7 @@
  * tests/v2.magaza.test.mjs — Mağaza, Online kapısı ve seçim kartının sözü: hiçbiri satış, ağ veya kayıt işi yapmaz; Online 100. bölüm geçilince açılır.
  * Çalıştırma: node --test   (Tarayıcı açmaz; belge taklittir, kurulan öğeler okunur ve tıklanır.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,12 +38,12 @@ test('Mağaza etkin değildir: dört rafın hiçbir ürünü güç satmaz, düğ
   assert.equal(STORE_OPEN, false); assert.deepEqual(SHOP.map(s => [s.id, s.liste.length]), [['konfor', 3], ['izler', 5], ['zirhlar', 4], ['siginak', 7]]); assert.equal(new Set(GOODS.map(x => x.id)).size, 19);
   for (const name of ['Reklamları Kaldır', '47. Döngü Kurucu Paketi', 'Usta Dizilim Yuvaları', 'Ay Tutulması İzi', 'Kor Yağmuru İzi', 'Kanlı Ay Kesimi', 'Altın Kintsugi Parıltısı', 'Hiçlik Alevi', 'Kül Göçebesi Seti', 'Karanlık Saray Muhafızı Seti', 'Ay Işığı Düellocusu Seti', 'Obsidyen Mühür Kılıcı', 'Yağmurlu Gece Sığınağı', 'Kanlı Ay Ocağı', 'Altın Şafak Harabeleri', 'Kor Alevi Çerçevesi', 'Buz Kristali Çerçevesi', 'Kintsugi Altını Çerçevesi', 'Son Vuruş Efekt Paketi']) assert.ok(GOODS.some(x => x.ad === name), name);
   for (const x of GOODS) { assert.ok(ICON_NAMES.includes(x.ico), x.ico); for (const k of Object.keys(x)) assert.ok(['ad', 'alt', 'dene', 'icinde', 'ico', 'id', 'ne', 'one'].includes(k), `${x.id}: fiyat, güç veya bedel alanı yoktur (${k})`); for (const k of Object.keys(x.dene || {})) assert.ok(['iz', 'parilti', 'giysi', 'kilic', 'tema', 'cerceve', 'vurus', 'unvan', 'yuva'].includes(k), k); assert.doesNotMatch(`${x.ad} ${x.ne} ${x.icinde.join(' ')}`, /hasar|can\b|altın (kazan|ver)|güç|₺|\btl\b/i); }
-  let page = null; createMarket({ visit(show) { page = show; }, onBack() {} }).open(); assert.equal(typeof page, 'function', 'geri tuşu sayfayı bilir'); assert.match(app.textContent, new RegExp(`Mağaza${CLOSED}`)); let seen = 0;
+  let page = null; createMarket({ visit(show) { page = show; }, onBack() {} }).open(); assert.equal(typeof page, 'function', 'geri tuşu sayfayı bilir'); assert.match(app.textContent, new RegExp(`Mağaza${CLOSED()}`)); let seen = 0;
   for (const shelf of SHOP) {
     app.find(`raf-${shelf.id}`).click();
     for (const x of shelf.liste) {
-      const buy = app.find(`urun-${x.id}`), look = app.find(`bak-${x.id}`); assert.equal(buy.attrs['aria-disabled'], 'true'); assert.equal(buy.textContent, SOON); assert.equal(!!look, x.id !== 'reklamsiz', x.id);
-      buy.onclick({ target: buy }); assert.ok(popup().open); assert.ok(popup().textContent.startsWith(`${x.ad}${SOON}`), x.ad); assert.match(popup().textContent, /henüz etkin değil/); assert.equal(popup().all().filter(n => n.tag === 'button').length, 1, 'satın alma düğmesi yoktur'); await shut();
+      const buy = app.find(`urun-${x.id}`), look = app.find(`bak-${x.id}`); assert.equal(buy.attrs['aria-disabled'], 'true'); assert.equal(buy.textContent, SOON()); assert.equal(!!look, x.id !== 'reklamsiz', x.id);
+      buy.onclick({ target: buy }); assert.ok(popup().open); assert.ok(popup().textContent.startsWith(`${x.ad}${SOON()}`), x.ad); assert.match(popup().textContent, /henüz etkin değil/); assert.equal(popup().all().filter(n => n.tag === 'button').length, 1, 'satın alma düğmesi yoktur'); await shut();
       if (look) { look.onclick({ target: look }); assert.equal(popup(), undefined); assert.match(app.find(`raf-${shelf.id}`).up.up.up.textContent, new RegExp(x.ad)); assert.match(app.find(`bak-${x.id}`).up.up.className, / on/); seen++; }
     }
   }

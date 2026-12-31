@@ -2,6 +2,7 @@
  * tests/v2.hikaye.test.mjs — Hikâye temeli: kayıt alanları ve taşınması, sahne tetikleri, dövüş kontratı, metin ve müzik klasörleri.
  * Çalıştır: node --test   (Kurallar: v2/STORY.md)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -145,7 +146,7 @@ test('ihanet hiçbir gücü almaz: altın, Demirci, ulti ve bütün takım bire 
   assert.deepEqual([warm.ocak, warm.ceken, cold.ocak, cold.ceken], ['Demirci', 'sevgili', 'Yasak Ocak', 'muhur']); assert.deepEqual([BOOKS[1].lobi, BOOKS[2].lobi], [warm.lobi, cold.lobi]);
 });
 test('Son Mühür rafı: seçimden önce yoktur; sonra yalnızca seçilen yol açılır, üçü kalıcı kilitlidir', () => {
-  assert.equal(LAST_SEAL, 'Kırk Yedinci Döngü — Son Mühür');
+  assert.equal(LAST_SEAL(), 'Kırk Yedinci Döngü — Son Mühür');
   for (const mine of Object.keys(ENDINGS)) {
     const s = at(THRONE, { kitap: 2 }); assert.deepEqual(endingShelf(s), []); assert.ok(chooseEnding(s, mine)); const shelf = endingShelf(s); assert.deepEqual(shelf.map(x => x.id), Object.keys(ENDINGS));
     for (const x of shelf) { assert.equal(x.durum, x.id === mine ? 'muhurlendi' : 'secilmeyen'); assert.ok(x.unvan.length === 2 && x.giysi.length === 2); }
@@ -209,7 +210,7 @@ test('metinler: her satır şemaya uyar, kimlikler çekirdekte vardır, dosyalar
     }
   }
   for (const r of LOBI) assert.ok(r.evre >= 1 && r.evre <= PHASES.length + 1 && sema.MOMENTS.includes(r.an), r.id); for (const r of CAGLAR) assert.ok(EPOCHS.some(e => e.no === r.cag) && r.satir.length <= 2); for (const r of ANILAR) assert.ok(Object.hasOwn(MEMORIES, r.ani) && r.satir.length <= 2);
-  for (const f of readdirSync(new URL('data/story/', v2))) { if (f.endsWith('.json')) continue; assert.ok(f.endsWith('.js') && (['sema.js', 'paket.js', 'kanon.js'].includes(f) || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
+  for (const f of readdirSync(new URL('data/story/', v2))) { if (f.endsWith('.json') || f === 'en') continue; assert.ok(f.endsWith('.js') && (['sema.js', 'paket.js', 'paket-en.js', 'kanon.js'].includes(f) || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
 });
 test('eksik metin yok: her sahnenin, anının, finalin, yenilginin ve iki kahramanın sözü yazılmıştır; iki ad da söze doğru oturur', () => {
   for (const [hero, k] of Object.entries(HEROES)) {
@@ -242,6 +243,6 @@ test('müzik: iki anın yeri hazırdır; klasöre yalnızca adı, türü ve boyu
 });
 test('belge: STORY.md tablolardaki her kimliği anlatır', () => {
   const text = read('STORY.md'); for (const id of [...Object.keys(ENDINGS), ...Object.keys(freshStory()), 'ihanet500', 'lobi501', 'yuzlesme750', 'kacis750', 'giris1000', 'faz1000', 'final1000', 'acilis']) assert.ok(text.includes(id), id);
-  for (const k of Object.values(FIGHTER_KITS)) for (const w of [k.ad, k.stil, k.simge.ad, k.yemin[1].ad, k.yemin[2].ad]) assert.ok(text.includes(w), w); for (const w of [LAST_SEAL, 'Mühürlendi', 'Seçilmeyen Yol', BOOKS[2].ocak, 'Kırık Yemin Mührü']) assert.ok(text.includes(w), w); for (const e of EPOCHS) assert.ok(text.includes(e.ad), e.ad); for (const e of Object.values(ENDINGS)) for (const w of [e.son, e.odul.unvan[1], e.odul.giysi[1]]) assert.ok(text.includes(w), w);
+  for (const k of Object.values(FIGHTER_KITS)) for (const w of [k.ad, k.stil, k.simge.ad, k.yemin[1].ad, k.yemin[2].ad]) assert.ok(text.includes(w), w); for (const w of [LAST_SEAL(), 'Mühürlendi', 'Seçilmeyen Yol', BOOKS[2].ocak, 'Kırık Yemin Mührü']) assert.ok(text.includes(w), w); for (const e of EPOCHS) assert.ok(text.includes(e.ad), e.ad); for (const e of Object.values(ENDINGS)) for (const w of [e.son, e.odul.unvan[1], e.odul.giysi[1]]) assert.ok(text.includes(w), w);
   assert.ok(sceneReady(at(0), 'acilis'));
 });

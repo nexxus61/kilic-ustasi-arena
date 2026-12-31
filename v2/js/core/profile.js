@@ -11,6 +11,7 @@ import { winRate } from './record.js';
 import { titleOf } from './showcase.js';
 import { FRAMES, frameOf, onlineOpen, ONLINE_AT } from './goods.js';
 import { forgeName } from './embers.js';
+import { txt } from './i18n.js';
 
 export const PROFILE_VERSION = 1; // Online'a giden biçim değişince artar
 const EMBLEM = Object.freeze({ tam: EMBLEMS.tam, kirik: EMBLEMS.kirik, onarilmis: EMBLEMS.onarilmis });
@@ -22,7 +23,7 @@ export function buildPlayerProfile(save) {
     bolum: { en: Math.min(save.enBolum, cap.bolum), of: cap.bolum }, kitap: two ? 2 : 1,
     savas: { zafer: r.zafer, yenilgi: r.yenilgi, oran: winRate(r), buyukBoss: r.buyuk, lekesiz: r.lekesiz, enSeri: r.enSeri, ayna: r.ayna, sure: r.sure },
     ani: two ? { var: memoriesOf(save), of: MEMORIES } : null, basarim: { puan: scoreOf(save), acik: r.acik.length, of: FEAT_IDS.length },
-    ocak: { ad: two ? forgeName(save) : 'Demirci', seviye: levels.reduce((a, b) => a + b, 0), en: Math.max(...levels) },
+    ocak: { ad: two ? forgeName(save) : txt('profile.buildPlayerProfile.ocak.ad'), seviye: levels.reduce((a, b) => a + b, 0), en: Math.max(...levels) },
     bilek: { hazir: wrist.hazir, tarz: wrist.tarz, ad: wrist.ad, soz: wrist.soz, oda: wrist.ornek }, dna: percentOf(h.dna),
     final: ending ? { id: ending, ad: ENDINGS[ending].son, rozet: getEndlessEndingProfile(ending).rozet, renk: getEndlessEndingProfile(ending).renk } : null,
     sonsuz: cap.sonsuz ? { dalga: sonsuz.sonsuzEnYuksekDalga, boss: sonsuz.sonsuzBoss, tassiz: sonsuz.muhurTasiCakmadanEnYuksekDalga } : null

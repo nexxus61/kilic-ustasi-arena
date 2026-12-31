@@ -2,6 +2,7 @@
  * tests/v2.run.test.mjs — Rünler: iz, on tepkimenin ayrı ayrı işi, tuzakla birleşme, kancalar, kayıt ve açılma ekonomisi.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

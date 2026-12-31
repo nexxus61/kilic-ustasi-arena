@@ -1,0 +1,667 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Broken Oath: The Forty-Seventh Cycle — Lobby Dialogue Pool",
+    "rules": {
+      "triggerEvents": [
+        "demirci",
+        "kostum",
+        "yenilgi",
+        "ayna"
+      ],
+      "idleStageCooldown": [
+        3,
+        5
+      ],
+      "noRepeatUntilPoolExhausted": true,
+      "variables": {
+        "{OYUNCU}": "The name the player chose, or the default character name (Alaz/Sera)",
+        "{ORTAK}": "The name of the character who was not chosen (Sera/Alaz)"
+      }
+    }
+  },
+  "phases": {
+    "evre_1_sicak": {
+      "stageRange": [
+        1,
+        150
+      ],
+      "book": 1,
+      "tone": "Warm flirting, trust, intimate banter",
+      "triggers": {
+        "demirci": [
+          {
+            "id": "e1_dem_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "The steel is ready. But charge in carelessly again with an edge like this, and I will not be gentle when I bind your wounds."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Worth a small scratch, if it means you will look after me."
+              }
+            ]
+          },
+          {
+            "id": "e1_dem_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "The embers burned my hand, but it was worth it. The hilt sits in your palm just right."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "I will not bring shame to steel you forged."
+              }
+            ]
+          },
+          {
+            "id": "e1_dem_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "This is as fast as I can forge with one hand... You owe me a good meal once we are out."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Deal. You can settle the bill after the 500th Gate."
+              }
+            ]
+          }
+        ],
+        "kostum": [
+          {
+            "id": "e1_kos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "The armor suits you... though I confess, here in the Sanctuary I like you better without it."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Then let me put the sword down and stay right here."
+              },
+              {
+                "speaker": "ortak",
+                "text": "Don't you dare. Open that gate first, and we will talk about the rest."
+              }
+            ]
+          },
+          {
+            "id": "e1_kos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "I have seen many wear that color, but it never sat on any of them the way it does on you."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Are you trying to spoil me?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "I am only telling the truth. If you wish to be spoiled, that is your own affair."
+              }
+            ]
+          }
+        ],
+        "yenilgi": [
+          {
+            "id": "e1_yen_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Pulling you out of death has become a habit. Every rescue costs you a kiss, just so you know."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Then I am already bankrupt."
+              }
+            ]
+          },
+          {
+            "id": "e1_yen_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Breathe. You are here, you are with me. Don't be in such a hurry next time."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Without your seal I would have been ash long ago."
+              }
+            ]
+          },
+          {
+            "id": "e1_yen_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "I said 'be careful', not 'hit the wall with your head'."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Next time I will break the wall, I promise."
+              }
+            ]
+          }
+        ],
+        "bosta": [
+          {
+            "id": "e1_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Sometimes you fall asleep just watching the fire. You are more dangerous like that than when you swing a sword."
+              }
+            ]
+          },
+          {
+            "id": "e1_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "What do you want to do first, once we are outside?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "See the sky. And see you rid of that bandage."
+              }
+            ]
+          },
+          {
+            "id": "e1_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "What if you took your eyes off me and looked at the map for a while?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "The view is better here."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_2_surcme": {
+      "stageRange": [
+        151,
+        350
+      ],
+      "book": 1,
+      "tone": "The flirting goes on, but small slips of the tongue seep in from the past 46 cycles",
+      "triggers": {
+        "bosta": [
+          {
+            "id": "e2_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "You are leaving your left shoulder open again. In the twelfth— (pauses, recovers with a smile) —I mean, I saw it in the mirror. Be careful, my love."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "You always used to make that last move by dashing to the right. This time you broke left... you surprised me."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Used to? I thought I had no memory."
+              },
+              {
+                "speaker": "ortak",
+                "text": "I mean how you were in the first hundred rooms. You have grown so fast."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "When we get out, let us go to the sea first. I know you love walking in the rain—"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "When did I ever tell you that?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "I read it in your eyes. I keep no secrets from you."
+              }
+            ]
+          },
+          {
+            "id": "e2_bos_04",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Sometimes you smile at me as if you were seeing me for the first time... That is what hurts the most."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "What?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Nothing. The hearth is too hot, it made my head spin."
+              }
+            ]
+          }
+        ],
+        "ayna": [
+          {
+            "id": "e2_ayn_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Did your shadow in the mirror give you trouble?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "There was something strange. For a moment... it stood the way you do."
+              },
+              {
+                "speaker": "ortak",
+                "text": "The Glass imitates the strongest thing in your mind. So I am always in your thoughts."
+              }
+            ]
+          },
+          {
+            "id": "e2_ayn_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Each time, the way you hold the sword grows a little more flawless. This time... yes, this time it will truly be enough."
+              }
+            ]
+          }
+        ],
+        "demirci": [
+          {
+            "id": "e2_dem_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "The pattern on the hilt has changed a little, have you noticed?"
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "It looks like your emblem."
+              },
+              {
+                "speaker": "ortak",
+                "text": "That is the oath seal. Wherever you are, it is as if your sword were in my hand."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_3_veda": {
+      "stageRange": [
+        351,
+        499
+      ],
+      "book": 1,
+      "tone": "A tenderness grown heavy, a thin sorrow and hidden farewells",
+      "triggers": {
+        "bosta": [
+          {
+            "id": "e3_bos_01",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Stay there a little longer before you go. I do not want to forget your voice."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "It is only ten rooms. I will be back before long."
+              }
+            ]
+          },
+          {
+            "id": "e3_bos_02",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Promise me... that you will keep breathing, even if you hate me."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "Why would I ever hate you?"
+              },
+              {
+                "speaker": "anlatici",
+                "text": "{ORTAK} does not answer; those eyes only turn to the embers of the hearth."
+              }
+            ]
+          },
+          {
+            "id": "e3_bos_03",
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Do not trust me so much."
+              },
+              {
+                "speaker": "oyuncu",
+                "text": "If I do not trust you, whom should I trust?"
+              },
+              {
+                "speaker": "ortak",
+                "text": "Yourself. Only your own wrist."
+              }
+            ]
+          }
+        ],
+        "son_esik_450_499": [
+          {
+            "id": "e3_son_01",
+            "minStage": 450,
+            "maxStage": 489,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "Not long now. All the seals are almost full. Do not dare to fall."
+              }
+            ]
+          },
+          {
+            "id": "e3_son_02",
+            "minStage": 450,
+            "maxStage": 489,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "If one day you remember everything... remember, too, that I was trying to save you. Will you?"
+              }
+            ]
+          },
+          {
+            "id": "e3_son_03",
+            "minStage": 490,
+            "maxStage": 499,
+            "lines": [
+              {
+                "speaker": "ortak",
+                "text": "This is the last threshold. When the Gate opens, do not look behind you. Whatever happens, do not forgive me."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "evre_4_bos_siginak": {
+      "stageRange": [
+        501,
+        1000
+      ],
+      "book": 2,
+      "tone": "The partner is gone; only the player's cold inner voice and old memories echoing off the stone walls",
+      "subPhases": {
+        "ofke_501_600": {
+          "stageRange": [
+            501,
+            600
+          ],
+          "entries": [
+            {
+              "id": "e4_501_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "There was no break beneath the bandage. There never had been."
+                }
+              ]
+            },
+            {
+              "id": "e4_501_02",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "This time I will forge the steel myself. Without the mark of transfer."
+                }
+              ]
+            },
+            {
+              "id": "e4_501_03",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...Every rescue costs you a kiss..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "I will pay my debt in room 1000."
+                }
+              ]
+            }
+          ]
+        },
+        "hafiza_601_800": {
+          "stageRange": [
+            601,
+            800
+          ],
+          "entries": [
+            {
+              "id": "e4_601_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "In the twelfth cycle, I really had... left my left shoulder open."
+                }
+              ]
+            },
+            {
+              "id": "e4_601_02",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...When we get out, let us go to the sea first..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "I remember that rain. There was never a way out."
+                }
+              ]
+            },
+            {
+              "id": "e4_750_01",
+              "minStage": 751,
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "That fear in your eyes... seeing me truly shook you."
+                }
+              ]
+            }
+          ]
+        },
+        "karar_801_1000": {
+          "stageRange": [
+            801,
+            1000
+          ],
+          "entries": [
+            {
+              "id": "e4_801_01",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "Forty-six times you lost me in your arms. But that does not draw the dagger out of my chest."
+                }
+              ]
+            },
+            {
+              "id": "e4_801_02",
+              "lines": [
+                {
+                  "speaker": "oyuncu",
+                  "text": "The Throne swallowed you too. I will climb up there and tear us both out of this cycle."
+                }
+              ]
+            },
+            {
+              "id": "e4_801_03",
+              "lines": [
+                {
+                  "speaker": "yanki",
+                  "text": "...Promise me that you will keep breathing, even if you hate me..."
+                },
+                {
+                  "speaker": "oyuncu",
+                  "text": "I kept my promise. Now it is your turn."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "characterSpecific_1_499": {
+    "player_alaz_partner_sera": [
+      {
+        "id": "cs_as_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Swing that sword any harder and you will bring the Sanctuary's roof down on our heads."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "If the roof comes down, we both get out. Would that be so bad?"
+          }
+        ]
+      },
+      {
+        "id": "cs_as_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Your heavy blows are magnificent, but do add a little grace now and then, my love."
+          }
+        ]
+      }
+    ],
+    "player_sera_partner_alaz": [
+      {
+        "id": "cs_sa_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "You move so fast that sometimes I cannot catch you even in the mirror."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "If you want to catch me, you will have to be faster."
+          }
+        ]
+      },
+      {
+        "id": "cs_sa_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Slender steel is beautiful, but look after yourself; that armor cannot guard you better than I can."
+          }
+        ]
+      }
+    ]
+  },
+  "postEndingLobbyLines": {
+    "final_affet": [
+      {
+        "id": "pe_affet_01",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "The crack is still there, but the hearth is warm again. This time there is no gate to run to, and no bandage to hide behind."
+          },
+          {
+            "speaker": "oyuncu",
+            "text": "The forty-eighth cycle will never begin. Enough."
+          }
+        ]
+      },
+      {
+        "id": "pe_affet_02",
+        "lines": [
+          {
+            "speaker": "ortak",
+            "text": "Even if you enter the old rooms again, I am right behind you. This time my shadow is no lie."
+          }
+        ]
+      }
+    ],
+    "final_infaz": [
+      {
+        "id": "pe_infaz_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "The hearth is cold, the sky is dark. But for the first time, my breath belongs to me alone."
+          }
+        ]
+      },
+      {
+        "id": "pe_infaz_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "I no longer look at the half seal on the floor. The debt is closed."
+          }
+        ]
+      }
+    ],
+    "final_muhurle": [
+      {
+        "id": "pe_muh_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "My old sword is back on the anvil. I can still hear the chains above."
+          }
+        ]
+      },
+      {
+        "id": "pe_muh_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "The Throne was no crown, but a cage. Now it is their turn to watch."
+          }
+        ]
+      }
+    ],
+    "final_reddet": [
+      {
+        "id": "pe_red_01",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "No seal remains, no oath. For the first time the wind passes without striking a wall."
+          }
+        ]
+      },
+      {
+        "id": "pe_red_02",
+        "lines": [
+          {
+            "speaker": "oyuncu",
+            "text": "They must be walking their own road. And I am on mine."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
  * tests/v2.belge.test.mjs — ARCHITECTURE.md ve STORY.md'deki sayılar koddan okunur. Bir denge değişince burası kırılır: belge sayının gerisinde kalamaz.
  * Çalıştırma: node --test
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

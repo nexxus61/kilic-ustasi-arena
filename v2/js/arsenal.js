@@ -15,27 +15,28 @@ import { showBoons } from './shell/boon-screen.js';
 import { RANK_AT, RANKS, WAKES, awakeBlocked, awakeOpen, awaken } from './core/awaken.js';
 import { portrait, runBoon, runRune } from './practice.js';
 import { runTab, vowOf } from './refuge.js';
+import { locale, txt } from './core/i18n.js';
 
-const tr = n => n.toLocaleString('tr-TR');
-const RISE = { firtina: 'Her dönüşün darbesi büyür.', yargi: 'Darbesi büyür.', siginak: 'Çember daha uzun durur.' }; // yükseltmenin işi
-const slotName = (kit, i) => (i < 2 ? `${i + 1}. savuruş` : kit.yuva.includes(i) ? '3. ve DÖN' : 'DÖN'); // iki vuruşluk zincirde üçüncü yuva yalnızca DÖN'ündür
-const CAPS = `Bir odada en çok canının %${HERO.heal * 100}'i kadar iyileşirsin, kalkanın da %${HERO.shield * 100}'yi geçmez.`;
-const priced = lock => lock === 'al' || lock === 'altin', short = (s, price, para = 'altin') => `${tr(price - s[para])} ${para === 'altin' ? 'altın' : 'Kırık'} daha gerekiyor.`;
+const tr = n => n.toLocaleString(locale());
+const RISE = { get firtina() { return txt('arsenal.firtina'); }, get yargi() { return txt('arsenal.yargi'); }, get siginak() { return txt('arsenal.siginak'); } }; // yükseltmenin işi
+const slotName = (kit, i) => (i < 2 ? txt('arsenal.slotName', { a: i + 1 }) : kit.yuva.includes(i) ? txt('arsenal.slotName.2') : txt('arsenal.slotName.3')); // iki vuruşluk zincirde üçüncü yuva yalnızca DÖN'ündür
+const CAPS = () => txt('arsenal.CAPS', { a: HERO.heal * 100, b: HERO.shield * 100 });
+const priced = lock => lock === 'al' || lock === 'altin', short = (s, price, para = 'altin') => txt('arsenal.short', { a: tr(price - s[para]), b: para === 'altin' ? txt('arsenal.short.2') : txt('arsenal.short.3') });
 
 /* 501'den sonraki kademe satırı (awaken.js): üç sütunda da aynı görünür. Kapı geçilmeden yoktur. */
 export function wakeRow(s, kol, id, run) {
   if (!awakeOpen(s)) return null;
   const w = WAKES[kol], n = w.of(s)[id], stop = awakeBlocked(s, kol, id), end = n >= RANKS, { ad } = w.liste[id], ne = k => w.liste[id].ne(k, s.hikaye.seciliKarakter);
-  const why = end ? 'Son kademede.' : stop === 'kilit' ? 'Önce senin olmalı.' : stop === 'yol' ? `Sonraki kademe Bölüm ${RANK_AT[n] + 1}'de açılır.` : stop === 'altin' ? short(s, w.altin[n]) : stop === 'kirik' ? short(s, w.kirik[n], 'kirik') : n ? `Sonraki: ${ne(n)}` : 'Yeni bir özellik açar.';
-  return { k: `uyanis-${kol}`, ad: `${w.ad} • ${ad}`, steps: Array.from({ length: RANKS }, (_, i) => i < n), ne: ne(Math.max(0, n - 1)), why, text: end ? 'Tamam' : n ? 'Derinleştir' : 'Uyandır', price: end ? 0 : w.kirik[n], gold: end ? 0 : w.altin[n], shard: true, off: !!stop, done: end, run };
+  const why = end ? txt('arsenal.wakeRow.why') : stop === 'kilit' ? txt('arsenal.wakeRow.why.2') : stop === 'yol' ? txt('arsenal.wakeRow.why.3', { a: RANK_AT[n] + 1 }) : stop === 'altin' ? short(s, w.altin[n]) : stop === 'kirik' ? short(s, w.kirik[n], 'kirik') : n ? txt('arsenal.wakeRow.why.4', { a: ne(n) }) : txt('arsenal.wakeRow.why.5');
+  return { k: `uyanis-${kol}`, ad: `${w.ad} • ${ad}`, steps: Array.from({ length: RANKS }, (_, i) => i < n), ne: ne(Math.max(0, n - 1)), why, text: end ? txt('arsenal.wakeRow.text') : n ? txt('arsenal.wakeRow.text.2') : txt('arsenal.wakeRow.text.3'), price: end ? 0 : w.kirik[n], gold: end ? 0 : w.altin[n], shard: true, off: !!stop, done: end, run };
 }
 
 /* Listenin bir satırı: tılsım veya ulti */
-const row = (table, id, lock, worn, on, run) => ({ id, ad: table[id].ad, ne: table[id].ne, lock, price: table[id].altin, worn, on, run, text: lock === 'yol' ? `Perde ${table[id].perde}` : worn ? 'Takılı' : 'Senin' });
+const row = (table, id, lock, worn, on, run) => ({ id, ad: table[id].ad, ne: table[id].ne, lock, price: table[id].altin, worn, on, run, text: lock === 'yol' ? txt('arsenal.row.text', { a: table[id].perde }) : worn ? txt('arsenal.row.text.2') : txt('arsenal.row.text.3') });
 /* Seçilenin düğmesi. open: takılacak yer açık mı • worn: şu an takılı mı */
 function offer(s, x, lock, open, worn, run) {
   const shut = !open || lock === 'yol';
-  return { ad: x.ad, ne: x.ne, price: priced(lock) ? x.altin : 0, off: shut || lock === 'altin', quiet: worn, text: shut ? 'Kilitli' : lock ? 'Al ve Tak' : worn ? 'Çıkar' : 'Tak', state: lock ? 'Alınca hemen takılır.' : worn ? 'Takılı, savaşta işler.' : 'Senin, takılı değil.', why: lock === 'yol' ? `Perde ${x.perde} bitince ${x.altin ? 'alınabilir' : 'açılır'}.` : lock === 'altin' ? short(s, x.altin) : '', run };
+  return { ad: x.ad, ne: x.ne, price: priced(lock) ? x.altin : 0, off: shut || lock === 'altin', quiet: worn, text: shut ? txt('arsenal.offer.text') : lock ? txt('arsenal.offer.text.2') : worn ? txt('arsenal.offer.text.3') : txt('arsenal.offer.text.4'), state: lock ? txt('arsenal.offer.state') : worn ? txt('arsenal.offer.state.2') : txt('arsenal.offer.state.3'), why: lock === 'yol' ? txt('arsenal.offer.why', { a: x.perde, b: x.altin ? txt('arsenal.offer.why.2') : txt('arsenal.offer.why.3') }) : lock === 'altin' ? short(s, x.altin) : '', run };
 }
 
 /* visit(yenile, durdur): sayfayı lobiye tanıtır • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü */
@@ -54,12 +55,12 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); if (sound !== 'dokun') tab.act('parla'); } show(); };
       screen.show({
         fight: onward(s), shards: s.kirik, wake: wakeRow(s, 'run', looked, () => change(awaken(getSave(), 'run', looked), 'dovme')), watch: { ad: REACTIONS[watched].ad, ne: REACTIONS[watched].ne, of: REACTIONS[watched].of }, gold: s.altin,
-        slots: yuva.map((id, i) => ({ id: i, el: id, ad: slotName(kit, i), text: !slotOpen(s, i) ? `Perde ${SLOTS[i]} bitince` : id ? ELEMENTS[id].ad : 'Boş', open: slotOpen(s, i), on: i === slot, run() { slot = i; if (id) looked = id; tab.renew(); show(); } })),
-        elements: Object.entries(ELEMENTS).map(([id, x]) => { const l = runeLock(s, id); return { id, ad: x.ad, on: id === looked, worn: yuva.includes(id), lock: l, price: x.altin, text: l === 'yol' ? `Perde ${x.perde} bitince` : l ? '' : yuva.includes(id) ? 'Takılı' : 'Senin', run: () => look(id, l) }; }),
+        slots: yuva.map((id, i) => ({ id: i, el: id, ad: slotName(kit, i), text: !slotOpen(s, i) ? txt('arsenal.show.slots.text', { a: SLOTS[i] }) : id ? ELEMENTS[id].ad : txt('arsenal.show.slots.text.2'), open: slotOpen(s, i), on: i === slot, run() { slot = i; if (id) looked = id; tab.renew(); show(); } })),
+        elements: Object.entries(ELEMENTS).map(([id, x]) => { const l = runeLock(s, id); return { id, ad: x.ad, on: id === looked, worn: yuva.includes(id), lock: l, price: x.altin, text: l === 'yol' ? txt('arsenal.show.elements.text', { a: x.perde }) : l ? '' : yuva.includes(id) ? txt('arsenal.show.elements.text.2') : txt('arsenal.show.elements.text.3'), run: () => look(id, l) }; }),
         pick: {
           ad: e.ad, ne: e.ne, price: lock === 'al' || lock === 'altin' ? e.altin : 0, off: !open || lock === 'yol' || lock === 'altin',
-          quiet: here, text: !open || lock === 'yol' ? 'Kilitli' : lock ? 'Al ve Tak' : here ? 'Çıkar' : 'Tak',
-          why: !open ? `Bu yuva Perde ${SLOTS[slot]} bitince açılır.` : lock === 'yol' ? `${e.ad}, Perde ${e.perde} bitince alınabilir.` : lock === 'altin' ? `${tr(e.altin - s.altin)} altın daha gerekiyor.` : '',
+          quiet: here, text: !open || lock === 'yol' ? txt('arsenal.show.pick.text') : lock ? txt('arsenal.show.pick.text.2') : here ? txt('arsenal.show.pick.text.3') : txt('arsenal.show.pick.text.4'),
+          why: !open ? txt('arsenal.show.pick.why', { a: SLOTS[slot] }) : lock === 'yol' ? txt('arsenal.show.pick.why.2', { a: e.ad, b: e.perde }) : lock === 'altin' ? txt('arsenal.show.pick.why.3', { a: tr(e.altin - s.altin) }) : '',
           run: take
         },
         reactions: Object.entries(REACTIONS).map(([id, r]) => ({ id, ad: r.ad, ne: r.ne, of: r.of, live: live.includes(id), on: id === watched, run() { watched = id; tab.demo(true); show(); } })),
@@ -91,7 +92,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       const s = getSave(), isUlti = tab === 'ulti', id = isUlti ? ulti : charm, x = (isUlti ? ULTIS : CHARMS)[id];
       screen.show({
         gold: s.altin, shards: isUlti ? s.kirik : null, fight: onward(s), watch: { ico: id, ad: x.ad, ne: x.ne },
-        tabs: [['tilsim', 'Tılsımlar'], ['ulti', 'Ulti']].map(([t, ad]) => ({ id: t, ad, on: t === tab, run() { tab = t; scene.renew(); draw(); } })),
+        tabs: [['tilsim', txt('arsenal.tabs.0.1')], ['ulti', txt('arsenal.tabs.1.1')]].map(([t, ad]) => ({ id: t, ad, on: t === tab, run() { tab = t; scene.renew(); draw(); } })),
         oath: isUlti && s.hikaye.seciliKarakter ? oathText(s, ulti) : null, ...(isUlti ? ultiPage(s, x) : charmPage(s, x))
       }); murmur(whisperOf(s, isUlti ? 'ulti' : 'tilsim'));
     }
@@ -102,22 +103,22 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       function put(id, sound) { const ok = setCharm(s, hole, id), next = id && ok ? freeHole(s) : -1; if (next >= 0) hole = next; settle(ok, sound || (id ? 'kritik' : 'dokun')); }
       function touch(id, locked) { charm = id; scene.renew(); if (locked || !open) draw(); else put(yuva[hole] === id ? '' : id); }
       return {
-        title: 'Tılsımlar', note: CAPS, ranks: [],
-        slots: yuva.map((id, i) => { const free = charmSlotOpen(s, i); return { id: i, el: id, ad: `${i + 1}. yuva`, text: !free ? `Perde ${CHARM_SLOTS[i]} bitince` : id ? CHARMS[id].ad : 'Boş', open: free, on: i === hole, run() { hole = i; if (id) charm = id; scene.renew(); draw(); } }; }),
+        title: txt('arsenal.openBoons.charmPage.title'), note: CAPS(), ranks: [],
+        slots: yuva.map((id, i) => { const free = charmSlotOpen(s, i); return { id: i, el: id, ad: txt('arsenal.charmPage.slots.ad', { a: i + 1 }), text: !free ? txt('arsenal.charmPage.slots.text', { a: CHARM_SLOTS[i] }) : id ? CHARMS[id].ad : txt('arsenal.charmPage.slots.text.2'), open: free, on: i === hole, run() { hole = i; if (id) charm = id; scene.renew(); draw(); } }; }),
         items: Object.keys(CHARMS).map(id => { const l = charmLock(s, id); return row(CHARMS, id, l, yuva.includes(id), id === charm, () => touch(id, l)); }),
-        pick: { ...offer(s, x, lock, open, here, () => { if (lock === 'al' && !buy(s, x, charm, s.tilsim.acik)) return; put(here ? '' : charm, lock === 'al' ? 'dovme' : ''); }), ...(open ? {} : { why: `Bu yuva Perde ${CHARM_SLOTS[hole]} bitince açılır.` }) }
+        pick: { ...offer(s, x, lock, open, here, () => { if (lock === 'al' && !buy(s, x, charm, s.tilsim.acik)) return; put(here ? '' : charm, lock === 'al' ? 'dovme' : ''); }), ...(open ? {} : { why: txt('arsenal.charmPage.pick.why', { a: CHARM_SLOTS[hole] }) }) }
       };
     }
     function ultiPage(s, x) {
       const lock = ultiLock(s, ulti), worn = s.ulti.secili === ulti, { altin, kirik } = s.ulti, now = powerOf(altin[ulti], kirik[ulti]);
       const put = (id, sound) => settle(setUlti(s, id), sound || (id ? 'kritik' : 'dokun'));
       return {
-        title: 'Ultiler', slots: null, note: 'Vurdukça ve en çok kusursuz kaçındıkça dolar. Perdeye boş başlar, oda değişince kaybolmaz.',
+        title: txt('arsenal.openBoons.ultiPage.title'), slots: null, note: txt('arsenal.openBoons.ultiPage.note'),
         items: Object.keys(ULTIS).map(id => { const l = ultiLock(s, id); return row(ULTIS, id, l, s.ulti.secili === id, id === ulti, () => { ulti = id; scene.renew(); if (l) draw(); else put(id); }); }),
         pick: offer(s, x, lock, true, worn, () => { if (lock === 'al' && !buy(s, x, ulti, s.ulti.acik)) return; put(worn ? '' : ulti, lock === 'al' ? 'dovme' : ''); }),
         ranks: lock ? [] : ['altin', 'kirik'].map(para => {
           const n = s.ulti[para][ulti], { max, per, price } = RANK[para], stop = rankBlocked(s, ulti, para), end = stop === 'son';
-          return { k: para === 'altin' ? 'guc' : 'guc-kirik', ad: para === 'altin' ? 'Altınla' : 'Kırık ile', steps: Array.from({ length: max }, (_, i) => i < n), ne: `Güç %${Math.round(now * 100)}${end ? '' : ` → %${Math.round((now + per) * 100)}`}`, why: end ? 'Son basamakta.' : stop ? short(s, price[n], para) : RISE[ulti], done: end, text: end ? 'Tamam' : 'Güçlendir', price: end ? 0 : price[n], shard: para === 'kirik', off: !!stop, run: () => settle(raiseUlti(s, ulti, para), 'dovme') };
+          return { k: para === 'altin' ? 'guc' : 'guc-kirik', ad: para === 'altin' ? txt('arsenal.ultiPage.ranks.ad') : txt('arsenal.ultiPage.ranks.ad.2'), steps: Array.from({ length: max }, (_, i) => i < n), ne: txt('arsenal.ultiPage.ranks.ne', { a: Math.round(now * 100), b: end ? '' : txt('arsenal.ultiPage.ranks.ne.2', { a: Math.round((now + per) * 100) }) }), why: end ? txt('arsenal.ultiPage.ranks.why') : stop ? short(s, price[n], para) : RISE[ulti], done: end, text: end ? txt('arsenal.ultiPage.ranks.text') : txt('arsenal.ultiPage.ranks.text.2'), price: end ? 0 : price[n], shard: para === 'kirik', off: !!stop, run: () => settle(raiseUlti(s, ulti, para), 'dovme') };
         }).concat(wakeRow(s, 'yemin', ulti, () => settle(awaken(getSave(), 'yemin', ulti), 'dovme')) || [])
       };
     }
@@ -125,11 +126,11 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
   return {
     openRunes, openBoons,
     /* Menüdeki kısa durumlar */
-    runeNote: s => (!passed(s) ? 'İlk yuvayı Perde 1 bossu açar' : emptySlot(s) >= 0 ? 'Boş yuvan var' : onSale(s) ? `${onSale(s)} yeni element alabilirsin` : 'Rünlerini değiştir'),
+    runeNote: s => (!passed(s) ? txt('arsenal.createArsenal.runeNote') : emptySlot(s) >= 0 ? txt('arsenal.createArsenal.runeNote.2') : onSale(s) ? txt('arsenal.createArsenal.runeNote.3', { a: onSale(s) }) : txt('arsenal.createArsenal.runeNote.4')),
     runeMark: s => (emptySlot(s) >= 0 || onSale(s) ? '!' : ''),
-    boonNote: s => (passed(s) < CHARM_SLOTS[0] ? `İlk tılsımı Perde ${CHARM_SLOTS[0]} bossu açar` : freeHole(s) >= 0 ? 'Takabileceğin bir tılsım var' : noUlti(s) ? 'Bir ulti seç' : wares(s) ? `${wares(s)} yeni şey alabilirsin` : 'Tılsımlarını ve ultini değiştir'),
+    boonNote: s => (passed(s) < CHARM_SLOTS[0] ? txt('arsenal.createArsenal.boonNote', { a: CHARM_SLOTS[0] }) : freeHole(s) >= 0 ? txt('arsenal.createArsenal.boonNote.2') : noUlti(s) ? txt('arsenal.createArsenal.boonNote.3') : wares(s) ? txt('arsenal.createArsenal.boonNote.4', { a: wares(s) }) : txt('arsenal.createArsenal.boonNote.5')),
     boonMark: s => (freeHole(s) >= 0 || noUlti(s) || wares(s) ? '!' : ''),
     /* Bu perdenin bossu geçilince açılanlar; zafer ekranı bunu söyler. */
-    opened: act => [...SLOTS.flatMap((p, i) => (p === act ? `${i + 1}. rün yuvası` : [])), ...CHARM_SLOTS.flatMap((p, i) => (p === act ? `${i + 1}. tılsım yuvası` : [])), ...[ELEMENTS, CHARMS, ULTIS].flatMap(t => Object.values(t).filter(x => x.perde === act).map(x => x.ad))]
+    opened: act => [...SLOTS.flatMap((p, i) => (p === act ? txt('arsenal.createArsenal.opened.0', { a: i + 1 }) : [])), ...CHARM_SLOTS.flatMap((p, i) => (p === act ? txt('arsenal.createArsenal.opened.1', { a: i + 1 }) : [])), ...[ELEMENTS, CHARMS, ULTIS].flatMap(t => Object.values(t).filter(x => x.perde === act).map(x => x.ad))]
   };
 }

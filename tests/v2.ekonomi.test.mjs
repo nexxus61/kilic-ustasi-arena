@@ -3,6 +3,7 @@
  * harcayan bir oyuncunun (atlas/journey.js) yolun neresinde ne kadar güçlü olduğu.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT, OPEN, goldAt, growthAt } from '../v2/js/core/road.js';

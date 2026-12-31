@@ -2,14 +2,17 @@
  * functions.js — v2'nin bütün işlevleri, dosya dosya ve birer cümleyle. Kimin kimi çağırdığı calls.js'tedir.
  * Eksik veya fazla işlev testte yakalanır: koda işlev eklenince buraya da bir cümle eklenir.
  * ==========================================================================*/
-export const LAYERS = Object.freeze({
+import { BOOK_EN } from '../../data/i18n/islev-en.js';
+import { lang, live } from './words.js';
+
+const KATMAN = Object.freeze({
   core: { ad: 'Motor', ico: 'motor', ne: 'Kurallar ve matematik. Ekranı ve saati bilmez.' },
   view: { ad: 'Çizim', ico: 'oyna', ne: 'Motoru yalnızca okur ve çizer.' },
   app: { ad: 'Oyun', ico: 'kilic', ne: 'Motoru, çizimi ve ekranları birbirine bağlar.' },
   shell: { ad: 'Kabuk', ico: 'ayar', ne: 'Ekranlar, dokunuş, ses, kayıt ve kapı. Kuralları bilmez.' }
 });
 
-export const BOOK = Object.freeze({
+const DEFTER = Object.freeze({
   /* ==================== MOTOR ==================== */
   'core/tuning.js': { ad: 'Sayı defteri', ico: 'carpan', ne: 'Savaşın bütün sayıları tek yerde.', islev: {
     'tuning.freeze': 'Sayıları kilitler: oyun sürerken kimse değiştiremez.',
@@ -18,6 +21,21 @@ export const BOOK = Object.freeze({
     'tuning.born': 'İkinci Kitap\'ın Yeminsiz rakibini tanıdığın rakipten türetir.',
     'tuning.reap': 'Yeminsizlerin çevre biçişi: ortak sayılar tek yerde.',
     'tuning.movesOf': 'Rakibin saldırılarını, tek de olsa çok da olsa, aynı biçimde verir.'
+  } },
+  'core/i18n.js': { ad: 'Dil', ico: 'kitap', ne: 'İngilizce ve Türkçe: hangi dil açık, bir anahtarın sözü ne?', islev: {
+    'i18n.isLang': 'Bu dil oyunda var mı?',
+    'i18n.lang': 'Şu an açık olan dil.',
+    'i18n.locale': 'Sayıların hangi ülkenin yazılışıyla yazılacağı.',
+    'i18n.detect': 'Açılış dilini seçer: önce oyuncunun seçimi, sonra cihazın dili; Türkçe değilse İngilizce.',
+    'i18n.setLang': 'Dili değiştirir ve dinleyenlere haber verir.',
+    'i18n.onLang': 'Dil değişince çağrılacak işlevi yazar.',
+    'i18n.txt': 'Anahtarın sözünü açık dilde verir, yer tutucuları doldurur; eksikse İngilizceye düşer.',
+    'i18n.known': 'Bu anahtar o dilde var mı?',
+    'i18n.addWords': 'Sonradan inen bir sözlüğü oyununkine katar.',
+    'i18n.percent': 'Yüzdeyi dilin alışkanlığıyla yazar: %5 veya 5%.',
+    'i18n.live': 'Bir söz tablosunu dil değişince kendiliğinden yeniler.',
+    'i18n.it': 'Tabloyu verir; dil değiştiyse önce yeniden kurar.',
+    'i18n.getOwnPropertyDescriptor': 'Tabloyu dolaşan koda satırların güncel hâlini gösterir.'
   } },
   'core/battle.js': { ad: 'Savaşın akışı', ico: 'hedef', ne: 'Dünyayı kurar, oda ve dalgaları yönetir, savaşı bir adım yürütür.', islev: {
     'battle.pressureOf': 'Antrenmandaki odanın baskısı: zorluk seviyesi, sonraki odalarda biraz daha.',
@@ -29,6 +47,7 @@ export const BOOK = Object.freeze({
     'battle.sendWave': 'Sıradaki dalgayı altınlarıyla birlikte yollar.',
     'battle.watchBoss': 'Bossun canı azaldıkça yardım çağırtır; boss düşünce yardımcılarını da düşürür.',
     'battle.direct': 'Sıradaki dalga, temizlenen oda, zafer ve yenilgi burada kararlaşır.',
+    'battle.revive': 'İkinci Şans: seni düştüğün yerde, rakiplere dokunmadan ayağa kaldırır.',
     'battle.isOver': 'Savaş bitti mi?',
     'battle.step': 'Saniyede 60 kez çalışır ve bütün motoru bir adım yürütür.'
   } },
@@ -233,7 +252,6 @@ export const BOOK = Object.freeze({
   'core/embers.js': { ad: 'Yasak Ocak', ico: 'oz', ne: '501\'den sonra beş parçanın kırılımları: Çatlak Özü ile açılan yeni davranışlar.', islev: {
     'embers.pct': 'Payı yüzde olarak yazar.',
     'embers.sn': 'Sayıyı Türkçe ondalıkla yazar.',
-    'embers.cut': 'Darbenin payını cümleye çevirir.',
     'embers.rule': 'Bir kırılımın adını ve cümlesini kurar.',
     'embers.shardsOf': 'Geldiğin yol sana kaç Çatlak Özü verdi?',
     'embers.paid': 'Bir parçanın kademelerine giden öz.',
@@ -356,7 +374,6 @@ export const BOOK = Object.freeze({
   'core/costumes.js': { ad: 'Kostümler', ico: 'kostum', ne: 'Altı oynayış, eşit güç; Kırık ile açılır ve güçlenir.', islev: {
     'costumes.sn': 'Sayıyı Türkçe ondalıkla yazar.',
     'costumes.pct': 'Payı yüzde olarak yazar.',
-    'costumes.share': 'Kostüm darbesinin payını cümleye çevirir.',
     'costumes.freshCostumes': 'Yeni kayıt: yalnızca Kızıl Pelerin senindir ve üstündedir.',
     'costumes.isCostume': 'Böyle bir kostüm var mı?',
     'costumes.costumePower': 'Basamağın kostüm darbesine verdiği kat.',
@@ -376,7 +393,8 @@ export const BOOK = Object.freeze({
     'costumes.simya': 'Simya Cübbesi: birkaç vuruşta bir rakibe sıradaki elementi sürer.',
     'costumes.kaftan': 'Yel Kaftanı: vuruşlar dönüşü doldurur, dönüş ikinci kez keser.',
     'costumes.sur': 'Sur Pelerini: vuruşlar kalkan biriktirir, kalkana gelen darbe çevreyi sarsar.',
-    'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.'
+    'costumes.joinCostume': 'Giyili kostümü beklediği olaylara bağlar.',
+    'costumes.COSTUMES.guc': 'Her kostümün basamakla büyüyen payını cümleye çevirir.'
   } },
   'core/duel.js': { ad: 'Ayna Düellosu', ico: 'kirik', ne: 'Altı kademe, dokuz yansıma, Ayna\'nın gücü ve Kırık.', islev: {
     'duel.tierCount': 'Yolun uzunluğuna göre kaç kademe var: ilk on perdede altı, sonra her on perdede bir.',
@@ -492,7 +510,8 @@ export const BOOK = Object.freeze({
     'save.sameData': 'İki kayıt aynı mı?',
     'save.clearRoom': 'Geçilen bölümü yazar, kaldığın yeri sonraki odaya alır.',
     'save.leaveRoom': 'Yarıda bırakılan odayı ve canını yazar.',
-    'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.'
+    'save.recordResult': 'Antrenmanın en iyi sonucunu günceller.',
+    'save.keepLang': 'Oyuncunun elle seçtiği dili yeni kayda taşır; seçmediyse alan hiç açılmaz.'
   } },
   'core/record.js': { ad: 'Sicil', ico: 'gorev', ne: 'Bütün savaşlarından kalan sayaçlar. Başarımlar ve profil buradan okur.', islev: {
     'record.isGrand': 'Bu bölüm bir büyük boss bölümü mü?',
@@ -502,6 +521,7 @@ export const BOOK = Object.freeze({
     'record.gather': 'Kazansan da kaybetsen de sayılanları toplar: zincir, kaçış, tehlike, pasif, süre.',
     'record.recordRoom': 'Geçilen bölümü, seriyi ve hasarsız zaferi yazar.',
     'record.recordLoss': 'Yenilgiyi yazar ve seriyi bitirir.',
+    'record.reopenRoom': 'İkinci Şans\'tan sonra süren odanın hünerini iki kez saydırmaz.',
     'record.recordDuel': 'Biten düelloyu yazar.',
     'record.recordWave': 'Sonsuz Çember dalgasındaki hüneri ve süreyi yazar.',
     'record.winRate': 'Zaferlerin yüzdesi.',
@@ -620,7 +640,6 @@ export const BOOK = Object.freeze({
     'awaken.at': 'Bir sayının o kademedeki değeri; kademe yoksa sıfır.',
     'awaken.sn': 'Sayıyı Türkçe ondalıkla yazar.',
     'awaken.pct': 'Payı yüzde olarak yazar.',
-    'awaken.power': 'Darbenin payını cümleye çevirir.',
     'awaken.row': 'Listenin bir satırı: adı ve kademe cümlesi.',
     'awaken.oath': 'Kırık Yemin\'in üç kademesini cümleye çevirir.',
     'awaken.awakeOpen': 'İkinci Kitap açıldı mı?',
@@ -1433,7 +1452,11 @@ export const BOOK = Object.freeze({
     'main.stop': 'Savaşı, sesi ve geri tuşunu kapatır.',
     'main.notice': 'Ana menüdeki uyarı: Test Modu açık mı, kayıt daha yeni bir sürümden mi?',
     'main.onHide': 'Uygulama arkaya gidince savaş durur, kayıt yazılır.',
-    'main.onShow': 'Geri dönünce kaydı ve oturumu yeniden denetler.'
+    'main.onShow': 'Geri dönünce kaydı ve oturumu yeniden denetler.',
+    'main.chosen': 'Bu cihazda elle seçilmiş dil.',
+    'main.dress': 'Sayfanın dilini ve sekme başlığını açık dile uydurur.',
+    'main.chooseLang': 'Dili değiştirir, tercihi cihaza ve kayda yazar.',
+    'main.pick': 'Ayarlar\'da dil değişince sayfayı yeni dille açar, odağı yerinde tutar.'
   } },
   'ads-room.js': { ad: 'Ödüllü düğmeler', ico: 'oyna', ne: 'Kuralı okur, reklamı gösterir ve ödülü kayda işler. Her reklam bir düğmeyle başlar.', islev: {
     'ads-room.tr': 'Sayıyı Türkçe biçimde yazar.',
@@ -1444,13 +1467,14 @@ export const BOOK = Object.freeze({
     'ads-room.victory': 'Zafer kartının altın artırma düğmesini hazırlar.',
     'ads-room.victory.run': 'Zafer ödülünü bir kez verir.',
     'ads-room.chance': 'Yenilgi kartının ayağa kalkma düğmesini hazırlar; kapalı yerde yoktur.',
-    'ads-room.chance.run': 'Reklam bitince seni bölümün başına yarım canla döndürür.',
+    'ads-room.chance.run': 'Reklam bitince seni düştüğün yerde, yarım canla ayağa kaldırır.',
     'ads-room.aid': 'Günlük Ocak Desteği düğmesini hazırlar.',
     'ads-room.aid.run': 'Ocak Desteği altınını verir.',
     'ads-room.spark': 'Günlük Kırık Kıvılcımı düğmesini hazırlar.',
     'ads-room.spark.run': 'Kıvılcımın Kırığını verir.',
     'ads-room.swap': 'Bitmemiş görevin yenileme düğmesini hazırlar.',
-    'ads-room.swap.run': 'Görevi başkasıyla değiştirir.'
+    'ads-room.swap.run': 'Görevi başkasıyla değiştirir.',
+    'ads-room.verb': 'Düğme "İzle" mi desin, "Al" mı? Reklamları kaldırmış oyuncu izlemeden alır.'
   } },
   'fitting.js': { ad: 'Mağaza provası', ico: 'kostum', ne: 'Denenen görünüşü sığınağa ve savaşa giydirir. Yalnızca bellektedir.', islev: {
     'fitting.keeping': 'Admin\'in prova anahtarı açık mı?',
@@ -1550,6 +1574,8 @@ export const BOOK = Object.freeze({
     'fight.resume': 'Duraklatılmış savaşı kaldığı yerden sürdürür.',
     'fight.resume': 'Kaldığı yerden sürdürür.',
     'fight.again': 'Aynı savaşı baştan başlatır.',
+    'fight.hushPeril': 'Çağ tehlikesini, bekleyen haberini ve ekrandaki adını birlikte kaldırır.',
+    'fight.rise': 'İkinci Şans\'tan sonra savaşı düştüğün andan sürdürür.',
     'fight.leave': 'Savaşı kapatıp istenen sayfaya geçer.',
     'fight.finish': 'Savaşı bitirir; bölümün hikâyesi varsa sonuçtan önce onu oynatır.',
     'fight.verdict': 'Sahne de bittiyse sonuç ekranını doldurur.',
@@ -1579,7 +1605,9 @@ export const BOOK = Object.freeze({
     'lines.isStaged': 'Bu sahneyi Sahne Yönetmeni mi oynatır?',
     'lines.scriptOf': 'Sahnenin adımlarını paketten okur, adları koyar.',
     'lines.sealCards': 'Dört final kartının metni ve uyarısı.',
-    'lines.trackOf': 'Müzik kancası hangi dosyayı, ne yükseklikte çalar?'
+    'lines.trackOf': 'Müzik kancası hangi dosyayı, ne yükseklikte çalar?',
+    'lines.both': 'Türkçe ile İngilizce metni tek tabloda tutar; açık dilinkini verir.',
+    'lines.pack': 'Hikâye paketinin bir bölümünü iki dilden kurar.'
   } },
   'scenes.js': { ad: 'Hikâyenin anları', ico: 'kitap', ne: 'Sahneleri oyunun anlarına bağlar, görüleni kayda yazar.', islev: {
     'scenes.mine': 'Bu söz seçtiğin kahramana mı yazılmış?',
@@ -1607,7 +1635,8 @@ export const BOOK = Object.freeze({
     'scenes.hushed': 'Bu zafer sessiz mi: 500\'ün ve Taht\'ın ilk geçilişi.',
     'scenes.tune': 'Girilen odanın müziğini Sahne Yönetmeni\'ne bildirir.',
     'scenes.skip': 'Açık sahneyi atlar; Admin isterse ilk izleyişi de bitirir.',
-    'scenes.stop': 'Açık sahneyi ve müziği kapatır.'
+    'scenes.stop': 'Açık sahneyi ve müziği kapatır.',
+    'scenes.show': 'Açılış ekranını kurar; dil değişince seçimi ve adı koruyup yeniden kurar.'
   } },
   'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler ile Tılsım ve Ulti sayfalarının aklı.', islev: {
     'arsenal.tr': 'Sayıyı Türkçe yazar.',
@@ -1689,10 +1718,7 @@ export const BOOK = Object.freeze({
   'endless-room.js': { ad: 'Sonsuz Çember\'in aklı', ico: 'dongu', ne: 'Sayfası, koşusu, dalga arası ve Mühür Taşı.', islev: {
     'endless-room.times': 'Çarpanı okunur yazar.',
     'endless-room.pct': 'Yüzdeyi okunur yazar.',
-    'endless-room.celik': 'Sınırsız Çelik\'in bugünkü ve sıradaki hasarı.',
     'endless-room.tempo': 'Kırık Tempo\'nun hızı, tavandan sonra yankısı.',
-    'endless-room.zirh': 'Hiçlik Zırhı\'nın canı ve kalkanı.',
-    'endless-room.yanki': 'Tutulma Yankısı\'nın kritiği ve şok dalgası.',
     'endless-room.akis': 'Kül Akışı\'nın özü ve küre şansı.',
     'endless-room.createEndlessRoom': 'Çember\'in sayfasını ve koşusunu kurar.',
     'endless-room.purse': 'Koşunun özünü ve mührünü yazıya çevirir.',
@@ -1755,7 +1781,9 @@ export const BOOK = Object.freeze({
     'market.kit': 'Önizleme savaşının takımını görünüşle birlikte verir.',
     'market.choices': 'Paketin içindeki seçenekleri düğmeye çevirir.',
     'market.choices.run': 'Paketin başka bir seçeneğini gösterir.',
-    'market.preview': 'Ürünü kahramanın, sığınağın veya savaşın üstünde gösterir.'
+    'market.preview': 'Ürünü kahramanın, sığınağın veya savaşın üstünde gösterir.',
+    'market.show.run': 'Sönük satın alma düğmesi: ürünün henüz etkin olmadığını söyler.',
+    'market.door': 'Mağaza düğmesinin adını ve "Yakında" sözünü verir.'
   } },
   'showroom.js': { ad: 'Vitrin\'in aklı', ico: 'vitrin', ne: 'Rafları ekrana anlatır, alınanı kayda yazar.', islev: {
     'showroom.tr': 'Sayıyı Türkçe yazar.',
@@ -1771,7 +1799,8 @@ export const BOOK = Object.freeze({
     'showroom.finals': 'Son Mühür rafını hazırlar: kazandığın zırh ve üç karanlık silüet.',
     'showroom.createShowroom.open.finals.run': 'Son Mühür zırhını sahneye çıkarır, giydirir veya çıkarır.',
     'showroom.look': 'Parçayı gösterir; seninse hemen takar.',
-    'showroom.buy': 'Parçayı alır, takar ve kaydeder.'
+    'showroom.buy': 'Parçayı alır, takar ve kaydeder.',
+    'showroom.note': 'Vitrin düğmesinin alt yazısı.'
   } },
   'workshop.js': { ad: 'Atölye', ico: 'ors', ne: 'Demirci ve Ustalık sayfalarının aklı.', islev: {
     'workshop.tr': 'Sayıyı Türkçe yazar.',
@@ -2083,7 +2112,8 @@ export const BOOK = Object.freeze({
     'ui.windowed': 'Cihaz bu pencereyi destekliyor mu?',
     'ui.ask': 'Onay penceresi.',
     'ui.tell': 'Yalnızca bilgi veren, tek düğmeli pencere.',
-    'ui.asking': 'Şu an onay bekleniyor mu?'
+    'ui.asking': 'Şu an onay bekleniyor mu?',
+    'ui.tongues': 'English | Türkçe seçicisi: Ayarlar\'da uzun, köşede kısa.'
   } },
   'shell/icons.js': { ad: 'İkonlar', ico: 'dugme', ne: 'Oyunun kendi ikonları.', islev: {
     'icons.icon': 'Adı verilen ikonu çizer.'
@@ -2234,8 +2264,12 @@ export const BOOK = Object.freeze({
   } }
 });
 
+/* Türkçesi yukarıda, İngilizcesi data/i18n/islev.en.json'da. Eksik cümle Türkçe kalır; test eksik bırakmaz. */
+export const LAYERS = live(() => (lang() === 'tr' ? KATMAN : Object.fromEntries(Object.entries(KATMAN).map(([id, x]) => [id, { ...x, ...BOOK_EN.katman[id] }]))));
+export const BOOK = live(() => (lang() === 'tr' ? DEFTER : Object.fromEntries(Object.entries(DEFTER).map(([file, b]) => [file, { ...b, ...BOOK_EN.dosya[file], islev: Object.fromEntries(Object.entries(b.islev).map(([id, says]) => [id, BOOK_EN.islev[id] || says])) }]))));
+
 export const layerOf = file => (file.includes('/') ? file.slice(0, file.indexOf('/')) : 'app');
-const PLACE = Object.fromEntries(Object.entries(BOOK).flatMap(([file, b]) => Object.keys(b.islev).map(id => [id, file])));
+const PLACE = Object.fromEntries(Object.entries(DEFTER).flatMap(([file, b]) => Object.keys(b.islev).map(id => [id, file])));
 export const fileOf = id => PLACE[id] || '';
 export const saysOf = id => BOOK[PLACE[id]]?.islev[id] || '';
 /* Ekranda görünen kısa ad: dosya adı olmadan. */

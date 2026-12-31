@@ -2,6 +2,7 @@
  * tests/v2.kabuk.test.mjs — v2 kabuğu: kapı, depo, temizlik, kalite, girdi ve ses.
  * Çalıştırma: node --test   (Paket kurmaz, ağa çıkmaz; ağ ve depolama taklittir.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SESSION_KEY, checkAdmin, sameUser } from '../v2/js/shell/gate.js';

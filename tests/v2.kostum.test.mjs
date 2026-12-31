@@ -2,6 +2,7 @@
  * tests/v2.kostum.test.mjs — Kostümler ve Kırık ile yükseltme: altı tetik, eşit bedel, üç tavan, kayıt ve göç.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

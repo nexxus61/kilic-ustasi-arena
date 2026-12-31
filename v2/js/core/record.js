@@ -25,6 +25,8 @@ export function recordRoom(save, w, n) {
   if (clean) add(r, 'lekesiz', 1); if (isGrand(n)) { add(r, 'buyuk', 1); if (clean) add(r, 'buyukLekesiz', 1); }
 }
 export function recordLoss(save, w) { const r = save.sicil; gather(r, w); add(r, 'yenilgi', 1); r.seri = 0; }
+/* İkinci Şans: oda sürüyor, hünerleri bitince bir kez sayılır. Düşüşün kendisi ve bozulan seri yazılı kalır. was: düşmeden önceki sicil */
+export function reopenRoom(save, was) { for (const k of ['bitirici', 'kacis', 'siyrilma', 'pasif', 'sure']) save.sicil[k] = was[k]; }
 export function recordDuel(save, w) { const r = save.sicil; gather(r, w); if (w.phase === 'won') add(r, 'ayna', 1); }
 /* Sonsuz Çember'in dalgası: rekorları endless.js tutar, buraya yalnızca hüner ve süre girer. */
 export const recordWave = (save, w) => gather(save.sicil, w);

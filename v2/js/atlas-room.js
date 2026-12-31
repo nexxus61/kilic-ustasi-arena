@@ -21,15 +21,16 @@ import { icon } from './shell/icons.js';
 import { showRoomFrame } from './shell/atlas-screen.js';
 import { fnChip, showButtons, showFunctions, showLinks } from './shell/atlas-views.js';
 import { showHard, showMachines } from './shell/atlas-lab.js';
+import { live, txt } from './atlas/words.js';
 
-const TABS = [
-  { id: 'bag', ad: 'Bağlar', ico: 'bag', ne: 'Ne neyi etkiler?' },
-  { id: 'dugme', ad: 'Düğmeler', ico: 'dugme', ne: 'Basınca ne çalışır?' },
-  { id: 'zorluk', ad: 'Zorluk', ico: 'dag', ne: 'Neye bağlı?' },
-  { id: 'hesap', ad: 'Hesaplar', ico: 'carpan', ne: 'Sayılar nasıl çıkar?' },
-  { id: 'islev', ad: 'İşlevler', ico: 'islev', ne: 'Bütün parçalar' },
-  { id: 'hikaye', ad: 'Hikâye', ico: 'kitap', ne: 'Hikâye Önizleme' }
-];
+const TABS = live(() => [
+  { id: 'bag', ad: txt('atlasRoom.0.ad'), ico: 'bag', ne: txt('atlasRoom.0.ne') },
+  { id: 'dugme', ad: txt('atlasRoom.1.ad'), ico: 'dugme', ne: txt('atlasRoom.1.ne') },
+  { id: 'zorluk', ad: txt('atlasRoom.2.ad'), ico: 'dag', ne: txt('atlasRoom.2.ne') },
+  { id: 'hesap', ad: txt('atlasRoom.3.ad'), ico: 'carpan', ne: txt('atlasRoom.3.ne') },
+  { id: 'islev', ad: txt('atlasRoom.4.ad'), ico: 'islev', ne: txt('atlasRoom.4.ne') },
+  { id: 'hikaye', ad: txt('atlasRoom.5.ad'), ico: 'kitap', ne: txt('atlasRoom.5.ne') }
+]);
 /* İki yönlü ağ: kimi çağırır, kim çağırır. */
 const calls = Object.fromEntries(Object.values(CALLS).flatMap(f => Object.entries(f)).map(([id, to]) => [id, to ? to.split(' ') : []]));
 const callers = {}; for (const [id, to] of Object.entries(calls)) for (const t of to) (callers[t] ||= []).push(id);
@@ -50,7 +51,7 @@ export function openRoom({ getSave, quality, audio, feel, director, visit, onBac
   /* Yemin'i bozmadan öteki kahramanın kiti de burada denenir. Kaydın kopyasını değiştirir, gerçek kayda dokunmaz. */
   function tester(again) {
     const now = save.hikaye.seciliKarakter;
-    return el('div', { className: 'segs', role: 'group', 'aria-label': 'Denenen kahraman' }, ...[[null, 'Ortak kit'], ...Object.entries(HEROES).map(([id, h]) => [id, h.ad])].map(([id, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { save.hikaye.seciliKarakter = id; again(); } }), id === now, `test-${id || 'ortak'}`)));
+    return el('div', { className: 'segs', role: 'group', 'aria-label': txt('atlasRoom.openRoom.tester.arialabel') }, ...[[null, txt('atlasRoom.tester.0.1')], ...Object.entries(HEROES).map(([id, h]) => [id, h.ad])].map(([id, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick() { save.hikaye.seciliKarakter = id; again(); } }), id === now, `test-${id || 'ortak'}`)));
   }
   const live = {
     steps: (canvas, more) => runBout(canvas, quality, { make: () => roomOf(24, gearOf(save)), ...more }),
@@ -65,7 +66,7 @@ export function openRoom({ getSave, quality, audio, feel, director, visit, onBac
     dugme: (root, first) => showButtons(root, { btn, fn, save, calm: still, live, first }),
     zorluk: root => showHard(root, {
       zor, live, face, go: open, calm: still, start: Math.min(OPEN, save.enBolum + 1), road: { open: OPEN, act: ACT, great: 50, pressure: pressureAt, growth: growthAt, boss: isBoss, room: n => roomPlan(n).waves.flat() },
-      kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf(undefined, fighterOf(save)) }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'yeten', ad: 'Altının yettiği', kit: n => zor.affordKit(n, hero()) }, { id: 'tam', ad: 'Sınırdaki takım', kit: n => zor.bestKit(n, hero()) }]
+      kits: [{ id: 'bos', ad: txt('atlasRoom.kits.0.ad'), kit: () => kitOf(undefined, fighterOf(save)) }, { id: 'sen', ad: txt('atlasRoom.kits.1.ad'), kit: () => gearOf(save) }, { id: 'yeten', ad: txt('atlasRoom.kits.2.ad'), kit: n => zor.affordKit(n, hero()) }, { id: 'tam', ad: txt('atlasRoom.kits.3.ad'), kit: n => zor.bestKit(n, hero()) }]
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),
     islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length }),
@@ -78,14 +79,14 @@ export function openRoom({ getSave, quality, audio, feel, director, visit, onBac
   /* ==================== İŞLEV KARTI ==================== */
   /* Ortada işlev, üstünde onu çağıranlar, altında çağırdıkları. Dokunulan işlev ortaya gelir; geri düğmesi izi sürer. */
   function openCard(id) {
-    const file = book.fileOf(id), walk = to => { trail.push(id); openCard(to); }, link = { ...fn, card: walk }, around = (title, list, cls) => el('div', { className: `ring-${cls}` }, el('small', { textContent: list.length ? title : cls === 'in' ? 'Tarayıcı veya oyunun açılışı çağırır' : 'Başka işlev çağırmaz: işini kendi bitirir' }), list.length ? el('div', { className: 'chips' }, ...list.map(x => fnChip(x, link))) : null);
+    const file = book.fileOf(id), walk = to => { trail.push(id); openCard(to); }, link = { ...fn, card: walk }, around = (title, list, cls) => el('div', { className: `ring-${cls}` }, el('small', { textContent: list.length ? title : cls === 'in' ? txt('atlasRoom.openCard.around.textContent') : txt('atlasRoom.openCard.around.textContent.2') }), list.length ? el('div', { className: 'chips' }, ...list.map(x => fnChip(x, link))) : null);
     const jump = (ico, ad, run, k) => keyed(el('button', { type: 'button', className: 'fn jump', onclick: run }, icon(ico), el('b', { textContent: ad })), k);
     const nodes = sys.NODES.filter(n => n.islev.includes(id)), machines = mac.MACHINES.filter(m => m.islev.includes(id)), buttons = btn.usedBy(id).slice(0, 6);
     frame.card(book.nameOf(id),
-      el('div', { className: 'card-top' }, trail.length ? tool('geri', 'Önceki işlev', () => openCard(trail.pop())) : null, el('p', { className: 'home-file' }, icon(book.BOOK[file].ico), `${book.LAYERS[book.layerOf(file)].ad} • ${book.BOOK[file].ad}`), tool('kapat', 'Kapat', () => frame.shut())),
-      around('Çağıran', callers[id] || [], 'in'),
+      el('div', { className: 'card-top' }, trail.length ? tool('geri', txt('atlasRoom.openRoom.openCard'), () => openCard(trail.pop())) : null, el('p', { className: 'home-file' }, icon(book.BOOK[file].ico), `${book.LAYERS[book.layerOf(file)].ad} • ${book.BOOK[file].ad}`), tool('kapat', txt('atlasRoom.openRoom.openCard.2'), () => frame.shut())),
+      around(txt('atlasRoom.openRoom.openCard.3'), callers[id] || [], 'in'),
       el('div', { className: 'plate fn-center' }, el('h2', { textContent: book.nameOf(id) }), line(book.saysOf(id), ''), el('code', { textContent: `js/${file}` })),
-      around('Çağırdığı', calls[id], 'out'),
-      nodes.length + machines.length + buttons.length ? el('div', { className: 'chips seen-in' }, el('small', { textContent: 'Oyunda yeri' }), ...nodes.map(n => jump(n.ico, n.ad, () => open('bag', n.id), `yer-${n.id}`)), ...machines.map(m => jump(m.ico, m.ad, () => open('hesap', m.id), `hes-${m.id}`)), ...buttons.map(b => jump('dugme', b.dugme.ad, () => open('dugme', b), `dug-${b.dugme.id}`))) : null);
+      around(txt('atlasRoom.openRoom.openCard.4'), calls[id], 'out'),
+      nodes.length + machines.length + buttons.length ? el('div', { className: 'chips seen-in' }, el('small', { textContent: txt('atlasRoom.openRoom.openCard.textContent') }), ...nodes.map(n => jump(n.ico, n.ad, () => open('bag', n.id), `yer-${n.id}`)), ...machines.map(m => jump(m.ico, m.ad, () => open('hesap', m.id), `hes-${m.id}`)), ...buttons.map(b => jump('dugme', b.dugme.ad, () => open('dugme', b), `dug-${b.dugme.id}`))) : null);
   }
 }

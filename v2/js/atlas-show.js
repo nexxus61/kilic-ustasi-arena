@@ -18,15 +18,16 @@ import { bossName } from './scenes.js';
 import { refugeOf, runSanctuary, vowOf } from './refuge.js';
 import { renew, runBoon, runDrill, runParade } from './practice.js';
 import { acts, block, createStage, keys, picks } from './shell/atlas-admin.js';
+import { live, txt } from './atlas/words.js';
 
-const SEALS = Object.values(ENDINGS).map(e => e.odul.giysi), BIG = Array.from({ length: 20 }, (_, i) => (i + 1) * 50), WHO = Object.entries(HEROES).map(([id, h]) => [id, h.ad]);
+const SEALS = live(() => Object.values(ENDINGS).map(e => e.odul.giysi)), BIG = Array.from({ length: 20 }, (_, i) => (i + 1) * 50), WHO = live(() => Object.entries(HEROES).map(([id, h]) => [id, h.ad]));
 /* Sekme sahneleri: [yer, adı] */
-export const VIEWS = Object.freeze([['ev', 'Sığınak'], ['yol', 'Yol'], ['demirci', 'Demirci'], ['kostum', 'Kostüm'], ['vitrin', 'Vitrin'], ['run', 'Rünler'], ['tilsim', 'Tılsım'], ['yemin', 'Ulti ve Ustalık'], ['ayna', 'Ayna'], ['donguler', 'Kayıp Döngüler'], ['gorev', 'Görevler'], ['antrenman', 'Antrenman'], ['rehber', 'Nasıl Oynanır'], ['ayar', 'Ayarlar']]);
-const DRILL = [['zincir', 'VUR zinciri'], ['don', 'DÖN'], ['atil', 'ATIL'], ['pasif', 'Pasif yüklü']], FOE = Object.keys(ROLES).filter(r => r !== 'bekci' && r !== 'ayna'), PLAIN = FOE.filter(r => !Object.values(EVOLVED).includes(r)), SWORN = FOE.filter(r => !PLAIN.includes(r));
+export const VIEWS = live(() => Object.freeze([['ev', txt('atlasShow.0.1')], ['yol', txt('atlasShow.1.1')], ['demirci', txt('atlasShow.2.1')], ['kostum', txt('atlasShow.3.1')], ['vitrin', txt('atlasShow.4.1')], ['run', txt('atlasShow.5.1')], ['tilsim', txt('atlasShow.6.1')], ['yemin', txt('atlasShow.7.1')], ['ayna', txt('atlasShow.8.1')], ['donguler', txt('atlasShow.9.1')], ['gorev', txt('atlasShow.10.1')], ['antrenman', txt('atlasShow.11.1')], ['rehber', txt('atlasShow.12.1')], ['ayar', txt('atlasShow.13.1')]]));
+const DRILL = live(() => [['zincir', txt('atlasShow.0.1.2')], ['don', txt('atlasShow.1.1.2')], ['atil', txt('atlasShow.2.1.2')], ['pasif', txt('atlasShow.3.1.2')]]), FOE = Object.keys(ROLES).filter(r => r !== 'bekci' && r !== 'ayna'), PLAIN = FOE.filter(r => !Object.values(EVOLVED).includes(r)), SWORN = FOE.filter(r => !PLAIN.includes(r));
 
 /* onDraw(): seçim değişti, sayfa yeniden kurulsun */
 export function createShow({ getSave, quality, audio, onDraw }) {
-  const stage = createStage('Canlı sahne'), set = { kim: '', hal: 'sicak', giysi: 'kizil', uyanis: 0, cag: 1, yuz: 1 }; let mode = ['yer', 'ev'], room = null, halt = null, live = false;
+  const stage = createStage(txt('atlasShow.createShow.stage')), set = { kim: '', hal: 'sicak', giysi: 'kizil', uyanis: 0, cag: 1, yuz: 1 }; let mode = ['yer', 'ev'], room = null, halt = null, live = false;
   const hero = () => set.kim || getSave().hikaye.seciliKarakter || 'alaz', sealed = () => SEALS.some(([id]) => id === set.giysi);
   /* Denenen hâle gelmiş kopya kayıt: kılıcı, örsün başındaki usta ve yemin o hâlden gelir. */
   let copy = null; const model = () => (copy ||= Object.assign(testSave(getSave(), { bolum: set.hal === 'sicak' ? 460 : 960, kahraman: hero(), tam: true, son: set.hal.startsWith('final_') ? set.hal.slice(6) : '' })));
@@ -55,7 +56,7 @@ export function createShow({ getSave, quality, audio, onDraw }) {
   function pick(more, to = mode) { Object.assign(set, more); play(to); onDraw(); }
   function act(yer, id) { if (mode[0] !== 'yer' || mode[1] !== yer) { play(['yer', yer]); onDraw(); } room.act(id); }
   const now = tur => (mode[0] === tur ? mode[1] : null), hall = () => (mode[0] === 'yer' ? mode : ['yer', 'ev']);
-  const TITLE = { yer: id => VIEWS.find(v => v[0] === id)[1], hamle: id => DRILL.find(d => d[0] === id)[1], ulti: id => ULTIS[id].ad, dusman: id => `${ROLES[id].ad}, ${set.cag}. çağ`, boss: id => `${nameOf(id)}, bölüm ${id}` };
+  const TITLE = { yer: id => VIEWS.find(v => v[0] === id)[1], hamle: id => DRILL.find(d => d[0] === id)[1], ulti: id => ULTIS[id].ad, dusman: id => txt('atlasShow.createShow.TITLE.dusman', { a: ROLES[id].ad, b: set.cag }), boss: id => txt('atlasShow.createShow.TITLE.boss', { a: nameOf(id), id }) };
 
   return {
     /* Sayfanın düğmeleri; ilk çağrıda sahne başlar. */
@@ -63,12 +64,12 @@ export function createShow({ getSave, quality, audio, onDraw }) {
       if (!live) play(mode); stage.tell(`${TITLE[mode[0]](mode[1])} • ${HEROES[hero()].ad}`); const smith = smithOf(set.hal);
       return [
         stage.node,
-        block('Tek dokunuş', smith.kim === 'ortak' ? `Örsün başında ${HEROES[HEROES[hero()].es].ad} var${smith.sargi ? ', sağ kolu sargılı' : ', sargısı çözülmüş'}.` : `Örsün başında ${HEROES[hero()].ad} var.`, acts('g-is', ['Çekici İndir', () => act('demirci', 'dov'), 'primary'], ['Kılıcı Savur', () => act('kostum', 'savur'), 'primary'], ['Rünü Parlat', () => act('run', 'parla')], ['Mührü Parlat', () => act('yemin', 'parla')])),
-        block('Kahraman', '', picks('g-kim', 'Kim', WHO, hero(), id => pick({ kim: id })), keys('g-hamle', 'Savaşta', DRILL, id => pick({}, ['hamle', id]), id => id === now('hamle')), keys('g-ulti', 'Ulti', Object.entries(ULTIS).map(([id, u]) => [id, u.ad]), id => pick({}, ['ulti', id]), id => id === now('ulti'))),
-        block('Kostümler', 'Seçilince kahraman giyer ve kılıcını savurur.', picks('g-giysi', 'Kostüm', Object.entries(COSTUMES).map(([id, c]) => [id, c.ad]), set.giysi, dress), picks('g-uyanis', 'Uyanış kademesi', [0, 1, 2, 3].map(n => [n, n ? String(n) : 'Yok']), set.uyanis, n => pick({ uyanis: n }, ['yer', 'kostum'])), picks('g-muhur', 'Son Mühür', SEALS, set.giysi, dress)),
-        block('Sığınak ve sekmeler', '', picks('g-hal', 'Sığınağın hâli', LOBBY_LIST, set.hal, id => pick({ hal: id }, hall())), keys('g-yer', 'Sekme', VIEWS, id => pick({}, ['yer', id]), id => id === now('yer'))),
-        block('Düşmanlar', 'Bildiği hamleleri sırayla yapar, sonunda düşer.', picks('g-cag', 'Çağ', EPOCHS.map(e => [e.no, `${e.no}. ${e.ad}`]), set.cag, n => pick({ cag: n })), ...[['Düşman', PLAIN], ['Yeminini bozanlar', SWORN], ['Gölge', ['ayna']]].map(([ad, list], i) => keys(`g-dusman${i}`, ad, list.map(r => [r, ROLES[r].ad]), id => pick({}, ['dusman', id]), id => id === now('dusman')))),
-        block('Yirmi büyük boss', '', keys('g-boss', '', BIG.map(n => [n, `${n} ${nameOf(n)}`]), n => pick({ yuz: 1 }, ['boss', n]), n => n === now('boss') && set.yuz === 1), acts('g-yuz', ['1000 • İkinci yüz', () => pick({ yuz: 2 }, ['boss', THRONE])]))
+        block(txt('atlasShow.createShow.page.1'), smith.kim === 'ortak' ? txt('atlasShow.createShow.page.1.2', { a: HEROES[HEROES[hero()].es].ad, b: smith.sargi ? txt('atlasShow.createShow.page.1.3') : txt('atlasShow.createShow.page.1.4') }) : txt('atlasShow.createShow.page.1.5', { a: HEROES[hero()].ad }), acts('g-is', [txt('atlasShow.page.1.0'), () => act('demirci', 'dov'), 'primary'], [txt('atlasShow.page.1.0.2'), () => act('kostum', 'savur'), 'primary'], [txt('atlasShow.page.1.0.3'), () => act('run', 'parla')], [txt('atlasShow.page.1.0.4'), () => act('yemin', 'parla')])),
+        block(txt('atlasShow.createShow.page.2'), '', picks('g-kim', txt('atlasShow.createShow.page.2.2'), WHO, hero(), id => pick({ kim: id })), keys('g-hamle', txt('atlasShow.createShow.page.2.3'), DRILL, id => pick({}, ['hamle', id]), id => id === now('hamle')), keys('g-ulti', txt('atlasShow.createShow.page.2.4'), Object.entries(ULTIS).map(([id, u]) => [id, u.ad]), id => pick({}, ['ulti', id]), id => id === now('ulti'))),
+        block(txt('atlasShow.createShow.page.3'), txt('atlasShow.createShow.page.3.2'), picks('g-giysi', txt('atlasShow.createShow.page.3.3'), Object.entries(COSTUMES).map(([id, c]) => [id, c.ad]), set.giysi, dress), picks('g-uyanis', txt('atlasShow.createShow.page.3.4'), [0, 1, 2, 3].map(n => [n, n ? String(n) : txt('atlasShow.page.3.1')]), set.uyanis, n => pick({ uyanis: n }, ['yer', 'kostum'])), picks('g-muhur', txt('atlasShow.createShow.page.3.5'), SEALS, set.giysi, dress)),
+        block(txt('atlasShow.createShow.page.4'), '', picks('g-hal', txt('atlasShow.createShow.page.4.2'), LOBBY_LIST, set.hal, id => pick({ hal: id }, hall())), keys('g-yer', txt('atlasShow.createShow.page.4.3'), VIEWS, id => pick({}, ['yer', id]), id => id === now('yer'))),
+        block(txt('atlasShow.createShow.page.5'), txt('atlasShow.createShow.page.5.2'), picks('g-cag', txt('atlasShow.createShow.page.5.3'), EPOCHS.map(e => [e.no, `${e.no}. ${e.ad}`]), set.cag, n => pick({ cag: n })), ...[[txt('atlasShow.5.0.0'), PLAIN], [txt('atlasShow.5.1.0'), SWORN], [txt('atlasShow.5.2.0'), ['ayna']]].map(([ad, list], i) => keys(`g-dusman${i}`, ad, list.map(r => [r, ROLES[r].ad]), id => pick({}, ['dusman', id]), id => id === now('dusman')))),
+        block(txt('atlasShow.createShow.page.6'), '', keys('g-boss', '', BIG.map(n => [n, `${n} ${nameOf(n)}`]), n => pick({ yuz: 1 }, ['boss', n]), n => n === now('boss') && set.yuz === 1), acts('g-yuz', [txt('atlasShow.page.6.0'), () => pick({ yuz: 2 }, ['boss', THRONE])]))
       ];
     },
     stop: close

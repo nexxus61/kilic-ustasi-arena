@@ -14,20 +14,21 @@ import { createBattle, step } from '../core/battle.js';
 import { createEnemy, giveTurns } from '../core/enemies.js';
 import { setState } from '../core/combat.js';
 import { journey } from './journey.js';
+import { live, locale, percent, txt } from './words.js';
 
-const tr = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), kat = n => `×${tr(n)}`, pct = n => `%${Math.round(n * 100)}`;
+const tr = n => n.toLocaleString(locale(), { maximumFractionDigits: 2 }), kat = n => `×${tr(n)}`, pct = n => percent(Math.round(n * 100));
 const H = 'hamleci', O = 'okcu', K = 'kalkanli';
 /* oda: karşılaştırma sahnesinin rakipleri • taban: iki tarafta da aynı kalan ayar, fark görünsün diye • kos: kahraman hep aynı yöne koşar • olcu: yarışta sayılan şey */
-export const AXES = Object.freeze([
-  { k: 'attackers', ad: 'Birlikte saldıran', ico: 'kafa', ne: 'Aynı anda kaç rakip saldırabilir.', yaz: tr, oda: [H, H, H, H], taban: { rest: 0.4, gap: 0.2 }, olcu: 'Aynı anda saldıran', say: r => r.together, birim: '' },
-  { k: 'gap', ad: 'İki uyarı arası', ico: 'dur', ne: 'Bir uyarıdan sonraki uyarıya kadar geçen boşluk.', yaz: n => `${tr(n)} sn`, oda: [H, H, H, H], taban: { attackers: 4, rest: 0.1 }, olcu: 'Çıkan uyarı', say: r => r.warnings, birim: '' },
-  { k: 'rest', ad: 'Rakibin dinlenmesi', ico: 'can', ne: 'Saldıran rakip yeniden saldırmadan önce ne kadar bekler.', yaz: kat, oda: [H], olcu: 'Ölçülen dinlenme', say: r => r.rest, birim: ' sn' },
-  { k: 'track', ad: 'Seni izlemesi', ico: 'hedef', ne: 'Uyarı kilitlenmeden önce seni ne kadar izler.', yaz: kat, oda: [K], olcu: 'İzleme süresi', say: r => r.track, birim: ' sn' },
-  { k: 'lock', ad: 'Kaçış süren', ico: 'atil', ne: 'Beyaz kenardan vuruşa kadar geçen süre.', yaz: kat, oda: [K], olcu: 'Kaçış süren', say: r => r.lock, birim: ' sn' },
-  { k: 'predict', ad: 'Önünü kesme', ico: 'yon', ne: 'Saldırının varacağın yere kurulma ihtimali.', yaz: pct, oda: [O, O], kos: true, olcu: 'Önünü kesen', say: r => r.led, birim: '' },
-  { k: 'speed', ad: 'Rakibin hızı', ico: 'oyna', ne: 'Rakiplerin yürüyüşü.', yaz: kat, oda: [K], uzak: 330, olcu: 'Dibine gelmesi', say: r => r.arrive, birim: ' sn' },
-  { k: 'dmg', ad: 'Darbenin ağırlığı', ico: 'uyari', ne: 'Aynı darbenin götürdüğü can.', yaz: kat, oda: [H], olcu: 'Bir darbede giden can', say: r => (r.hits ? r.lost / r.hits : 0), birim: '' }
-]);
+export const AXES = live(() => Object.freeze([
+  { k: 'attackers', ad: txt('motor.difficulty.0.ad'), ico: 'kafa', ne: txt('motor.difficulty.0.ne'), yaz: tr, oda: [H, H, H, H], taban: { rest: 0.4, gap: 0.2 }, olcu: txt('motor.difficulty.0.olcu'), say: r => r.together, birim: '' },
+  { k: 'gap', ad: txt('motor.difficulty.1.ad'), ico: 'dur', ne: txt('motor.difficulty.1.ne'), yaz: n => txt('motor.difficulty.1.yaz', { a: tr(n) }), oda: [H, H, H, H], taban: { attackers: 4, rest: 0.1 }, olcu: txt('motor.difficulty.1.olcu'), say: r => r.warnings, birim: '' },
+  { k: 'rest', ad: txt('motor.difficulty.2.ad'), ico: 'can', ne: txt('motor.difficulty.2.ne'), yaz: kat, oda: [H], olcu: txt('motor.difficulty.2.olcu'), say: r => r.rest, birim: ` ${txt('motor.birim.sn')}` },
+  { k: 'track', ad: txt('motor.difficulty.3.ad'), ico: 'hedef', ne: txt('motor.difficulty.3.ne'), yaz: kat, oda: [K], olcu: txt('motor.difficulty.3.olcu'), say: r => r.track, birim: ` ${txt('motor.birim.sn')}` },
+  { k: 'lock', ad: txt('motor.difficulty.4.ad'), ico: 'atil', ne: txt('motor.difficulty.4.ne'), yaz: kat, oda: [K], olcu: txt('motor.difficulty.4.olcu'), say: r => r.lock, birim: ` ${txt('motor.birim.sn')}` },
+  { k: 'predict', ad: txt('motor.difficulty.5.ad'), ico: 'yon', ne: txt('motor.difficulty.5.ne'), yaz: pct, oda: [O, O], kos: true, olcu: txt('motor.difficulty.5.olcu'), say: r => r.led, birim: '' },
+  { k: 'speed', ad: txt('motor.difficulty.6.ad'), ico: 'oyna', ne: txt('motor.difficulty.6.ne'), yaz: kat, oda: [K], uzak: 330, olcu: txt('motor.difficulty.6.olcu'), say: r => r.arrive, birim: ` ${txt('motor.birim.sn')}` },
+  { k: 'dmg', ad: txt('motor.difficulty.7.ad'), ico: 'uyari', ne: txt('motor.difficulty.7.ne'), yaz: kat, oda: [H], olcu: txt('motor.difficulty.7.olcu'), say: r => (r.hits ? r.lost / r.hits : 0), birim: '' }
+]));
 /* Eksenin en kolay (0) ile en sert (1) ucu arasında nerede. */
 export function axisAt(k, n) { const a = axesAt(0)[k], b = axesAt(1)[k], now = axesAt(pressureAt(n))[k]; return { now, first: axesAt(pressureAt(1))[k], hard: (now - a) / (b - a), start: (axesAt(pressureAt(1))[k] - a) / (b - a) }; }
 

@@ -8,19 +8,20 @@ import { icon } from './icons.js';
 import { emblem } from './emblem.js';
 import { createBanner } from './speech.js';
 import { moveList } from './side-screens.js';
+import { live, locale, txt } from '../core/i18n.js';
 
-const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don'], ['ulti', 'ULTİ', 'ulti']];
+const ACTS = live(() => [['vur', txt('fightScreen.0.1'), 'kilic'], ['atil', txt('fightScreen.1.1'), 'atil'], ['don', txt('fightScreen.2.1'), 'don'], ['ulti', txt('fightScreen.3.1'), 'ulti']]);
 
 /* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü • short(n): büyük sayının kısası */
 export function showFight({ input, onPause, gold, short = String }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
-  const canvas = el('canvas', { className: 'field', role: 'img', 'aria-label': 'Savaş alanı' });
+  const canvas = el('canvas', { className: 'field', role: 'img', 'aria-label': txt('fightScreen.showFight.canvas.arialabel') });
   const life = el('i', { className: 'life' }), lost = el('i', { className: 'lost' }), shield = el('i', { className: 'guard' }), lifeText = el('b', { className: 'num' });
-  const bar = el('div', { className: 'bar', role: 'img', 'aria-label': 'Can' }, el('div', { className: 'fill' }, lost, life, shield), icon('can'), lifeText);
-  const purse = el('b', { textContent: '0' }), purseBox = el('div', { className: 'coin purse', 'aria-label': 'Altın', role: 'img' }, el('i'), purse); purseBox.hidden = !gold;
+  const bar = el('div', { className: 'bar', role: 'img', 'aria-label': txt('fightScreen.showFight.bar.arialabel') }, el('div', { className: 'fill' }, lost, life, shield), icon('can'), lifeText);
+  const purse = el('b', { textContent: '0' }), purseBox = el('div', { className: 'coin purse', 'aria-label': txt('fightScreen.showFight.purseBox.arialabel'), role: 'img' }, el('i'), purse); purseBox.hidden = !gold;
   const place = el('b', { className: 'place num' }), pips = el('div', { className: 'pips', role: 'img' }), track = el('div', { className: 'track-line' }, place, pips);
-  const bossName = el('b'), bossLife = el('i', { className: 'life' }), bossPoise = el('i', { className: 'poise' }), bossBar = el('div', { className: 'boss', role: 'img', 'aria-label': 'Boss canı', hidden: true }, el('div', { className: 'gauge' }, bossLife, bossPoise), el('span', { className: 'boss-name' }, icon('kafa'), bossName));
-  const pauseBtn = tool('dur', 'Duraklat', onPause); pauseBtn.classList.add('pause');
+  const bossName = el('b'), bossLife = el('i', { className: 'life' }), bossPoise = el('i', { className: 'poise' }), bossBar = el('div', { className: 'boss', role: 'img', 'aria-label': txt('fightScreen.showFight.bossBar.arialabel'), hidden: true }, el('div', { className: 'gauge' }, bossLife, bossPoise), el('span', { className: 'boss-name' }, icon('kafa'), bossName));
+  const pauseBtn = tool('dur', txt('fightScreen.showFight.pauseBtn'), onPause); pauseBtn.classList.add('pause');
   const banner = createBanner(), say = el('div', { className: 'say', role: 'status', 'aria-live': 'polite' }), knob = el('i'), stick = el('div', { className: 'stick' }, knob);
   const keys = Object.fromEntries(ACTS.map(([id, name, ico]) => {
     const fill = el('i'), b = el('button', { type: 'button', className: `act ${id}`, tabIndex: -1 }, fill, icon(ico), el('span', { textContent: name }));
@@ -66,11 +67,11 @@ export function showFight({ input, onPause, gold, short = String }) {
       if (last.hp !== n || last.max !== max) { last.hp = n; last.max = max; life.style.transform = lost.style.transform = `scaleX(${hp / max})`; lifeText.textContent = short(n); bar.classList.toggle('low', hp < max * 0.3); }
       if (last.guard !== s) { last.guard = s; shield.style.transform = `scaleX(${Math.min(1, guard / max)})`; }
     },
-    gold(n) { if (last.gold === n) return; last.gold = n; purse.textContent = n.toLocaleString('tr-TR'); },
+    gold(n) { if (last.gold === n) return; last.gold = n; purse.textContent = n.toLocaleString(locale()); },
     /* boss: son oda. Bossun çubuğu aynı satıra gelir ki arena kaymasın. */
     rooms(name, i, n, boss = false) {
       place.textContent = name;
-      pips.replaceChildren(...Array.from({ length: n }, (_, k) => el('i', { className: k < i ? 'done' : k === i ? 'now' : '' }))); pips.setAttribute('aria-label', `Oda ${i + 1} / ${n}`);
+      pips.replaceChildren(...Array.from({ length: n }, (_, k) => el('i', { className: k < i ? 'done' : k === i ? 'now' : '' }))); pips.setAttribute('aria-label', txt('fightScreen.showFight.rooms', { a: i + 1, n }));
       track.hidden = boss; bossBar.hidden = !boss; last.boss = last.poise = -1;
       if (boss) { bossName.textContent = ''; bossLife.style.transform = bossPoise.style.transform = 'scaleX(0)'; }
     },
@@ -84,7 +85,7 @@ export function showFight({ input, onPause, gold, short = String }) {
     /* Çift Adım: kaç atılış hazır */
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
     /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. badge: dolunca yanan yemin simgesi */
-    ulti(id, ad, badge) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.emblem')?.remove(); if (badge) ulti.prepend(emblem(badge)); ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
+    ulti(id, ad, badge) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.emblem')?.remove(); if (badge) ulti.prepend(emblem(badge)); ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', txt('fightScreen.showFight.ulti', { ad })); },
     say(big, small = '', ms = 1600, tur = '') { say.dataset.tur = tur; say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
     /* Yazıyı beklemeden kaldırır; tur verilirse yalnızca o türden olanı. Metin de silinir: sönerken sahnenin üstünde okunmasın. */
     unsay(tur) { if (tur && say.dataset.tur !== tur) return; clearTimeout(sayTimer); say.classList.remove('on'); say.replaceChildren(); },
@@ -94,15 +95,15 @@ export function showFight({ input, onPause, gold, short = String }) {
       open(`meet${moves ? ' first' : ''}`, `${tag}: ${ad}`, [
         el('div', { className: 'who' }, el('span', { className: 'tag', textContent: tag }), el('h2', { textContent: ad })),
         el('div', { className: 'stage' }, stage), line(about, 'about'), moves && moveList(moves)
-      ], [button('Savaşa Başla', onStart, 'btn primary', 'kilic')], true);
+      ], [button(txt('fightScreen.showFight.meet.0'), onStart, 'btn primary', 'kilic')], true);
       onShut = play(stage);
     },
     /* feel: [{ k, on, icons: [açık, kapalı], label, flip }] */
     paused({ title, note, feel, onResume, onRestart, onLeave }) {
       resume = onResume;
       const quick = feel.map(f => { let on = f.on; const b = keyed(tool(f.icons[on ? 0 : 1], f.label, () => { on = !on; f.flip(on); show(); }), f.k); const show = () => { b.replaceChildren(icon(f.icons[on ? 0 : 1])); b.setAttribute('aria-pressed', on); b.classList.toggle('mute', !on); }; show(); return b; });
-      open('rest', 'Duraklatıldı', [el('div', { className: 'headline' }, el('h2', { textContent: 'Duraklatıldı' }), el('div', { className: 'quick' }, ...quick)), line(title, 'ver'), note && line(note)],
-        [button('Devam Et', onResume, 'btn primary', 'oyna'), onRestart && button('Baştan Başla', onRestart, 'btn', 'yenile'), button('Menüye Dön', onLeave)]);
+      open('rest', txt('fightScreen.showFight.paused'), [el('div', { className: 'headline' }, el('h2', { textContent: txt('fightScreen.paused.0.textContent') }), el('div', { className: 'quick' }, ...quick)), line(title, 'ver'), note && line(note)],
+        [button(txt('fightScreen.showFight.paused.0'), onResume, 'btn primary', 'oyna'), onRestart && button(txt('fightScreen.showFight.paused.1'), onRestart, 'btn', 'yenile'), button(txt('fightScreen.showFight.paused.2'), onLeave)]);
     },
     resume() { if (sheet) resume?.(); },
     /* Son darbeden sonra ekran kararır; kutlama yoktur. */

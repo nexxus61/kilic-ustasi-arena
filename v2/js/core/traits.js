@@ -4,16 +4,17 @@
  * ==========================================================================*/
 import { createRandom } from './geometry.js';
 import { laySeal } from './ground.js';
+import { txt } from './i18n.js';
 
 /* from: ilk çıktığı bölüm • speed: yürüyüşü • hp, poise, push: canı, dengesi ve itilişi • rest: bekleyişi • at: canı bu paya inince • time: öfkesinin süresi (sn) */
 export const TRAITS = Object.freeze({
-  cevik: Object.freeze({ ad: 'Çevik', from: 101, speed: 1.22, hp: 0.86, ne: 'Hızlı yürür ama cılızdır. Bırak o sana gelsin.' }),
-  demir: Object.freeze({ ad: 'Demir', from: 151, speed: 0.92, poise: 1.8, push: 0.5, ne: 'Geç sersemler ve zor itilir. Dengesini DÖN ile kır.' }),
-  ofkeli: Object.freeze({ ad: 'Öfkeli', from: 251, speed: 1.15, rest: 0.5, at: 0.5, ne: 'Canı yarıya inince sık saldırır. Başladığın işi bitir.' }),
-  siperli: Object.freeze({ ad: 'Siperli', from: 351, ne: 'Yediği ilk darbe işlemez. Siperini hafif bir savuruşla düşür.' }),
-  ikili: Object.freeze({ ad: 'İki Vuruşlu', from: 451, ne: 'Saldırısını hemen yineler. İkincisinden sonra vur.' }),
-  kindar: Object.freeze({ ad: 'Kindar', from: 551, speed: 1.35, time: 3, ne: 'Yoldaşı düşünce hemen saldırır. Önce onu indir.' }),
-  muhurlu: Object.freeze({ ad: 'Mühürlü', from: 801, muhur: Object.freeze({ r: 76, warn: 1, live: 0.12, dmg: 14 }), ne: 'Düştüğü yer patlar, yoldaşlarını da yakar. Son vuruşu yap ve çekil.' })
+  cevik: Object.freeze({ get ad() { return txt('traits.cevik.ad'); }, from: 101, speed: 1.22, hp: 0.86, get ne() { return txt('traits.cevik.ne'); } }),
+  demir: Object.freeze({ get ad() { return txt('traits.demir.ad'); }, from: 151, speed: 0.92, poise: 1.8, push: 0.5, get ne() { return txt('traits.demir.ne'); } }),
+  ofkeli: Object.freeze({ get ad() { return txt('traits.ofkeli.ad'); }, from: 251, speed: 1.15, rest: 0.5, at: 0.5, get ne() { return txt('traits.ofkeli.ne'); } }),
+  siperli: Object.freeze({ get ad() { return txt('traits.siperli.ad'); }, from: 351, get ne() { return txt('traits.siperli.ne'); } }),
+  ikili: Object.freeze({ get ad() { return txt('traits.ikili.ad'); }, from: 451, get ne() { return txt('traits.ikili.ne'); } }),
+  kindar: Object.freeze({ get ad() { return txt('traits.kindar.ad'); }, from: 551, speed: 1.35, time: 3, get ne() { return txt('traits.kindar.ne'); } }),
+  muhurlu: Object.freeze({ get ad() { return txt('traits.muhurlu.ad'); }, from: 801, muhur: Object.freeze({ r: 76, warn: 1, live: 0.12, dmg: 14 }), get ne() { return txt('traits.muhurlu.ne'); } })
 });
 export const isTrait = id => Object.hasOwn(TRAITS, id);
 /* share: odada nitelikli rakibin payı, [ilk, yolun sonunda] • pair: bu bölümden sonra bir odada iki ayrı nitelik • most: yürüyüşe eklenenlerin tavanı */

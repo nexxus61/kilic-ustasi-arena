@@ -9,6 +9,7 @@ import { setState, tell } from './combat.js';
 import { land, prepare, pulse, slide, startWindup, steer } from './enemies.js';
 import { ULTIS, WINDUP, stormReach } from './ulti.js';
 import { FIELDS } from './fields.js';
+import { txt } from './i18n.js';
 
 /* Kademenin aklı. see: seni kaç saniye geriden görür • think: iki karar arası • rest: iki saldırı arasında iştahının dolma süresi • noise: kararındaki dalgınlık
  * react: gördüğü hamleye atılma olasılığı • dodge, refill: atılış hakkı ve birinin dolma süresi • care: temkin • bait, punish: yemleme ve cezalandırma isteği • chase: zincirden atılıp kaçanın peşinden hamleyle gelme olasılığı • combo: ilk kesiğe en çok kaç kesik daha bağlar • least: zincirin kesin gelen kesiği • steady: kusursuz kaçışının yavaşlatmasına ne kadar direnir • moves: bildiği hamleler */
@@ -23,9 +24,9 @@ export const MINDS = Object.freeze([
 /* Yansımalar: altıncı kademeden sonra her çağın sonunda gelen Ayna. Güçten çok huyla ayrılırlar ve üç huy sırayla döner.
  * from, to: ilk ve son yansımanın aklı, arası düz uzanır • longer: bu yansımadan sonra zincire bir kesik daha eklenir • firm: bu kadar yansımada bir, zincirin kesin gelen hamlesi artar • gözü bir insanın tepkisinden hızlı olmaz */
 export const HABITS = Object.freeze({
-  avci: Object.freeze({ ne: 'Boşa giden her hamlenin üstüne gelir.', punish: 1.4, rest: 0.82 }),
-  sabirli: Object.freeze({ ne: 'Seni yemler, kolay yakalanmaz.', bait: 1.45, punish: 1.3, refill: 0.7, rest: 0.54 }),
-  hircin: Object.freeze({ ne: 'Kesiklerini durmadan bağlar, nefes aldırmaz.', combo: 1, rest: 0.8, care: 0.75 })
+  avci: Object.freeze({ get ne() { return txt('mirror.avci.ne'); }, punish: 1.4, rest: 0.82 }),
+  sabirli: Object.freeze({ get ne() { return txt('mirror.sabirli.ne'); }, bait: 1.45, punish: 1.3, refill: 0.7, rest: 0.54 }),
+  hircin: Object.freeze({ get ne() { return txt('mirror.hircin.ne'); }, combo: 1, rest: 0.8, care: 0.75 })
 });
 export const DEEP = Object.freeze({
   count: 9, longer: 4, firm: 4, from: Object.freeze({ see: 0.195, think: 0.115, rest: 0.75, noise: 0.11, react: 0.945, refill: 2.15, care: 0.86, bait: 0.7, punish: 1.02, chase: 0.75, steady: 0.15 }),

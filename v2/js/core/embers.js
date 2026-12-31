@@ -9,6 +9,7 @@ import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
 import { listen } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { GOLD_CAP } from './unlock.js';
+import { locale, percent, txt } from './i18n.js';
 
 /* Her sayının üç kademesi vardır. dmg: ortak ölçünün katı (forge.js → base) (yanki: vuruşun kendisinin payı) */
 export const EMBER = Object.freeze({
@@ -26,15 +27,15 @@ export const EMBER = Object.freeze({
 export const TIERS = 3, GATE = CURVES.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
 export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 10, 20]) });
-const pct = n => `%${(Math.round(n * 1000) / 10).toLocaleString('tr-TR')}`, sn = n => n.toLocaleString('tr-TR'), cut = n => `temel gücünün ${pct(n)} kadarı`;
+const pct = n => percent((Math.round(n * 1000) / 10).toLocaleString(locale())), sn = n => n.toLocaleString(locale()), cut = n => txt('embers.cut', { a: pct(n) });
 /* ne(k): k. kademenin cümlesi (0–2) */
-const rule = (id, ad, ne) => Object.freeze({ id, ad, ne });
+const rule = (id, ne) => Object.freeze({ id, get ad() { return txt(`embers.${id}.ad`); }, ne });
 export const EMBERS = Object.freeze({
-  namlu: Object.freeze([rule('infaz', 'İnfaz', k => `Canı ${pct(EMBER.infaz.foe[k])} altına inen rakibi kılıcın bir kesişte bitirir. Bossta sınır ${pct(EMBER.infaz.boss[k])}.`), rule('yanki', 'Çelik Yankısı', k => `Zincirin son savuruşu değdiği rakibi ${pct(EMBER.yanki.share[k])} gücünde bir kez daha keser.`)]),
-  agiz: Object.freeze([rule('kivilcimli', 'Kızgın Ağız', k => `Her kritik vuruş ultiyi ${pct(EMBER.kivilcimli.ult[k])} doldurur.`), rule('sicrama', 'Sıçrayan Kesik', k => `Kritik vuruş yandaki rakibe de sıçrar: ${cut(EMBER.sicrama.dmg[k])}. Rakip tekse ona yarısı değer.`)]),
-  kabza: Object.freeze([rule('akis', 'Kor Akışı', k => `Kusursuz kaçınmadan sonra ${sn(EMBER.akis.time[k])} saniye ${pct(EMBER.akis.pace)} daha hızlı savurursun.`), rule('soluk', 'Derin Soluk', k => `Zincirin son savuruşu değince ATIL ${sn(EMBER.soluk.dash[k])} saniye erken dolar.`)]),
-  balcak: Object.freeze([rule('deprem', 'Çatlak Zemin', k => `Rakip sersemleyince yanındakilerin dengesi de sarsılır: ${cut(EMBER.deprem.dmg[k])}.`), rule('ezici', 'Örs Darbesi', k => `Sersemleyen rakibe her kesiğin ${pct(EMBER.ezici.share[k])} daha derin işler.`)]),
-  zirh: Object.freeze([rule('sonkoz', 'Son Köz', k => `Canın yarının altındayken düşen her rakip kalkan verir: canının ${pct(EMBER.sonkoz.guard[k])} kadarı.`), rule('kulkabuk', 'Kül Kabuğu', k => `Darbe yiyince çevrendekileri savurur ve yakarsın: ${cut(EMBER.kulkabuk.dmg[k])}.`)])
+  namlu: Object.freeze([rule('infaz', k => txt('embers.namlu.0.2', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) })), rule('yanki', k => txt('embers.namlu.1.2', { a: pct(EMBER.yanki.share[k]) }))]),
+  agiz: Object.freeze([rule('kivilcimli', k => txt('embers.agiz.0.2', { a: pct(EMBER.kivilcimli.ult[k]) })), rule('sicrama', k => txt('embers.agiz.1.2', { a: cut(EMBER.sicrama.dmg[k]) }))]),
+  kabza: Object.freeze([rule('akis', k => txt('embers.kabza.0.2', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) })), rule('soluk', k => txt('embers.kabza.1.2', { a: sn(EMBER.soluk.dash[k]) }))]),
+  balcak: Object.freeze([rule('deprem', k => txt('embers.balcak.0.2', { a: cut(EMBER.deprem.dmg[k]) })), rule('ezici', k => txt('embers.balcak.1.2', { a: pct(EMBER.ezici.share[k]) }))]),
+  zirh: Object.freeze([rule('sonkoz', k => txt('embers.zirh.0.2', { a: pct(EMBER.sonkoz.guard[k]) })), rule('kulkabuk', k => txt('embers.zirh.1.2', { a: cut(EMBER.kulkabuk.dmg[k]) }))])
 });
 export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
 
@@ -47,7 +48,7 @@ export const shardsSpent = k => EMBER_PARTS.reduce((sum, p) => sum + paid(k.kade
 export const shardsLeft = save => shardsOf(save.enBolum) - shardsSpent(save.kirilim);
 /* Ocağı bölüm sayısı değil İkinci Kitap yakar (story.js → crossGate, seeScene); ilk özünü 510'un bossu verir. Demirci'nin adı da ocakla değişir. */
 export const emberOpen = save => save.hikaye.kitap === 2;
-export const forgeName = save => (emberOpen(save) ? 'Yasak Ocak' : 'Demirci');
+export const forgeName = save => (emberOpen(save) ? txt('embers.forgeName') : txt('embers.forgeName.2'));
 
 /* ==================== KAYIT ==================== */
 export const freshEmbers = () => ({ kademe: Object.fromEntries(EMBER_PARTS.map(p => [p, 0])), secim: Object.fromEntries(EMBER_PARTS.map(p => [p, ''])) });
