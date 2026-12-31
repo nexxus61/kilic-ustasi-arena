@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { button, coin, el, keyed, line, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
+import { emblem } from './emblem.js';
 import { deal, socket, stepRow } from './rune-screen.js';
 
 const charm = id => icon(id, 'ico charm');
@@ -14,12 +15,12 @@ export function showBoons({ onBack }) {
   return {
     canvas,
     /* v: { gold, shards (yoksa null), fight: { text, run }, watch: { ico, ad, ne }, tabs: [{ id, ad, on, run }], title, note, slots: [yuva] veya null,
-     *      items: [{ id, ad, ne, text, price, lock, worn, on, run }], pick: { ad, ne, text, price, off, quiet, why, run }, ranks: [{ k, ad, steps, ne, text, price, shard, off, why, run }] } */
+     *      items: [{ id, ad, ne, text, price, lock, worn, on, run }], pick: { ad, ne, text, price, off, quiet, why, run }, ranks: [{ k, ad, steps, ne, text, price, shard, off, why, run }], oath: { emblem, yemin, ad, soz } veya null } */
     show(v) {
       purse.replaceChildren(...[v.shards !== null && shard(v.shards), coin(v.gold)].filter(Boolean)); tag.replaceChildren(charm(v.watch.ico), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       swap(go, keyed(button(v.fight.text, v.fight.run, 'btn primary', 'kilic'), 'savas'));
       swap(main, el('div', { className: 'segs tabs', role: 'group', 'aria-label': 'Bölüm' }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `sekme-${t.id}`))),
-        el('section', { className: 'card' }, el('h2', { textContent: v.title }), v.slots && el('div', { className: 'segs slots two', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(s => socket(s, charm))), line(v.note),
+        el('section', { className: 'card' }, el('h2', { textContent: v.title }), v.slots && el('div', { className: 'segs slots two', role: 'group', 'aria-label': 'Yuva' }, ...v.slots.map(s => socket(s, charm))), v.oath && el('div', { className: 'vow' }, emblem(v.oath.emblem), el('p', {}, el('b', { textContent: `${v.oath.yemin}: ${v.oath.ad}` }), el('span', { textContent: v.oath.soz }))), line(v.note),
           el('div', { className: 'melds', role: 'group', 'aria-label': v.title }, ...v.items.map(boon)),
           el('div', { className: 'deal' }, el('p', { className: 'gain' }, el('b', { textContent: v.pick.ad }), el('small', { textContent: v.pick.why || v.pick.state })), deal(v.pick))),
         v.ranks.length > 0 && el('section', { className: 'card' }, el('h2', { textContent: `${v.pick.ad} gücü` }), ...v.ranks.flatMap(stepRow)));

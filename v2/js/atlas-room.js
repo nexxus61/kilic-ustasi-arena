@@ -14,6 +14,7 @@ import { kitOf } from './core/forge.js';
 import { calm, portrait } from './practice.js';
 import { fighterOf, gearOf } from './core/gear.js';
 import { HEROES } from './core/story.js';
+import { showStory } from './atlas-story.js';
 import { roomOf, runBoard, runBout, runRace, yard } from './atlas-scenes.js';
 import { el, keyed, line, pickable, tool } from './shell/ui.js';
 import { icon } from './shell/icons.js';
@@ -26,7 +27,8 @@ const TABS = [
   { id: 'dugme', ad: 'Düğmeler', ico: 'dugme', ne: 'Basınca ne çalışır?' },
   { id: 'zorluk', ad: 'Zorluk', ico: 'dag', ne: 'Neye bağlı?' },
   { id: 'hesap', ad: 'Hesaplar', ico: 'carpan', ne: 'Sayılar nasıl çıkar?' },
-  { id: 'islev', ad: 'İşlevler', ico: 'islev', ne: 'Bütün parçalar' }
+  { id: 'islev', ad: 'İşlevler', ico: 'islev', ne: 'Bütün parçalar' },
+  { id: 'hikaye', ad: 'Hikâye', ico: 'kitap', ne: 'Hikâye Önizleme' }
 ];
 /* İki yönlü ağ: kimi çağırır, kim çağırır. */
 const calls = Object.fromEntries(Object.values(CALLS).flatMap(f => Object.entries(f)).map(([id, to]) => [id, to ? to.split(' ') : []]));
@@ -66,7 +68,8 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
       kits: [{ id: 'bos', ad: 'Yükseltmesiz', kit: () => kitOf(undefined, fighterOf(save)) }, { id: 'sen', ad: 'Senin takımın', kit: () => gearOf(save) }, { id: 'yeten', ad: 'Altının yettiği', kit: n => zor.affordKit(n, hero()) }, { id: 'tam', ad: 'Sınırdaki takım', kit: n => zor.bestKit(n, hero()) }]
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),
-    islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length })
+    islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length }),
+    hikaye: root => showStory(root, { save, quality })
   };
 
   visit(null, () => stop?.(), true, () => { if (!frame.shut()) onBack(); });

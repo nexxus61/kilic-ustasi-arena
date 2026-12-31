@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { PROLOGUE } from '../v2/js/lines.js';
 import { BETRAYAL, advanceStory, atGate, crossGate, BOOKS, ENDINGS, EPOCHS, HEROES, LAST_SEAL, LOVER_AT, MEMORIES, MUSIC, NAME, PHASES, SCENES, THRONE, bossAt, chooseEnding, chooseHero, cleanName, cleanStory, dueMemory, dueScene, endingShelf, epochOf, freshStory, namesOf, openMemory, phaseOf, previewStory, sceneReady, seeScene, storyOf } from '../v2/js/core/story.js';
 import { FIGHTER_KITS, SHARED, oathOf } from '../v2/js/core/fighter-kits.js';
 import { SCHEMA, freshSave, openSave, resetSave } from '../v2/js/core/save.js';
@@ -191,7 +192,7 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
 });
 test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-room.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/lobby.js', 'js/lore.js', 'js/scenes.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-room.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */
@@ -209,13 +210,13 @@ test('metinler: her satır şemaya uyar, kimlikler çekirdekte vardır, dosyalar
     }
   }
   for (const r of LOBI) assert.ok(r.evre >= 1 && r.evre <= PHASES.length + 1 && sema.MOMENTS.includes(r.an), r.id); for (const r of CAGLAR) assert.ok(EPOCHS.some(e => e.no === r.cag) && r.satir.length <= 2); for (const r of ANILAR) assert.ok(Object.hasOwn(MEMORIES, r.ani) && r.satir.length <= 2); for (const r of SAHNELER) assert.ok(Object.hasOwn(SCENES, r.sahne), r.id);
-  for (const f of readdirSync(new URL('data/story/', v2))) { assert.ok(f.endsWith('.js') && (f === 'sema.js' || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
+  for (const f of readdirSync(new URL('data/story/', v2))) { if (f.endsWith('.json')) continue; assert.ok(f.endsWith('.js') && (['sema.js', 'paket.js'].includes(f) || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
 });
 test('eksik metin yok: her sahnenin, anının, finalin, yenilginin ve iki kahramanın sözü yazılmıştır; iki ad da söze doğru oturur', () => {
-  assert.deepEqual([...new Set(SAHNELER.map(x => x.an || ''))].sort(), ['', 'gec', 'kacis', ...Object.keys(ENDINGS)].sort());
+  assert.deepEqual([...new Set(SAHNELER.map(x => x.an || ''))].sort(), ['', 'kacis', ...Object.keys(ENDINGS)].sort());
   for (const [hero, k] of Object.entries(HEROES)) {
     const s = freshSave(1); chooseHero(s, hero); const said = (list, why) => { assert.ok(list.length > 0, `${hero}: ${why}`); for (const [who, t] of list) assert.ok(sema.SPEAKERS.includes(who) && t.trim(), why); };
-    for (const id of Object.keys(SCENES)) said(linesOf(s, id), id); for (const id of Object.keys(ENDINGS)) said(linesOf(s, 'final1000', id), id); said(linesOf(s, 'acilis', 'gec'), 'geç açılış'); said(linesOf(s, 'yuzlesme750', 'kacis'), 'kaçış');
+    for (const id of Object.keys(SCENES)) if (id !== 'acilis') said(linesOf(s, id), id); assert.ok(PROLOGUE.length >= 2 && PROLOGUE.every(t => t.trim()), 'açılış pakettedir'); for (const id of Object.keys(ENDINGS)) said(linesOf(s, 'final1000', id), id); said(linesOf(s, 'yuzlesme750', 'kacis'), 'kaçış');
     for (const id of Object.keys(MEMORIES)) said(memoryOf(s, id), id);
     for (const evre of new Set([1, 100, 300, 501, 650, 900].map(n => { const x = at(n, { kitap: n > 500 ? 2 : 1 }); return phaseOf(x); }))) assert.ok(LOBI.some(x => x.evre === evre && x.an === 'yenilgi' && (!x.icin || x.icin === hero)), `yenilgi ${evre}`);
     s.enBolum = 760; s.hikaye.kitap = 2; const chief = chiefAt(THRONE), first = chiefAt(LOVER_AT[0]); assert.equal(bossName(s, chief), chief.ad); s.hikaye.sahne.ihanet500 = true; s.hikaye.kopru = true; assert.equal(bossName(s, chief), chief.ad, 'ihanet görülmeden tanınmaz'); s.hikaye.kopru = false;

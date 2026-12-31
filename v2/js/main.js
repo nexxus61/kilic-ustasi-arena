@@ -19,7 +19,8 @@ import { openSettings } from './settings.js';
 import { openBest, openSave, resetSave } from './core/save.js';
 import { plainOf } from './core/gear.js';
 import { testSave } from './core/testbed.js';
-import { ENDINGS, HEROES } from './core/story.js';
+import { ENDINGS, HEROES, stranded } from './core/story.js';
+import { RESET } from './lines.js';
 import { renew } from './practice.js';
 import { createLobby } from './lobby.js';
 
@@ -86,6 +87,7 @@ async function startShell(userId) {
   }
   save ||= take(opened); // soru açıkken geç gelen yedek okunduysa asıl kayıt odur
   const persist = (force = false) => { renew(); return !ahead && !real && store.save(save, force); };
+  if (stranded(save) && !ahead) { store.setAside(); save = resetSave(save, Date.now()); log.write('kayit', 'hikâyeden önceki kayıt saklandı, baştan başlandı'); toast('Eski kaydın yeni hikâyeyle uyuşmuyor. Yol baştan başlıyor.'); persist(true); }
   if (opened.durum !== 'tamam') persist();
 
   /* ==================== OYUN ==================== */
@@ -95,11 +97,11 @@ async function startShell(userId) {
   const testPanel = () => ({ on: !!real, set: trial || { bolum: save.enBolum + 1, kahraman: save.hikaye.seciliKarakter || 'alaz', tam: false, son: '' }, heroes: Object.entries(HEROES).map(([id, h]) => [id, h.ad]), ends: Object.entries(ENDINGS).map(([id, e]) => [id, e.ad]), start: startTest, stop: endTest });
   async function restart() {
     if (real) { toast('Önce Test Modu\'ndan çık.'); return; }
-    if (!await ask('İlerlemen silinsin mi?', 'Bölümlerin, altının, Demirci seviyelerin, ustalığın ve antrenman sonuçların silinir. Geri alınamaz. Ayarların ve v1.3.4\'teki ilerlemen kalır.', 'Evet, sil')) return;
+    if (!await ask(RESET.step1Title, RESET.step1Body, RESET.step1Confirm) || !await ask(RESET.step2Title, RESET.step2Body, RESET.step2Confirm)) return;
     ahead = false;
     save = resetSave(save, Date.now()); persist(true);
     log.write('kayit', 'baştan başlatıldı');
-    toast('Yeni bir başlangıç. Yol açık olsun!'); lobby.open();
+    lobby.open(); // kahramansız kayıt açılışa düşer
   }
   /* Motor Odası ancak istenince iner: oyunun açılışını ağırlaştırmaz, oradaki bir hata oyunu durduramaz. */
   async function openAtlas() {

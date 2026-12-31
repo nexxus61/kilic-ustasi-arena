@@ -6,9 +6,11 @@ import { DUEL, dailyCap, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, ti
 import { clockOf } from './core/day.js';
 import { SHARD_STEPS } from './core/forge.js';
 import { awakeOpen } from './core/awaken.js';
-import { gearOf, plainOf } from './core/gear.js';
+import { plainOf } from './core/gear.js';
 import { showDuel } from './shell/duel-screen.js';
 import { runMeeting } from './practice.js';
+import { murmur } from './shell/ui.js';
+import { whisperOf } from './lines.js';
 
 /* Cihazın takvim günü ve o anki saati. Saate yalnızca burası bakar. */
 export const today = () => clockOf(Date.now(), new Date().getTimezoneOffset());
@@ -16,15 +18,15 @@ export const today = () => clockOf(Date.now(), new Date().getTimezoneOffset());
 /* Kırık'ın gittiği yerler; İkinci Kitap'ınkiler kitap açılınca anlatılır. */
 const USES = s => (awakeOpen(s) ? `Kostümler, ulti, Demirci'nin ${Object.keys(SHARD_STEPS)[0]}. seviyeden sonraki eşikleri, kırılımlar ve Uyanış onu ister.` : 'Kostümlerini açar ve güçlendirir, ultini yükseltir.');
 
-/* fight(ayarlar): savaşı açar (lobby.js) • visit, persist, onBack: öteki sayfalardaki gibi */
-export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack, log = () => {} }) {
+/* fight(ayarlar): savaşı açar (lobby.js) • geared(): savaş takımı • mark(an): sığınağa dönünce ortak bundan söz eder • visit, persist, onBack: öteki sayfalardaki gibi */
+export function createDuelRoom({ getSave, geared, mark = () => {}, persist, quality, visit, fight, onBack, log = () => {} }) {
   const next = s => (tierOpen(s, s.ayna.gecti) ? s.ayna.gecti : Math.max(0, s.ayna.gecti - 1)); // sıradaki açık kademe, yoksa son geçilen
   const why = (s, i) => (s.enBolum < tierOpensAt(i) * 10 ? `Perde ${tierOpensAt(i)} bitince açılır` : `Önce ${tierOf(i - 1).ad} kademesini yen`);
 
   function open(at = -1) {
     let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
     if (rollDuel(getSave(), today())) persist();
-    visit(show, runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave()))); show();
+    visit(show, runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave()))); show(); murmur(whisperOf(getSave(), 'ayna'));
 
     function show() {
       const s = getSave(), free = tierOpen(s, chosen), t = tierOf(chosen);
@@ -43,13 +45,13 @@ export function createDuelRoom({ getSave, persist, quality, visit, fight, onBack
     log(`düello: ${tierOf(i).ad}`);
     fight({
       title: () => `Ayna Düellosu • ${tierOf(i).ad}`,
-      setup() { const kit = gearOf(getSave()); return { plan: duelPlan(i, kit), kit }; },
+      setup() { const kit = geared(); return { plan: duelPlan(i, kit), kit }; },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', { won: shards, first } = won ? winDuel(s, i, today()) : { won: 0, first: false }, more = won && tierOpen(s, i + 1);
-        s.ayna.kac++; persist(); log(`düello ${tierOf(i).ad} ${won ? `kazanıldı, ${shards} Kırık` : 'kaybedildi'} • ${Math.round(w.time)} sn`);
+        s.ayna.kac++; mark('ayna'); persist(); log(`düello ${tierOf(i).ad} ${won ? `kazanıldı, ${shards} Kırık` : 'kaybedildi'} • ${Math.round(w.time)} sn`);
         const up = more ? [`Sonraki Kademe • ${tierOf(i + 1).ad}`, () => { i++; again(); }, 'kilic'] : null, once = [won ? 'Yeniden Dövüş' : 'Yeniden Dene', again, 'yenile'], list = ['Kademeler', () => leave(open), 'ayna'];
         return {
-          heading: won ? `${tierOf(i).ad} yenildi` : 'Ayna kazandı', record: first ? 'İlk zafer: iki kat Kırık.' : '', gains: shards ? [{ ico: 'kirik', value: shards, label: 'Kırık' }] : [], rows: [],
+          whisper: shards ? whisperOf(s, 'kirik_kaynak') : '', heading: won ? `${tierOf(i).ad} yenildi` : 'Ayna kazandı', record: first ? 'İlk zafer: iki kat Kırık.' : '', gains: shards ? [{ ico: 'kirik', value: shards, label: 'Kırık' }] : [], rows: [],
           note: won && !shards ? 'Bu kademenin bugünkü ödülü bitti. Yarın yeniden öder.' : '', actions: [up, once, list].filter(Boolean)
         };
       }

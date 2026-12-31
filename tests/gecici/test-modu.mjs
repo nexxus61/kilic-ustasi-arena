@@ -1,9 +1,0 @@
-import {open,make,browser} from './game.mjs';
-import assert from 'node:assert/strict';
-const run=async(w,h,i)=>{const g=await open(make(24),{w,h}),p=g.page;await p.waitForSelector('.camp .btn.primary');await p.waitForTimeout(500);const before=JSON.stringify(await g.saved());
-await p.click('[data-k="ayar"]');await p.fill('[data-k="test-bolum"]','777');await p.click('[data-k="test-kahraman-sera"]');await p.click('.card [role=switch]:has-text("Tam güç")');await p.locator('[data-k="test-basla"]').scrollIntoViewIfNeeded();await p.screenshot({path:`/tmp/claude-0/s/056935907531/scratchpad/tm${i}.png`});
-await p.click('[data-k="test-basla"]');await p.waitForTimeout(400);if(await p.locator('.tale').count())await p.keyboard.press('Escape');await p.waitForTimeout(200);assert.match(await p.textContent('.camp'),/Bölüm 777/);assert.match(await p.textContent('.camp'),/Test Modu/);
-await p.click('.camp .btn.primary');await p.waitForSelector('.fight .field');await p.waitForTimeout(800);await p.screenshot({path:`/tmp/claude-0/s/056935907531/scratchpad/tf${i}.png`});assert.equal(JSON.stringify(await g.saved()),before,'kayıt değişti');
-await p.reload();await p.waitForSelector('.camp .btn.primary');assert.match(await p.textContent('.camp'),/Bölüm 21/);await p.click('[data-k="ayar"]');await p.click('[data-k="test-son-affet"]');await p.click('[data-k="test-basla"]');await p.waitForTimeout(400);for(let k=0;k<3&&await p.locator('.tale').count();k++){await p.keyboard.press('Escape');await p.waitForTimeout(200)}assert.match(await p.textContent('.camp'),/Son Mühür/);
-await p.click('[data-k="ayar"]');await p.click('[data-k="test-cik"]');await p.waitForTimeout(300);assert.match(await p.textContent('.camp'),/Bölüm 21/);assert.equal(JSON.stringify(await g.saved()),before);console.log(w,'ok',g.errors)};
-await Promise.all([run(390,844,0),run(320,568,1)]);await browser.close();

@@ -1,25 +1,28 @@
 /* ============================================================================
- * home-screen.js — Ana menü: arenanın kendisi. Ortada talim yapan kahraman, altında yolun neresinde olduğun, büyük savaş
+ * home-screen.js — Ana menü: sığınağın kendisi. Ortada ocak ve orada duranlar, altında yolun neresinde olduğun, büyük savaş
  * düğmesi ve kapılar. Yalnızca DOM kurar; metinleri lobby.js verir.
  * ==========================================================================*/
 import { app, coin, el, keyed, shard, swap, tool } from './ui.js';
 import { icon } from './icons.js';
 import { logo } from './screens.js';
 import { founder } from './showcase-screen.js';
+import { createTalk } from './speech.js';
 
 /* Perdenin on odası: geçilen, sıradaki, kalan; sonuncusu boss. */
 export const steps = (rooms, className = 'steps') => el('span', { className, 'aria-hidden': 'true' }, ...rooms.map((state, i) => el('i', { className: `${state}${i === rooms.length - 1 ? ' boss' : ''}` }, i === rooms.length - 1 && icon('kafa'))));
 
-/* tools: { onGuide, onSound, onSettings } */
-export function showHome({ onGuide, onSound, onSettings }) {
-  const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Kahraman arenanın ortasında kılıç talimi yapıyor' });
+/* loops: Kayıp Döngüler'in adı • onLoops, onGuide, onSound, onSettings: başlık düğmeleri • headOf(kim): konuşanın başının yeri */
+export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf }) {
+  const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Sığınak' });
   const purse = el('div', { className: 'purse' }), sound = keyed(tool('ses', 'Ses', onSound), 'ses'), rank = el('p', { className: 'rank' }), title = el('div', { className: 'crest' }, logo(), rank), camp = el('section', { className: 'camp' });
   const root = el('div', { className: 'home' }, canvas, el('div', { className: 'dusk' }),
-    el('header', { className: 'tools' }, purse, keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
-  app.replaceChildren(root); window.scrollTo(0, 0);
+    el('header', { className: 'tools' }, purse, keyed(tool('dongu', loops, onLoops), 'donguler'), keyed(tool('kitap', 'Nasıl Oynanır', onGuide), 'rehber'), sound, keyed(tool('ayar', 'Ayarlar', onSettings), 'ayar')), title, camp);
+  app.replaceChildren(root); window.scrollTo(0, 0); const talk = createTalk(root, headOf);
   return {
-    canvas,
-    /* Kahraman, başlıkla menünün arasındaki boşluğun ortasında durur. */
+    canvas, talk,
+    /* lobi: sığınağın hâli; başlığın ışığı ona uyar • label, text: ekran okuyucunun duyduğu */
+    refuge({ id, label, atmosphere }) { root.dataset.lobi = id; canvas.setAttribute('aria-label', `${label}. ${atmosphere}`); },
+    /* Sığınaktakiler, başlıkla menünün arasındaki boşlukta durur. */
     inset() {
       const all = root.getBoundingClientRect(), t = title.getBoundingClientRect(), c = camp.getBoundingClientRect(), side = c.left > t.right - 1;
       return side ? { top: t.bottom - all.top, left: 0, right: all.right - c.left, bottom: 0 } : { top: t.bottom - all.top, left: 0, right: 0, bottom: Math.max(0, all.bottom - c.top) };

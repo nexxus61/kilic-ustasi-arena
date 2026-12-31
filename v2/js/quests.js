@@ -3,7 +3,8 @@
  * Görevlerin kuralı core/daily.js'tedir; saate duel-room.js bakar, günü dışarıdan alır.
  * ==========================================================================*/
 import { GROUPS, PRIZE, TASKS, bonusGold, collectDaily, dailyName, joinDaily, readyGold, rollDaily, taskDone, taskGold, taskText } from './core/daily.js';
-import { toast } from './shell/ui.js';
+import { murmur, toast } from './shell/ui.js';
+import { whisperOf } from './lines.js';
 import { questStrip, showQuests } from './shell/quest-screen.js';
 
 const tr = n => n.toLocaleString('tr-TR');
@@ -24,7 +25,7 @@ export function createQuests({ getSave, persist, audio, visit, onBack, today, lo
     persist(); audio.play('altin'); toast(all ? `Bugünün üç görevi de bitti: ${tr(gold)} altın` : `${tr(gold)} altın toplandı`); then();
   }
   function open() {
-    const screen = showQuests({ title: dailyName(getSave()), onBack }); visit(show); show();
+    const screen = showQuests({ title: dailyName(getSave()), onBack }); visit(show); show(); murmur(whisperOf(getSave(), 'gunluk_gorev'));
     function show() {
       turn(); const s = getSave(), list = tasks(), done = list.filter(t => t.done).length, gold = readyGold(s), paid = s.gunluk.alindi.every(Boolean);
       screen.show({

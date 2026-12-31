@@ -6,6 +6,8 @@ import { SHELVES, buyPiece, onShelf, pieceLock, styleOf, titleOf, wearPiece } fr
 import { gearOf } from './core/gear.js';
 import { showShowcase } from './shell/showcase-screen.js';
 import { runStyle, swatch } from './practice.js';
+import { murmur } from './shell/ui.js';
+import { sealShelf, whisperOf } from './lines.js';
 
 const tr = n => n.toLocaleString('tr-TR');
 /* Koşulun kart ve düğme metni */
@@ -16,12 +18,12 @@ export function createShowroom({ getSave, persist, audio, quality, visit, onward
   function open() {
     let kind = 'iz', looked = getSave().vitrin.secili.iz; const screen = showShowcase({ onBack }), faces = {};
     const face = id => (kind === 'unvan' ? null : faces[kind + id] ||= swatch(kind, id, 46));
-    visit(show, runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { ...gearOf(s), style }; } }))); show();
+    visit(show, runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { ...gearOf(s), style }; } }))); show(); murmur(whisperOf(getSave(), 'altin_ekonomi'));
 
     function show() {
       const s = getSave(), { ad, ne, liste } = SHELVES[kind], x = liste[looked], stop = pieceLock(s, kind, looked), worn = s.vitrin.secili[kind] === looked;
       screen.show({
-        gold: s.altin, fight: onward(s), watch: { ad: x.ad, ne: 'Vitrin yalnızca görünüştür: hasarına, canına ve hızına dokunmaz.' }, founder: s.kurucu && kind === 'unvan', title: ad, note: ne,
+        gold: s.altin, seal: sealShelf(s), fight: onward(s), watch: { ad: x.ad, ne: 'Vitrin yalnızca görünüştür: hasarına, canına ve hızına dokunmaz.' }, founder: s.kurucu && kind === 'unvan', title: ad, note: ne,
         tabs: Object.entries(SHELVES).map(([id, t]) => ({ id, ad: t.ad, on: id === kind, run() { kind = id; looked = getSave().vitrin.secili[id]; show(); } })),
         items: onShelf(s, kind).map(([id, p]) => { const lock = pieceLock(s, kind, id), mine = !lock, on = s.vitrin.secili[kind] === id; return { id, face: face(id), ad: p.ad, need: needOf(p), text: on ? 'Takılı' : mine ? 'Senin' : '', price: mine ? 0 : p.altin || 0, worn: on, shut: !mine && !p.altin, on: id === looked, run: () => look(id) }; }),
         pick: { ad: x.ad, why: worn ? 'Takılı.' : leftOf(s, x, stop), text: worn ? 'Takılı' : x.altin ? 'Al ve Tak' : 'Kilitli', price: stop === 'al' || stop === 'altin' ? x.altin : 0, off: stop !== 'al', done: worn, run: buy }

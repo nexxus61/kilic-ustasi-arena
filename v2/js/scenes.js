@@ -2,20 +2,18 @@
  * scenes.js — Sahne Yönetmeni: hikâyenin dört anını ('secim', 'oda', 'temiz', 'lobi') oyuna bağlar, metni data/story'den okur ve
  * görülen sahneyi kayda işler. Hangi sahnenin sırası geldiğini core/story.js söyler. İlerleme sahneden önce yazılmıştır: yarıda kapanan sahne kaybolmaz, yeniden sorulur.
  * ==========================================================================*/
-import { BETRAYAL, ENDINGS, HEROES, LAST_SEAL, LOVER_AT, MEMORIES, NAME, SCENES, THRONE, chooseEnding, chooseHero, cleanName, dueMemory, dueScene, epochOf, namesOf, openMemory, phaseOf, seeScene } from './core/story.js';
+import { BETRAYAL, EMBLEMS, ENDINGS, LAST_SEAL, MEMORIES, NAME, SCENES, THRONE, chooseEnding, chooseHero, cleanName, dueMemory, dueScene, epochOf, nameClash, namesOf, oathState, openMemory, phaseOf, seeScene } from './core/story.js';
 import { chiefAt } from './core/bosses.js';
-import { FIGHTER_KITS } from './core/fighter-kits.js';
-import { kitOf } from './core/forge.js';
-import { styleOf } from './core/showcase.js';
-import { ask, toast } from './shell/ui.js';
-import { showHeroes, showTale } from './shell/scene-screen.js';
-import { runStyle } from './practice.js';
+import { CHOICE, PROLOGUE, clashText, heroCards, wakeText } from './lines.js';
+import { ask } from './shell/ui.js';
+import { showOpening, showTale } from './shell/scene-screen.js';
+import { heroFace } from './refuge.js';
 import { SAHNELER } from '../data/story/sahneler.js';
 import { CAGLAR } from '../data/story/caglar.js';
 import { ANILAR } from '../data/story/anilar.js';
 import { LOBI } from '../data/story/lobi.js';
 
-const ICON = Object.freeze({ alaz: 'korkirigi', sera: 'girdap' }), TITLES = Object.freeze({ ihanet500: 'Büyük Kapı', lobi501: 'Boş Sığınak', yuzlesme750: 'İlk Yüzleşme', final1000: LAST_SEAL });
+const TITLES = Object.freeze({ ihanet500: 'Büyük Kapı', lobi501: 'Boş Sığınak', yuzlesme750: 'İlk Yüzleşme', final1000: LAST_SEAL });
 const mine = (s, x) => !x.icin || x.icin === s.hikaye.seciliKarakter;
 /* Adlar yerine konur, konuşanın adı yazılır. Kahraman seçilmeden ikisinin de adı yoktur; Taht'a ihaneti izlemeden varan, karşısındakini tanımaz. */
 function beats(s, rows, masked = false) {
@@ -31,13 +29,15 @@ export const memoryOf = (s, id) => told(ANILAR.find(x => x.ani === id && mine(s,
 export const unveiled = (s, n) => !!s.hikaye.seciliKarakter && s.hikaye.sahne.ihanet500 && !s.hikaye.kopru && (n === THRONE || s.hikaye.sahne.yuzlesme750);
 export const bossName = (s, chief) => (chief?.sevgili && unveiled(s, chief.no) ? `${chief.no === THRONE ? 'Taçlı ' : ''}${namesOf(s).sevgili}` : chief?.ad || '');
 
-export function createScenes({ getSave, persist, audio, quality, visit, onBack, log = () => {} }) {
+export function createScenes({ getSave, persist, audio, visit, log = () => {} }) {
   let tale = null;
   const toneOf = id => (id === 'ihanet500' ? 'kirik' : id === 'son-affet' ? 'sicak' : getSave().hikaye.kitap === 2 ? 'soguk' : 'sicak');
   function play(id, title, rows, then, more = {}) {
     if (!rows.length) { then(false); return; }
-    log(`sahne: ${id}`); tale = showTale({ tone: toneOf(id), title, beats: beats(getSave(), rows, title === LAST_SEAL && getSave().hikaye.kopru), onStep: () => audio.play('dokun'), ...more, onEnd(skipped) { tale = null; then(skipped); } });
+    log(`sahne: ${id}`); tale = showTale({ tone: toneOf(id), title, seal: sealOf(id), beats: beats(getSave(), rows, title === LAST_SEAL && getSave().hikaye.kopru), onStep: () => audio.play('dokun'), ...more, onEnd(skipped) { tale = null; then(skipped); } });
   }
+  /* İhanet sahnesi mühür kırılırken oynar: tam hâli önceden, kırığı sonrasında görünür. */
+  const sealOf = id => EMBLEMS[id === 'ihanet500' ? 'kirik' : id === 'son-affet' ? 'onarilmis' : oathState(getSave())];
   const seen = id => { if (seeScene(getSave(), id)) persist(true); };
   /* Bir sahneyi oynatır, bitince veya atlanınca görüldü yazar. Final seçim ister; ertelenirse borç kalır. */
   function run(id, then) {
@@ -62,17 +62,19 @@ export function createScenes({ getSave, persist, audio, quality, visit, onBack, 
     if (s.hikaye.seciliKarakter) { seen('acilis'); then(); return; }
     choose(then);
   }
+  /* Açılış: seçim ve ad tek düğmeyle, bir kez mühürlenir; kilidi ekranın kendisi söyler. */
   function choose(then) {
-    const s = getSave(); let looked = 'alaz'; const lines = beats(s, linesOf(s, 'acilis', s.enBolum >= LOVER_AT[0] ? 'gec' : '')).map(b => b.text);
-    const heroes = Object.entries(FIGHTER_KITS).map(([id, k]) => ({ id, ico: ICON[id], ad: k.ad, stil: k.stil, ne: k.ne, pasif: `${k.pasif.ad}: ${k.pasif.ne}` }));
-    const screen = showHeroes({ heroes, picked: looked, most: NAME.max, lines, note: s.enBolum ? 'İlerlemen, altının ve bütün yükseltmelerin aynen kalır; yalnızca dövüş stilin değişir.' : '', onPick(id) { looked = id; audio.play('dokun'); }, onStart: start, onBack });
-    visit(null, runStyle(screen.canvas, quality, () => ({ id: 'iz', tag: looked, kit: () => ({ ...kitOf(getSave().demirci, FIGHTER_KITS[looked]), style: styleOf(getSave()) }) })));
-    async function start(id, typed) {
-      const name = cleanName(typed) || HEROES[id].ad;
-      if (!await ask(`${HEROES[id].ad} olarak mı?`, `Adın ${name} olacak. ${HEROES[HEROES[id].es].ad} sığınakta seni bekleyecek. Bu seçim kalıcıdır, yalnızca ilerlemeyi sıfırlayınca değişir.`, 'Evet, bu benim', 'primary')) return;
-      if (!chooseHero(getSave(), id, typed)) return;
-      seen('acilis'); log(`kahraman: ${id}`); audio.play('ulti_hazir'); then();
-    }
+    visit(null, null, false);
+    showOpening({
+      prologue: PROLOGUE, ...CHOICE, heroes: heroCards().map(h => ({ ...h, face: heroFace(h.id) })), most: NAME.max, onPick: () => audio.play('dokun'),
+      check: (id, typed) => (nameClash(id, typed) ? clashText(id) : typed.trim() && !cleanName(typed) ? `Ad en az ${NAME.min} harf olmalı.` : ''),
+      onStart(id, typed) { if (!chooseHero(getSave(), id, typed)) return; seen('acilis'); log(`kahraman: ${id}`); audio.play('ulti_hazir'); then(); }
+    });
+  }
+  /* Kayıp Döngüler'den yeniden izleme: seçim sormaz, kayda hiçbir şey yazmaz. */
+  function replay(id) {
+    const s = getSave(), rows = [...linesOf(s, id), ...(id === 'final1000' && s.hikaye.finalSecimi ? linesOf(s, id, s.hikaye.finalSecimi) : [])];
+    if (!tale) play(id, TITLES[id], rows, () => {}, { isReplay: true });
   }
   /* 'oda' ve 'temiz': oynanan bölümün anısı ve sahnesi. Yoksa null, savaş beklemeden sürer. */
   function interlude(an, n) {
@@ -92,10 +94,10 @@ export function createScenes({ getSave, persist, audio, quality, visit, onBack, 
     if (id) run(id, () => { then(); menu(then); }); else if (memory) remember(memory, then); // birikmiş anılar üst üste değil, menüye her dönüşte bir tane açılır
   }
   return {
-    gate, interlude, hushed, menu, finale,
+    gate, choose, replay, interlude, hushed, menu, finale,
     active: () => !!tale, skip: () => tale?.skip(), stop() { tale?.close(); tale = null; },
     /* Yenilgi kartının sözü: seni kimin geri çektiği kitapla ve evreyle değişir. */
-    fallen() { const s = getSave(), x = s.hikaye.seciliKarakter && LOBI.find(r => r.evre === phaseOf(s) && r.an === 'yenilgi' && mine(s, r)); if (!x) return ''; const [b] = beats(s, x.satir); return b.ad ? `${b.ad}: ${b.text}` : b.text; },
+    fallen() { const s = getSave(); if (s.hikaye.kitap === 2) return wakeText(s); const x = s.hikaye.seciliKarakter && LOBI.find(r => r.evre === phaseOf(s) && r.an === 'yenilgi' && mine(s, r)); if (!x) return ''; const [b] = beats(s, x.satir); return b.ad ? `${b.ad}: ${b.text}` : b.text; },
     fled() { const [b] = beats(getSave(), linesOf(getSave(), 'yuzlesme750', 'kacis')); return `${b.ad}: ${b.text}`; }
   };
 }

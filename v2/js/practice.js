@@ -10,7 +10,6 @@ import { setState } from './core/combat.js';
 import { areaOf } from './core/ground.js';
 import { createTraps } from './core/traps.js';
 import { kitOf } from './core/forge.js';
-import { FIGHTER_KITS } from './core/fighter-kits.js';
 import { withRules } from './core/mastery.js';
 import { REACTIONS } from './core/runes.js';
 import { isCharm } from './core/charms.js';
@@ -287,7 +286,7 @@ export function portrait(role, size = 56, chief = undefined) {
 }
 /* Kahramanın o kostümle durağan resmi */
 export function likeness(costume, size = 46, who = 'alaz') {
-  const c = plaque(size), g = c.getContext('2d'), z = c.width / 72, kit = kitOf(undefined, FIGHTER_KITS[who] || FIGHTER_KITS.alaz), { hero } = createBattle({ kit: { ...kit, look: { ...kit.look, costume } } });
+  const c = plaque(size), g = c.getContext('2d'), z = c.width / 72, kit = kitOf(undefined, null), { hero } = createBattle({ kit: { ...kit, kahraman: who, look: { ...kit.look, costume } } });
   hero.face = 0.42; sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - 3 * z, c.height / 2 + 13 * z); drawHero(g, hero, 0, 0, true); return c;
 }
 /* Niteliğin mührü */

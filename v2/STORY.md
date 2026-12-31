@@ -1,8 +1,8 @@
 # Kırık Yemin: Kırk Yedinci Döngü — teknik anlatı şartnamesi
 
 Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adlar ve tetikler `js/core/story.js`'te, dövüş stilleri `js/core/fighter-kits.js`'te, metinler `data/story/`'dedir.
-**Yazılan:** iskelet, iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000'in düelloları, kahraman seçimi ve Sahne Yönetmeni (seçim, çağ geçişleri, ihanet, boş sığınak, ilk yüzleşme, dört final, anılar).
-**Yazılmayan:** sahnelerin canlandırması (bugün renk ve sözle oynarlar), sığınağın dolaşılan hâli ve yenilgi dışındaki atışmaları, on iki ipucunun oyunda görünmesi, Yemin'in ulti üstündeki görüntüsü, iki simgenin birleşik mührü, iki özel müzik ve final giysileri.
+**Yazılan:** iskelet, iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000'in düelloları, siyah açılış ve kahraman seçimi, altı hâlli sığınak ve konuşmaları, boss bantları, fısıltılar, Yemin'in ulti üstündeki görünüşü, Kayıp Döngüler ve Son Mühür rafı.
+**Yazılmayan (Faz 4B):** 500, 501, 750 ve 1000'in canlandırması (bugün renk ve sözle oynarlar), kalıcı final ekranları, iki özel müzik ve final giysilerinin üstte görünmesi.
 
 ## Kahramanlar
 
@@ -15,8 +15,9 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 - **Seçilmeyen kahraman Sevgili'dir** (`HEROES[id].es`): sığınaktaki ortak, 500'deki ihanet, 750 ve 1000'deki rakip. Dövüşürken kendi stilini kullanır.
 - **Ad.** Varsayılan adların tek yeri `HEROES`'tur. Oyuncu yalnızca kendi kahramanına, yalnızca seçerken ad yazabilir (2–20 karakter). `chooseHero` seçimi ve adı birlikte kilitler; adsız başlayan da
   sonradan yazamaz. Sevgili'nin adı hep varsayılandır. Ekranda ad `namesOf` ile okunur ve yalnızca `textContent` ile basılır.
-- **Mühür.** İki simge aynı merkezde üst üste gelince tek çizgi eksilmeden **Tam Tutulma Mührü** olur: yıldız, girdabın boş ortasını tam doldurur. İkisi ayrı ayrı ve birleşik olarak aynı çizim verisinden
-  çizilir; birleşik hâl için üçüncü bir çizim yapılmaz. 400'den sonra mühürde kızıl çatlak yanar, 500'de ikiye yarılır, 501'den sonra eksik yarının yeri karanlık kalır.
+- **Beş simge** (`EMBLEMS`, dosyaları `assets/emblems/`): kahramanların kendi simgeleri `kor-kirigi` ve `gumus-girdap`; yeminin üç hâli `tam-tutulma`, `kirik-yemin`, `onarilmis-yemin`. Sayfa, tuval, sahne ve ulti aynı
+  dosyayı `shell/emblem.js`'ten alır; hangi hâlin görüneceğini `oathState` söyler. İhanet izlenmeden simge kırılmaz.
+- **Ortağının adı alınamaz** (`nameClash`): büyük küçük harf ve boşluk farkı kaçış yolu değildir. Kendi kahramanının adı yazılabilir.
 
 ## Ortak denge çerçevesi
 
@@ -29,8 +30,8 @@ Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adla
 | DÖN'ün toplam hasarı, bekleyişi ve menzili | Alaz tek tur ve iter; Sera iki tur, itmez (`tur`) |
 | Üç seçmeli ulti, hazırlığı ve yükseltmeleri | Pasif, ultinin üst kimliği (Yemin), kılıç, iz, ses |
 
-- **Savaşa giriş.** Seçilen kahramanın kontratını `gear.js` → `kitOf` takıma çevirir. Kahraman seçilmemişse ortak kit kullanılır ve hiçbir sayı değişmez. Seçim ilk savaştan önce bir kez sorulur
-  (`scenes.js` → `gate`); eski kayıt da kaldığı yerden önce seçer, 750'yi geçmişse karşılayan metin buna göre değişir. Motor Odası'ndaki anahtar yalnızca kaydın kopyasında dener.
+- **Savaşa giriş.** Seçilen kahramanın kontratını `gear.js` → `kitOf` takıma çevirir. Kahraman seçilmemişse ortak kit kullanılır ve hiçbir sayı değişmez. Seçim oyunun ilk ekranında, siyah açılıştan sonra bir kez
+  sorulur (`scenes.js` → `choose`) ve kilidi ekranın kendisi söyler. Hikâyeden önceki sürümden kalan, ilerlemiş ama kahramansız kayıt (`stranded`) saklanır ve yol baştan başlar. Motor Odası'ndaki anahtar yalnızca kaydın kopyasında dener.
 - **Ortak ölçü.** Ulti, rün, tılsım, kostüm, kırılım, uyanış ve pasif darbeleri `kit.base` ile büyür; kahramanın kendi ilk savuruşuyla değil. `base` iki kahramanda da aynıdır.
 - **Bitirici.** "Üçüncü savuruş" diye bir kural yoktur: `isComboFinisher(kit, adım)` Alaz'da ikinci, Sera'da üçüncü savuruşu söyler. İsabet veya bitirici başına işleyen her şey `kit.pay` ile çarpılır,
   seri vuran da ağır vuran da saniyede aynı karşılığı alır.
@@ -55,9 +56,9 @@ Oyuncu üç ultiden (Kılıç Fırtınası, Yargı, Sığınak) birini seçer; Y
 | Ad (Alaz / Sera) | Tutulma Yarığı / Gümüş Kafes | Yalnız Kor / Çatlak Hilal |
 | Renk | İki simgenin rengi birlikte | Karanlık kor / soğuk mavi-gümüş |
 
-- **`oathOf(kahraman, kitap, ulti)`** ekranın okuyacağı her şeyi verir. Yemin'in adı üstte, seçilen ultinin adı altta görünür.
+- **`oathOf(kahraman, kitap, ulti, durum)`** kimliği, `lines.js` → `oathText` ekranın sözünü ve simgesini verir. Paketteki üç giysi üç ultiye oturur. Yemin affedilince **Onarılmış Yemin** olur ve gölge geri döner.
 - **Gölge görüntüdür:** vurmaz, süreyi uzatmaz, uyarıları örtmez. Kaybolması gücü düşürmez, yalnızlığı gösterir.
-- **501'de ilk ulti** açıklanmaz: bildirim ve ipucu metni çıkmaz, yanında kimsenin olmadığını oyuncu kendisi görür.
+- **501'de ilk ulti** açıklanmaz: bildirim ve ipucu metni çıkmaz, yanında kimsenin olmadığını oyuncu kendisi görür. `yalnizUlti` bunu bir kez yazar; sonraki ultiler adıyla anılır.
 - **Kitaba bağlıdır**, oynanan bölüme değil: ihanetten sonra eski bir bölüm yeniden oynanınca da Kırık Yemin'dir.
 
 ## Yol: iki kitap, on çağ
@@ -117,7 +118,13 @@ Canvas 2D ve CSS; her sahne kısa, **atlanabilir**, yeniden izlenebilir ve bir k
 **Anılar** (`MEMORIES`) çağın büyük bossundan sonra açılır: 550 kendi el yazın, 650 Döngü 1, 700 Döngü 14, 850 Döngü 32, 900 Döngü 41. Belge Döngüler için yalnızca çağı söyler; bölümler öneridir.
 Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 
-**Sığınağın evreleri** (`phaseOf`): 1–150 flört, 151–350 dil sürçmeleri, 351–500 gizli veda, ihanetten sonra boş sığınak ve yankılar.
+**Sığınak** ana menünün kendisidir (`refuge.js`, `view/sanctuary.js`). Altı hâli vardır (`LOBBIES`): `sicak`, `bos` ve finalle gelen `final_affet`, `final_infaz`, `final_muhurle`, `final_reddet`.
+
+- **Evreler** (`phaseOf`): 1–150 flört, 151–350 dil sürçmeleri, 351–500 gizli veda, ihanetten sonra boş sığınak ve yankılar.
+- **Konuşma** (`lines.js` → `speak`): Demirci, kostüm, yenilgi ve Ayna'dan dönünce o anın sözü; yoksa 3–5 odada bir boşta söz. Havuz bitmeden aynı söz gelmez (`sohbet`).
+- **Boss bantları.** On yedi büyük boss girişte ve düşerken ince bir bantta konuşur, savaş durmaz. 500, 750 ve 1000 bantsızdır: onlar sahnelidir.
+- **Fısıltılar.** On iki sistemin her sayfasında, başlığın altında tek ince satır: 300'den önce, 300–500 ve 501'den sonra başka söyler.
+- **Kayıp Döngüler.** Başlıktaki düğme; on anı kırığı (`SHARDS`, eşikleri 550–960) ve bir kez izlenmiş sahneler. Kilitli kırık yalnızca eşiğini gösterir. Yeniden izlenen sahne (`isReplay`) sormaz ve kayda yazmaz.
 
 ## Final
 
@@ -141,17 +148,17 @@ vuruşu öteki bosslar gibi önce uyarır; yardımcı çağırmaz.
 
 | Kimlik | Final | Unvan | Giysi |
 |---|---|---|---|
-| `affet` | Kırk Sekizinci Şafak | Merhametli Çelik | Şafak Yemini |
-| `infaz` | Kısas | Yalnız Hükümdar | Kısas Tacı |
-| `muhurle` | Tersine Döngü | Soğuk Adalet | Çember Gardiyanı |
-| `reddet` | Mühür Kıran | Mühür Kıran | Özgür Kılıç |
+| `affet` | Kırk Sekizinci Şafak | Merhametli Çelik | Altın Çatlak Zırhı |
+| `infaz` | Kısas | Yalnız Hükümdar | Kızıl İnfaz Pelerini |
+| `muhurle` | Tersine Döngü | Soğuk Adalet | Obsidyen Gardiyan Zırhı |
+| `reddet` | Mühür Kıran | Mühür Kıran | Kül ve Hiçlik Örtüsü |
 
 **Son Mühür rafı (kilitli).** Ödüller Vitrin'de, standart parçalardan ayrı ve en altta duran tek bir prestij rafındadır: **"Kırk Yedinci Döngü — Son Mühür"** (`LAST_SEAL`). `endingShelf(kayıt)` dört satırı verir:
 
 - Seçilen yolun giysisi ve unvanı açılır, **"Mühürlendi"** damgasıyla parlar (`muhurlendi`).
 - Öteki üçü siluet olarak, **"Seçilmeyen Yol"** adıyla kalıcı kilitlidir (`secilmeyen`). Altınla, Kırık'la veya görevle açılmaz.
 - Seçimden önce raf görünmez: finalleri önceden ele vermez.
-- Ödüller yalnızca görünüştür, güç vermez. Bugün unvan Vitrin'e gelir (`SHELVES.unvan`, `final` koşuluyla); giysi yazılmadı.
+- Ödüller yalnızca görünüştür, güç vermez. Unvan Vitrin'e gelir (`SHELVES.unvan`, `final` koşuluyla); giysi rafta durur, üstte görünüşü Faz 4B'dedir.
 
 ## On iki ipucu
 
@@ -180,24 +187,27 @@ seciliKarakter    null | 'alaz' | 'sera'      null: henüz seçilmedi
 oyuncuAdi         '' veya 2–20 karakter       '': varsayılan ad
 oyuncuAdiKilitli  true: seçim ve ad artık değişmez
 kitap             1 | 2
-lobiDurumu        'sicak' | 'bos'             her zaman kitapla birlikte değişir
+lobiDurumu        'sicak' | 'bos' | 'final_…'  kitapla, sonra finalle değişir
 acilanAnilar      [açılan anılar]
 finalSecimi       null | 'affet' | 'infaz' | 'muhurle' | 'reddet'
 kopru             true: 501'e ihanet sahnesi izlenmeden geçildi, sahne borçtur
 ihanetGecildi     true: 500 zaferi kazanıldı, İkinci Kitap açık
 ilkYuzlesmeGecildi  true: 750 zaferi kazanıldı
 sahne             { sahne: görüldü mü }       ihanet500: 500/501 geçişi • lobi501: sığınağın ilk dönüşümü
+sohbet            { duyulan, kalan }            söylenmiş sözler • boşta söze kalan oda
+yalnizUlti        true: Kırık Yemin'in ilk ultisi basıldı, artık adı anılır
 dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi }   hepsi 0…1, ornek: ölçülen bölüm sayısı
 ```
 
-- Şema 6 ve öncesi hikâyesiz gelir: ilerleme aynen kalır, kahraman ilk savaştan önce sorulur.
+- Şema 6 ve öncesi hikâyesiz gelir. İlerlemişse kahramansız kalamaz: kayıt saklanır, yol baştan başlar (`main.js`).
 - Yolun yetişmediği kitap, sahne, anı ve final onarımda düşer. 500'ü geçmiş her kayıt İkinci Kitap'tadır; ihaneti görmemiş olanda `kopru` yanar.
 - **Cinsiyet ayrı alan değildir:** seçilen kahramandan okunur (`HEROES[id].cinsiyet`), kayıtta ikisi ayrışamaz.
 - **Admin önizlemesi.** `previewStory(kayıt, bölüm, kahraman)` o bölüme gelinmiş gibi bir kopya kurar: öncekiler görülmüş, o bölümün sahnesi bekler. `storyOf(kayıt)` Hikâye Durumu ekranının özetidir. Kopya hiçbir zaman saklanmaz.
 
 ## Metin ve müzik
 
-- **Metin** `data/story/` altında, biçimi `sema.js`'te. Çekirdeğe metin yazılmaz, metin dosyası kod taşımaz. Sistem ile ipucu aynı kimliği kullanır.
+- **Metin** `data/story/` altındadır; çekirdeğe metin yazılmaz, metin dosyası kod taşımaz. Hikâye paketinin beş JSON'u kaynaktır, oyun ondan üretilen `paket.js`'i okur: `node tests/v2.paket.mjs > v2/data/story/paket.js`.
+  Paketi yalnızca `lines.js` okur. Eski havuzların biçimi `sema.js`'tedir.
 - **Müzik** yalnızca iki andır (`MUSIC`); kuralları `assets/audio/README.md`'dedir.
 
 ## Dilimler
@@ -206,10 +216,10 @@ dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi
 |---|---|---|
 | 0 | Bu belge, kayıt alanları, dövüş kontratı, metin ve müzik klasörleri | Bitti |
 | 1 | Tek stille savaş çekirdeği, kiting çözümü, yeni Ayna | Bitti |
-| 2 | Karakter seçimi, ikinci stil, iki simge | Bitti; iki kahramanın ayrı görünüşü ve birleşik mühür kaldı |
-| 3 | Sığınak konuşmaları ve on iki ipucu | Yenilgi sözleri bitti; ötekiler kaldı |
+| 2 | Karakter seçimi, ikinci stil, beş simge | Bitti |
+| 3 | Sığınak, konuşmalar, bantlar, fısıltılar, Yemin, Kayıp Döngüler | Bitti |
 | 4 | 500, 501, Yasak Ocak ve Takip İzleri | Bitti; canlandırma ve müzik kaldı |
-| 5 | Anılar, 750, 1000, dört final ve ödülleri | Bitti; giysiler kaldı |
+| 5 | Anılar, 750, 1000, dört final ve Son Mühür rafı | Bitti; sinematikler, kalıcı final ekranları ve giysinin üstte görünmesi kaldı |
 
 ## Açık düğümler
 

@@ -5,7 +5,8 @@ import { CORE, DEEP, MAX_LEVEL, PARTS, STAMP_AT, WEIGHTS, blocked, capOf, opensA
 import { COST, EMBERS, EMBER_PARTS, TIERS, emberBlocked, emberOpen, forgeEmber, forgeName, setEmber, shardsLeft } from './core/embers.js';
 import { BRANCHES, BRANCH_MAX, GATES, MASTERY, POINTS, gateOpen, givePoint, pointAct, pointsLeft, pointsOf, setRule, spentPoints, takeBack, unchosen } from './core/mastery.js';
 import { gearOf, plainOf } from './core/gear.js';
-import { ask, toast } from './shell/ui.js';
+import { ask, murmur, toast } from './shell/ui.js';
+import { whisperOf } from './lines.js';
 import { showForge } from './shell/forge-screen.js';
 import { showMastery } from './shell/mastery-screen.js';
 import { runAnvil, runDemo } from './practice.js';
@@ -13,14 +14,14 @@ import { runAnvil, runDemo } from './practice.js';
 const tr = n => n.toLocaleString('tr-TR'), secs = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(r => [r.id, { ...r, branch: b }])));
 
-/* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü */
-export function createWorkshop({ getSave, persist, audio, quality, visit, onward, onBack }) {
+/* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • mark(an): sığınağa dönünce ortak bundan söz eder • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü */
+export function createWorkshop({ getSave, mark = () => {}, persist, audio, quality, visit, onward, onBack }) {
   /* ==================== DEMİRCİ ==================== */
   const cracks = s => (emberOpen(s) ? EMBER_PARTS.filter(p => !emberBlocked(s, p)).length : 0), idle = s => EMBER_PARTS.some(p => s.kirilim.kademe[p] && !s.kirilim.secim[p]);
   const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length + cracks(s);
   function openForge() {
     const screen = showForge({ title: forgeName(getSave()), onBack }), stop = runAnvil(screen.canvas, () => ({ ...gearOf(getSave()), kitap: getSave().hikaye.kitap }));
-    visit(show, stop); show();
+    visit(show, stop); show(); murmur(whisperOf(getSave(), 'demirci'));
 
     function show() {
       const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d), melt = shardsIn(d);
@@ -36,7 +37,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
           return {
             id, ico: id, ad: p.ad, ne: p.ne, level, max: { 0: CORE, [CORE]: DEEP, [DEEP]: MAX_LEVEL }[from], from, cap, now: p.etki(level), next: level < MAX_LEVEL ? p.etki(level + 1) : '', price, shards, blocked: stop,
             why: stop === 'son' ? 'Ocağın son közü' : stop === 'kilit' ? `Bölüm ${opensAt(level + 1)} açılınca` : stop === 'altin' ? `${tr(price - s.altin)} altın daha gerekiyor.` : stop === 'kirik' ? `${shards - s.kirik} Kırık daha gerekiyor. Kırık, Ayna Düellosu'ndan gelir.` : '',
-            run: () => change(upgrade(s, id), 'dovme'),
+            run() { const ok = upgrade(s, id); if (ok) mark('demirci'); change(ok, 'dovme'); },
             stamps: { open: level >= STAMP_AT, text: `Seviye ${STAMP_AT} olunca iki damgadan birini seçersin: ${p.damga.map(x => x.ad).join(' veya ')}.`, list: p.damga.map(x => ({ id: x.id, ad: x.ad, ne: x.ne, on: d.damga[id] === x.id, run: () => change(setStamp(s, id, x.id), 'kritik') })) },
             ember: emberOpen(s) ? fracture(s, id, change) : null
           };
@@ -64,7 +65,7 @@ export function createWorkshop({ getSave, persist, audio, quality, visit, onward
     let tab = BRANCHES.find(b => waits(s0, b)) || BRANCHES[0], watched = pickOf(tab); // seçim bekleyen hamle öne gelir
     const screen = showMastery({ onBack });
     visit(show, runDemo(screen.canvas, quality, () => ({ id: watched, kit: () => plainOf(getSave()) }), on => screen.pass(on ? RULE[watched].ad : 'Kuralsız', on)));
-    show();
+    show(); murmur(whisperOf(getSave(), 'ustalik'));
 
     function show() {
       const s = getSave(), m = s.ustalik, left = pointsLeft(s), all = pointsOf(s.enBolum), { ad: name, etki, kat } = MASTERY[tab], n = m.puan[tab], full = n >= BRANCH_MAX;
