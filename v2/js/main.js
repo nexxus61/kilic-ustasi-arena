@@ -128,7 +128,7 @@ async function startShell(userId) {
   }
   function flipAdmin(on) { store.settings.set('admin', on); if (on) startAdmin(); else { admin?.stop(); admin = null; } }
   function openSettingsPage() {
-    panel = openSettings({ kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, test: testPanel(), admin: ADMIN_MODE ? { on: store.settings.get('admin') !== false, flip: flipAdmin } : null, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
+    panel = openSettings({ getSave: () => save, kit: () => plainOf(save), quality, audio, feel, saveState, version: V2_VERSION, old: true, onBack: lobby.open, test: testPanel(), admin: ADMIN_MODE ? { on: store.settings.get('admin') !== false, flip: flipAdmin } : null, actions: { atlas: openAtlas, restart, remove, readLog: () => log.read(20) }, log: text => log.write('kalite', text) });
     lobby.visit(null, () => { panel?.stop(); panel = null; });
   }
   async function remove() {

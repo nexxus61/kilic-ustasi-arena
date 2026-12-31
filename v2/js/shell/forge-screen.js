@@ -1,12 +1,12 @@
 /* ============================================================================
- * forge-screen.js — Demirci ve Yasak Ocak: örste savrulan kılıç, takımın sayıları, ağırlık, beş parça ve kırılımları.
+ * forge-screen.js — Demirci ve Yasak Ocak: örsün başındaki canlı sahne (telefonda üstte kalır, çekiç düğmeye bastıkça iner), takımın sayıları, ağırlık, beş parça ve kırılımları.
  * ==========================================================================*/
 import { button, coin, el, ember, keyed, line, off, page, pickable, shard, swap } from './ui.js';
 import { icon } from './icons.js';
 
 export function showForge({ title, onBack }) {
-  const canvas = el('canvas', { className: 'anvil', role: 'img', 'aria-label': 'Kılıcının şu anki hâli' }), stats = el('dl', { className: 'kit' }), weight = el('div', { className: 'weight' }), parts = el('div', { className: 'parts' }), go = el('div', { className: 'go' });
-  const purse = page('forge', title, onBack, el('div', { className: 'side' }, el('section', { className: 'card' }, canvas, stats, weight), go), parts);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Örsün başı: kılıcın dövülüyor' }), stats = el('dl', { className: 'kit' }), weight = el('div', { className: 'weight' }), parts = el('div', { className: 'parts' }), go = el('div', { className: 'go' });
+  const purse = page('forge', title, onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas)), el('section', { className: 'card' }, stats, weight), go), parts);
   return {
     canvas,
     /* v: { gold, embers: Çatlak Özü (null: ocak yanmıyor), shards, stats: [[ad, değer]], fight: { text, run }, weights: [{ id, ad, ne, on, run }], refund: { text, run } | null,

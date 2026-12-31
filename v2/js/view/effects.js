@@ -9,16 +9,19 @@ import { GUISE } from '../core/costumes.js';
 import { INK } from './auras.js';
 import { GLOW } from './surges.js';
 import { SPARK } from './styles.js';
+import { glint } from './trails.js';
 
-const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24;
-const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'];
+const MAX = 260, RINGS = 16, WORDS = 16, COINS = 24, CUTS = 10, STARS = 10, HAZE = 26, SCARS = 10;
+const WARM = ['#fff3c4', '#ffd166', '#ff9d3c'], COLD = ['#ffffff', '#bfe4ff', '#7cc4ff'], DUST = ['#8d8290', '#a89ba6', '#6f6672'], WOUND = ['#ffffff', '#ff8a75', '#ff4b3a'], SILVER = ['#ffffff', '#e6f2ff', '#a9d8f0'];
 const SKIN = { hamleci: ['#c9774a', '#b4562a', '#efe2c6'], okcu: ['#3c8557', '#2f6b45', '#d8ffcf'], kalkanli: ['#5b6f99', '#4d7fc4', '#dbe8ff'], bekci: ['#8d93a6', '#5d3f4d', '#f5c451'], mizrakci: ['#3f7f94', '#2c5a6b', '#e6f3f5'], davulcu: ['#b98a3e', '#7a4a86', '#f3e3bb'], akinci: ['#8e8f9a', '#4a4652', '#ded6c4'], kancaci: ['#8a7a4a', '#5a4a2c', '#dfe6ee'], havanci: ['#8a5668', '#4c5466', '#ffb347'], ayna: ['#d9c8ff', '#8a63d2', '#4a3a78'] }, GOLD = ['#fff3c4', '#ffd166', '#f5a524'], HEAL = ['#e2ffe9', '#86e3a6', '#4fb877'], VOLT = ['#ffffff', '#fff3b0', '#ffe478'], FIRE = ['#fff0b8', '#ffb347', '#ff6a2a'], CRIMSON = ['#ffd9d0', '#ff5a4a', '#d3202b'];
 
+const LAYERS = [[1.6, null], [0.6, '#ffffff']], ASH = ['#4a4050', '#6a5f70', '#2c2632'], BLAZE = ['#fff6d0', '#ffc64a', '#ff7a2a'], QUIET = new Set(['koz', 'firtina', 'kostum', 'kirilim', 'uyanis', 'pasif', 'tuzak', 'rakip']); // kendi vuruşun olmayan darbeler
 const RUNE = Object.fromEntries(Object.entries(INK).map(([id, c]) => [id, ['#ffffff', `rgb(${c})`, `rgb(${c})`]])), UPPER = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [id, r.ad.toLocaleUpperCase('tr-TR')]));
 
 export function createEffects() {
   const bits = Array.from({ length: MAX }, () => ({ life: 0 })), rings = Array.from({ length: RINGS }, () => ({ life: 0 })), words = Array.from({ length: WORDS }, () => ({ life: 0 })), coins = Array.from({ length: COINS }, () => ({ on: false }));
-  let spark = null, nb = 0, nr = 0, nw = 0, nc = 0, limit = MAX, dense = 1;
+  const cuts = Array.from({ length: CUTS }, () => ({ life: 0 })), stars = Array.from({ length: STARS }, () => ({ life: 0 })), haze = Array.from({ length: HAZE }, () => ({ life: 0 })), scars = Array.from({ length: SCARS }, () => ({ life: 0 }));
+  let hot = true, cn = 0, sn = 0, hn = 0, ln = 0, spark = null, nb = 0, nr = 0, nw = 0, nc = 0, limit = MAX, dense = 1;
 
   function burst(n, x, y, { a = 0, spread = TAU, speed = 240, size = 3, life = 0.35, colors = WARM, line = false, drag = 5 }) {
     for (let i = Math.round(n * dense); i > 0; i--) {
@@ -28,6 +31,11 @@ export function createEffects() {
   }
   function ring(x, y, from, to, life, color, width = 5) { Object.assign(rings[nr = (nr + 1) % RINGS], { x, y, from, to, life, full: life, color, width }); }
   function word(x, y, text, color, size = 20, life = 0.85) { Object.assign(words[nw = (nw + 1) % WORDS], { x, y, text, color, size, life, full: life }); }
+  /* Kesik: kılıcın geçtiği yönde bir an parlayan ince ışık. Yıldız: çarpma noktası. Duman: yavaş büyüyen toz. Yarık: yerde kalan iz. */
+  function cut(x, y, a, len, wide, color, life = 0.16) { Object.assign(cuts[cn = (cn + 1) % CUTS], { x, y, a, len, wide, color, life, full: life }); }
+  function star(x, y, r, color, life = 0.14) { Object.assign(stars[sn = (sn + 1) % STARS], { x, y, r, color, life, full: life, a: Math.random() * TAU }); }
+  function puff(n, x, y, size, spread, colors = DUST, life = 0.6) { if (dense < 0.5) return; for (let i = Math.round(n * dense); i > 0; i--) { const a = Math.random() * TAU, v = spread * (0.4 + Math.random()), full = life * (0.7 + Math.random() * 0.6); Object.assign(haze[hn = (hn + 1) % HAZE], { x: x + Math.cos(a) * size * 0.4, y: y + Math.sin(a) * size * 0.3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 16, size: size * (0.7 + Math.random() * 0.6), color: colors[Math.random() * colors.length | 0], life: full, full }); } }
+  function scar(x, y, r, color, life = 1.6) { const s = scars[ln = (ln + 1) % SCARS]; Object.assign(s, { x, y, r, color, life, full: life }); s.n = 6; for (let i = 0; i < 6; i++) { s[i] = i * TAU / 6 + (Math.random() - 0.5) * 0.7; s[i + 6] = 0.6 + Math.random() * 0.5; s[i + 12] = (Math.random() - 0.5) * 0.6; } }
   /* Altın yerde bekler, oda temizlenince kahramana akar: temizlemeden çıkan toplayamaz. */
   function drop(n, x, y) { for (let i = Math.min(8, Math.ceil(n / 3)); i > 0; i--) { const a = Math.random() * TAU, v = 60 + Math.random() * 130; Object.assign(coins[nc = (nc + 1) % COINS], { on: true, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, home: false, t: Math.random() * 6 }); } }
 
@@ -42,30 +50,34 @@ export function createEffects() {
     sur(e) { ring(e.x, e.y, 26, e.r, 0.32, '158,200,255', 11); burst(20, e.x, e.y, { speed: 460, line: true, size: 3, life: 0.4, colors: COLD }); word(e.x, e.y - 84, 'KARŞI DARBE', '#bfe4ff', 18, 0.9); }
   };
   const ON = {
-    isabet(e) { burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
+    isabet(e) {
+      const mine = !QUIET.has(e.kind), pal = mine ? (hot ? BLAZE : SILVER) : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : COLD, y = e.y - 10, big = e.crit ? 1.5 : e.heavy ? 1.25 : 1;
+      if (mine) { cut(e.x, y, e.a + Math.PI / 2 + (Math.random() - 0.5) * 0.7, 40 * big, (hot ? 6 : 3.6) * big, pal[1]); if (e.crit || e.heavy) cut(e.x, y, e.a + Math.PI / 2 + (hot ? 1.1 : -1), 34 * big, 3.4 * big, pal[0], 0.2); star(e.x, y, 15 * big, pal[0], 0.13); burst(e.heavy ? 7 : 4, e.x, y, { a: e.a, spread: 1.1, speed: e.heavy ? 560 : 430, line: true, size: 3, life: 0.26, colors: pal }); if (e.heavy) puff(4, e.x, e.y + 8, 9, 60); }
+      burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : mine ? pal : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
       word(e.x + (Math.random() - 0.5) * 26, e.y - 30 - Math.random() * 10, e.crit ? `${Math.round(e.dmg)}!` : `${Math.round(e.dmg)}`, e.crit ? '#ffd166' : '#f3ece2', e.crit ? 24 : 15, e.crit ? 0.8 : 0.5); },
-    blok(e) { burst(9, e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { a: e.a, spread: 1.9, speed: 340, line: true, size: 2.4, colors: COLD }); ring(e.x + Math.cos(e.a) * 22, e.y + Math.sin(e.a) * 22, 4, 26, 0.16, '191,228,255', 4); },
-    kalkan_kir(e) { burst(26, e.x + Math.cos(e.a) * 20, e.y + Math.sin(e.a) * 20, { a: e.a, spread: 3, speed: 380, size: 5, life: 0.6, colors: SKIN.kalkanli }); ring(e.x, e.y, 14, 90, 0.35, '191,228,255', 8); word(e.x, e.y - 46, 'KALKAN KIRILDI', '#bfe4ff', 19); },
+    blok(e) { star(e.x + Math.cos(e.a) * 24, e.y - 8 + Math.sin(e.a) * 24, 20, '#e8f4ff', 0.16); burst(9, e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { a: e.a, spread: 1.9, speed: 340, line: true, size: 2.4, colors: COLD }); ring(e.x + Math.cos(e.a) * 22, e.y + Math.sin(e.a) * 22, 4, 26, 0.16, '191,228,255', 4); },
+    kalkan_kir(e) { star(e.x, e.y - 8, 34, '#e8f4ff', 0.2); puff(6, e.x, e.y, 13, 90); burst(26, e.x + Math.cos(e.a) * 20, e.y + Math.sin(e.a) * 20, { a: e.a, spread: 3, speed: 380, size: 5, life: 0.6, colors: SKIN.kalkanli }); ring(e.x, e.y, 14, 90, 0.35, '191,228,255', 8); word(e.x, e.y - 46, 'KALKAN KIRILDI', '#bfe4ff', 19); },
     sersem(e) { ring(e.x, e.y, 10, 54, 0.28, '255,228,92'); },
-    duvar(e) { burst(18, e.x, e.y, { speed: 260, size: 5, life: 0.5, colors: DUST }); word(e.x, e.y - 42, 'DUVARA ÇARPTI', '#ffe45c', 17); },
+    duvar(e) { puff(7, e.x, e.y, 14, 90); scar(e.x, e.y, 30, '40,32,44'); burst(18, e.x, e.y, { speed: 260, size: 5, life: 0.5, colors: DUST }); word(e.x, e.y - 42, 'DUVARA ÇARPTI', '#ffe45c', 17); },
     olum(e) {
+      star(e.x, e.y - 8, e.boss ? 90 : 26, '#fff6dc', e.boss ? 0.4 : 0.18); puff(e.boss ? 16 : 6, e.x, e.y, e.boss ? 30 : 14, e.boss ? 150 : 80, ASH, e.boss ? 1.3 : 0.75); if (e.boss) { scar(e.x, e.y, 120, '30,22,34', 3); for (let i = 0; i < 5; i++) cut(e.x, e.y - 14, i * 1.26 + 0.4, 130, 5, '#fff0c8', 0.36); }
       burst(e.boss ? 70 : 24, e.x, e.y, { speed: e.boss ? 520 : 330, size: e.boss ? 7 : 5, life: e.boss ? 1 : 0.6, colors: SKIN[ROLES[e.role].soy || e.role] }); ring(e.x, e.y, 10, e.boss ? 240 : 78, e.boss ? 0.6 : 0.32, '255,220,170', e.boss ? 12 : 6);
       if (e.gold) drop(e.gold, e.x, e.y);
     },
     temiz(e) { for (const c of coins) c.home = c.on; if (e.gold) word(e.x, e.y - 52, `+${e.gold} altın`, '#ffd166', 22, 1.3); },
     oda() { for (const c of coins) c.on = false; },
-    cakil(e) { burst(34, e.x, e.y, { speed: 400, size: 6, life: 0.6, colors: DUST }); ring(e.x, e.y, 20, e.r + 14, 0.3, '255,190,150', 10); },
-    halka(e) { burst(24, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: DUST }); },
+    cakil(e) { puff(10, e.x, e.y, 20, 150); scar(e.x, e.y, e.r * 0.8, '24,16,26', 2); burst(34, e.x, e.y, { speed: 400, size: 6, life: 0.6, colors: DUST }); ring(e.x, e.y, 20, e.r + 14, 0.3, '255,190,150', 10); },
+    halka(e) { puff(8, e.x, e.y, 18, 160); scar(e.x, e.y, 46, '24,16,26', 1.8); burst(24, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: DUST }); },
     /* Çekiş: zincirin gerildiği yön boyunca kısa çizgiler. */
     cekti(e) { burst(12, e.x, e.y, { a: e.a, spread: 0.7, speed: 460, line: true, size: 2.8, life: 0.35, colors: COLD }); word(e.x, e.y - 44, 'ÇEKTİ', '#ffd2a8', 18, 0.8); },
-    yarik(e) { for (let d = 60; d <= e.len; d += 74) burst(4, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { speed: 210, size: 5, life: 0.5, colors: DUST }); },
+    yarik(e) { for (let d = 60; d <= e.len; d += 148) puff(2, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, 13, 50); for (let d = 60; d <= e.len; d += 74) burst(4, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, { speed: 210, size: 5, life: 0.5, colors: DUST }); },
     ofke(e) { ring(e.x, e.y, 30, 210, 0.55, '255,90,54', 12); burst(40, e.x, e.y, { speed: 420, size: 5, life: 0.7, colors: WOUND }); word(e.x, e.y - 74, 'ÖFKELENDİ', '#ff8a5c', 24, 1.4); },
     davul(e) { ring(e.x, e.y, 26, e.r, 0.7, '233,196,120', 3); ring(e.x, e.y, 14, 60, 0.3, '255,226,160', 5); },
     kizdi(e) { ring(e.x, e.y, 16, 74, 0.35, '255,170,92', 6); word(e.x, e.y - 44, 'ÖFKELENDİ', '#ffb07a', 16, 0.9); },
     siper_dustu(e) { ring(e.x, e.y, 34, 62, 0.3, '191,228,255', 5); word(e.x, e.y - 44, 'SİPER DÜŞTÜ', '#bfe4ff', 16, 0.8); },
     cagri(e) { ring(e.x, e.y, 30, 150, 0.45, '255,214,120', 8); word(e.x, e.y - 98, 'YARDIM ÇAĞIRDI', '#ffd166', 18, 1.2); },
-    yara(e) { burst(16, e.x, e.y, { a: e.a, spread: 2.4, speed: 340, size: 3.4, colors: WOUND }); ring(e.x, e.y, 10, 60, 0.25, '255,90,70', 7); },
-    atil(e) { burst(10, e.x, e.y, { a: e.a + Math.PI, spread: 1.4, speed: 190, size: 5, life: 0.4, colors: DUST }); },
+    yara(e) { cut(e.x, e.y - 10, e.a + Math.PI / 2, 46, 5, '#ff8a75', 0.2); star(e.x, e.y - 10, 20, '#ffe0d6', 0.15); burst(16, e.x, e.y, { a: e.a, spread: 2.4, speed: 340, size: 3.4, colors: WOUND }); ring(e.x, e.y, 10, 60, 0.25, '255,90,70', 7); },
+    atil(e) { puff(4, e.x, e.y + 12, 9, 40, DUST, 0.45); burst(10, e.x, e.y, { a: e.a + Math.PI, spread: 1.4, speed: 190, size: 5, life: 0.4, colors: DUST }); },
     tuzak(e) {
       if (e.trap === 'diken') { burst(18, e.x, e.y, { speed: 320, size: 4, life: 0.45, colors: DUST }); ring(e.x, e.y, 12, e.r + 6, 0.24, '255,220,170', 7); }
       else if (e.trap === 'yildirim') { burst(26, e.x, e.y, { speed: 520, line: true, size: 2.8, life: 0.4, colors: VOLT }); ring(e.x, e.y, 14, e.r + 10, 0.3, '255,236,150', 9); }
@@ -99,6 +111,7 @@ export function createEffects() {
     pasif(e) {
       if (e.id === 'isindi') ring(e.x, e.y, 34, 20, 0.3, '255,170,80', 5);
       else if (e.id === 'yuk') ring(e.x, e.y, 24, 30 + e.n * 6, 0.24, '214,226,240', 3);
+      else if (e.id === 'kanama') { star(e.x, e.y - 10, 34, '#ffffff', 0.22); for (let i = 0; i < 3; i++) cut(e.x, e.y - 10, 0.5 + i * 1.05, 58, 3.2, '#dff0ff', 0.26); ring(e.x, e.y, 10, 58, 0.3, '214,236,250', 6); burst(22, e.x, e.y - 8, { speed: 330, size: 3, life: 0.7, drag: 3, colors: SILVER }); burst(12, e.x, e.y - 8, { speed: 480, line: true, size: 2.4, life: 0.34, colors: SILVER }); }
       else { const hot = e.id === 'kor'; ring(e.x, e.y, 12, hot ? 66 : 92, 0.3, hot ? '255,150,60' : '214,226,240', 8); burst(14, e.x, e.y, { speed: 400, line: true, size: 3, life: 0.4, colors: hot ? FIRE : COLD }); }
     },
     uyanis(e) {
@@ -109,17 +122,18 @@ export function createEffects() {
     faz(e) { ring(e.x, e.y, 30, 300, 0.7, '196,90,255', 14); burst(50, e.x, e.y, { speed: 460, size: 5, life: 0.8, colors: WOUND }); word(e.x, e.y - 74, 'TUTULMA BOZULDU', '#e2a6ff', 24, 1.5); },
     muhur_uyari(e) { ring(e.x, e.y, e.r + 30, e.r, 0.4, '214,150,255', 4); },
     muhur(e) { burst(22, e.x, e.y, { speed: 380, size: 5, life: 0.5, colors: WOUND }); ring(e.x, e.y, 14, e.r + 6, 0.28, '255,120,130', 9); },
-    siper(e) { burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },
+    siper(e) { star(e.x + Math.cos(e.a) * 26, e.y - 8 + Math.sin(e.a) * 26, 38, '#ffffff', 0.22); burst(12, e.x + Math.cos(e.a) * 26, e.y + Math.sin(e.a) * 26, { a: e.a, spread: 1.6, speed: 380, line: true, size: 2.6, colors: COLD }); ring(e.x, e.y, 14, 74, 0.24, '191,228,255', 6); word(e.x, e.y - 44, 'SAVUŞTURDUN', '#bfe4ff', 18); },
     doldu(e) { burst(4, e.x, e.y, { speed: 160, size: 2.6, life: 0.4, colors: COLD }); },
     carpti(e) { burst(14, e.x, e.y, { speed: 280, size: 4.5, life: 0.45, colors: DUST }); ring(e.x, e.y, 8, 48, 0.2, '255,220,170', 6); },
-    don(e) { ring(e.x, e.y, 40, e.reach + 2, 0.26, '150,220,255', 6); burst(12, e.x, e.y, { speed: 420, size: 4, life: 0.35, colors: DUST }); },
+    don(e) { puff(6, e.x, e.y + 10, 11, 120, DUST, 0.45); ring(e.x, e.y, 40, e.reach + 2, 0.26, hot ? '255,186,96' : '176,228,255', 6); burst(12, e.x, e.y, { speed: 420, size: 4, life: 0.35, colors: DUST }); },
     ok_kes(e) { burst(7, e.x, e.y, { speed: 260, line: true, size: 2.2, colors: COLD }); },
     ok_sap(e) { burst(5, e.x, e.y, { a: e.a + Math.PI, spread: 1.6, speed: 160, colors: DUST }); },
-    yere_vur(e) { const x = e.x + Math.cos(e.a) * e.reach * 0.6, y = e.y + Math.sin(e.a) * e.reach * 0.6; burst(20, x, y, { speed: 300, size: 5, life: 0.5, colors: DUST }); ring(x, y, 10, 70, 0.28, '255,190,150', 7); }
+    yere_vur(e) { const x = e.x + Math.cos(e.a) * e.reach * 0.6, y = e.y + Math.sin(e.a) * e.reach * 0.6; puff(7, x, y, 15, 110); scar(x, y, 40, '24,16,26'); burst(20, x, y, { speed: 300, size: 5, life: 0.5, colors: DUST }); ring(x, y, 10, 70, 0.28, '255,190,150', 7); }
   };
   return {
     setQuality(p) { limit = Math.min(MAX, p.maxParticles); dense = p.pMult; for (let i = limit; i < MAX; i++) bits[i].life = 0; nb %= limit; },
-    wear(style) { spark = SPARK[style?.parilti] || null; },
+    /* hero: vuruşun rengi kahramanındır (kor altını veya ay gümüşü) */
+    wear(style, hero) { hot = hero !== 'sera'; spark = SPARK[style?.parilti] || null; },
     react(e) { ON[e.type]?.(e); },
     /* hx, hy: kahramanın yeri; toplanan altın oraya akar */
     step(dt, hx, hy) {
@@ -130,21 +144,29 @@ export function createEffects() {
         c.x += c.vx * dt; c.y += c.vy * dt;
       }
       for (const p of bits) if (p.life > 0) { p.life -= dt; const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.x += p.vx * dt; p.y += p.vy * dt; }
-      for (const r of rings) r.life -= dt;
+      for (const r of rings) r.life -= dt; for (const s of cuts) s.life -= dt; for (const s of stars) s.life -= dt; for (const s of scars) s.life -= dt;
+      for (const s of haze) if (s.life > 0) { s.life -= dt; const k = Math.exp(-3 * dt); s.vx *= k; s.vy *= k; s.x += s.vx * dt; s.y += s.vy * dt; }
       for (const t of words) if (t.life > 0) { t.life -= dt; t.y -= 34 * dt; }
     },
     drawCoins(g) {
       for (const c of coins) if (c.on) { const w = 2 + 3.6 * Math.abs(Math.cos(c.t * 4)); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(c.x + 2, c.y + 5, 6, 3, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(c.x, c.y, w, 5.6, 0, 0, TAU); g.fillStyle = '#ffd166'; g.fill(); g.strokeStyle = '#7a4d10'; g.lineWidth = 1.6; g.stroke(); }
     },
+    /* Karakterlerin altında: yerdeki yarıklar ve toz. */
+    drawFloor(g) {
+      for (const s of scars) if (s.life > 0) { const k = Math.min(1, s.life / s.full * 2); g.strokeStyle = `rgba(${s.color},${0.6 * k})`; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < s.n; i++) { const a = s[i], d = s.r * s[i + 6], b = a + s[i + 12]; g.moveTo(s.x + Math.cos(a) * 6, s.y + Math.sin(a) * 4); g.lineTo(s.x + Math.cos(b) * d * 0.5, s.y + Math.sin(b) * d * 0.42); g.lineTo(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * 0.8); } g.stroke(); }
+      for (const s of haze) if (s.life > 0) { const k = s.life / s.full; g.globalAlpha = 0.34 * k; g.fillStyle = s.color; g.beginPath(); g.arc(s.x, s.y, s.size * (1.7 - 0.7 * k), 0, TAU); g.fill(); } g.globalAlpha = 1;
+    },
     draw(g, light) {
       if (light) g.globalCompositeOperation = 'lighter';
       for (const r of rings) if (r.life > 0) { const k = 1 - r.life / r.full; g.strokeStyle = `rgba(${r.color},${(1 - k) * 0.85})`; g.lineWidth = r.width * (1 - k) + 0.5; g.beginPath(); g.arc(r.x, r.y, r.from + (r.to - r.from) * (1 - (1 - k) ** 3), 0, TAU); g.stroke(); }
-      g.globalCompositeOperation = 'source-over';
+      for (const s of cuts) if (s.life > 0) { const k = s.life / s.full, q = 1 - k, len = s.len * (0.5 + 0.9 * q), w = s.wide * k, c = Math.cos(s.a), n = Math.sin(s.a); g.globalAlpha = Math.min(1, k * 1.8); for (const [f, col] of LAYERS) { g.fillStyle = col || s.color; g.beginPath(); g.moveTo(s.x - c * len, s.y - n * len); g.lineTo(s.x - n * w * f, s.y + c * w * f); g.lineTo(s.x + c * len, s.y + n * len); g.lineTo(s.x + n * w * f, s.y - c * w * f); g.closePath(); g.fill(); } }
+      for (const s of stars) if (s.life > 0) { const k = s.life / s.full; g.globalAlpha = Math.min(1, k * 1.6); g.fillStyle = s.color; glint(g, s.x, s.y, s.r * (1.5 - 0.5 * k), s.a); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       for (const p of bits) if (p.life > 0) {
         const k = p.life / p.full;
         g.globalAlpha = Math.min(1, k * 1.6);
         if (p.line) { g.strokeStyle = p.color; g.lineWidth = p.size; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045); g.stroke(); }
-        else { const s = p.size * (0.4 + 0.6 * k); g.fillStyle = p.color; g.fillRect(p.x - s, p.y - s, s * 2, s * 2); }
+        else { const s = p.size * (0.4 + 0.6 * k); g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, s, 0, TAU); g.fill(); }
       }
       g.globalAlpha = 1;
     },

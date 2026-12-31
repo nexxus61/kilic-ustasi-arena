@@ -2,17 +2,17 @@
  * rune-screen.js — Rünler: üstte tepkimenin canlı gösterimi, altında üç yuva, beş element ve on tepkimenin rehberi.
  * Önce yuva, sonra element seçilir. Senin olmayana dokunmak almaz, yalnızca gösterir.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, off, page, pickable, shard, swap } from './ui.js';
+import { button, coin, el, keyed, line, off, page, pickable, shard, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
 
 /* Elementin ikonu kendi renginde durur. */
 export const rune = (id, className = '') => icon(id, `ico rune el-${id} ${className}`);
 
 export function showRunes({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Tepkimenin savaşta ne yaptığı' }), tag = el('b', { className: 'pass on' }), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
-  const purse = page('mastery runes', 'Rünler', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas, tag), about), go), main);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Tepkimenin savaşta ne yaptığı' }), tag = el('b', { className: 'pass on' }), stage = stageBox(canvas, tag), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
+  const purse = page('mastery runes', 'Rünler', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, about), go), main);
   return {
-    canvas,
+    canvas, flip: stage.flip,
     /* v: { gold, fight: { text, run }, watch: { ad, ne, of }, slots: [{ id, el, ad, text, open, on, run }], elements: [{ id, ad, text, price, lock, worn, on, run }],
      *      pick: { ad, ne, text, price, off, quiet, why, run }, reactions: [{ id, ad, ne, of, live, on, run }], traps: [{ face, ad, el, elAd, live }], wake: null | basamak (stepRow) } */
     show(v) {

@@ -1,198 +1,233 @@
 /* ============================================================================
- * foes.js — Sekiz rakip ve on çağın bossları. Her biri silueti ile tanınır: yaban domuzu mızrakçı, boynuzlu avcı, yürüyen kale...
- * Beden ayakta durur ve yüzünü döner; silah kuralların açısını izler. Poz kuralların süresinden hesaplanır.
+ * foes.js — Sekiz rakip. Her biri ilk bakışta silueti ve duruşuyla tanınır: kambur yaban domuzu, sorguçlu uzun turna, tombul davulcu, çömelmiş
+ * kuzgun, dal boynuzlu avcı, yürüyen kale, zincirini çeviren cellat, bodur havancı. Çağ onları yeniden giydirir (ages.js).
+ * Saldırıları ve süreleri kurallar belirler; buradaki hareket kuralın evresinden okunur (motion.js).
  * ==========================================================================*/
-import { TAU, clamp } from '../core/geometry.js';
-import { ageOf } from './styles.js';
-import { EDGE, LIGHT, SHADE, both, dark, disc, duskOf, ease, hand, ink, legs, limb, mix, oval, pale, part, seam, stamp } from './kit.js';
+import { TAU } from '../core/geometry.js';
+import { EDGE, both, dark, disc, duskOf, ease, fine, form, ink, mix, oval, pale, seam, stamp, vein } from './kit.js';
+import { CHEST, CREST, SHOULDER, chain, wearOf } from './ages.js';
+import { LEG, SLEEVE, paintFoot } from './garb.js';
+import { ARM, arrow } from './arms.js';
+import { figure } from './rig.js';
+import { M, over, phase, pose, reset, strain } from './motion.js';
 
-const TRUNK = [-26, -22, 52, 44], HEAD = [-26, -52, 54, 54], BIGTRUNK = [-30, -26, 60, 50], BIGHEAD = [-34, -58, 68, 62];
-/* front ve rear aynı boyayıcıdan çıkar; ikincisi sırttan görünüştür. */
-const pair = (box, paint) => [part(box, (c, p) => paint(c, p, false)), part(box, (c, p) => paint(c, p, true))];
-const eyes = (c, color, y, a, b, r = 1.5) => { for (const x of [a, b]) { oval(c, x, y, r + 1.3, r + 0.9, '#0d0710'); oval(c, x, y, r, r * 0.86, color); disc(c, x + 0.2, y - 0.2, r * 0.34, '#ffffff', null); } };
-export const strain = e => (e.state === 'windup' ? ease(e.t / Math.max(0.01, e.time)) : 0); // saldırıya gerilme
+export { arrow };
 
-/* ==================== RAKİPLERİN PARÇALARI ==================== */
-const PALS = {
-  hamleci: { hide: '#a4512c', mane: '#2f1613', plate: '#8f97a8', trim: '#e9a24a', horn: '#f5e8cb', cloth: '#5a2c20', boot: '#2a1512', glove: '#6b3421', eye: '#ffc24d', wood: '#8a5a33', steel: '#e3e9f2' },
-  mizrakci: { hide: '#2f7f92', mane: '#e8f4f2', plate: '#c98f3f', trim: '#8fe0dc', horn: '#e8f4f2', cloth: '#1e4a58', boot: '#132c36', glove: '#1b3f4c', eye: '#9ff5ff', wood: '#c7b184', steel: '#e8f4f8' },
-  davulcu: { hide: '#8a5a9c', mane: '#38203f', plate: '#c89a4a', trim: '#ffd98a', horn: '#f0e2c4', cloth: '#553263', boot: '#2b1a32', glove: '#a878b8', eye: '#ffe27a', wood: '#7a4f2e', steel: '#f6e7c0' },
-  akinci: { hide: '#4a4d60', mane: '#23232f', plate: '#9aa2b6', trim: '#ffd166', horn: '#e6dcc4', cloth: '#2f303e', boot: '#1b1b24', glove: '#33343f', eye: '#ffd166', wood: '#54433a', steel: '#e6ebf3' },
-  okcu: { hide: '#3f7d4c', mane: '#1f4730', plate: '#7a5a38', trim: '#c4e08a', horn: '#b79a6c', cloth: '#2c4a34', boot: '#22301f', glove: '#5c4630', eye: '#b8ff9a', wood: '#a9743f', steel: '#eef4e8' },
-  kalkanli: { hide: '#3a4d78', mane: '#243357', plate: '#8b9ab8', trim: '#f0c25a', horn: '#dfe8f6', cloth: '#2b385a', boot: '#525f7c', glove: '#5b6a8a', eye: '#8fdcff', wood: '#6b4a30', steel: '#b8c4d8' },
-  kancaci: { hide: '#7a6a3c', mane: '#3a2f1e', plate: '#8f8b80', trim: '#d8b46a', horn: '#c9c2b0', cloth: '#4a3d26', boot: '#271f15', glove: '#5a4a2c', eye: '#ffcf5a', wood: '#5a4030', steel: '#dfe4ea' },
-  havanci: { hide: '#96566c', mane: '#4a2a3a', plate: '#5c6478', trim: '#ffb347', horn: '#f0b98e', cloth: '#5b3546', boot: '#272029', glove: '#3a3440', eye: '#7cf0ff', wood: '#6b4a30', steel: '#8f98ac' }
+/* ==================== RENKLER ==================== */
+/* Rolün kendi rengi değişmez, oyuncu onu her çağda tanır; madeni, ışığı ve kumaşının tonu çağdan gelir. */
+const OWN = {
+  hamleci: { body: '#a4512c', cape: '#4a2320', cloth: '#5a2c20', leather: '#6b3421', boot: '#3a1d18', glove: '#6b3421', wood: '#8a5a33', arm: 'kurk', leg: 'kurk', mane: '#3a1c18' },
+  mizrakci: { body: '#2f7f92', cape: '#dfeeee', cloth: '#1e4a58', leather: '#7a5a38', boot: '#1c3c48', glove: '#235564', wood: '#c7b184', arm: 'plaka', leg: 'zirh', mane: '#e8f4f2' },
+  davulcu: { body: '#8a5a9c', cape: '#553263', cloth: '#553263', leather: '#5e3b2a', boot: '#3b2444', glove: '#a878b8', wood: '#7a4f2e', arm: 'kolluk', leg: 'salvar', mane: '#38203f' },
+  akinci: { body: '#4a4d60', cape: '#23232f', cloth: '#2f303e', leather: '#54433a', boot: '#24242f', glove: '#33343f', wood: '#54433a', arm: 'sargi', leg: 'sargi', mane: '#23232f' },
+  okcu: { body: '#3f7d4c', cape: '#2f5c3a', cloth: '#2c4a34', leather: '#6a4a30', boot: '#2d3d28', glove: '#5c4630', wood: '#a9743f', arm: 'bez', leg: 'bez', mane: '#1f4730' },
+  kalkanli: { body: '#3a4d78', cape: '#2b385a', cloth: '#2b385a', leather: '#4a3a30', boot: '#525f7c', glove: '#5b6a8a', wood: '#6b4a30', arm: 'plaka', leg: 'zirh', mane: '#243357' },
+  kancaci: { body: '#7a6a3c', cape: '#3a2f1e', cloth: '#4a3d26', leather: '#5a4030', boot: '#352b1c', glove: '#5a4a2c', wood: '#5a4030', arm: 'sargi', leg: 'bez', mane: '#3a2f1e' },
+  havanci: { body: '#96566c', cape: '#4a2a3a', cloth: '#5b3546', leather: '#6b4a30', boot: '#3a2a34', glove: '#4a4250', wood: '#6b4a30', arm: 'bez', leg: 'bez', mane: '#c87a4a' }
 };
-for (const k of Object.keys(PALS)) Object.freeze(PALS[k]);
+const hex = v => Math.round(v).toString(16).padStart(2, '0'), blend = (a, b, k) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return `#${hex(mix(x >> 16, y >> 16, k))}${hex(mix((x >> 8) & 255, (y >> 8) & 255, k))}${hex(mix(x & 255, y & 255, k))}`; };
+const pals = new Map();
+/* Aynı rol ve çağ aynı nesneyi döndürür: hazır parça buna bağlıdır. */
+export function foeLook(kin, cag = 1, soy = false) {
+  const key = `${kin}${cag}${soy ? 'y' : ''}`; let p = pals.get(key);
+  if (!p) {
+    const own = OWN[kin], w = wearOf(cag), base = { ...own }; for (const k of ['body', 'cape', 'cloth', 'boot', 'leather', 'glove']) base[k] = blend(own[k], w.tint, k === 'body' ? 0.24 : 0.38);
+    p = { ...base, metal: w.metal, trim: w.trim, glow: w.glow, core: w.core, horn: w.horn, rim: w.rim, steel: pale(w.metal, 0.5), lining: dark(base.cape, 0.3), sleeve: dark(base.body, 0.12) }; if (soy) p = { ...duskOf(p), glow: '#7ee2d0', core: '#eafffb', rim: '#a6f0dc' };
+    pals.set(key, p = Object.freeze({ ...p, deep: dark(p.cape, 0.45), gleam: pale(p.cape, 0.22), kin, cag, soy, plated: kin === 'kalkanli' || kin === 'mizrakci' }));
+  }
+  return p;
+}
+/* Çağın süsünü yerine ve boyuna oturtur. */
+const place = (c, p, list, x, y, k, turn = 0) => { c.save(); c.translate(x, y); c.rotate(turn); c.scale(k, k); list[p.cag - 1](c, p); c.restore(); };
+const eye = (c, p, x, y, r = 2, tall = 1) => { oval(c, x, y, r + 1.7, (r + 1.2) * tall, '#0d0710'); oval(c, x, y, r, r * tall, p.glow); disc(c, x + 0.3, y - 0.3, r * 0.45, p.core, null); };
+const slit = (c, p, d) => { ink(c, d, '#0d0710', EDGE, 1.2); };
 
+/* ==================== BEDENLER ==================== */
+/* Yollar yarım birimdir: kalça (0, 0), omuzların ve boynun yüksekliği B'dedir. torso, head(c, p, sırt) • pad(c, p): (0, 0) omuz eklemi */
+const B = {
+  hamleci: { hip: -4.2, sh: 11.2, top: -14.6, neck: -15.4, jut: 4, arm: 9.6, fore: 9.8, thigh: 9.6, shin: 9.2, ankle: 2.2, hips: 4.4, stance: 8.6, stride: 7.4, thick: 1.18, pad: 1 },
+  mizrakci: { hip: -7.4, sh: 7.4, top: -18.2, neck: -21.6, jut: 0.6, arm: 10.4, fore: 10.4, thigh: 12.4, shin: 11.8, ankle: 2.2, hips: 2.8, stance: 6, stride: 8, thick: 0.8, pad: 0.86 },
+  davulcu: { hip: -4, sh: 10.4, top: -14.8, neck: -17.6, jut: 0.5, arm: 8.6, fore: 8.8, thigh: 9, shin: 8.6, ankle: 2.2, hips: 5, stance: 7.4, stride: 5, thick: 1.08, pad: 0.8 },
+  akinci: { hip: -4.4, sh: 7, top: -13.6, neck: -16, jut: 2.6, arm: 9.2, fore: 9.4, thigh: 10.4, shin: 10, ankle: 2.2, hips: 3, stance: 7, stride: 8.6, thick: 0.72, pad: 0.72 },
+  okcu: { hip: -6.4, sh: 7.2, top: -16.4, neck: -19.4, jut: 0.8, arm: 10, fore: 9.8, thigh: 11.4, shin: 11, ankle: 2.2, hips: 2.8, stance: 5.8, stride: 7.6, thick: 0.78, pad: 0.76 },
+  kalkanli: { hip: -5.4, sh: 13, top: -17.4, neck: -17.8, jut: 1, arm: 10.4, fore: 10.2, thigh: 10.4, shin: 10, ankle: 2.2, hips: 5.4, stance: 8.8, stride: 5.6, thick: 1.42, pad: 1.24 },
+  kancaci: { hip: -6, sh: 9.8, top: -16.8, neck: -18.6, jut: 1.8, arm: 11.6, fore: 11.6, thigh: 11, shin: 10.6, ankle: 2.2, hips: 3.8, stance: 7, stride: 7, thick: 0.98, pad: 0.96 },
+  havanci: { hip: -3, sh: 11, top: -13, neck: -14.6, jut: 1.4, arm: 8.8, fore: 8.8, thigh: 8.4, shin: 8, ankle: 2.2, hips: 5, stance: 8, stride: 5, thick: 1.2, pad: 0.9 }
+};
 const SHAPE = {
-  /* Yaban domuzu miğferli hücumcu: kambur, yeleli, dişleri yukarı kıvrık. */
-  hamleci: [
-    (c, p, rear) => {
-      ink(c, 'M-10,5 L-12.6,14.6 L-6,13 L-2,15.4 L3,12.8 L8,15 L11.6,12.6 L9.6,4 Z', p.cloth); ink(c, 'M-14,-7 Q-9,-15 1,-14 Q11,-14 13,-5 L10.6,7 Q0,11.6 -10.6,8 Z', p.hide); ink(c, 'M4,-13.6 Q11.4,-13 13,-5 L10.6,7 Q7,8.8 2.6,9.4 Q7,-2 4,-13.6 Z', SHADE, null);
-      if (rear) { ink(c, 'M-9,-13 L-7,-4 L-4,-8 L-2,2 L0.6,-6 L3,1 L5,-8 L8,-4 L9,-13 Z', p.mane, EDGE, 1.4); return; }
-      ink(c, 'M-4.6,-7 Q3,-10.4 10,-6 L8.8,3.6 Q2.6,7 -4,4.4 Z', p.plate, EDGE, 1.5); seam(c, 'M-2.6,-5.6 Q3,-8 8,-5', LIGHT, 1.3); seam(c, 'M-3.6,-0.6 Q3,1.6 9,-1', dark(p.plate, 0.4), 1.2); for (const x of [-1, 3, 7]) disc(c, x, 3, 0.9, p.trim, null); seam(c, 'M-11,-8 L-3,6', p.mane, 3); seam(c, 'M-11,-8 L-3,6', p.trim, 1);
+  /* Yaban domuzu miğferli hücumcu: fıçı göğüs, kürk yaka, yukarı kıvrık dişler. */
+  hamleci: {
+    torso(c, p, rear) {
+      form(c, 'M-17,-4 L-22,18 L-14,14 L-10,22 L-2,13 L6,21 L11,13 L20,17 L17,-4 Z', p.cloth, 'bez'); form(c, 'M-22,-28 Q-20,-38 -4,-37 L12,-35 Q24,-33 23,-22 L19,-6 Q17,4 0,5 Q-16,4 -18,-6 Z', p.body, 'deri');
+      if (rear) { form(c, 'M-20,-34 L-12,-10 L-8,-18 L-4,2 L1,-12 L6,3 L9,-16 L14,-8 L20,-34 Z', p.mane, 'bez'); seam(c, 'M-8,-30 L-6,-10 M2,-32 L2,-6 M11,-30 L10,-12', dark(p.mane, 0.5), 1.6); return; }
+      seam(c, 'M-14,-8 Q-6,-3 0,-7 Q8,-3 16,-8 M-15,-15 Q-10,-12 -8,-15', dark(p.body, 0.5), 1.6); form(c, 'M-12,-31 Q4,-36 19,-28 L17,-12 Q4,-5 -10,-12 Z', p.metal, 'celik', EDGE, 2); seam(c, 'M-10,-27 Q4,-31 17,-25', pale(p.metal, 0.5), 1.4); place(c, p, CHEST, 4, -20, 0.74);
+      form(c, 'M-19,-5 Q0,3 19,-5 L19,3 Q0,11 -19,3 Z', p.leather, 'deri', EDGE, 2); form(c, 'M-5,-1 L7,-1.4 L8,8 L-4,8.6 Z', p.trim, 'celik', EDGE, 1.7); for (const x of [-14, 13]) form(c, `M${x - 3},4 L${x + 3},4 L${x},14 Z`, p.horn, 'celik', EDGE, 1.4);
     },
-    (c, p, rear) => {
-      if (rear) { ink(c, 'M-11,-10 Q-14,-26 0,-29 Q13,-26 11,-10 Q0,-4 -11,-10 Z', p.hide); ink(c, 'M-5,-6 L-7,-14 L-4,-16 L-8,-24 L-3.6,-25 L-5,-33 L0,-28.6 L4.6,-33 L3.6,-25 L8,-24 L4,-16 L7,-14 L5,-6 L0,-10 Z', p.mane); both(c, k => ink(k, 'M7,-24 L14,-31 L13,-20 Z', p.hide, EDGE, 1.5)); return; }
-      ink(c, 'M-4,-8 L-13,-7 L-9.6,-12 L-16,-14 L-10.4,-18 L-16,-23 L-9.6,-24 L-12,-31 L-5.4,-28 L-3.4,-34.6 L1.4,-28 Z', p.mane); ink(c, 'M-9,-12 Q-10,-25 0,-27.4 Q7.4,-28 10.4,-22 L18,-18.6 Q20,-14.6 17.6,-11.2 L10,-8.6 Q-2,-4 -9,-12 Z', p.hide);
-      ink(c, 'M-9,-12 Q-2,-8.6 10,-13 L18.6,-13.4 L17.6,-11.2 L10,-8.6 Q-2,-4 -9,-12 Z', SHADE, null); ink(c, 'M-4,-25.6 L-7.4,-34 L2.4,-27.4 Z', p.hide); ink(c, 'M-3.4,-26.8 L-5.6,-31.6 L0,-27.6 Z', '#6b2a24', null); oval(c, 17.4, -15.4, 2.7, 3.4, '#d98a6a', EDGE, 1.4); disc(c, 17.2, -16.4, 0.7, EDGE, null); disc(c, 17.4, -14.2, 0.7, EDGE, null);
-      ink(c, 'M9,-9.4 Q17,-6.6 18.4,-20.6 Q14.8,-13.6 9.6,-13 Z', p.horn, EDGE, 1.4); ink(c, 'M4.4,-9 Q9,-6.4 10.6,-15.6 Q7.4,-11.6 4.4,-12 Z', p.horn, EDGE, 1.2); ink(c, 'M2,-23 L10,-20 L3.6,-17.6 Z', '#14090c', null); ink(c, 'M3.6,-21.2 L8.6,-19.8 L4.4,-18.6 Z', p.eye, null); seam(c, 'M1,-24.4 L10.8,-21', p.mane, 2);
-    }
-  ],
-  /* Turna miğferli mızrakçı: uzun boyunlu, ince, tüy sorguçlu. */
-  mizrakci: [
-    (c, p, rear) => {
-      ink(c, 'M-6,4 L-11,15 L-4.6,13.4 L0,16 L5,13.4 L10.6,15 L6,4 Z', p.cloth); ink(c, 'M-9,-10 Q0,-13 9,-10 L6.6,1 L7.4,7.6 Q0,10 -7.4,7.6 L-6.6,1 Z', p.hide); ink(c, 'M2.6,-11.8 L9,-10 L6.6,1 L7.4,7.6 Q5,8.8 2,9.2 Q3.6,-2 2.6,-11.8 Z', SHADE, null);
-      for (const y of [-6, -1.6, 2.8]) seam(c, `M-6.6,${y} Q-3.4,${y + 3} 0,${y} Q3.4,${y + 3} 6.6,${y}`, p.trim, 1.1); both(c, k => { ink(k, 'M5,-11.4 Q14,-13 14.6,-4 Q10,-6.4 7,-4.4 Z', p.plate, EDGE, 1.5); seam(k, 'M7.4,-10 Q11.6,-10.4 13,-6.6', LIGHT, 1.1); });
-      ink(c, 'M-7,2.6 Q0,5.8 7,2.6 L7,5.4 Q0,8.8 -7,5.4 Z', p.plate, EDGE, 1.2); if (rear) { ink(c, 'M-5,-10 L-6,8 L0,5 L6,8 L5,-10 Z', p.cloth, EDGE, 1.3); seam(c, 'M0,-9 L0,3', p.trim, 1.2); }
+    head(c, p, rear) {
+      if (rear) { form(c, 'M-17,2 Q-22,-24 0,-32 Q21,-26 17,2 Q0,10 -17,2 Z', p.body, 'deri'); form(c, 'M-9,6 L-11,-6 L-7,-10 L-13,-22 L-6,-24 L-8,-38 L0,-31 L8,-38 L6,-24 L13,-22 L7,-10 L11,-6 L8,6 L0,-2 Z', p.mane, 'bez'); place(c, p, CREST, 0, -30, 0.92); return; }
+      form(c, 'M-10,2 L-24,4 L-17,-4 L-28,-9 L-18,-14 L-27,-24 L-16,-25 L-20,-38 L-8,-33 L-4,-44 L3,-33 Z', p.mane, 'bez'); form(c, 'M-13,-1 Q-17,-24 0,-29 Q13,-31 18,-20 L32,-13 Q36,-6 32,1 L18,6 Q0,12 -13,-1 Z', p.body, 'deri');
+      form(c, 'M-12,-18 Q-6,-31 6,-30 Q16,-28 19,-19 L30,-14 L29,-10 L14,-12 L6,-8 Q-6,-8 -12,-18 Z', p.metal, 'celik', EDGE, 2); seam(c, 'M-7,-20 Q0,-27 10,-25', pale(p.metal, 0.5), 1.5); oval(c, 32, -6, 4.4, 5.8, '#d98a6a', EDGE, 1.9); disc(c, 31.6, -8.4, 1.2, EDGE, null); disc(c, 32, -4, 1.2, EDGE, null);
+      form(c, 'M15,4 Q30,8 34,-18 Q26,-4 14,-3 Z', p.horn, 'celik', EDGE, 1.8); form(c, 'M6,5 Q17,9 20,-9 Q13,-1 6,-1 Z', p.horn, 'celik', EDGE, 1.6); slit(c, p, 'M4,-19 L18,-14 L16,-8 L5,-11 Z'); ink(c, 'M7,-15.6 L15,-12.6 L8,-10.8 Z', p.glow, null); ink(c, 'M9,-14 L13,-12.6 L9.6,-11.8 Z', p.core, null); place(c, p, CREST, -2, -29, 0.92, -0.2);
     },
-    (c, p, rear) => {
-      ink(c, 'M-2,-24 Q-13,-31 -20,-22 Q-14,-22.6 -11,-19.6 Q-16.6,-18 -18,-11 Q-10,-16 -4,-14 Z', p.mane); seam(c, 'M-17,-22.6 Q-10,-25 -4,-20 M-16,-13.6 Q-11,-17.6 -5,-16.6', '#9cc7cc', 1.1); ink(c, 'M-3.4,-34 Q-10,-39 -12.6,-34.6 Q-8.6,-34 -5.6,-28 Z', p.eye, EDGE, 1.2);
-      if (rear) { ink(c, 'M-8,-10 Q-10,-30 0.4,-31 Q10.6,-30 8.6,-10 Q0,-5.4 -8,-10 Z', p.hide); ink(c, 'M-2,-31 L3,-31 L2.4,-9 L-1.6,-9 Z', p.mane, EDGE, 1.2); return; }
-      ink(c, 'M-7,-10 Q-9.4,-29.6 1,-30.6 Q9.4,-30 9,-22 L22,-17.4 L9,-15.4 Q8.6,-10.4 5,-8 Q-1.6,-5.6 -7,-10 Z', p.mane); ink(c, 'M8.6,-22 L22,-17.4 L8.8,-15.6 Q6.6,-18.6 8.6,-22 Z', p.plate, EDGE, 1.4); seam(c, 'M9.4,-18.4 L19,-17.4', dark(p.plate, 0.5), 1);
-      ink(c, 'M-7,-22 Q-6.6,-30 1,-30.6 Q8.4,-30.4 9,-23.6 Q2,-26 -7,-22 Z', p.hide, EDGE, 1.4); seam(c, 'M-5.6,-23.8 Q1,-27 7.4,-25', p.trim, 1.1); ink(c, 'M0,-20.6 Q4,-23 8,-20.4 Q4,-16.6 0,-20.6 Z', '#0d1a20', null); disc(c, 4.2, -20, 1.6, p.eye, null); disc(c, 4.6, -20.4, 0.6, '#ffffff', null);
-    }
-  ],
-  /* Koca kulaklı, tombul davulcu. */
-  davulcu: [
-    (c, p, rear) => { ink(c, 'M-13,-3 Q-12,-13 0,-12.6 Q12,-13 13,-3 Q14.6,9 6,12 Q0,13.6 -6,12 Q-14.6,9 -13,-3 Z', p.hide); ink(c, 'M3,-12.6 Q12,-12.6 13,-3 Q14.6,9 6,12 L2,12.8 Q8.6,0 3,-12.6 Z', SHADE, null); seam(c, 'M-10,-9 Q0,4 11,-8', p.mane, 4); seam(c, 'M-10,-9 Q0,4 11,-8', p.trim, 1.4); if (rear) { ink(c, 'M-9,-10 L-11,9 L-4,6.6 L0,10.6 L4,6.6 L11,9 L9,-10 Z', p.cloth); seam(c, 'M-6,-7 L-6.6,5 M6,-7 L6.6,5', p.trim, 1.2); } both(c, k => ink(k, 'M7,-11 Q15,-12 15,-4 Q11,-6 8,-4 Z', p.cloth, EDGE, 1.4)); },
-    (c, p, rear) => {
-      both(c, k => { ink(k, 'M7,-18 Q19,-29 25,-24 Q21,-13.6 8,-12 Z', p.hide); ink(k, 'M10,-17 Q18,-24.6 22,-22.6 Q18.6,-15.4 10,-14.2 Z', '#5e3668', null); disc(k, 20, -17.4, 1.7, null, p.trim, 1.3); });
-      ink(c, 'M-10,-15 Q-10,-27.6 0.6,-28 Q11.6,-27.6 11,-15 Q10,-7.4 0.6,-7 Q-9,-7.4 -10,-15 Z', p.hide);
-      for (const [x, h, col] of [[-6, -40, p.eye], [0, -45, '#ff9ecb'], [6, -40, '#8fe0ff']]) ink(c, `M${x * 0.6 - 2},-26 Q${x - 5},${h + 8} ${x},${h} Q${x + 5},${h + 8} ${x * 0.6 + 2},-26 Z`, col, EDGE, 1.3); ink(c, 'M-10.6,-20.6 Q0,-28 11.4,-20.6 L11,-25 Q0.4,-31.6 -10,-25 Z', p.plate, EDGE, 1.4); disc(c, 0.6, -26, 2, p.trim, EDGE, 1.1);
-      if (rear) return; oval(c, 2.6, -13, 4, 3, '#a878b8', EDGE, 1.3); disc(c, 1.6, -13.2, 0.6, EDGE, null); disc(c, 4, -13.2, 0.6, EDGE, null); eyes(c, p.eye, -17.8, -2.4, 7, 1.9); ink(c, 'M-3,-9.8 Q3,-7 9,-10 L7.6,-7.6 Q3,-5.8 -1.4,-7.6 Z', '#2a1024', EDGE, 1); ink(c, 'M-0.6,-9 L0.6,-6.2 L1.8,-8.6 Z M5,-8.6 L6,-6.4 L7.2,-9.2 Z', p.horn, null);
-    }
-  ],
-  /* Kuzgun akıncı: gagalı maske, tüy yaka. Kanatları ayrı çizilir. */
-  akinci: [
-    (c, p, rear) => { ink(c, 'M-6,4 L-9,13.6 L-3,11.6 L0,15 L3,11.6 L9,13.6 L6,4 Z', p.cloth); ink(c, 'M-9,-9 Q0,-13 9,-9 L6.6,2 L6.8,7.6 Q0,10 -6.8,7.6 L-6.6,2 Z', p.hide); ink(c, 'M2.6,-11.8 L9,-9 L6.6,2 L6.8,7.6 L2,9 Q4,-2 2.6,-11.8 Z', SHADE, null); if (!rear) { seam(c, 'M-6,-7 L5,3 M6,-7 L-5,3', p.wood, 2.6); disc(c, 0, -2, 2.2, p.trim, EDGE, 1.1); } ink(c, 'M-12,-10 L-13,-3 L-9,-6 L-8,-0.6 L-4.6,-5 L-2,0 L0.4,-5 L3,0 L5.4,-5 L9,-0.4 L10,-6 L13.6,-3 L12,-10 Q0,-16 -12,-10 Z', p.mane, EDGE, 1.4); },
-    (c, p, rear) => {
-      ink(c, 'M-4,-10 L-13,-9 L-9.4,-14 L-17,-17.4 L-9.6,-20 L-15.4,-27 L-6.8,-26 L-7.6,-34 L0,-28 Z', p.mane);
-      if (rear) { ink(c, 'M-8.6,-10 Q-11,-29 0,-30 Q11,-29 8.8,-10 Q0,-5 -8.6,-10 Z', p.mane); seam(c, 'M-4,-26 L-4.6,-12 M0,-28 L0,-10 M4,-26 L4.6,-12', '#4a4d60', 1.6); return; }
-      ink(c, 'M-7.6,-11 Q-9.6,-28.4 1,-29 Q10,-28.6 9.6,-20 Q9.4,-9.6 0,-7.6 Q-5,-7.6 -7.6,-11 Z', p.hide); ink(c, 'M5,-23 Q17,-23.6 24,-10.6 Q15,-14 7,-10.4 Q2.6,-16 5,-23 Z', p.horn); ink(c, 'M6.4,-15.4 Q14,-17.4 24,-10.6 Q15,-14 7,-10.4 Z', SHADE, null); disc(c, 11.6, -18.6, 0.9, EDGE, null);
-      disc(c, 2.6, -19.4, 4.4, p.plate, EDGE, 1.5); disc(c, 2.6, -19.4, 2.7, '#140d14', null); disc(c, 2.9, -19.4, 1.7, p.eye, null); disc(c, 3.4, -20, 0.6, '#ffffff', null); seam(c, 'M-6.6,-19.6 L-1.6,-19.4', p.wood, 1.6);
-    }
-  ],
-  /* Boynuzlu orman avcısı: yaprak pelerin, dal boynuzlar, karanlıkta iki göz. */
-  okcu: [
-    (c, p, rear) => {
-      ink(c, 'M-8.4,-9 Q0,-12.6 8.4,-9 L6.4,2 L7.6,9.4 Q0,12 -7.6,9.4 L-6.4,2 Z', p.plate); ink(c, 'M-11,-9 Q-4,-14 0,-13 Q5,-14 11,-9 L13,2 L9.4,0.6 L9,6.4 L5.6,3.6 L3.4,9 L0.6,4.4 L-2.6,9.4 L-5,4 L-8.6,7 L-9.4,1 L-13,2.6 Z', p.hide); seam(c, 'M-7,-8 L-7.6,1 M-2.6,-10 L-2.6,4 M3,-10 L3.4,3.4 M7.4,-8 L8,1', p.mane, 1.3); ink(c, 'M3,-13 Q6,-13 11,-9 L13,2 L9.4,0.6 L9,6.4 L5.6,3.6 Q6.6,-6 3,-13 Z', SHADE, null);
-      if (rear) { ink(c, 'M-7,-14 L-1,-17 L6,4 L0.4,7 Z', p.wood); for (const [x, y] of [[-8, -21], [-4.6, -23], [-1.6, -21]]) { seam(c, `M${x + 2},${y + 7} L${x},${y}`, '#d7c49a', 1.6); ink(c, `M${x - 2},${y} L${x},${y - 4} L${x + 2},${y} Z`, '#e8c06a', EDGE, 0.9); } } else ink(c, 'M-1.8,-11 L2.2,-11 L0.8,-5 L-0.8,-5 Z', p.trim, EDGE, 1.1);
-    },
-    (c, p, rear) => {
-      both(c, k => { for (const [col, w] of [[EDGE, 4.6], [p.horn, 2.4]]) seam(k, 'M4,-26 Q8,-32 14,-33 M9.6,-31.6 Q10,-37 14.6,-41 M14,-33 Q18,-34 20.6,-38.6 M7,-29.6 Q5.6,-34 7,-38', col, w); });
-      ink(c, 'M-8.6,-8.6 Q-12.6,-18 -9,-25 L-5,-31.6 Q3,-34 9,-26.6 Q12.8,-18.6 9.6,-8.6 L5,-5.4 L0.6,-8 L-4,-4.6 Z', p.hide); ink(c, 'M4,-32 Q8,-30 9,-26.6 Q12.8,-18.6 9.6,-8.6 L5,-5.4 Q10,-18 4,-32 Z', SHADE, null);
-      if (rear) { seam(c, 'M0,-31 L0.4,-9', p.mane, 1.6); for (const [a, b] of [[-5, -22], [-5, -15], [5, -22], [5, -15]]) ink(c, `M${a - 2.4},${b} Q${a},${b - 3.4} ${a + 2.4},${b} Q${a},${b + 3.4} ${a - 2.4},${b} Z`, p.mane, null); return; }
-      ink(c, 'M-5.4,-20 Q1,-27 8.4,-20 Q9,-12.6 2,-8.6 Q-5.6,-12 -5.4,-20 Z', '#0c1410', p.mane, 1.6); eyes(c, p.eye, -17, -0.6, 5.2, 1.7); ink(c, 'M-6,-24 Q1,-30.6 9,-23.6 Q4,-25 1,-21.6 Q-2,-25 -6,-24 Z', p.trim, EDGE, 1.2);
-    }
-  ],
-  /* Yürüyen kale: gövdesi mazgallı, başı omuzlarına gömülü. */
-  kalkanli: [
-    (c, p, rear) => {
-      ink(c, 'M-12,4 L-13.6,14 L-4,13 L-3,9 L3,9 L4,13 L13.6,14 L12,4 Z', p.cloth); ink(c, 'M-14.6,-8 Q0,-14 14.6,-8 L13,6 Q0,12 -13,6 Z', p.plate); ink(c, 'M4,-12 L14.6,-8 L13,6 Q8,8.8 3,9.4 Q7,-2 4,-12 Z', SHADE, null); seam(c, 'M-12.6,-3 Q0,2 12.6,-3 M-12.4,2 Q0,7 12.4,2', dark(p.plate, 0.45), 1.4); seam(c, 'M-11,-7 Q-4,-10.4 3,-10.4', LIGHT, 1.5);
-      both(c, k => { ink(k, 'M8,-14 L20,-12.6 L20.4,-2 L10,-1 Z', p.hide); ink(k, 'M7.6,-17.6 L11,-17.4 L11,-14.6 L13.8,-14.4 L13.8,-17 L17,-16.6 L17,-13.8 L20.6,-13 L20,-9 L8,-10.4 Z', p.plate, EDGE, 1.4); seam(k, 'M10,-4.4 L19.4,-5', p.trim, 1.4); });
-      if (!rear) { ink(c, 'M-3,5.4 L3,5.4 L3.6,10 L-3.6,10 Z', p.trim, EDGE, 1.2); } else { ink(c, 'M-8,-9 L-9,11 L9,11 L8,-9 Z', p.mane); seam(c, 'M0,-7 L0,9 M-5,0 L5,0', p.trim, 1.6); }
-    },
-    (c, p, rear) => {
-      ink(c, 'M-9.6,-7 L-10.6,-23 L-10.6,-29 L-6.6,-29 L-6.6,-26 L-2.4,-26 L-2.4,-29.6 L2.6,-29.6 L2.6,-26 L6.8,-26 L6.8,-29 L10.8,-29 L10.8,-23 L9.8,-7 Q0,-3 -9.6,-7 Z', p.plate); ink(c, 'M4,-26 L6.8,-26 L6.8,-29 L10.8,-29 L10.8,-23 L9.8,-7 Q7,-5.4 3,-4.8 Z', SHADE, null); seam(c, 'M-10.4,-22.6 L10.6,-22.6', p.trim, 1.6); if (rear) { seam(c, 'M0,-22 L0,-6 M-9,-14 L9,-14', dark(p.plate, 0.45), 1.5); return; }
-      ink(c, 'M-5.4,-18.6 L9.6,-18.6 L9.4,-14.8 L4.4,-14.8 L3.4,-8 L1.2,-8 L0.2,-14.8 L-5,-14.8 Z', '#0b0e18', EDGE, 1.2); oval(c, -1.8, -16.7, 1.9, 1.1, p.eye); oval(c, 6.6, -16.7, 1.9, 1.1, p.eye); for (const [x, y] of [[-6.6, -10.4], [-4, -8.6], [7, -8.8]]) disc(c, x, y, 0.8, p.mane, null); seam(c, 'M-8.6,-20.6 L-8,-9', LIGHT, 1.4);
-    }
-  ],
-  /* Tek gözlü demir maskeli zincirci. */
-  kancaci: [
-    (c, p, rear) => {
-      ink(c, 'M-9,4 L-11,14.6 L-5,12.6 L-1,15.6 L4,12.4 L10,14.6 L9,4 Z', p.cloth); ink(c, 'M-11.6,-9 Q0,-14 11.6,-9 L9.4,3 L9,7.6 Q0,10.6 -9,7.6 L-9.4,3 Z', p.hide); ink(c, 'M3,-12.4 L11.6,-9 L9.4,3 L9,7.6 L2.6,9.4 Q6,-2 3,-12.4 Z', SHADE, null);
-      for (const d of ['M-10,-8 L8,5', 'M-11,-3 L4,8']) { seam(c, d, EDGE, 4); c.setLineDash([2.6, 1.8]); seam(c, d, p.steel, 2.2); c.setLineDash([]); } ink(c, 'M4,-12 Q15,-15 16,-4 L12,-6 L10.4,-1.6 L7,-6 Z', p.plate, EDGE, 1.5); ink(c, 'M12,-13 L18,-17 L15.4,-9.6 Z', p.steel, EDGE, 1.1); if (rear) { ink(c, 'M-7,-11 L-9,9 L-3,6.6 L0,10 L4,6.4 L8,9 L7,-11 Z', p.mane); }
-    },
-    (c, p, rear) => {
-      ink(c, 'M-9,-9 Q-12.6,-28 0,-30.6 Q12.6,-28.6 10.4,-9 L6,-5 L0,-7 L-5.4,-4.4 Z', p.mane); if (rear) { seam(c, 'M-9.6,-20 Q0,-15.6 10.4,-20', p.plate, 3); disc(c, 0.4, -17.6, 2.2, p.steel, EDGE, 1.3); return; }
-      ink(c, 'M-6,-24 Q2,-28.6 10,-23.6 L10.2,-12 L4,-5.6 L-1,-6.4 L-6,-12.4 Z', p.plate); ink(c, 'M4.6,-26 L10,-23.6 L10.2,-12 L4,-5.6 L2.4,-6 Q6.6,-15 4.6,-26 Z', SHADE, null); disc(c, 3, -18, 4.8, '#1a130c', EDGE, 1.4); disc(c, 3.4, -18, 3.2, p.eye, null); oval(c, 3.8, -18, 1, 2.5, '#2a1405'); disc(c, 2.4, -19.4, 0.8, '#ffffff', null);
-      for (const y of [-11.6, -9.4]) seam(c, `M-1.4,${y} L7,${y}`, '#1a130c', 1.3); for (const [x, y] of [[-4, -22], [8.4, -21.6], [-4, -12.6], [8.4, -12.6]]) disc(c, x, y, 0.9, p.trim, EDGE, 0.7); seam(c, 'M-4.4,-20 L-4.4,-14.6', LIGHT, 1.3);
-    }
-  ],
-  /* Havancı: alev gözlüğü, fitil sakalı, sırtında gülleler. */
-  havanci: [
-    (c, p, rear) => {
-      for (const [x, y] of rear ? [[-7, -9], [6, -10], [0, 0]] : [[-13, -8], [-13.6, 0]]) { disc(c, x, y, rear ? 6 : 4.8, '#2c2a36'); disc(c, x - 1.6, y - 1.8, 1.4, 'rgba(255,255,255,0.35)', null); seam(c, `M${x + 1},${y - 5} q2,-3 4,-2`, p.trim, 1.5); }
-      if (rear) { seam(c, 'M-9,-12 L6,9 M9,-12 L-6,9', p.wood, 2.4); ink(c, 'M-11,4 L-12,13.6 L12,13.6 L11,4 Q0,8 -11,4 Z', p.cloth); return; }
-      ink(c, 'M-11.6,-5 Q-10,-13 0,-12.6 Q11,-13 12.6,-4 Q13.6,8 6,11.6 Q0,13 -6,11.6 Q-13,8 -11.6,-5 Z', p.hide); ink(c, 'M4,-12.4 Q11.4,-12 12.6,-4 Q13.6,8 6,11.6 L2.6,12.4 Q9,0 4,-12.4 Z', SHADE, null); ink(c, 'M-6,-4 L7.6,-4 L9,12.4 L-7,12.4 Z', p.cloth, EDGE, 1.4); seam(c, 'M-5,-4 L-8,-11 M6.6,-4 L9,-11', p.cloth, 2.4); ink(c, 'M-3,3 L5,3 L4.6,8 L-2.6,8 Z', p.mane, EDGE, 1); seam(c, 'M-0.6,3 L-0.6,-0.6 M2.4,3 L2.4,-1', p.trim, 1.4); both(c, k => ink(k, 'M7,-11 Q15,-12 15,-4 Q11.6,-6 9,-3.6 Z', p.plate, EDGE, 1.4));
-    },
-    (c, p, rear) => {
-      ink(c, 'M-9,-14 Q-9.6,-27 1,-27.4 Q11,-27 10.6,-14 Q9,-7 0.6,-7 Q-8,-7 -9,-14 Z', p.horn); ink(c, 'M-10.6,-20 Q-9.6,-33 1,-33.4 Q12,-33 12.2,-20 Q1,-24.6 -10.6,-20 Z', p.plate); seam(c, 'M-7.4,-26 Q-4,-30.6 1,-31', LIGHT, 1.4); ink(c, 'M-1.4,-33 L-1.4,-38 L4,-38 L4,-33 Z', p.plate, EDGE, 1.3); ink(c, 'M-0.4,-38 Q-3,-42 1.6,-46 Q1.4,-42.6 4.4,-41.6 Q4.6,-39.4 3,-38 Z', p.trim, EDGE, 1.1);
-      if (rear) { ink(c, 'M-9.4,-20.6 Q1,-15 11,-20.6 L9.6,-10 Q0.6,-5 -8,-10 Z', p.mane); return; }
-      ink(c, 'M-8.4,-13.6 Q-3,-11 1,-12.6 Q6,-11 10.4,-13.6 L12,-6 L8.4,-7.4 L7.6,-1 L4,-5 L1.6,1.6 L-1.6,-4.6 L-5.6,-0.6 L-5.6,-6.4 L-10,-5.4 Z', p.mane); seam(c, 'M-5,-10 L-6,-4 M1.4,-10 L1.4,-2.6 M7,-10 L7.4,-4', p.trim, 1.2); disc(c, 3.4, -14.2, 2.1, '#dd946a', EDGE, 1.2);
-      seam(c, 'M-9.4,-18 L11,-18', p.wood, 2.6); for (const x of [-2, 7]) { disc(c, x, -18, 4.1, p.trim, EDGE, 1.5); disc(c, x, -18, 2.6, p.eye, null); disc(c, x - 0.9, -19, 0.8, '#ffffff', null); }
-    }
-  ]
-};
-const PARTS = Object.fromEntries(Object.entries(SHAPE).map(([k, [trunk, head]]) => [k, { trunk: pair(TRUNK, trunk), head: pair(HEAD, head) }]));
-
-/* ==================== SİLAHLAR ==================== */
-/* Uç +x yönündedir; el (0, 0)'dadır. */
-const ARM = {
-  lance: part([-42, -12, 96, 24], (c, p) => { ink(c, 'M-40,-1.8 L26,-1.8 L26,1.8 L-40,1.8 Z', p.wood); ink(c, 'M-6,-2 L2,-9.4 Q6,0 2,9.4 L-6,2 Z', p.plate, EDGE, 1.5); ink(c, 'M20,-5.4 L52,0 L20,5.4 L24,0 Z', p.steel); ink(c, 'M22,0.4 L52,0 L20,5.4 Z', SHADE, null); seam(c, 'M10,-2 L14,2 M14,-2 L18,2', p.trim, 1.5); }),
-  spear: part([-50, -11, 122, 22], (c, p) => { ink(c, 'M-48,-1.4 L42,-1.4 L42,1.4 L-48,1.4 Z', p.wood, EDGE, 1.5); ink(c, 'M40,-3 L47,-7.6 Q58,-4 70,0 Q58,4 47,7.6 L40,3 L44,0 Z', p.steel); ink(c, 'M44,0 L70,0 Q58,4 47,7.6 L40,3 Z', SHADE, null); ink(c, 'M40,-2.6 L30,-8 L33,-2 L27,1.4 L33,3 L31,8.4 L40,2.6 Z', p.plate, EDGE, 1.2); disc(c, -48, 0, 2.2, p.plate, EDGE, 1.2); }),
-  bow: part([-16, -30, 30, 60], (c, p) => { for (const [col, w] of [[EDGE, 6.4], [p.wood, 3.6]]) seam(c, 'M-9,-26 Q-3,-24 1,-17 Q9,-8 8,0 Q9,8 1,17 Q-3,24 -9,26', col, w); seam(c, 'M8,-4.4 L8,4.4', p.trim, 4); ink(c, 'M2,-16 L8,-21 L5.6,-13 Z M2,16 L8,21 L5.6,13 Z', p.hide, EDGE, 1.1); }),
-  dagger: part([-7, -7, 36, 14], (c, p) => { ink(c, 'M-5,-1.6 L3,-1.6 L3,1.6 L-5,1.6 Z', p.wood, EDGE, 1.2); ink(c, 'M4,-3 Q16,-5.4 27,2 Q14,2.4 4,3 Z', p.steel, EDGE, 1.5); ink(c, 'M4,0.8 Q16,-0.6 27,2 Q14,2.4 4,3 Z', SHADE, null); ink(c, 'M2,-5 L5,-5 L5,5 L2,5 Z', p.trim, EDGE, 1.1); }),
-  mace: part([-8, -16, 68, 32], (c, p) => { ink(c, 'M-6,-2.2 L36,-2.2 L36,2.2 L-6,2.2 Z', p.wood); for (const [x, y] of [[44, -12.6], [44, 12.6], [56.6, 0], [35, -8.6], [35, 8.6], [53, -9], [53, 9]]) disc(c, x, y, 2.6, p.horn, EDGE, 1.3); disc(c, 44, 0, 10.4, p.steel); disc(c, 44, 0, 4, p.trim, EDGE, 1.2); seam(c, 'M38,-6 Q41,-8.6 45,-8.4', '#ffffff', 1.5); }),
-  shield: part([-17, -23, 34, 47], (c, p) => { ink(c, 'M-13.6,-19 L-7,-17.6 L0,-21 L7,-17.6 L13.6,-19 L13.6,6 Q11,16 0,22 Q-11,16 -13.6,6 Z', p.hide, EDGE, 2.2); ink(c, 'M0,-21 L7,-17.6 L13.6,-19 L13.6,6 Q11,16 0,22 Z', SHADE, null); seam(c, 'M-10.8,-15.6 L-6.8,-14.8 L0,-17.6 L6.8,-14.8 L10.8,-15.6 L10.8,5 Q9,13 0,18 Q-9,13 -10.8,5 Z', p.steel, 1.8); ink(c, 'M0,-12 L3,-3.4 L9,-1 L3,2 L0,12 L-3,2 L-9,-1 L-3,-3.4 Z', p.trim, EDGE, 1.3); disc(c, 0, -0.6, 2.6, p.eye, EDGE, 1.1); }),
-  hook: part([-6, -14, 26, 28], (c, p) => { for (const [col, w] of [[EDGE, 6.8], [p.steel, 3.8]]) seam(c, 'M-2,0 L6,0 Q17,-1 16,-7 Q14,-13 6,-10', col, w); ink(c, 'M8,-13 L1,-9.4 L8,-6.4 Z', p.steel, EDGE, 1.3); ink(c, 'M4,2 L8,11 L10.6,1.4 Z', p.steel, EDGE, 1.3); disc(c, -1, 0, 3, p.plate, EDGE, 1.4); }),
-  mortar: part([-14, -14, 44, 28], (c, p) => { ink(c, 'M-11,-7 L17,-10 L17,10 L-11,7 Q-14,0 -11,-7 Z', p.plate, EDGE, 2); ink(c, 'M-12,1 L17,1 L17,10 L-11,7 Z', SHADE, null); ink(c, 'M16,-12 L23,-12 L23,12 L16,12 Z', p.steel, EDGE, 1.7); oval(c, 23.6, 0, 3.4, 9.4, '#17131c', EDGE, 1.6); for (const x of [-4, 6]) seam(c, `M${x},${-7.8 - x * 0.1} L${x},${7.8 + x * 0.1}`, p.trim, 1.8); seam(c, 'M-8,-4.6 L14,-6.8', LIGHT, 1.5); }),
-  drum: part([-14, -13, 28, 29], (c, p) => { ink(c, 'M-11,-5 L-10,9 Q0,15 10,9 L11,-5 Z', p.plate); ink(c, 'M2,-1 L11,-5 L10,9 Q6,12.4 2,12.8 Z', SHADE, null); seam(c, 'M-10.6,-1 L-5,10.6 L0,1.6 L5,10.6 L10.6,-1', p.steel, 1.5); oval(c, 0, -5, 11.4, 5.4, p.steel, EDGE, 1.7); oval(c, 0, -5, 5, 2.4, '#d9a878'); }),
-  stick: part([-4, -5, 26, 10], (c, p) => { ink(c, 'M-2,-1.3 L14,-1.3 L14,1.3 L-2,1.3 Z', p.wood, EDGE, 1.3); disc(c, 16.6, 0, 3.7, p.horn, EDGE, 1.5); })
-};
-export function arrow(g, x) { g.fillStyle = '#d7c49a'; g.strokeStyle = EDGE; g.lineWidth = 1.2; g.beginPath(); g.rect(x, -1.2, 26, 2.4); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x + 23, -4.2); g.lineTo(x + 34, 0); g.lineTo(x + 23, 4.2); g.lineTo(x + 26, 0); g.closePath(); g.fillStyle = '#f4f8fc'; g.fill(); g.stroke(); }
-
-/* ==================== POZ ==================== */
-/* f: o karedeki duruş; nesne tektir, her rakip için yeniden doldurulur. */
-const f = { e: null, a: 0, c: 1, s: 0, w: 0, back: 0, flash: false, pal: null, live: 0 };
-/* Silahı baktığı yöne göre koyar: along ileri, across yana. Sola bakarken silah baş aşağı durmaz. turn: ek açı */
-function hold(g, p, along, across, turn = 0) { const a = f.a + turn, k = Math.cos(a) < 0 ? -1 : 1; g.save(); g.translate(f.c * along - f.s * across, f.s * along * 0.78 + f.c * across * 0.78); g.rotate(a); g.scale(1, k); stamp(g, p, f.pal, f.flash); g.restore(); }
-/* Omuzdan silahın tutulduğu yere kol. s: hangi omuz (ekranda sağ +1) */
-function reach(g, s, along, across, wide = 4.6, x = 9, y = -6) { const hx = f.c * along - f.s * across, hy = f.s * along * 0.78 + f.c * across * 0.78; limb(g, s * x, y, hx, hy, f.pal.hide, f.flash, wide); hand(g, hx, hy, f.pal.glove, f.flash, wide * 0.68); }
-const near = () => (f.c >= 0 ? 1 : -1);
-const DEED = {
-  hamleci(g, e) { const at = 9 - f.w * 15 + (e.state === 'strike' ? 22 : 15 * f.back), n = near(); reach(g, -n, at - 13, 3); hold(g, ARM.lance, at, 3); reach(g, n, at, 3, 5.4); },
-  mizrakci(g, e) { const at = 6 - f.w * 14 + (e.state === 'strike' ? 27 : 21 * f.back), n = near(); reach(g, -n, at - 16, 2, 4); hold(g, ARM.spear, at, 2); reach(g, n, at + 2, 2, 4.2); },
-  akinci(g, e) { const up = e.state === 'strike' ? 1 : 0; for (const s of [-1, 1]) { const x = mix(11, 3, f.w) + up * 12 + f.back * 9, y = s * (mix(10, 15, f.w) - f.back * 5); hold(g, ARM.dagger, x, y, -s * (0.25 + f.w * 0.5)); reach(g, s * near(), x, y, 4, 7.6); } },
-  okcu(g) {
-    const n = near(), pull = f.w * 13, k = 13; hold(g, ARM.bow, k, 0); g.save(); g.translate(f.c * k, f.s * k * 0.78); g.rotate(f.a); g.strokeStyle = f.flash ? '#ffffff' : '#f4ecd8'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-9, -26); g.lineTo(-8 - pull, 0); g.lineTo(-9, 26); g.stroke(); if (f.e.state === 'windup') { g.scale(0.9, 0.9); arrow(g, -10 - pull); } g.restore();
-    reach(g, n, k + 7, 0, 4, 7); reach(g, -n, k - 8 - pull, 0, 4, 7);
+    pad(c, p) { form(c, 'M-12,-8 Q-2,-19 13,-12 Q22,-4 19,13 L9,9 L4,14 L-3,9 L-11,11 Z', p.metal, 'celik'); form(c, 'M-14,-6 L-9,-13 L-5,-8 L0,-16 L4,-10 L10,-15 L13,-8 L19,-8 L15,-1 L8,-4 L3,1 L-2,-4 L-8,0 Z', p.mane, 'bez', EDGE, 1.8); place(c, p, SHOULDER, 2, -3, 0.82); },
+    cloth: [[{ at: [-6, -13], len: 24, w: [8, 9.5, 9, 7], hem: [0, 4, 1, 5, 0, 4, 1], folds: [[0.3, 'deep', 1.4, 1], [0.66, 'deep', 1.4, 2]], fill: 'cape', edge: null, trim: null, lay: 0, back: 1.4, weight: 1.2 }], []]
   },
-  kalkanli(g, e) {
-    const n = near(), hit = e.state === 'strike' ? 1 : f.back, low = e.state === 'strike' || e.state === 'recover', a = mix(1.2, 2.3, f.w) * (1 - hit) - 0.7 * hit, hx = Math.cos(f.a + a * n) * 15, hy = 1 + Math.sin(f.a + a * n) * 11;
-    limb(g, -n * 13, -6, hx, hy, f.pal.plate, f.flash, 6); g.save(); g.translate(hx, hy); g.rotate(f.a + a * n * 1.05); stamp(g, ARM.mace, f.pal, f.flash); g.restore(); hand(g, hx, hy, f.pal.glove, f.flash, 4.2);
-    if (e.broken) return;
-    /* Kalkan önünü kapatır; vurduktan sonra yana düşer. Yandan bakınca ince görünür. */
-    const t = f.a + (low ? -1.45 : -f.w * 0.25) * n, x = Math.cos(t) * 17, y = 3 + Math.sin(t) * 9; g.save(); g.translate(x, y); g.scale(0.62 + 0.42 * Math.abs(Math.sin(t)), 1); stamp(g, ARM.shield, f.pal, f.flash); g.restore();
+  /* Turna: uzun boyun, gaga siper, göğe kalkan sorguç. */
+  mizrakci: {
+    torso(c, p, rear) {
+      form(c, 'M-11,-4 L-17,30 L-8,26 L-3,34 L4,26 L10,33 L16,27 L11,-4 Z', p.cloth, 'bez'); seam(c, 'M-15,25 L-8,22 M5,22 L15,24', p.trim, 1.6); form(c, 'M-15,-38 Q0,-46 15,-38 L13,-22 L9,-8 L11,4 L-11,4 L-9,-8 L-13,-22 Z', p.body, 'bez'); for (const y of [-32, -25, -18, -11]) for (let x = -10; x <= 10; x += 5) ink(c, `M${x - 2.6},${y} L${x + 2.6},${y} L${x},${y + 5} Z`, x < 2 ? p.metal : dark(p.metal, 0.3), EDGE, 0.9);
+      if (rear) { seam(c, 'M0,-42 L0,-4', p.trim, 2); } else { form(c, 'M-10,-42 L0,-32 L11,-42 L9,-46 L-8,-46 Z', p.trim, 'celik', EDGE, 1.7); place(c, p, CHEST, 0, -22, 0.72); }
+      form(c, 'M-11,-7 Q0,-3 11,-7 L12,1 Q0,6 -12,1 Z', p.leather, 'deri', EDGE, 1.9); disc(c, 1, -1, 3.6, p.trim, EDGE, 1.5); if (!rear) { form(c, 'M-4,3 L6,3 L7,28 L1,33 L-5,28 Z', p.body, 'bez', EDGE, 1.8); seam(c, 'M1,7 L1,26', p.trim, 1.5); }
+    },
+    head(c, p, rear) {
+      form(c, 'M-5,-4 L-6,7 Q0,10 6,7 L5,-4 Z', p.body, 'bez', EDGE, 1.8); place(c, p, CREST, -1, -31, 0.7, rear ? 0 : -0.12);
+      if (rear) { form(c, 'M-12,-2 Q-15,-31 0,-33 Q15,-31 13,-2 Q0,7 -12,-2 Z', p.metal, 'celik'); seam(c, 'M0,-32 L0,2', p.trim, 2.6); return; }
+      form(c, 'M-11,-2 Q-15,-31 1,-33 Q13,-32 14,-20 L38,-8 L14,-2 Q6,8 -4,5 Z', p.metal, 'celik'); form(c, 'M13,-20 L38,-8 L14,-5 Q9,-12 13,-20 Z', p.trim, 'celik', EDGE, 1.8); seam(c, 'M16,-11 L32,-8.4', dark(p.trim, 0.55), 1.4); slit(c, p, 'M-2,-20 Q6,-24 13,-18 L12,-13 Q4,-13 -1,-16 Z'); eye(c, p, 6, -17, 2.2, 0.8); seam(c, 'M-9,-24 Q-4,-31 4,-30', pale(p.metal, 0.6), 1.5); for (const [x, y] of [[-7, -9], [-4, -3], [3, 0]]) disc(c, x, y, 1.2, p.trim, null);
+    },
+    pad(c, p) { form(c, 'M-9,-8 Q2,-15 14,-7 Q18,2 14,12 L2,10 L-8,8 Z', p.metal, 'celik'); seam(c, 'M-6,5 L13,7', p.trim, 1.8); place(c, p, SHOULDER, 2, -3, 0.72); },
+    cloth: [[{ at: [-3, -17], len: 32, w: [4, 6, 8, 8, 6], hem: [0, 6, 1, 7, 0], folds: [[0.35, 'deep', 1.2, 1], [0.7, 'deep', 1.2, 2]], fill: 'cape', edge: 'rim', trim: null, lay: 0, fly: 1.3 }, { at: [-3, -36], len: 24, w: [2, 4, 4.6, 3.6, 1], hem: [0, 3, 0], folds: [[0.5, 'glow', 1, 1]], fill: 'cape', edge: null, trim: null, lay: 2, back: 2, weight: 0.5, fly: 2 }], [{ at: [0, -17], len: 32, w: [6, 7, 8, 9], hem: [0, 5, 1, 6, 0], folds: [[0.33, 'deep', 1.3, 1], [0.66, 'deep', 1.3, 1]], fill: 'cape', edge: null, trim: 'trim', lay: 1 }]]
   },
-  kancaci(g, e) {
-    const n = near(), hit = e.state === 'strike' ? ease(e.t / Math.max(0.01, e.time)) : e.state === 'recover' ? 1 - ease(e.t / e.time * 1.6) : 0, thrown = e.move?.kind === 'kanca' ? hit : 0, k = e.r / 18 * 1.22, far = mix(24, e.move?.len || 60, thrown) / k;
-    if (thrown > 0.02) { /* zincir kuralların hattını izler: burada derinlik basması yoktur */
-      const x = f.c * far, y = f.s * far; g.lineCap = 'round'; for (const [col, w, dash] of [[EDGE, 5, false], [f.flash ? '#ffffff' : f.pal.steel, 2.6, true]]) { g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash([4, 4]); g.beginPath(); g.moveTo(f.c * 10, f.s * 8); g.lineTo(x, y); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt';
-      g.save(); g.translate(f.c * (far - 12), f.s * (far - 12)); g.rotate(f.a); g.scale(1, n); stamp(g, ARM.hook, f.pal, f.flash); g.restore(); reach(g, n, 13, 0, 5); reach(g, -n, 5, -8, 5); return;
-    }
-    const at = mix(15, 4, f.w), y = mix(7, 14, f.w) * n; hold(g, ARM.hook, at, y); reach(g, n, at, y, 5); reach(g, -n, 9, -8 * n, 5);
+  /* Davulcu: koca karın, sarkık kulaklar, üç tüylü başlık. */
+  davulcu: {
+    torso(c, p, rear) {
+      form(c, 'M-24,-12 Q-22,-36 0,-36 Q22,-36 24,-12 Q25,12 10,17 Q0,20 -10,17 Q-25,12 -24,-12 Z', p.body, 'bez'); seam(c, 'M-20,-4 Q0,4 20,-4', dark(p.body, 0.45), 1.6);
+      if (rear) { form(c, 'M-15,-34 L-19,16 L-7,11 L0,20 L7,11 L19,16 L15,-34 Z', p.cape, 'bez'); seam(c, 'M-9,-30 L-11,10 M0,-32 L0,12 M9,-30 L11,10', p.trim, 1.5); place(c, p, CHEST, 0, -14, 0.8); return; }
+      seam(c, 'M-17,-30 L16,4 M17,-30 L-14,4', EDGE, 7); seam(c, 'M-17,-30 L16,4 M17,-30 L-14,4', p.leather, 4.4); seam(c, 'M-17,-30 L16,4 M17,-30 L-14,4', p.trim, 1); form(c, 'M-10,-37 Q0,-30 11,-37 L8,-28 Q0,-23 -8,-28 Z', p.trim, 'bez', EDGE, 1.7);
+    },
+    head(c, p, rear) {
+      both(c, k => { form(k, 'M10,-20 Q32,-40 42,-28 Q36,-6 12,-6 Z', p.body, 'ten', EDGE, 2); ink(k, 'M15,-18 Q30,-31 37,-26 Q31,-10 16,-10 Z', dark(p.body, 0.5), null); disc(k, 34, -14, 3, null, p.trim, 2); });
+      form(c, 'M-17,-12 Q-17,-33 1,-34 Q19,-33 18,-12 Q16,2 1,4 Q-15,2 -17,-12 Z', p.body, 'ten'); form(c, 'M-18,-20 Q0,-31 19,-20 L18,-30 Q0,-42 -17,-30 Z', p.metal, 'celik', EDGE, 2); for (const [x, h] of [[-9, -52], [0, -60], [9, -52]]) { form(c, `M${x * 0.6 - 3},-35 Q${x - 8},${h + 12} ${x},${h} Q${x + 8},${h + 12} ${x * 0.6 + 3},-35 Z`, x ? p.trim : p.glow, 'bez', EDGE, 1.7); seam(c, `M${x * 0.6},-37 L${x},${h + 7}`, dark(p.trim, 0.5), 1); }
+      place(c, p, CREST, 0, -30, 0.7); if (rear) return; oval(c, 4, -8, 7, 5, pale(p.body, 0.28), EDGE, 1.7); disc(c, 2, -8.6, 1.2, EDGE, null); disc(c, 7, -8.6, 1.2, EDGE, null); eye(c, p, -4, -17, 3); eye(c, p, 12, -17, 2.8); form(c, 'M-5,-1 Q5,5 15,-2 L12,4 Q5,7 -2,3 Z', '#2a1024', 'ten', EDGE, 1.4); ink(c, 'M0,1 L1.6,5 L4,2 Z M8,2 L10,5.4 L12,0 Z', p.horn, null); seam(c, 'M-9,-23 L-1,-21 M8,-21 L16,-23', dark(p.body, 0.6), 2.4);
+    },
+    pad(c, p) { form(c, 'M-10,-6 Q2,-16 15,-8 Q19,3 14,12 Q3,7 -9,10 Z', p.cape, 'bez'); seam(c, 'M-8,7 Q3,4 14,9', p.trim, 2); place(c, p, SHOULDER, 2, -4, 0.66); },
+    front: ARM.drum,
+    cloth: [[{ at: [-4, -12], len: 22, w: [8, 10, 11], hem: [0, 3, 0, 3, 0], folds: [[0.4, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: 'trim', lay: 0 }], []]
   },
-  havanci(g, e) { const kick = e.state === 'strike' ? 1 - ease(e.t / Math.max(0.01, e.time)) : 0, at = 9 - f.w * 3 - kick * 8, n = near(); hold(g, ARM.mortar, at, 0, -0.16 * n * f.w); if (f.w > 0.3 || kick) { g.beginPath(); g.arc(f.c * (at + 23), f.s * (at + 23) * 0.78, 3.4 + 3 * Math.max(f.w, kick), 0, TAU); g.fillStyle = '#ffd98a'; g.fill(); } reach(g, -n, at - 8, 4, 5); reach(g, n, at + 6, 5, 5); },
-  davulcu(g, e) {
-    const play = e.state === 'roam' ? Math.sin(e.t * 15) : 0, wide = e.state === 'strike' ? 1 : 0; g.save(); g.translate(f.c * 7, 5.4 + f.s * 2); stamp(g, ARM.drum, f.pal, f.flash); g.restore();
-    for (const s of [-1, 1]) { const x = f.c * 7 + s * mix(7, 15, Math.max(f.w, wide)), y = -4 - f.w * 14 + play * s * 3.4 + wide * 2, a = s > 0 ? Math.PI - 0.7 - f.w * 0.9 : 0.7 + f.w * 0.9; limb(g, s * 11, -6, x, y, f.pal.hide, f.flash, 5); g.save(); g.translate(x, y); g.rotate(wide ? (s > 0 ? 0 : Math.PI) : a); stamp(g, ARM.stick, f.pal, f.flash); g.restore(); hand(g, x, y, f.pal.glove, f.flash, 3.4); }
+  /* Kuzgun akıncı: gaga maske, tüy yaka, açılan tüy kanatlar. */
+  akinci: {
+    torso(c, p, rear) {
+      form(c, 'M-10,-4 L-14,16 L-6,12 L0,21 L6,12 L14,16 L10,-4 Z', p.cloth, 'bez'); form(c, 'M-14,-30 Q0,-36 14,-30 L10,-12 L11,3 L-11,3 L-10,-12 Z', p.body, 'deri'); if (!rear) { seam(c, 'M-11,-26 L9,-2 M11,-26 L-9,-2', EDGE, 6); seam(c, 'M-11,-26 L9,-2 M11,-26 L-9,-2', p.leather, 3.6); place(c, p, CHEST, 0, -14, 0.56); }
+      form(c, 'M-22,-28 L-24,-12 L-17,-18 L-15,-7 L-9,-16 L-5,-5 L0,-15 L5,-5 L9,-16 L15,-7 L17,-18 L24,-12 L22,-28 Q0,-42 -22,-28 Z', p.mane, 'bez'); seam(c, 'M-17,-26 L-18,-18 M-9,-28 L-9,-16 M0,-29 L0,-17 M9,-28 L9,-16 M17,-26 L18,-18', p.gleam, 1.4); form(c, 'M-11,-4 Q0,0 11,-4 L12,3 Q0,8 -12,3 Z', p.leather, 'deri', EDGE, 1.8);
+    },
+    head(c, p, rear) {
+      form(c, 'M-7,1 L-23,3 L-16,-7 L-30,-12 L-17,-18 L-27,-30 L-12,-28 L-13,-44 L1,-32 Z', p.mane, 'bez'); if (rear) { form(c, 'M-14,0 Q-18,-32 0,-33 Q18,-32 15,0 Q0,8 -14,0 Z', p.mane, 'bez'); seam(c, 'M-6,-28 L-8,-4 M0,-31 L0,0 M6,-28 L8,-4', p.gleam, 1.6); place(c, p, CREST, 0, -31, 0.8); return; }
+      form(c, 'M-12,-2 Q-16,-31 1,-32 Q16,-32 16,-18 Q15,2 0,5 Q-8,5 -12,-2 Z', p.body, 'deri'); form(c, 'M8,-24 Q30,-25 42,-1 Q26,-9 12,-1 Q4,-12 8,-24 Z', p.horn, 'celik'); ink(c, 'M11,-9 Q26,-13 42,-1 Q26,-9 12,-1 Z', 'rgba(10,4,18,0.3)', null); disc(c, 19, -17, 1.6, EDGE, null); seam(c, 'M12,-20 Q24,-20 33,-9', '#ffffff', 1.1);
+      disc(c, 3, -17, 7.6, p.metal, EDGE, 2); disc(c, 3, -17, 4.8, '#140d14', null); disc(c, 3.6, -17, 3, p.glow, null); disc(c, 4.4, -18, 1.1, p.core, null); seam(c, 'M-11,-18 L-4.6,-17', p.leather, 2.6); place(c, p, CREST, -3, -31, 0.8, -0.3);
+    },
+    pad(c, p) { form(c, 'M-10,-6 L-2,-13 L6,-9 L14,-12 L13,-3 L20,2 L12,5 L13,13 L4,8 L-2,14 L-6,6 L-12,6 Z', p.mane, 'bez'); place(c, p, SHOULDER, 2, -2, 0.66); },
+    cloth: [[{ at: [-5, -12], len: 27, w: [5, 8, 9.6, 8, 4], hem: [0, 7, 2, 9, 3, 8, 0], folds: [[0.25, 'gleam', 1, 1], [0.5, 'deep', 1.5, 1], [0.75, 'gleam', 1, 1]], fill: 'cape', edge: 'trim', trim: null, lay: 0, back: 1.9, weight: 0.8, fly: 1.4 }, { at: [1, -12], len: 25, w: [4, 7, 8, 7, 3], hem: [0, 6, 2, 8, 0], folds: [[0.33, 'gleam', 1, 1], [0.66, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: null, lay: 0, back: 0.9, weight: 0.8, fly: 1.4 }], [{ at: [0, -13], len: 28, w: [7, 9, 11, 10], hem: [0, 7, 1, 9, 1, 7, 0], folds: [[0.2, 'gleam', 1, 1], [0.4, 'deep', 1.4, 1], [0.6, 'gleam', 1, 1], [0.8, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: null, lay: 1 }]]
+  },
+  /* Orman avcısı: dal boynuzlu kapüşon, yaprak pelerin, sırtında sadak. */
+  okcu: {
+    torso(c, p, rear) {
+      if (!rear) { form(c, 'M-17,-38 L-9,-42 L-3,-20 L-10,-16 Z', p.leather, 'deri', EDGE, 1.8); for (const [x, y] of [[-19, -52], [-14, -55], [-9, -52]]) { seam(c, `M${x + 4},${y + 14} L${x},${y}`, p.wood, 2); form(c, `M${x - 3.4},${y + 3} L${x},${y - 6} L${x + 3.4},${y + 3} Z`, p.trim, 'bez', EDGE, 1.2); } }
+      form(c, 'M-11,-4 L-16,20 L-8,16 L-2,25 L4,16 L10,23 L15,16 L11,-4 Z', p.cloth, 'bez'); form(c, 'M-14,-34 Q0,-41 14,-34 L11,-18 L9,-8 L11,3 L-11,3 L-9,-8 L-11,-18 Z', p.leather, 'deri'); form(c, 'M-20,-34 Q-8,-43 0,-41 Q10,-43 20,-34 L23,-14 L16,-18 L15,-7 L9,-13 L5,-3 L0,-12 L-5,-2 L-9,-12 L-15,-6 L-16,-17 L-23,-13 Z', p.body, 'bez'); seam(c, 'M-14,-32 L-15,-19 M-6,-37 L-6,-14 M5,-37 L5,-14 M14,-32 L15,-19', dark(p.body, 0.5), 1.4);
+      form(c, 'M-11,-6 Q0,-2 11,-6 L12,2 Q0,7 -12,2 Z', p.leather, 'deri', EDGE, 1.9); if (rear) { form(c, 'M-15,-36 L-3,-42 L12,0 L1,6 Z', p.leather, 'deri'); seam(c, 'M-12,-28 L0,-34 M-3,-8 L8,-13', p.trim, 2); for (const [x, y] of [[-20, -52], [-14, -56], [-8, -52]]) { seam(c, `M${x + 4},${y + 14} L${x},${y}`, p.wood, 2); form(c, `M${x - 3.4},${y + 3} L${x},${y - 6} L${x + 3.4},${y + 3} Z`, p.trim, 'bez', EDGE, 1.2); } } else place(c, p, CHEST, 0, -24, 0.56);
+    },
+    head(c, p, rear) {
+      both(c, k => { for (const [col, w] of [[EDGE, 7.4], [p.horn, 4], [pale(p.horn, 0.5), 1]]) seam(k, 'M7,-28 Q14,-40 25,-42 M17,-39 Q18,-50 26,-57 M25,-42 Q33,-44 37,-52 M12,-34 Q9,-43 12,-50', col, w); });
+      form(c, 'M-15,2 Q-21,-18 -15,-31 L-9,-42 Q6,-46 16,-32 Q21,-17 16,2 L8,8 L1,3 L-7,9 Z', p.body, 'bez'); seam(c, 'M-10,-34 Q-15,-18 -11,-2 M10,-34 Q16,-18 11,-2', dark(p.body, 0.5), 1.6); place(c, p, CREST, 1, -38, 0.7);
+      if (rear) { seam(c, 'M0,-41 L1,2', p.trim, 1.8); for (const [a, b] of [[-7, -26], [-7, -12], [8, -26], [8, -12]]) form(c, `M${a - 4},${b} Q${a},${b - 6} ${a + 4},${b} Q${a},${b + 6} ${a - 4},${b} Z`, p.mane, 'bez', EDGE, 1.2); return; }
+      ink(c, 'M-9,-20 Q2,-34 14,-20 Q15,-4 3,4 Q-9,-2 -9,-20 Z', '#0a100d', p.mane, 2.4); eye(c, p, -1, -15, 2.4, 0.75); eye(c, p, 9, -15, 2.2, 0.75); form(c, 'M-10,-27 Q2,-41 15,-26 Q7,-30 2,-23 Q-4,-30 -10,-27 Z', p.trim, 'bez', EDGE, 1.6); seam(c, 'M-4,-4 Q3,-1 10,-4', p.mane, 3);
+    },
+    pad(c, p) { form(c, 'M-10,-7 Q2,-15 13,-9 L18,3 L11,2 L9,12 L3,5 L-3,12 L-6,4 L-12,6 Z', p.body, 'bez'); seam(c, 'M-4,-8 L-3,4 M5,-9 L6,3', dark(p.body, 0.5), 1.3); place(c, p, SHOULDER, 2, -3, 0.62); },
+    cloth: [[{ at: [-2, -17], len: 34, w: [5, 8, 11, 12, 9], hem: [0, 5, 1, 7, 0, 6, 2, 5, 0], folds: [[0.25, 'deep', 1.4, 1], [0.5, 'gleam', 1, 1], [0.75, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: null, lay: 0, fly: 1.2 }], [{ at: [0, -17], len: 32, w: [7, 9, 11, 12], hem: [0, 5, 1, 7, 0, 5, 0], folds: [[0.25, 'deep', 1.4, 1], [0.5, 'gleam', 1, 1], [0.75, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: null, lay: 1 }]]
+  },
+  /* Yürüyen kale: mazgallı miğfer omuzlara gömülü, levha levha zırh. */
+  kalkanli: {
+    torso(c, p, rear) {
+      form(c, 'M-21,-3 L-27,22 L-9,20 L-5,12 L5,12 L9,20 L27,22 L21,-3 Z', p.cloth, 'bez'); form(c, 'M-21,-1 L-25,15 L-11,13 L-7,1 Z', p.metal, 'celik', EDGE, 1.9); form(c, 'M21,-1 L25,15 L11,13 L7,1 Z', p.metal, 'celik', EDGE, 1.9); form(c, 'M-28,-34 Q0,-46 28,-34 L25,-14 L20,-4 Q0,6 -20,-4 L-25,-14 Z', p.metal, 'celik', EDGE, 2.6);
+      for (const y of [-20, -11]) { seam(c, `M${-24 - (y + 11) * 0.2},${y} Q0,${y + 9} ${24 + (y + 11) * 0.2},${y}`, dark(p.metal, 0.6), 2); seam(c, `M${-22 - (y + 11) * 0.2},${y + 2.4} Q0,${y + 11} ${22 + (y + 11) * 0.2},${y + 2.4}`, pale(p.metal, 0.45), 1); } if (rear) { form(c, 'M-14,-36 L-18,20 L0,26 L18,20 L14,-36 Z', p.body, 'bez'); seam(c, 'M0,-34 L0,20 M-15,-6 L15,-6', p.trim, 2.4); return; } place(c, p, CHEST, 0, -22, 0.92);
+      form(c, 'M-21,-5 Q0,4 21,-5 L22,4 Q0,13 -22,4 Z', p.leather, 'deri', EDGE, 2.1); form(c, 'M-7,-1 L7,-1 L8,10 L0,15 L-8,10 Z', p.trim, 'celik', EDGE, 1.9); disc(c, 0, 5, 2.4, p.glow, EDGE, 1.2);
+    },
+    head(c, p, rear) {
+      form(c, 'M-17,4 L-19,-26 L-19,-38 L-11,-38 L-11,-32 L-4,-32 L-4,-40 L5,-40 L5,-32 L12,-32 L12,-38 L20,-38 L20,-26 L18,4 Q0,13 -17,4 Z', p.metal, 'tas', EDGE, 2.4); seam(c, 'M-18,-25 L19,-25', p.trim, 3); place(c, p, CREST, 0.5, -37, 0.8); if (rear) { seam(c, 'M0,-24 L0,8 M-17,-10 L18,-10', dark(p.metal, 0.55), 2); return; }
+      ink(c, 'M-10,-19 L17,-19 L16.6,-11 L8,-11 L6.4,4 L1.6,4 L0,-11 L-9,-11 Z', '#0b0913', EDGE, 1.7); eye(c, p, -3.6, -15, 2.4, 0.7); eye(c, p, 11.6, -15, 2.4, 0.7); for (const [x, y] of [[-13, -4], [-9, 1], [12, -4], [11, 1], [-13, -30], [14, -30]]) disc(c, x, y, 1.3, p.trim, null); seam(c, 'M-15,-21 L-14,0', pale(p.metal, 0.6), 1.7);
+    },
+    pad(c, p) { form(c, 'M-13,-11 Q0,-23 17,-14 Q25,0 20,18 L-9,14 Z', p.metal, 'celik', EDGE, 2.4); seam(c, 'M-12,2 Q4,-3 21,6', dark(p.metal, 0.6), 2); seam(c, 'M-10,10 Q5,8 19,14', p.trim, 2.2); place(c, p, SHOULDER, 3, -7, 0.92); },
+    cloth: [[{ at: [-3, -17], len: 30, w: [9, 11, 12, 12], hem: [0, 3, 0, 4, 0, 3, 0], folds: [[0.3, 'deep', 1.6, 1], [0.7, 'deep', 1.6, 1]], fill: 'cape', edge: null, trim: 'trim', lay: 0, weight: 1.4 }], []]
+  },
+  /* Zincirci: kova miğferinde tek göz, çapraz zincirler, uzun kollar. */
+  kancaci: {
+    torso(c, p, rear) {
+      form(c, 'M-14,-4 L-19,24 L-10,18 L-4,29 L3,18 L10,27 L17,21 L14,-4 Z', p.cloth, 'bez'); form(c, 'M-20,-33 Q0,-41 20,-33 L16,-14 L13,-3 L-13,-3 L-16,-14 Z', p.body, 'deri'); seam(c, 'M-8,-24 Q0,-20 8,-24 M-7,-14 Q0,-11 7,-14 M0,-28 L0,-8', dark(p.body, 0.5), 1.7); chain(c, -17, -30, 12, -2, 2, 10, p.steel); chain(c, 17, -30, -12, -2, 2, 10, p.steel);
+      if (rear) { form(c, 'M-14,-35 L-17,18 L-6,12 L0,22 L7,12 L16,18 L13,-35 Z', p.mane, 'bez'); seam(c, 'M-7,-31 L-8,8 M6,-31 L7,8', p.gleam, 1.4); } else place(c, p, CHEST, 0, -17, 0.56); form(c, 'M-14,-6 Q0,0 14,-6 L15,3 Q0,9 -15,3 Z', p.leather, 'deri', EDGE, 2); disc(c, 1, 0, 4, p.steel, EDGE, 1.7); disc(c, 1, 0, 1.6, p.glow, null); chain(c, -13, 3, 3, 5, 9, 6, p.steel);
+    },
+    head(c, p, rear) {
+      form(c, 'M-15,2 Q-22,-32 0,-38 Q21,-35 17,2 L9,9 L0,4 L-9,10 Z', p.mane, 'bez'); if (rear) { seam(c, 'M-16,-16 Q0,-8 17,-16', p.metal, 5); disc(c, 0, -12, 4, p.steel, EDGE, 2); place(c, p, CREST, 0, -36, 0.8); return; }
+      form(c, 'M-11,-30 Q3,-37 17,-29 L17,-6 L8,7 L-2,6 L-11,-6 Z', p.metal, 'celik'); disc(c, 4, -17, 8.4, '#120b10', EDGE, 2.2); disc(c, 4.6, -17, 5.6, p.glow, null); oval(c, 5.4, -17, 1.7, 4.4, '#1d0a08'); disc(c, 2.8, -19.6, 1.5, p.core, null); for (const y of [-4, 0]) seam(c, `M-4,${y} L12,${y}`, '#120b10', 2.2); for (const [x, y] of [[-8, -27], [14, -27], [-8, -7], [14, -7]]) disc(c, x, y, 1.7, p.trim, EDGE, 1.1); seam(c, 'M-8,-23 L-8,-11', pale(p.metal, 0.6), 1.6); place(c, p, CREST, 1, -34, 0.8);
+    },
+    pad(c, p) { form(c, 'M-11,-9 Q2,-18 16,-9 Q21,3 15,15 L4,11 L-9,12 Z', p.metal, 'celik'); seam(c, 'M-9,8 L16,11', p.trim, 2); place(c, p, SHOULDER, 2, -4, 0.76); },
+    cloth: [[{ at: [-4, -17], len: 26, w: [6, 8, 8.5, 6], hem: [0, 6, 1, 7, 0, 5, 0], folds: [[0.35, 'deep', 1.4, 1], [0.7, 'deep', 1.4, 1]], fill: 'cape', edge: null, trim: null, lay: 0 }], []]
+  },
+  /* Havancı: alev gözlüğü, örgülü sakal, sırtında gülleler. */
+  havanci: {
+    torso(c, p, rear) {
+      if (!rear) { disc(c, -22, -22, 9, '#2c2a36', EDGE, 2.2); disc(c, -24.6, -25, 2.6, 'rgba(255,255,255,0.4)', null); disc(c, -24, -5, 8.4, '#2c2a36', EDGE, 2.2); disc(c, -26, -8, 2.4, 'rgba(255,255,255,0.4)', null); vein(c, 'M-18,-30 q3,-6 8,-4', p.glow, p.core, 1.4); }
+      form(c, 'M-22,-24 Q-19,-34 0,-33 Q20,-34 23,-22 Q25,4 12,14 Q0,18 -12,14 Q-25,4 -22,-24 Z', p.body, 'bez'); if (rear) { for (const [x, y] of [[-11, -20], [11, -20], [0, -2]]) { disc(c, x, y, 10.6, '#2c2a36', EDGE, 2.4); disc(c, x - 3, y - 3.6, 2.8, 'rgba(255,255,255,0.4)', null); vein(c, `M${x + 2},${y - 10} q3,-5 8,-3`, p.glow, p.core, 1.4); } seam(c, 'M-20,-30 L18,8 M20,-30 L-18,8', p.leather, 5); return; }
+      form(c, 'M-13,-12 L15,-12 L18,17 L-15,17 Z', p.leather, 'deri', EDGE, 2); seam(c, 'M-11,-12 L-16,-30 M13,-12 L17,-30', p.leather, 5); form(c, 'M-6,0 L8,0 L7,11 L-5,11 Z', dark(p.leather, 0.3), 'deri', EDGE, 1.6); seam(c, 'M-3,1 L-3,-6 M2,1 L2,-7 M6,1 L6,-5', p.steel, 2.2); place(c, p, CHEST, 15, -20, 0.4); form(c, 'M-20,-7 Q0,0 21,-7 L22,1 Q0,8 -21,1 Z', dark(p.leather, 0.35), 'deri', EDGE, 1.9); form(c, 'M-4,-5 L8,-5 L8,4 L-4,4 Z', p.trim, 'celik', EDGE, 1.7);
+    },
+    head(c, p, rear) {
+      form(c, 'M-15,-10 Q-16,-32 1,-33 Q18,-32 17,-10 Q15,4 1,5 Q-13,4 -15,-10 Z', '#d9946a', 'ten'); form(c, 'M-18,-18 Q-16,-42 1,-43 Q20,-42 20,-18 Q1,-26 -18,-18 Z', p.metal, 'celik'); seam(c, 'M-12,-30 Q-6,-38 2,-39', pale(p.metal, 0.6), 1.7); place(c, p, CREST, 1, -40, 0.8); if (rear) { form(c, 'M-15,-18 Q1,-11 18,-18 L15,2 Q0,10 -13,2 Z', p.mane, 'bez'); return; }
+      form(c, 'M-14,-8 Q-4,-4 2,-7 Q10,-4 17,-8 L21,6 L15,4 L13,16 L6,9 L2,22 L-3,10 L-10,17 L-10,5 L-17,7 Z', p.mane, 'bez'); seam(c, 'M-8,0 L-9,10 M2,0 L2,15 M11,0 L12,10', dark(p.mane, 0.45), 1.7); form(c, 'M-1,8 L5,8 L4,12 L0,12 Z', p.trim, 'celik', EDGE, 1.2); form(c, 'M1,-15 Q9,-14 8,-8 Q4,-4 0,-8 Z', '#e8a57c', 'ten', EDGE, 1.6);
+      seam(c, 'M-16,-19 L18,-19', p.leather, 5); for (const x of [-4, 12]) { disc(c, x, -18, 7, p.trim, EDGE, 2); disc(c, x, -18, 4.6, p.glow, EDGE, 1); disc(c, x - 1.6, -19.8, 1.5, '#ffffff', null); }
+    },
+    pad(c, p) { form(c, 'M-10,-8 Q3,-17 16,-8 Q19,4 14,12 L-9,10 Z', p.metal, 'celik'); seam(c, 'M-8,6 L15,8', p.trim, 2); place(c, p, SHOULDER, 2, -4, 0.7); },
+    cloth: [[], []]
   }
 };
-/* Sırtta kalan, hareketle açılan parçalar */
-const BEHIND = {
-  akinci(g, e, rear) { const open = mix(0.3, 1, Math.max(e.state === 'strike' ? 1 : 0, f.w * 0.6)); for (const s of [-1, 1]) { g.save(); g.scale(s, 1); g.beginPath(); g.moveTo(4, -9); g.quadraticCurveTo(14 + 9 * open, -20 - 12 * open, 17 + 14 * open, -12 - 14 * open); g.lineTo(18 + 12 * open, -4 - 9 * open); g.lineTo(16 + 11 * open, 1 - 5 * open); g.lineTo(14 + 7 * open, 7 - 3 * open); g.lineTo(11 + 4 * open, 10); g.lineTo(4, 5); g.closePath(); g.fillStyle = f.flash ? '#ffffff' : f.pal.mane; g.fill(); g.strokeStyle = EDGE; g.lineWidth = 1.7; g.stroke(); if (!f.flash) { g.beginPath(); g.moveTo(7, -7); g.lineTo(16 + 12 * open, -8 - 11 * open); g.moveTo(8, -3); g.lineTo(15 + 10 * open, -1 - 6 * open); g.moveTo(8, 1); g.lineTo(13 + 6 * open, 5 - 3 * open); g.strokeStyle = f.pal.plate; g.lineWidth = 1.2; g.stroke(); } g.restore(); } },
-  mizrakci(g, e, rear) { if (rear) return; const s = Math.sin(e.walked * 0.085) * 2; g.beginPath(); g.moveTo(3, -9); g.lineTo(-7, -9); g.quadraticCurveTo(-13, 2, -15 + s, 13); g.lineTo(-9 + s, 11); g.lineTo(-5 + s * 0.6, 14); g.lineTo(2, 11); g.closePath(); g.fillStyle = f.flash ? '#ffffff' : f.pal.cloth; g.fill(); g.strokeStyle = EDGE; g.lineWidth = 1.7; g.stroke(); }
+
+/* ==================== TAŞIDIKLARI ==================== */
+/* hold: silahlı elin eşyası • spare: öteki elinki. arm: { pal, e, k } */
+const dagger = (g, a, flash) => stamp(g, ARM.dagger, a.pal, flash);
+const CARRY = {
+  hamleci: { hold(g, a, flash) { stamp(g, ARM.lance, a.pal, flash); } }, mizrakci: { hold(g, a, flash) { stamp(g, ARM.spear, a.pal, flash); } }, akinci: { hold: dagger, spare: dagger, under: true, over: true },
+  okcu: {
+    hold(g, a, flash, p) { const x = -10 - p.pull * 12; stamp(g, ARM.bow, a.pal, flash); g.strokeStyle = flash ? '#ffffff' : '#f4ecd8'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-10, -26.4); g.lineTo(x, 0); g.lineTo(-10, 26.4); g.stroke(); if (a.e.state === 'windup' && p.pull > 0.08) { arrow(g, x); if (p.pull > 0.6) { g.globalAlpha *= (p.pull - 0.6) * 1.6; g.fillStyle = a.pal.glow; g.beginPath(); g.arc(x + 34, 0, 4.4, 0, TAU); g.fill(); g.globalAlpha /= (p.pull - 0.6) * 1.6; } } }
+  },
+  kalkanli: { hold(g, a, flash) { stamp(g, ARM.mace, a.pal, flash); }, spare(g, a, flash) { if (!a.e.broken) { g.scale(0.86, 0.86); stamp(g, ARM.shield, a.pal, flash); } }, under: false, over: true },
+  /* Zincir elden çengele uzanır; fırlatılınca kuralların boyuna kadar açılır, kurulurken başın üstünde döner. */
+  kancaci: { hold(g, a, flash, p) { const { e } = a, far = e.move?.kind === 'kanca' && p.pull > 0 ? mix(12, Math.max(14, (e.move.len || 60) / a.k - 16), p.pull) : e.state === 'windup' ? 19 : 11; for (const [col, w, dash] of [[EDGE, 3.8, false], [flash ? '#ffffff' : a.pal.steel, 2, true]]) { g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(DASH); g.beginPath(); g.moveTo(-3, 0); g.lineTo(far, 0); g.stroke(); } g.setLineDash(NONE); g.save(); g.translate(far, 0); g.scale(0.8, 0.8); stamp(g, ARM.hook, a.pal, flash); g.restore(); } },
+  havanci: { hold(g, a, flash, p) { stamp(g, ARM.mortar, a.pal, flash); if (p.pull > 0.05) { const q = g.globalAlpha; g.globalAlpha = q * Math.min(1, p.pull); g.fillStyle = a.pal.glow; g.beginPath(); g.arc(25, 0, 2 + p.pull * 4.4, 0, TAU); g.fill(); g.fillStyle = a.pal.core; g.beginPath(); g.arc(25, 0, 1 + p.pull * 2.6, 0, TAU); g.fill(); g.globalAlpha = q; } } },
+  davulcu: { hold(g, a, flash) { stamp(g, ARM.stick, a.pal, flash); }, spare(g, a, flash) { stamp(g, ARM.stick, a.pal, flash); }, under: true, over: true }
 };
-const LEGS = { hamleci: [6, 5.6], mizrakci: [4.4, 3.8], davulcu: [6, 6], akinci: [4.4, 3.8], okcu: [4.4, 3.8], kalkanli: [7.4, 7], kancaci: [5.4, 5], havanci: [6.4, 6] };
-/* Rakibi yerel birimde çizer. turn: dönüş hamlesinde gövdeye eklenen açı */
-export function foe(g, e, kin, flash, soy, turn) {
-  const shape = PARTS[kin], move = Math.hypot(e.vx, e.vy) > 20 ? 1 : 0, walk = e.walked * 0.085, bob = move * Math.abs(Math.sin(walk)) * 1.7, w = strain(e);
-  f.e = e; f.a = e.face + turn; f.c = Math.cos(f.a); f.s = Math.sin(f.a); f.w = w; f.back = e.state === 'recover' ? 1 - ease(e.t / e.time * 1.3) : 0; f.flash = flash; f.pal = soy ? duskOf(PALS[kin]) : PALS[kin];
-  const side = f.c < -0.05 ? -1 : 1, rear = f.s < -0.52, far = f.s < -0.32, lean = e.state === 'strike' ? 3.4 : -w * 2.4; g.lineJoin = 'round';
-  g.save(); g.translate(f.c * lean, f.s * lean * 0.6 - bob + w * 1.2); if (far) DEED[kin](g, e);
-  g.save(); g.scale(side, 1); if (!rear) BEHIND[kin]?.(g, e, false); g.translate(0, bob * 0.6); legs(g, walk, move, f.pal.cloth, f.pal.boot, flash, LEGS[kin][0], LEGS[kin][1]); g.translate(0, -bob * 0.6); stamp(g, shape.trunk[rear ? 1 : 0], f.pal, flash); if (rear) BEHIND[kin]?.(g, e, true); stamp(g, shape.head[rear ? 1 : 0], f.pal, flash); g.restore();
-  if (!far) DEED[kin](g, e); g.restore();
+const DASH = [3.2, 2.4], NONE = [], FEET = fine([-10, -8, 28, 18], paintFoot);
+/* front ve rear aynı boyayıcıdan çıkar; ikincisi sırttan görünüştür. */
+const RIGS = Object.fromEntries(Object.entries(SHAPE).map(([kin, s]) => [kin, Object.freeze({
+  b: B[kin], torso: [false, true].map(rear => fine([-40, -66, 80, 104], (c, p) => s.torso(c, p, rear))), head: [false, true].map(rear => fine([-46, -76, 96, 104], (c, p) => s.head(c, p, rear))), pad: fine([-22, -34, 58, 66], s.pad), front: s.front,
+  upper: fine([-12, -10, 24, 36], (c, p) => SLEEVE[p.arm].upper(c, p)), fore: fine([-13, -12, 26, 42], (c, p) => SLEEVE[p.arm].fore(c, p)), thigh: fine([-12, -8, 24, 34], (c, p) => LEG[p.leg].thigh(c, p)), shank: fine([-12, -10, 24, 36], (c, p) => LEG[p.leg].shank(c, p)), foot: FEET,
+  cloth: s.cloth, ...CARRY[kin]
+})]));
+
+/* ==================== HAREKET ==================== */
+/* w: gerilme (0–1) • hit: vuruşun ilerleyişi • back: toparlanırken kalan savrulma. Her rolün hazırlığı uzaktan ayırt edilir. */
+const MOVES = {
+  /* Başını eğer, ayağını yere sürter, gövdesiyle mızrağının ardından atılır. */
+  hamleci(e, w, hit, back, t) { const go = e.state === 'strike' ? ease(hit * 2) : back; M.out = 11 - w * 16 + go * 17; M.lean = 0.2 + w * 0.3 + go * 0.34; M.sink = w * 1.3 + go * 0.7; M.push = -w * 5 + go * 7; M.wide = 1 + w * 0.5 + go * 0.6; M.nod = w * 0.24; M.high = -2; if (w > 0.3) M.push += Math.sin(t * 34) * 0.7 * w; },
+  /* Geriye yaylanır, mızrağı uzun çeker; saplarken bütün boyunu uzatır. */
+  mizrakci(e, w, hit, back) { const go = e.state === 'strike' ? ease(hit) : back; if (e.move?.kind === 'yarik') { M.a = 0; M.high = 16 * w + go * 2; M.out = 6 + go * 24; M.a = (-0.9 * w) * (1 - go); } else M.out = 9 - w * 21 + go * 26; M.lean = -0.24 * w + 0.4 * go; M.sink = 0.9 * w + 0.8 * go; M.push = -4.6 * w + 9 * go; M.wide = 1 + 0.4 * w + 0.9 * go; M.high += 3 * w + 2 * go; },
+  /* Çömelir, hançerlerini arkaya açar; havada kanatlanır, inerken ikisini birden saplar. */
+  akinci(e, w, hit, back) { const turn = e.move?.kind === 'cark', up = e.state === 'strike' ? 1 : 0; M.lean = 0.24 + w * 0.3 - up * 0.2; M.sink = 0.9 + w * 1.7 + back * 1.4; M.wide = 1.3 + w * 0.5; M.off = true; M.a = 0.5 + w * 1.9 - back * 0.6; M.out = 13; M.high = 2 + up * 16 * (1 - hit); M.ox = -7 - w * 4 + back * 14; M.oy = -8 + w * 3 - up * 12 * (1 - hit); M.oang = 2.4 + w * 0.7 - up * 3 - back * 1.9; M.whirl = up * 1.4 + w * 0.5; if (up) { M.a = mix(-1.5, 0.9, hit); if (turn) M.aim = e.face + TAU * hit; } },
+  /* Yayı kaldırır, kirişi yanağına çeker, nişanda donar; bırakınca kol geri sıçrar. */
+  okcu(e, w, hit, back, t) { M.out = 17; M.high = 6 * Math.min(1, w * 2 + back); M.lean = -0.1 * w; M.wide = 1 + w * 0.4; M.pull = w; M.off = true; const free = e.state !== 'windup' ? 1 : 0; M.ox = free ? -5 - back * 6 : NaN; M.oy = -8 - back * 5; M.a = free && !back ? 0.5 : 0; if (w > 0.8) M.high += Math.sin(t * 40) * 0.25; },
+  /* Kalkanı yana açar, gürzü başının üstüne kaldırır; indirince kalkanı düşük kalır. */
+  kalkanli(e, w, hit, back) {
+    const run = e.move?.kind === 'hamle', go = e.state === 'strike' ? ease(hit) : back, open = Math.max(w * 0.4, go); M.off = true; if (run) { M.a = 2.4; M.out = 10; M.lean = 0.16 + 0.3 * go + 0.1 * w; M.push = -3 * w + 7 * go; M.wide = 1.4; M.ox = 11 + 5 * go; M.oy = -6; M.oang = 0; M.sink = w; return; }
+    M.a = e.state === 'strike' ? mix(-1.9, 1.1, hit) : w ? mix(0.7, -2, w) : back > 0.02 ? mix(-1, 1.2, back) : -2.2; M.own = !(w || go); M.out = M.own ? -3 : 13 + 6 * go; M.high = M.own ? 9 : 14 * w - 2 * go + (e.state === 'strike' ? 10 * (1 - hit) : 0); M.lean = -0.16 * w + 0.34 * go; M.sink = 0.6 * w + 1.3 * go; M.push = -3 * w + 6 * go; M.wide = 1 + 0.3 * w + 0.6 * go; M.ox = mix(10, -11, open); M.oy = mix(-5, 1, open); M.oang = -0.5 * open;
+  },
+  /* Çengeli başının üstünde döndürür, sonra kolunu uzatıp fırlatır. */
+  kancaci(e, w, hit, back, t) { const thrown = e.move?.kind === 'kanca', go = e.state === 'strike' ? ease(hit) : back; if (e.state === 'windup' && w < 0.86) { M.own = true; M.snap = true; M.a = t * 13; M.out = 3; M.high = 28 * Math.min(1, w * 2); M.lean = -0.14 * w; M.sink = 0.5 * w; M.off = true; M.ox = 12; M.oy = -12; return; } M.a = go ? 0 : w ? -0.4 : 0.9; M.out = 12 + 9 * go - 14 * w; M.high = 6 * w + 3 * go; M.lean = -0.2 * w + 0.36 * go; M.push = -3 * w + 7 * go; M.wide = 1 + 0.8 * go; M.sink = 0.7 * go; M.pull = thrown ? go : 0; if (e.move?.kind === 'cark') { M.aim = e.face + TAU * (e.state === 'strike' ? hit : 0); M.out = 18; } },
+  /* Diz kırıp namluyu göğe diker, fitil parlar; geri tepme onu sarsar. */
+  havanci(e, w, hit, back) { const kick = e.state === 'strike' ? 1 - ease(hit * 1.6) : 0; M.off = true; M.out = 10 - kick * 9; M.high = 2 + w * 3; M.a = -0.2 - w * 0.5 + kick * -0.3; M.lean = -0.12 * w - 0.36 * kick; M.sink = 1.6 * w + 1.2 * kick; M.push = -kick * 5; M.wide = 1 + 0.5 * w; M.ox = 5; M.oy = -5 - w * 3; M.pull = Math.max(w, kick); },
+  /* Tokmaklarını göğe kaldırır, ikisini birden indirir; yürürken tempo tutar. */
+  davulcu(e, w, hit, back, t) { const roll = e.state === 'roam' ? Math.sin(t * 14) : 0, down = e.state === 'strike' ? 1 : back; M.own = true; M.off = true; M.out = 10; M.high = 4 + w * 21 + roll * 3.4 - down * 3; M.a = mix(0.9, -1.1, w) + (w ? 0 : roll * 0.4) - down * 0.2; M.ox = -9; M.oy = -10 - w * 19 - roll * 3.4 + down * 3; M.oang = Math.PI - M.a; M.lean = -0.18 * w + 0.12 * down; M.sink = 0.8 * w + down; M.nod = -0.2 * w + roll * 0.05; M.wide = 1 + down * 0.4; }
+};
+const arm = { pal: null, e: null, k: 1 }, GRIP = { hamleci: 15, mizrakci: 19 }, REST = { hamleci: 0.12, mizrakci: -0.9 };
+/* Rakibi yerel birimde çizer. x, y, k: dünyadaki yeri ve ölçeği (kumaş dünyada yaşar) • cag: giysisinin çağı */
+export function foe(g, e, kin, flash, x, y, k, clock, cag) {
+  const pal = foeLook(kin, cag, !!e.cfg.soy), w = strain(e), hit = e.state === 'strike' ? phase(e) : 0, back = e.state === 'recover' ? 1 - ease(phase(e) * 1.25) : 0, busy = w || hit || e.state === 'strike' || back > 0.02; reset(e.face); M.snap = e.state === 'strike';
+  MOVES[kin](e, w, hit, back, clock); if (!busy && REST[kin] !== undefined) { M.own = true; M.a = REST[kin]; } if (e.state === 'stagger') { M.own = true; M.a = 1.2; M.off = false; M.lean = -0.18 + Math.sin(clock * 8) * 0.1; M.nod = 0.35; M.sink = 1.4; M.wide = 1.4; M.pull = 0; }
+  if (e.flash > 0) { M.lean -= e.flash * 2.4; M.push -= e.flash * 30; M.nod -= e.flash * 2; } const p = pose(e, x, y, k, clock, GRIP[kin] || 0, true, 0.066, kin === 'davulcu' ? -8 : -6.4); p.flash = flash;
+  if (kin === 'okcu' && M.off && e.state === 'windup') { const far = 9 + p.pull * 13; p.ox = p.hx - Math.cos(p.ang) * far; p.oy = p.hy - Math.sin(p.ang) * far; } else if (p.ox !== p.ox) p.ox = -6;
+  arm.pal = pal; arm.e = e; arm.k = k; figure(g, RIGS[kin], pal, p, RIGS[kin].hold, arm);
 }

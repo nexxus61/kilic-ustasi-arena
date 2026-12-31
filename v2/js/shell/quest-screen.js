@@ -1,7 +1,7 @@
 /* ============================================================================
  * quest-screen.js — Günlük Görevler sayfası ve ana menüdeki şeridi. Yalnızca DOM kurar; metinleri quests.js verir.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, off, page, swap } from './ui.js';
+import { button, coin, el, keyed, line, off, page, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 
 const claim = (text, run, gold, className = 'btn primary') => { const b = button(text, run, className); if (gold) b.append(coin(gold)); return b; };
@@ -13,12 +13,13 @@ export function questStrip(s) {
 }
 
 export function showQuests({ title, onBack }) {
-  const side = el('div', { className: 'side' }), main = el('div', { className: 'branch' }), purse = page('mastery duel', title, onBack, side, main);
+  const { canvas, box } = vista('Görev taşının önünde'), side = el('div', { className: 'side' }), main = el('div', { className: 'branch' }), purse = page('mastery duel', title, onBack, side, main);
   return {
+    canvas,
     /* v: { gold, sum: { heading, text }, take: { text, gold, off, run }, tasks: [{ id, ico, ad, ne, now, goal, done, paid, gold }], bonus: { text, gold, paid }, notes: [metin] } */
     show(v) {
       purse.replaceChildren(coin(v.gold));
-      swap(side, el('section', { className: 'card' }, el('h2', { textContent: v.sum.heading }), marks(v.tasks), line(v.sum.text)),
+      swap(side, box, el('section', { className: 'card' }, el('h2', { textContent: v.sum.heading }), marks(v.tasks), line(v.sum.text)),
         el('div', { className: 'go' }, keyed(off(claim(v.take.text, v.take.run, v.take.gold), v.take.off), 'topla')));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: 'Bugünün üçü' }), el('ul', { className: 'quests' }, ...v.tasks.map(quest)),
         el('p', { className: `bonus${v.bonus.paid ? ' paid' : ''}` }, el('span', { textContent: v.bonus.text }), coin(v.bonus.gold))), el('section', { className: 'card' }, ...v.notes.map(n => line(n))));

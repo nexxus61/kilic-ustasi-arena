@@ -45,9 +45,11 @@ function sight(g, s, locked, late) {
   if (!locked) { g.setLineDash([12, 9]); line(5, 'rgba(12,2,4,0.35)'); line(2.2, 'rgba(255,120,96,0.85)'); g.setLineDash([]); return; }
   line(13, 'rgba(12,2,4,0.35)'); line(3 + 6 * late, 'rgba(255,60,44,0.6)'); line(2.2, '#fff1ea');
 }
-export function drawSpawn(g, e) {
+/* Doğuş: yerde dönen bir çağrı halkası ve daralan ışık sütunu; rakip tam ortasında belirir. */
+export function drawSpawn(g, e, clock = 0) {
   if (e.state !== 'spawn') return;
-  const k = e.t / e.time, r = e.r + 26 * (1 - k);
-  g.strokeStyle = `rgba(255,214,120,${0.45 + 0.5 * k})`; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(12,6,4,0.4)'; g.beginPath(); g.arc(e.x, e.y, e.r * k + 4, 0, Math.PI * 2); g.fill();
+  const k = e.t / e.time, r = e.r + 26 * (1 - k), TAU = Math.PI * 2;
+  g.fillStyle = 'rgba(12,6,4,0.4)'; g.beginPath(); g.arc(e.x, e.y, e.r * k + 4, 0, TAU); g.fill();
+  g.strokeStyle = `rgba(255,214,120,${0.45 + 0.5 * k})`; g.lineWidth = 3; g.beginPath(); g.arc(e.x, e.y, r, 0, TAU); g.stroke(); g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < 6; i++) { const a = clock * 3 + i * TAU / 6; g.moveTo(e.x + Math.cos(a) * (r - 5), e.y + Math.sin(a) * (r - 5)); g.lineTo(e.x + Math.cos(a + 1.05) * (r - 5), e.y + Math.sin(a + 1.05) * (r - 5)); } g.stroke();
+  const w = r * 0.8 * (1 - k * 0.7), up = 74 * k; g.fillStyle = `rgba(255,224,150,${0.26 * (1 - k) + 0.06})`; g.beginPath(); g.moveTo(e.x - w, e.y); g.lineTo(e.x - w * 0.7, e.y - up); g.lineTo(e.x + w * 0.7, e.y - up); g.lineTo(e.x + w, e.y); g.closePath(); g.fill();
 }

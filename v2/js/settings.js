@@ -5,10 +5,11 @@
 import { LEVEL_NAME, showSettings } from './shell/side-screens.js';
 import { toast } from './shell/ui.js';
 import { runHall } from './practice.js';
+import { runTab } from './refuge.js';
 import { RESET } from './lines.js';
 
 /* kit(): sahnedeki kahramanın takımı • saveState(): { stamp, note, detail } • old: v1.3.4'e dönüş bağlantısı • test: Test Modu (side-screens.js → testCard) • admin: ADMIN düğmesi { on, flip(açık) }, bu sürümde yoksa null • actions: { atlas, restart, remove, readLog } */
-export function openSettings({ kit, quality, audio, feel, saveState, version, old = false, test = null, admin = null, onBack, actions, log = () => {} }) {
+export function openSettings({ getSave, kit, quality, audio, feel, saveState, version, old = false, test = null, admin = null, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({
     feel: { sound: feel.on('ses'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, admin, onBack,
@@ -31,6 +32,6 @@ export function openSettings({ kit, quality, audio, feel, saveState, version, ol
       if (since > 1000) { fps = Math.round(frames * 1000 / since); frames = since = 0; quality.settle(); showQuality(); }
     }
   });
-  showQuality(); showSave();
-  return { showQuality, showSave, stop };
+  const room = runTab(screen.view, quality, { getSave, more: () => ({ yer: 'ayar' }) }); showQuality(); showSave();
+  return { showQuality, showSave, stop() { stop(); room.stop(); } };
 }

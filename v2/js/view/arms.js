@@ -1,0 +1,56 @@
+/* ============================================================================
+ * arms.js — Rakiplerin ve bossların taşıdıkları: mızrak, yay, hançer, gürz, kalkan, çengel, havan, davul; bossun baltası, topuzu ve kılıcı.
+ * El (0, 0)'dadır, uç +x yönündedir. Yollar yarım birimle yazılır. Maden ve ışık çağın rengindedir (ages.js).
+ * ==========================================================================*/
+import { EDGE, both, dark, disc, fine, form, ink, oval, pale, seam, vein } from './kit.js';
+
+const shaft = (c, p, from, to, w = 2.6) => { form(c, `M${from},${-w} L${to},${-w} L${to},${w} L${from},${w} Z`, p.wood, 'deri', EDGE, 1.8); seam(c, `M${from + 3},${-w * 0.4} L${to - 3},${-w * 0.4}`, pale(p.wood, 0.3), 0.9); };
+const wrap = (c, p, from, n, w = 3) => { for (let i = 0; i < n; i++) seam(c, `M${from + i * 5},${-w} L${from + i * 5 + 3},${w}`, p.leather, 2); };
+
+/* ==================== RAKİPLER ==================== */
+export const ARM = {
+  /* Hücumcunun kısa, ağır mızrağı: geniş siperli, testere uçlu. */
+  lance: fine([-66, -26, 176, 52], (c, p) => { shaft(c, p, -62, 40, 4); wrap(c, p, -18, 5, 4.4); form(c, 'M22,-6 Q30,-22 46,-20 Q38,-6 40,0 Q38,6 46,20 Q30,22 22,6 Z', p.metal, 'celik'); form(c, 'M40,-9 L58,-13 L56,-8 L74,-11 L72,-6 L106,0 L72,6 L74,11 L56,8 L58,13 L40,9 Z', p.steel, 'celik'); ink(c, 'M42,1 L106,0 L72,6 L74,11 L56,8 L58,13 L40,9 Z', 'rgba(10,4,18,0.28)', null); vein(c, 'M46,0 L92,0', p.glow, p.core, 1.2); form(c, 'M-62,-6 L-54,-8 L-54,8 L-62,6 Z', p.metal, 'celik', EDGE, 1.7); }),
+  /* Turnanın mızrağı: çok uzun sap, yaprak uç, uçta tüy. */
+  spear: fine([-92, -24, 236, 48], (c, p) => { shaft(c, p, -88, 88, 2.4); wrap(c, p, -14, 4, 3); wrap(c, p, 34, 3, 3); form(c, 'M84,-3 Q66,-15 54,-20 Q62,-9 58,-5 Q50,-7 44,-10 Q56,0 44,11 Q52,7 58,5 Q62,9 54,20 Q66,15 84,3 Z', p.cape, 'bez', EDGE, 1.7); form(c, 'M84,-5 L92,-11 Q118,-8 140,0 Q118,8 92,11 L84,5 L90,0 Z', p.steel, 'celik'); ink(c, 'M90,1 L140,0 Q118,8 92,11 L84,5 Z', 'rgba(10,4,18,0.25)', null); seam(c, 'M94,0 L130,0', p.glow, 1.7); disc(c, 82, 0, 3.6, p.trim, EDGE, 1.4); form(c, 'M-92,0 L-84,-5 L-80,0 L-84,5 Z', p.metal, 'celik', EDGE, 1.5); }),
+  /* Yay: kollar boynuzdandır; kiriş çizim anında gerilir. */
+  bow: fine([-30, -62, 48, 124], (c, p) => { for (const [col, w] of [[EDGE, 11], [p.wood, 7], [pale(p.wood, 0.3), 1.6]]) seam(c, 'M-20,-54 Q-24,-46 -12,-40 Q4,-28 8,-8 L8,8 Q4,28 -12,40 Q-24,46 -20,54', col, w); form(c, 'M-24,-58 L-14,-54 L-14,-44 L-24,-46 Z', p.horn, 'celik', EDGE, 1.6); form(c, 'M-24,58 L-14,54 L-14,44 L-24,46 Z', p.horn, 'celik', EDGE, 1.6); form(c, 'M3,-10 L13,-10 L13,10 L3,10 Z', p.leather, 'deri', EDGE, 1.7); for (const s of [-1, 1]) { disc(c, -2, s * 26, 3, p.glow, EDGE, 1.2); form(c, `M4,${s * 18} L14,${s * 30} L0,${s * 26} Z`, p.metal, 'celik', EDGE, 1.4); } }),
+  /* Hançer: kuzgun tüyü gibi kıvrık. */
+  dagger: fine([-16, -16, 78, 32], (c, p) => { form(c, 'M-13,-3.4 L6,-3.4 L6,3.4 L-13,3.4 Z', p.leather, 'deri', EDGE, 1.7); wrap(c, p, -10, 3, 3); disc(c, -13, 0, 3.4, p.trim, EDGE, 1.4); form(c, 'M8,-5 Q30,-12 58,5 Q32,2 26,6 L22,3 L8,6 Z', p.steel, 'celik', EDGE, 2); seam(c, 'M12,-1 Q30,-6 48,2', p.glow, 1.4); form(c, 'M4,-11 L10,-8 L10,8 L4,12 L6,0 Z', p.metal, 'celik', EDGE, 1.6); }),
+  /* Kalkanlının gürzü: dikenli top. */
+  mace: fine([-16, -32, 130, 64], (c, p) => { shaft(c, p, -12, 66, 3.6); wrap(c, p, -8, 5, 4); for (let i = 0; i < 10; i++) { c.save(); c.translate(84, 0); c.rotate(i * Math.PI / 5); form(c, 'M15,-5 L28,0 L15,5 Z', p.horn, 'celik', EDGE, 1.6); c.restore(); } form(c, 'M84,-20 Q104,-20 104,0 Q104,20 84,20 Q64,20 64,0 Q64,-20 84,-20 Z', p.metal, 'celik'); disc(c, 84, 0, 8, dark(p.metal, 0.4), EDGE, 1.6); disc(c, 84, 0, 4, p.glow, null); disc(c, 82.6, -1.4, 1.4, p.core, null); form(c, 'M58,-8 L66,-9 L66,9 L58,8 Z', p.trim, 'celik', EDGE, 1.6); }),
+  /* Kule kalkan: kale kapısı gibi, ortasında göz. */
+  shield: fine([-38, -52, 76, 106], (c, p) => { form(c, 'M-30,-40 L-20,-46 L-8,-42 L0,-48 L8,-42 L20,-46 L30,-40 L30,16 Q24,38 0,50 Q-24,38 -30,16 Z', p.metal, 'celik', EDGE, 3); form(c, 'M-24,-34 L0,-40 L24,-34 L24,14 Q18,32 0,42 Q-18,32 -24,14 Z', p.body, 'bez', EDGE, 1.8); seam(c, 'M-24,-12 L24,-12 M-24,10 L24,10', p.metal, 4.4); seam(c, 'M-24,-12 L24,-12 M-24,10 L24,10', pale(p.metal, 0.4), 1.2); form(c, 'M0,-30 L7,-10 L18,-2 L7,6 L0,32 L-7,6 L-18,-2 L-7,-10 Z', p.trim, 'celik', EDGE, 1.9); disc(c, 0, -2, 6.4, dark(p.metal, 0.5), EDGE, 1.7); disc(c, 0, -2, 3.8, p.glow, null); disc(c, -1, -3.2, 1.3, p.core, null); for (const [x, y] of [[-26, -36], [26, -36], [-26.6, 12], [26.6, 12], [0, 44]]) disc(c, x, y, 2.2, p.trim, EDGE, 1.2); }),
+  hook: fine([-14, -28, 56, 56], (c, p) => { for (const [col, w] of [[EDGE, 12.6], [p.steel, 8], ['#ffffff', 1.4]]) seam(c, 'M-4,0 L12,0 Q35,-2 33,-15 Q29,-26 14,-20', col, w); form(c, 'M18,-26 L2,-19 L17,-13 Z', p.steel, 'celik', EDGE, 1.7); form(c, 'M10,4 L18,22 L23,3 Z', p.steel, 'celik', EDGE, 1.7); disc(c, -3, 0, 6, p.metal, EDGE, 1.8); disc(c, -3, 0, 2.4, p.glow, null); }),
+  /* Havan: ejder ağızlı kısa namlu. */
+  mortar: fine([-34, -32, 100, 64], (c, p) => { form(c, 'M-26,-14 L32,-20 L32,20 L-26,14 Q-33,0 -26,-14 Z', p.metal, 'celik', EDGE, 2.4); form(c, 'M30,-26 L46,-28 L50,-18 L60,-22 L52,-8 L52,8 L60,22 L50,18 L46,28 L30,26 Z', p.metal, 'celik'); oval(c, 48, 0, 7, 18, '#120a14', EDGE, 1.8); oval(c, 47, 0, 4, 12, p.glow); oval(c, 46, 0, 2, 7, p.core); for (const x of [-14, 4, 22]) { seam(c, `M${x},${-15.6 - x * 0.1} L${x},${15.6 + x * 0.1}`, EDGE, 5); seam(c, `M${x},${-15.6 - x * 0.1} L${x},${15.6 + x * 0.1}`, p.trim, 2.8); } disc(c, 36, -16, 3, p.glow, EDGE, 1.4); disc(c, 36, 16, 3, p.glow, EDGE, 1.4); form(c, 'M-10,12 L4,12 L2,28 L-8,28 Z', p.wood, 'deri', EDGE, 1.8); }),
+  drum: fine([-34, -26, 68, 62], (c, p) => { form(c, 'M-25,-9 L-22,20 Q0,34 22,20 L25,-9 Z', p.metal, 'celik', EDGE, 2.4); seam(c, 'M-24,-3 L-12,26 L0,2 L12,26 L24,-3', p.horn, 2.4); form(c, 'M-26,-13 L26,-13 L26,-3 Q0,9 -26,-3 Z', p.trim, 'celik', EDGE, 1.8); oval(c, 0, -13, 26, 11, pale(p.horn, 0.2), EDGE, 2.2); oval(c, 0, -13, 12, 5, p.glow); oval(c, 0, -13, 6, 2.4, p.core); for (const x of [-18, 0, 18]) disc(c, x, 1 - Math.abs(x) * 0.12, 2, p.metal, EDGE, 1.1); }),
+  stick: fine([-10, -12, 62, 24], (c, p) => { shaft(c, p, -8, 32, 2.6); disc(c, 38, 0, 8, p.horn, EDGE, 1.9); disc(c, 36, -2.4, 2.4, '#ffffff', null); seam(c, 'M30,-6 L30,6', p.trim, 2.4); })
+};
+/* Uçan ok: yayda gergin duran da havada giden de budur. */
+export function arrow(g, x) { g.fillStyle = '#d7c49a'; g.strokeStyle = EDGE; g.lineWidth = 1.1; g.beginPath(); g.rect(x, -0.9, 28, 1.8); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x + 25, -4); g.lineTo(x + 37, 0); g.lineTo(x + 25, 4); g.lineTo(x + 28, 0); g.closePath(); g.fillStyle = '#f4f8fc'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - 3, -3.4); g.lineTo(x + 6, 0); g.lineTo(x - 3, 3.4); g.closePath(); g.fillStyle = '#c4e08a'; g.fill(); g.stroke(); }
+
+/* ==================== BOSSLAR ==================== */
+/* Biçim numarası (0–2) ağzın kesimini değiştirir; büyük bosslar kendi biçimini taşır. */
+const AXE = [
+  c => 'M54,-8 Q50,-28 34,-40 Q72,-50 92,-24 Q99,0 92,24 Q72,50 34,40 Q50,28 54,8 Z',
+  c => 'M54,-8 Q46,-22 26,-28 Q58,-54 94,-32 L88,-20 L98,-14 L92,0 L98,14 L88,20 L94,32 Q58,54 26,28 Q46,22 54,8 Z',
+  c => 'M56,-8 L50,-24 L60,-20 L64,-46 Q96,-38 100,0 Q96,38 64,46 L60,20 L50,24 L56,8 Z'
+];
+const HEAD = [
+  (c, p) => { for (let i = 0; i < 8; i++) { c.save(); c.translate(88, 0); c.rotate(i * Math.PI / 4); form(c, 'M18,-8 L38,0 L18,8 Z', p.horn, 'celik', EDGE, 1.8); c.restore(); } form(c, 'M88,-24 Q112,-24 112,0 Q112,24 88,24 Q64,24 64,0 Q64,-24 88,-24 Z', p.metal, 'celik', EDGE, 2.4); },
+  (c, p) => { form(c, 'M62,-34 L108,-38 L118,-26 L118,26 L108,38 L62,34 L66,0 Z', p.metal, 'tas', EDGE, 2.6); seam(c, 'M72,-32 L72,32 M106,-34 L106,34', p.trim, 3); form(c, 'M116,-16 L128,-6 L128,6 L116,16 Z', p.horn, 'celik', EDGE, 1.8); },
+  (c, p) => { for (let i = 0; i < 6; i++) { c.save(); c.translate(88, 0); c.rotate(i * Math.PI / 3 + 0.5); form(c, 'M4,-9 Q30,-15 34,0 Q30,15 4,9 Z', p.metal, 'celik', EDGE, 2); c.restore(); } }
+];
+const EDGES = [
+  'M34,-13 L104,-15 L142,0 L104,15 L34,13 Z', 'M34,-13 L56,-17 L64,-12 L86,-18 L94,-12 L116,-16 L144,0 L116,14 L100,10 L84,16 L70,11 L50,15 L34,13 Z', 'M34,-11 Q80,-24 144,-22 Q122,-6 108,2 Q72,14 34,13 Z'
+];
+const box = [-44, -56, 196, 112];
+export const HEAVY = {
+  balta: AXE.map(cut => fine(box, (c, p) => { shaft(c, p, -38, 88, 4); wrap(c, p, -30, 8, 4.4); form(c, cut(), p.steel, 'celik', EDGE, 2.6); vein(c, 'M66,-36 Q86,-24 88,0 Q86,24 66,36', p.glow, p.core, 1.8); form(c, 'M50,-11 L72,-11 L72,11 L50,11 Z', p.metal, 'celik', EDGE, 2); disc(c, 61, 0, 5.4, p.glow, EDGE, 1.8); disc(c, 59.4, -1.6, 1.8, p.core, null); form(c, 'M84,-5 L104,0 L84,5 Z', p.metal, 'celik', EDGE, 1.8); disc(c, -39, 0, 5.6, p.metal, EDGE, 1.9); })),
+  topuz: HEAD.map(head => fine(box, (c, p) => { shaft(c, p, -38, 72, 4.2); wrap(c, p, -30, 8, 4.6); head(c, p); disc(c, 89, 0, 11, dark(p.metal, 0.45), EDGE, 2); vein(c, 'M80,0 Q89,-8 98,0 Q89,8 80,0', p.glow, p.core, 1.6); disc(c, 89, 0, 3.6, p.core, null); form(c, 'M52,-9 L62,-11 L62,11 L52,9 Z', p.trim, 'celik', EDGE, 1.8); disc(c, -39, 0, 5.6, p.metal, EDGE, 1.9); })),
+  mizrak: [0, 1, 2].map(i => fine([-64, -40, 220, 80], (c, p) => { shaft(c, p, -58, 96, 3.4); wrap(c, p, -26, 7, 4); if (i) form(c, i > 1 ? 'M84,-4 Q70,-14 72,-36 Q86,-30 92,-18 L92,18 Q86,30 72,36 Q70,14 84,4 Z' : 'M84,-4 L62,-22 L70,-4 L70,4 L62,22 L84,4 Z', p.metal, 'celik', EDGE, 2); form(c, 'M88,-6 L98,-19 Q124,-13 152,0 Q124,13 98,19 L88,6 L95,0 Z', p.steel, 'celik', EDGE, 2.4); vein(c, 'M100,0 L140,0', p.glow, p.core, 1.7); disc(c, 88, 0, 5, p.glow, EDGE, 1.7); form(c, 'M-62,0 L-52,-7 L-46,0 L-52,7 Z', p.metal, 'celik', EDGE, 1.8); if (i < 2) seam(c, 'M76,8 Q70,20 78,30 M82,8 Q80,22 88,28', p.cape, 4); })),
+  kilic: EDGES.map((d, i) => fine([-44, -36, 198, 72], (c, p) => { form(c, 'M-34,-4.8 L24,-4.8 L24,4.8 L-34,4.8 Z', p.leather, 'deri', EDGE, 2); wrap(c, p, -30, 10, 5); form(c, d, p.steel, 'celik', EDGE, 2.6); ink(c, 'M40,-2.6 L108,-2.6 L116,0 L108,2.6 L40,2.6 Z', dark(p.steel, 0.55), EDGE, 1.2); vein(c, i > 1 ? 'M42,0 Q84,-6 128,-15' : 'M44,0 L122,0', p.glow, p.core, 1.8); form(c, 'M18,-9 L14,-30 L26,-28 L30,-14 L38,-12 L38,12 L30,14 L26,28 L14,30 L18,9 Z', p.metal, 'celik', EDGE, 2.2); disc(c, 27, 0, 5, p.glow, EDGE, 1.8); disc(c, 25.6, -1.6, 1.7, p.core, null); form(c, 'M-43,0 L-36,-8 L-28,-6 L-28,6 L-36,8 Z', p.metal, 'celik', EDGE, 1.8); })),
+  /* 500'ün kapı baltası: çift ağızlı, gövdesinde kilit. */
+  kapi: [fine([-52, -66, 210, 132], (c, p) => { shaft(c, p, -46, 118, 5); wrap(c, p, -38, 9, 5.6); form(c, 'M62,-10 Q56,-34 34,-50 Q86,-64 112,-34 L112,-10 Z', p.steel, 'celik', EDGE, 2.8); form(c, 'M62,10 Q56,34 34,50 Q86,64 112,34 L112,10 Z', p.steel, 'celik', EDGE, 2.8); vein(c, 'M60,-46 Q92,-46 104,-30 M60,46 Q92,46 104,30', p.glow, p.core, 2); form(c, 'M58,-18 L112,-18 L118,0 L112,18 L58,18 L64,0 Z', p.metal, 'tas', EDGE, 2.4); disc(c, 88, -4, 8, p.glow, EDGE, 2); ink(c, 'M85,0 L91,0 L94,12 L82,12 Z', p.glow, EDGE, 1.6); disc(c, 88, -4, 3.4, p.core, null); form(c, 'M112,-9 L146,0 L112,9 Z', p.steel, 'celik', EDGE, 2.2); form(c, 'M-50,-8 L-40,-9 L-40,9 L-50,8 Z', p.trim, 'celik', EDGE, 1.9); })]
+};

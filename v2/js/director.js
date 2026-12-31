@@ -8,7 +8,7 @@ import { EMBLEMS, HEROES, THRONE, isHero } from './core/story.js';
 import { chiefAt } from './core/bosses.js';
 import { gearOf } from './core/gear.js';
 import { SCORE, scriptOf, trackOf } from './lines.js';
-import { calm, portrait } from './practice.js';
+import { calm } from './practice.js';
 import { refugeOf } from './refuge.js';
 import { castOf, createStage } from './view/stage.js';
 import { showStage } from './shell/stage-screen.js';
@@ -27,7 +27,7 @@ export function createDirector({ audio, music, quality }) {
     stop(); const masked = save.hikaye.kopru && roll[0] !== 'ihanet500' ? chiefAt(THRONE).ad : undefined, scripts = roll.map(id => scriptOf(save, id, masked)), beats = scripts.flatMap(s => s.beats.map((b, i) => ({ ...b, hook: i ? '' : s.hook })));
     const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', { es } = HEROES[who], old = roll[0] === 'ihanet500', files = { ...EMBLEMS, sen: EMBLEMS[who], es: EMBLEMS[es] }, art = id => emblemArt(files[id]); Object.keys(files).forEach(art);
     const skippable = canSkip({ isReplay, isAdminPreview }), screen = showStage({ title: scripts[0].title, skippable, onTap: () => line.tap(), onSkip: () => skip() });
-    const stage = createStage(screen.canvas, { cast: castOf({ who, es, look: gearOf(save).look, kirik: !old, bekci: old ? portrait('bekci', 360, chiefAt(500), 1.4) : null }), art, refuge: refugeOf(save), calm: calm() });
+    const stage = createStage(screen.canvas, { cast: castOf({ who, es, look: gearOf(save).look, kirik: !old }), art, refuge: refugeOf(save), calm: calm() });
     const cued = beats.some(b => DRONE.test(b.sfx)); // müziğin gireceği an işaretliyse sahne başında çalmaz
     let raf = 0, last = 0, asked = false, extra = 0, open = true;
     const line = createTimeline(beats, { skippable, grace: GRACE, onBeat, onEnd });

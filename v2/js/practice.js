@@ -14,7 +14,7 @@ import { withRules } from './core/mastery.js';
 import { REACTIONS } from './core/runes.js';
 import { isCharm } from './core/charms.js';
 import { dressed } from './core/costumes.js';
-import { drawEnemy, drawHero, drawSlash } from './view/figures.js';
+import { drawEnemy, drawHero } from './view/figures.js';
 import { drawTrap } from './view/snares.js';
 import { createScene } from './view/scene.js';
 import { drawPiece } from './view/styles.js';
@@ -26,9 +26,9 @@ const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
 
 /* ==================== KAYDIN HÂLİ ==================== */
 /* Sahne takımı her karede kurup metne çevirmez: kayıt her yazılışında bir artan sayaca bakar, ancak o değişince yeniden okur. */
-let edition = 0;
-export const renew = () => { edition++; };
-export function watchKit(kit) { let at = -1, text = ''; return () => { if (at !== edition) { at = edition; text = JSON.stringify(kit()); } return text; }; }
+let count = 0;
+export const renew = () => { count++; }, edition = () => count;
+export function watchKit(kit) { let at = -1, text = ''; return () => { if (at !== count) { at = count; text = JSON.stringify(kit()); } return text; }; }
 
 /* ==================== SAHNE ==================== */
 /* Tuvali her karede çizer. advance(dt, scene): dünyayı ilerletir ve döndürür • inset(): ekranda örtülü pay • lazy: kahraman dururken seyrek çizilir
@@ -78,31 +78,6 @@ export function runHall(canvas, quality, kit, { view = 330, inset, onFrame, lazy
     debt = still ? 0 : stepAll(w, tick, debt + dt, scene);
     return w;
   });
-}
-
-/* ==================== ÖRS ==================== */
-/* Kahraman kuşandığı kılıcı savurur. Hız, boy ve renk savaştakinin aynısıdır. */
-const SWING = { move: () => ({ x: 0, y: 0 }), held: () => true, consume: () => false };
-export function runAnvil(canvas, kit) {
-  const g = canvas.getContext('2d'), still = calm(), worn = watchKit(kit);
-  let raf = 0, last = 0, debt = 0, seen = '', w = null;
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const now = worn();
-    if (now !== seen || !w) { seen = now; w = createBattle({ kit: kit() }); w.phase = 'resim'; w.hero.face = 0; }
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cw * ratio), H = Math.round(ch * ratio), h = w.hero;
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    debt = still ? 0 : Math.min(0.1, debt + (last ? (t - last) / 1000 : 0)); last = t;
-    while (debt >= TICK) { debt -= TICK; const { x, y } = h; step(w, SWING); h.x = x; h.y = y; h.vx = h.vy = 0; h.face = h.aim = 0; w.events.length = 0; }
-    const z = ch / 210 * ratio;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#231d29'; g.fillRect(0, 0, W, H);
-    g.setTransform(z, 0, 0, z, W / 2 - 34 * z, H / 2);
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 2; for (const r of [HERO.swing[0].reach, HERO.swing[0].reach * 1.35]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
-    sharpen(z); drawHero(g, h, 0, 0, true); drawSlash(g, h, 0, 0);
-  }
-  raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
 }
 
 /* ==================== KURAL GÖSTERİMİ ==================== */
@@ -285,9 +260,10 @@ export function portrait(role, size = 56, chief = undefined, air = 1) {
   return c;
 }
 /* Kahramanın o kostümle durağan resmi */
-export function likeness(costume, size = 46, who = 'alaz') {
-  const c = plaque(size), g = c.getContext('2d'), z = c.width / 72, kit = kitOf(undefined, null), { hero } = createBattle({ kit: { ...kit, kahraman: who, look: { ...kit.look, costume } } });
-  hero.face = 0.42; sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - 3 * z, c.height / 2 + 13 * z); drawHero(g, hero, 0, 0, true); return c;
+/* look: takıma eklenen görünüş { giysi, kilic, uyanis } */
+export function likeness(costume, size = 46, who = 'alaz', look = {}) {
+  const c = plaque(size), g = c.getContext('2d'), z = c.width / 56, kit = kitOf(undefined, null), { hero } = createBattle({ kit: { ...kit, kahraman: who, look: { ...kit.look, costume } } });
+  hero.face = 0.42; Object.assign(hero.kit, look); sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - 1.5 * z, c.height / 2 + 27 * z); drawHero(g, hero, 0, 0, true, 0.6, false); return c;
 }
 /* Niteliğin mührü */
 export function sealOf(id, size = 40) { const c = plaque(size); drawSeal(c.getContext('2d'), id, c.width / 2, c.width / 2, c.width / 24); return c; }

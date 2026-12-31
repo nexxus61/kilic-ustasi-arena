@@ -2,14 +2,14 @@
  * mastery-screen.js — Ustalık: üstte kuralın canlı gösterimi, altında VUR, ATIL ve DÖN sekmeleri.
  * Kilitli kurala dokunmak seçmez, yalnızca gösterir: puanını vermeden önce ne alacağını görürsün.
  * ==========================================================================*/
-import { button, el, keyed, line, off, page, pickable, swap } from './ui.js';
+import { button, el, keyed, line, off, page, pickable, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
 
 export function showMastery({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Kuralın savaşta ne yaptığı' }), tag = el('b', { className: 'pass' }), name = el('h3'), about = line(''), note = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
-  const slot = page('mastery', 'Ustalık', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, el('div', { className: 'stage' }, canvas, tag), name, about), go), main);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Kuralın savaşta ne yaptığı' }), tag = el('b', { className: 'pass' }), stage = stageBox(canvas, tag), name = el('h3'), about = line(''), note = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
+  const slot = page('mastery', 'Ustalık', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, name, about), go), main);
   return {
-    canvas,
+    canvas, flip: stage.flip,
     pass(text, on) { tag.textContent = text; tag.classList.toggle('on', on); },
     /* v: { points, note, fight: { text, run }, refund: { text, run } | null, watch: { ad, ne }, tabs: [{ id, ico, ad, points, max, on, wait, run }],
      *      branch: { id, ad, points, max, gates, now, next, buy: { text, off, run }, tiers: [{ open, text, wait, list: [{ id, ad, ne, on, watched, run }] }] } } */

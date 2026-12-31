@@ -39,6 +39,31 @@ export function oval(c, x, y, rx, ry, fill, line = null, w = 1.5) { c.beginPath(
 /* İki yanda aynı parça. */
 export function both(c, paint, ...rest) { paint(c, ...rest); c.save(); c.scale(-1, 1); paint(c, ...rest); c.restore(); }
 
+/* ==================== HACİM ==================== */
+/* Parça bir kez boyandığı için ışığı gölgesi burada pahalı değildir: geçişli dolgu, alt kenarda gölge, üst kenarda ince kenar ışığı. */
+const FEEL = { // geçişin durakları [yer, ton]: ton > 0 açar, < 0 koyultur • ardından iç gölge ve kenar ışığının gücü
+  bez: [[[0, 0.14], [0.42, 0], [1, -0.42]], 0.3, 0.3], celik: [[[0, 0.52], [0.22, 0.1], [0.46, -0.3], [0.6, 0.08], [1, -0.5]], 0.42, 0.85],
+  deri: [[[0, 0.18], [0.35, 0], [1, -0.46]], 0.36, 0.32], ten: [[[0, 0.12], [0.5, 0], [1, -0.2]], 0.14, 0.2], tas: [[[0, 0.34], [0.3, 0.04], [0.34, -0.22], [0.72, -0.12], [1, -0.55]], 0.45, 0.7]
+};
+let rim = '#ffffff'; // boyanan parçanın kenar ışığı; rengi paletten gelir (Alaz kor, Sera ay)
+const frames = new Map();
+/* Yolun kapladığı kutu: geçiş parçanın kendi boyuna oturur. */
+function frameOf(d) {
+  let f = frames.get(d); if (f) return f; f = [1e9, 1e9, -1e9, -1e9];
+  for (const [, , run] of d.matchAll(/([MLQC])([^MLQCAZ]*)/g)) { const n = run.match(/-?[\d.]+/g) || []; for (let i = 0; i + 1 < n.length; i += 2) { const x = +n[i], y = +n[i + 1]; f = [Math.min(f[0], x), Math.min(f[1], y), Math.max(f[2], x), Math.max(f[3], y)]; } }
+  frames.set(d, f); return f;
+}
+const tone = (c, k) => (k > 0 ? pale(c, k) : k < 0 ? dark(c, -k) : c);
+/* feel: FEEL'den dokunun adı • line null ise dış çizgi yoktur */
+export function form(c, d, color, feel = 'bez', line = EDGE, w = 2.3) {
+  const p = pathOf(d), [x, y, x2, y2] = frameOf(d), [stops, low, high] = FEEL[feel], wash = c.createLinearGradient(x + (x2 - x) * 0.2, y, x + (x2 - x) * 0.75, y2);
+  for (const [at, k] of stops) wash.addColorStop(at, tone(color, k)); c.fillStyle = wash; c.fill(p);
+  c.save(); c.clip(p); c.globalAlpha = low; c.strokeStyle = '#0a0512'; c.lineWidth = 5; c.translate(-1.7, -1.9); c.stroke(p); c.globalAlpha = high; c.strokeStyle = rim; c.lineWidth = 2; c.translate(3.3, 3.5); c.stroke(p); c.restore();
+  if (line) { c.strokeStyle = line; c.lineWidth = w; c.stroke(p); }
+}
+/* Işıyan çizgi: geniş ve solgun bir alt kat, üstünde ince ve parlak öz. Damarlar, dikişler, rünler. */
+export function vein(c, d, color, core = '#ffffff', w = 1.6) { const p = pathOf(d), a = c.globalAlpha; c.strokeStyle = color; c.globalAlpha = a * 0.28; c.lineWidth = w * 4; c.stroke(p); c.globalAlpha = a * 0.6; c.lineWidth = w * 2.2; c.stroke(p); c.globalAlpha = a; c.strokeStyle = core; c.lineWidth = w * 0.8; c.stroke(p); }
+
 /* ==================== HAZIR PARÇALAR ==================== */
 /* res: gövdenin bir biriminin kaç tuval pikseli olduğu. Yarım adımlara yuvarlanır ki kamera kıpırdayınca parçalar yeniden boyanmasın. */
 let scale = 3, res = 4; const LIVE = [], MOST = 4, FULL = 14; // son dört çözünürlük durur: menüdeki portreler sahneninkini silmez • FULL: parça başına en çok renk takımı; yüz bossun hepsi bellekte birikmez
@@ -51,10 +76,12 @@ export function zoom(big) {
 }
 /* box: [x, y, en, boy] • paint(c, pal): parçayı boyar • pal: renkler; aynı nesne geldikçe görüntü yeniden boyanmaz */
 export const part = (box, paint) => { const p = { box, paint, kept: new Map() }; parts.push(p); return p; };
+/* İnce işçilik: kutu ve yollar yarım birimle yazılır, parça dünyaya yarı boyda basılır. */
+export const fine = (box, paint) => part(box.map(v => v / 2), (c, pal) => { c.scale(0.5, 0.5); paint(c, pal); });
 function bake({ box: [x, y, w, h], paint }, pal, flash) {
   const img = document.createElement('canvas'); img.width = Math.ceil(w * res); img.height = Math.ceil(h * res);
-  const c = img.getContext('2d'); c.scale(res, res); c.translate(-x, -y); c.lineJoin = c.lineCap = 'round'; paint(c, pal);
-  if (flash) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(x, y, w, h); }
+  const c = img.getContext('2d'); c.scale(res, res); c.translate(-x, -y); c.lineJoin = c.lineCap = 'round'; rim = pal.rim || '#ffffff'; paint(c, pal);
+  if (flash) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(0, 0, img.width, img.height); }
   return img;
 }
 /* flash: darbe anında parça beyaz parlar */
