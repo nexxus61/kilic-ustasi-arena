@@ -1,8 +1,8 @@
 # Kırık Yemin: Kırk Yedinci Döngü — teknik anlatı şartnamesi
 
 Ana hikâye belgesinin koda yön veren özetidir. Bu dosya kuralı söyler; adlar ve tetikler `js/core/story.js`'te, dövüş stilleri `js/core/fighter-kits.js`'te, metinler `data/story/`'dedir.
-**Yazılan:** iskelet, iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000'in düelloları, siyah açılış ve kahraman seçimi, altı hâlli sığınak ve konuşmaları, boss bantları, fısıltılar, Yemin'in ulti üstündeki görünüşü, Kayıp Döngüler ve Son Mühür rafı.
-**Yazılmayan (Faz 4B):** 500, 501, 750 ve 1000'in canlandırması (bugün renk ve sözle oynarlar), kalıcı final ekranları, iki özel müzik ve final giysilerinin üstte görünmesi.
+**Yazılan:** iskelet, iki dövüş kiti, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000'in düelloları, siyah açılış ve kahraman seçimi, altı hâlli sığınak ve konuşmaları, boss bantları, fısıltılar, Yemin'in ulti üstündeki görünüşü, Kayıp Döngüler, Son Mühür rafı, Sahne Yönetmeni ile 500, 501, 750 ve 1000'in sahneleri, dört kalıcı final ve müzik kancaları.
+**Yazılmayan:** savaş çizimlerinin yenilenmesi (Faz 3.5; sahneler onu kendiliğinden kullanır), final giysilerinin üstte görünmesi ve iki müzik dosyasının kendisi.
 
 ## Kahramanlar
 
@@ -96,24 +96,31 @@ Oyun 1000'e kadar her yönden gelişir ama bedel ve rakip sertleşir. Dört süt
 
 ## Sahne Yönetmeni
 
-Canvas 2D ve CSS; her sahne kısa, **atlanabilir**, yeniden izlenebilir ve bir kez kendiliğinden oynar. Tetikler `SCENES` tablosundadır, oyuna `js/scenes.js` bağlar:
+Büyük sahnelerin adımları, süreleri ve sözleri `data/story/scenes.json`'dadır; koda metin ve süre yazılmaz. `js/director.js` onları savaştan veya sığınaktan çıkmadan, üstüne binen bir katmanda oynatır. Tetikler
+`SCENES` tablosundadır, oyuna `js/scenes.js` bağlar:
 
-| Sahne | Sorulduğu an (`an`) | Bölüm |
-|---|---|---|
-| `acilis` | `secim`: ilk savaştan önce | – |
-| `cag2`–`cag5`, `cag7`–`cag10` | `temiz`: oda temizlenince | 100, 200, 300, 400, 600, 700, 800, 900 |
-| `ihanet500` (kendi müziği) | `temiz` | 500 |
-| `lobi501` | `lobi`: ana menü açılınca | 500 geçilip ihanet görülünce |
-| `yuzlesme750` | `oda`: odaya girerken | 750 |
-| `final1000` (müziği odaya girince başlar) | `temiz` | 1000 |
+| Sahne | Sorulduğu an (`an`) | Bölüm | `scenes.json` |
+|---|---|---|---|
+| `acilis` | `secim`: ilk savaştan önce | – | – |
+| `cag2`–`cag5`, `cag7`–`cag10` | `temiz`: oda temizlenince | 100, 200, 300, 400, 600, 700, 800, 900 | – |
+| `ihanet500` (kendi müziği) | `temiz` | 500 | `scene_500_betrayal` |
+| `lobi501` | `lobi`: ana menü açılınca | 500 geçilip ihanet görülünce | `scene_501_sanctuary_shift` |
+| `yuzlesme750` | `oda`: odaya girerken | 750 | `scene_750_intro` |
+| `kacis750` | `esik`: ortağın canı %30'a inince | 750 | `scene_750_escape` |
+| `giris1000` (müzik burada başlar) | `oda` | 1000 | `scene_1000_intro` |
+| `faz1000` | `esik`: can %50'ye inince | 1000 | `scene_1000_phase2` |
+| `final1000` | `temiz` | 1000 | `scene_1000_choice`, seçilince o yolun kapanışı |
 
-- **Kullanım.** `dueScene(kayıt, an, bölüm)` sıradaki sahneyi söyler; bitince veya atlanınca `seeScene` yazar ve kayıt saklanır.
-- **Önce kayıt, sonra sahne.** Oda altını ve ilerleme sahne başlamadan yazılır. Yarıda kalan sahne kaybolmasın diye menü açılırken önce `dueScene(kayıt, 'temiz')`, sonra `'lobi'` sorulur.
-- **500'de sessizlik.** Zafer sesi, altın ve sonuç kartı çıkmaz. Altın ve ilerleme yine o an yazılır, yalnızca sahneden sonra gösterilir (`scenes.js` → `hushed`).
-- **`ihanet500` akışı.** Savaş ekranından çıkılmaz: son darbe → HUD kararır, zaman ağırlaşır, müzik girer → kapı aralanır, Çember Anahtarı düşer → Sevgili güneyden girer → sağ kolundaki sargı düşer, kırık yoktur → hançer
-  (`hit-stop`) → Yemin Kılıcı'nı ve Anahtar'ı alır, mühür ikiye yarılır → öldürücü darbe, dipsize düşüş → 501, yanında Obsidyen Kılıç Kırığı, hafıza silinmemiş.
-- **`lobi501` akışı.** Eski sıcak ocak bir saniye görünür → ateş söner → Sevgili'nin yerinde kanlı sargı kalır → palet soğur → görev notları kül olur.
-- **Hareketi azaltan cihazda** sahne titreşimsiz ve kısa oynar, sözleri eksilmez.
+- **Akış** (`core/timeline.js`). Adım süresi dolunca kendiliğinden, dokununca (veya Enter, boşluk) hemen ilerler. Sahnenin ilk yarım saniyesinde dokunuş sayılmaz: savaştan taşan basış ilk sözü yutmasın.
+- **"Atla"** yalnızca yeniden izlerken (`isReplay`) ve Admin önizlemesinde (`isAdminPreview`) vardır. İlk izleyişte düğme hiç kurulmaz; Esc ve geri tuşu da sahneyi kapatmaz.
+- **Kullanım.** `dueScene(kayıt, an, bölüm)` sıradaki sahneyi söyler; bitince `seeScene` yazar ve kayıt saklanır.
+- **Önce kayıt, sonra sahne.** Oda altını ve ilerleme sahne başlamadan yazılır. Yarıda kalan sahne kaybolmasın diye menü açılırken önce `dueScene(kayıt, 'temiz')`, sonra `'lobi'` sorulur. Final kararı da kapanıştan önce yazılır;
+  karar verilmeden kapanan sayfa açılınca sahne yeniden başlar. "Sonra Karar Ver" diyene o oturumda kendiliğinden sorulmaz, Son Mühür kapısı bekler.
+- **Bir kez.** Bölüm geçilince onun `oda` ve `esik` sahneleri de görülmüş sayılır (`advanceStory`). 500, 750 ve 1000 yeniden oynanınca hiçbir sahne ve seçim açılmaz; 750 yine %30'da zaferle biter.
+- **Sessiz zafer.** 500'ün ve 1000'in ilk zaferinde ses, altın ve sonuç kartı çıkmaz: kontroller kilitlenir, HUD solar, sahne başlar (`scenes.js` → `hushed`). Kart sahneden sonra gelir.
+- **Görüntü** (`view/stage.js`). Zemini, kişileri, kılıçları ve sığınağı savaşın kendi çizim dosyaları çizer; sahne yalnızca kimin nerede durduğunu, ışığı ve parçacıkları bilir. Savaşın çizimi yenilenince sahneler değişmeden yenilenir.
+- **Ses.** Her `sfx` anahtarının tarifi `shell/scene-sfx.js`'tedir. Büyük kesikten sonra bütün ses 0,8 sn tamamen susar. `music_500_…` anahtarları, müzik dosyası yokken onun yerini tutan alçak seslerdir.
+- **Hareketi azaltan cihazda** sarsıntı ve ani ışık yoktur, sözler ve süreler eksilmez.
 
 **Anılar** (`MEMORIES`) çağın büyük bossundan sonra açılır: 550 kendi el yazın, 650 Döngü 1, 700 Döngü 14, 850 Döngü 32, 900 Döngü 41. Belge Döngüler için yalnızca çağı söyler; bölümler öneridir.
 Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
@@ -124,7 +131,7 @@ Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 - **Konuşma** (`lines.js` → `speak`): Demirci, kostüm, yenilgi ve Ayna'dan dönünce o anın sözü; yoksa 3–5 odada bir boşta söz. Havuz bitmeden aynı söz gelmez (`sohbet`).
 - **Boss bantları.** On yedi büyük boss girişte ve düşerken ince bir bantta konuşur, savaş durmaz. 500, 750 ve 1000 bantsızdır: onlar sahnelidir.
 - **Fısıltılar.** On iki sistemin her sayfasında, başlığın altında tek ince satır: 300'den önce, 300–500 ve 501'den sonra başka söyler.
-- **Kayıp Döngüler.** Başlıktaki düğme; on anı kırığı (`SHARDS`, eşikleri 550–960) ve bir kez izlenmiş sahneler. Kilitli kırık yalnızca eşiğini gösterir. Yeniden izlenen sahne (`isReplay`) sormaz ve kayda yazmaz.
+- **Kayıp Döngüler.** Başlıktaki düğme; on anı kırığı (`SHARDS`, eşikleri 550–960) ve bir kez izlenmiş sahneler. Kilitli kırık yalnızca eşiğini gösterir. Yeniden izlenen sahnede "Atla" vardır; sahne sormaz ve kayda yazmaz. Seçilen finalin kapanışı ayrı satırdır.
 
 ## Final
 
@@ -158,7 +165,7 @@ vuruşu öteki bosslar gibi önce uyarır; yardımcı çağırmaz.
 - Seçilen yolun giysisi ve unvanı açılır, **"Mühürlendi"** damgasıyla parlar (`muhurlendi`).
 - Öteki üçü siluet olarak, **"Seçilmeyen Yol"** adıyla kalıcı kilitlidir (`secilmeyen`). Altınla, Kırık'la veya görevle açılmaz.
 - Seçimden önce raf görünmez: finalleri önceden ele vermez.
-- Ödüller yalnızca görünüştür, güç vermez. Unvan Vitrin'e gelir (`SHELVES.unvan`, `final` koşuluyla); giysi rafta durur, üstte görünüşü Faz 4B'dedir.
+- Ödüller yalnızca görünüştür, güç vermez. Unvan Vitrin'e gelir (`SHELVES.unvan`, `final` koşuluyla); giysi rafta durur, üstte görünüşü henüz yazılmadı.
 
 ## On iki ipucu
 
@@ -192,6 +199,7 @@ acilanAnilar      [açılan anılar]
 finalSecimi       null | 'affet' | 'infaz' | 'muhurle' | 'reddet'
 kopru             true: 501'e ihanet sahnesi izlenmeden geçildi, sahne borçtur
 ihanetGecildi     true: 500 zaferi kazanıldı, İkinci Kitap açık
+lobiDonusumuGoruldu  true: 501'de sığınağın sönüşü izlendi
 ilkYuzlesmeGecildi  true: 750 zaferi kazanıldı
 sahne             { sahne: görüldü mü }       ihanet500: 500/501 geçişi • lobi501: sığınağın ilk dönüşümü
 sohbet            { duyulan, kalan }            söylenmiş sözler • boşta söze kalan oda
@@ -218,8 +226,8 @@ dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi
 | 1 | Tek stille savaş çekirdeği, kiting çözümü, yeni Ayna | Bitti |
 | 2 | Karakter seçimi, ikinci stil, beş simge | Bitti |
 | 3 | Sığınak, konuşmalar, bantlar, fısıltılar, Yemin, Kayıp Döngüler | Bitti |
-| 4 | 500, 501, Yasak Ocak ve Takip İzleri | Bitti; canlandırma ve müzik kaldı |
-| 5 | Anılar, 750, 1000, dört final ve Son Mühür rafı | Bitti; sinematikler, kalıcı final ekranları ve giysinin üstte görünmesi kaldı |
+| 4 | 500, 501, Yasak Ocak ve Takip İzleri | Bitti; müzik dosyası bekleniyor |
+| 5 | Anılar, 750, 1000, dört final ve Son Mühür rafı | Bitti; giysinin üstte görünmesi kaldı |
 
 ## Açık düğümler
 

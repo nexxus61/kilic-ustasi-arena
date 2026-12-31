@@ -8,6 +8,7 @@ import { createStore } from './shell/store.js';
 import { hasTraces, installWorker, wipeTraces } from './shell/traces.js';
 import { createQuality } from './shell/quality.js';
 import { createAudio } from './shell/audio.js';
+import { createMusic } from './shell/music.js';
 import { createInput } from './shell/input.js';
 import { bindLifecycle } from './shell/lifecycle.js';
 import { within } from './shell/wait.js';
@@ -20,8 +21,9 @@ import { openBest, openSave, resetSave } from './core/save.js';
 import { plainOf } from './core/gear.js';
 import { testSave } from './core/testbed.js';
 import { ENDINGS, HEROES, stranded } from './core/story.js';
-import { RESET } from './lines.js';
+import { RESET, SCORE } from './lines.js';
 import { renew } from './practice.js';
+import { createDirector } from './director.js';
 import { createLobby } from './lobby.js';
 
 const SCOPE = new URL('./', window.location.href).href;
@@ -67,6 +69,7 @@ async function startShell(userId) {
   const audio = createAudio(), input = createInput();
   const quality = createQuality({ settings: store.settings, onChange() { lobby?.fight()?.restyle(); panel?.showQuality(); } });
   const feel = createFeel({ settings: store.settings, audio });
+  const music = createMusic({ audio, get: window.fetch.bind(window), ready: () => !!sw?.controller, ...SCORE }), director = createDirector({ audio, music, quality });
   const saveState = () => ({ stamp: store.stamp(), note: ahead ? AHEAD : '', detail: `Kayıt ${store.diag.bytes} bayt • localStorage: ${store.diag.local} • IndexedDB: ${store.diag.idb} • ses: ${audio.state()}` });
 
   function take(opened) {
@@ -107,7 +110,7 @@ async function startShell(userId) {
   async function openAtlas() {
     try {
       const [{ openRoom }] = await Promise.all([import('./atlas-room.js'), loadStyle('./css/atlas.css')]);
-      if (panel) openRoom({ getSave: () => save, quality, audio, feel, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
+      if (panel) openRoom({ getSave: () => save, quality, audio, feel, director, visit: lobby.visit, onBack: openSettingsPage, onHome: lobby.open });
     } catch (e) { log.write('hata', e?.message || e); toast('Motor Odası açılamadı. İnternete bağlanıp sayfayı yenile.'); }
   }
   function openSettingsPage() {
@@ -124,7 +127,7 @@ async function startShell(userId) {
 
   const back = createBack(() => !!lobby?.back());
   lobby = createLobby({
-    getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, log: text => log.write('oyun', text),
+    getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, director, log: text => log.write('oyun', text),
     onSettings: openSettingsPage,
     onScreen: deep => back.set(deep)
   });

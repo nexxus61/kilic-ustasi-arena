@@ -276,9 +276,9 @@ export const runMeeting = (canvas, quality, role, kit = () => kitOf()) => runSho
 /* Rakibin veya tuzağın durağan resmi. [gösterilen en, ortanın rakibe uzaklığı x, y] (arena birimi) */
 const FRAME = { hamleci: [74, 4, -10], okcu: [80, 3, -14], kalkanli: [86, 2, -10], bekci: [160, 4, -36], mizrakci: [76, 2, -12], davulcu: [80, 1, -13], akinci: [74, 5, -11], kancaci: [70, 5, -10], havanci: [80, 6, -14], ayna: [72, 3, -12] };
 const plaque = size => { const c = document.createElement('canvas'), r = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); c.width = c.height = size * r; c.className = 'face'; c.setAttribute('aria-hidden', 'true'); return c; };
-/* chief: bossun kimliği (bosses.js → chiefAt) */
-export function portrait(role, size = 56, chief = undefined) {
-  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [96, 2, -18] : chief && chief.no > 100 ? [176, 4, -40] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span;
+/* chief: bossun kimliği (bosses.js → chiefAt) • air: çevresindeki boşluk; sahnede silahı da sığsın diye 1'den büyüktür */
+export function portrait(role, size = 56, chief = undefined, air = 1) {
+  const c = plaque(size), g = c.getContext('2d'), [span, x, y] = chief?.sevgili ? [96, 2, -18] : chief && chief.no > 100 ? [176, 4, -40] : FRAME[ROLES[role]?.soy || role] || [2 * (TRAPS[role].plate || TRAPS[role].r || 60) + 14, role === 'ates' ? 40 : 0, 0], z = c.width / span / air;
   if (TRAPS[role]) { g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawTrap(g, role, areaOf(role, { x: 0, y: 0, a: 0 }), role === 'ates' ? 1 : 0.99, { trim: true }, 0); return c; }
   const e = createEnemy(createBattle(), role, 0, 0, 0, chief); setState(e, 'roam'); e.face = 0.42;
   sharpen(z); g.setTransform(z, 0, 0, z, c.width / 2 - x * z, c.height / 2 - y * z); drawEnemy(g, e, 0, 0, true, 0);

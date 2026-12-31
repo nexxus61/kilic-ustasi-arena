@@ -36,7 +36,7 @@ const known = (list, id, fallback) => (Object.hasOwn(list, id ?? '') ? id : fall
 
 /* getSave(): canlı kayıt • persist(): kaydı yazar • notice(): menüde gösterilecek uyarı • onSettings(): Ayarlar'ı açar
  * onScreen(derin): ekran değişti; derin: ana menünün dışındayız */
-export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, log = () => {}, onSettings, onScreen = () => {} }) {
+export function createLobby({ getSave, persist, notice = () => '', settings, input, audio, quality, feel, director, log = () => {}, onSettings, onScreen = () => {} }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const picked = { trial: known(TRIALS, settings.get('deneme'), 'karma'), level: known(LEVELS, settings.get('zorluk'), 'kolay') };
   let fight = null, view = null, moment = ''; // view: açık menü sayfası { refresh, stop, deep, up } • moment: sığınağa dönünce ortağın söz edeceği an
@@ -45,7 +45,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* Ekran değişimi tek yerdendir: öncekinin sahnesi durur, geri tuşu haberdar olur. */
   function shut() { view?.stop?.(); view = null; }
   /* up(): geri tuşu ve Esc nereye çıkar */
-  function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; view = { refresh, stop, deep, up }; onScreen(deep); }
+  function visit(refresh, stop, deep = true, up = open) { shut(); fight = null; tales.tune(0); view = { refresh, stop, deep, up }; onScreen(deep); }
   const mark = an => { moment = an; };
   const shop = createWorkshop({ mark, getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const vitrine = createShowroom({ getSave, persist, audio, quality, visit, onward, onBack: open });
@@ -54,7 +54,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const quests = createQuests({ getSave, persist, audio, visit, onBack: open, today: mirror.today, log });
 
   const past = createLoops({ getSave, visit, onBack: open, replay: id => tales.replay(id) });
-  const tales = createScenes({ getSave, persist, audio, quality, visit, onBack: open, log });
+  const tales = createScenes({ getSave, persist, audio, director, visit, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -71,7 +71,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const home = showHome({ loops: LOOPS.title, onLoops: past.open, onGuide: openGuide, onSound() { feel.set('ses', !feel.on('ses')); home.sound(feel.on('ses')); }, onSettings, headOf: kim => hall.head(kim) });
     visit(show, null, false); show(); home.sound(feel.on('ses')); hall = runSanctuary(home.canvas, quality, () => refugeOf(getSave()), home.inset); // menü kurulmadan başlasaydı sahnenin payı yanlış ölçülürdü
     view.stop = () => { clearTimeout(timer); home.talk.stop(); hall.stop(); };
-    tales.menu(() => { show(); chat(); }); chat();
+    tales.menu(seen => { show(); if (seen !== 'lobi501') chat(); }); chat(); // sönen ocağın başında oyuncunun tek cümlesi vardır, üstüne konuşulmaz
 
     /* Önce varsa hikâye sahnesi oynar, konuşma ondan sonra başlar. */
     function chat() { clearTimeout(timer); timer = setTimeout(() => { if (tales.active()) return; const x = speak(getSave(), moment); moment = ''; if (x) { persist(); home.talk.say(x.lines); } }, 700); }
@@ -174,14 +174,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     let paid = 0, learned = 0, dug = 0, news = '', still = false;
     const settle = () => { log(`yol: bölüm ${getSave().enBolum}, ${getSave().altin} altın`); persist(); };
     fight = startFight({
-      ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join, interlude: tales.interlude, hushed: tales.hushed, bossOf: chief => bossName(getSave(), chief), wordsOf: (n, an) => bossLine(getSave(), n, an),
+      ...spare, title: () => `Perde ${act}`, gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join, interlude: tales.interlude, hushed: tales.hushed, onEnter: tales.tune, bossOf: chief => bossName(getSave(), chief), wordsOf: (n, an) => bossLine(getSave(), n, an),
       setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = false; return { plan: { ...actPlan(act, s.enBolum, first), dna: s.hikaye.dna }, kit: geared(), life }; },
       /* Bölüm, hikâye bayrakları ve Savaş DNA'sı tek yazmada kayda girer. */
       onRoom(w, n, iz) {
         const s = getSave(), was = { ...s.hikaye }, won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
         earn(s, won); paid += won; clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal), iz); learned += pointsOf(s.enBolum) - points; dug += shardsOf(s.enBolum) - shards; settle();
-        if (!was.ihanetGecildi && s.hikaye.ihanetGecildi) { still = true; news = 'İkinci Kitap açıldı: Yasak Ocak yandı; kostümlerin, rünlerin ve ultin artık uyanabilir. Hiçbir şeyin silinmedi.'; }
-        else if (!was.ilkYuzlesmeGecildi && s.hikaye.ilkYuzlesmeGecildi) news = `${tales.fled()} Zafer senin; yol açık.`;
+        if (!was.ihanetGecildi && s.hikaye.ihanetGecildi) { still = true; news = 'İkinci Kitap açıldı. Altının, seviyelerin ve bütün takımın olduğu gibi duruyor.'; }
+        else if (!was.ilkYuzlesmeGecildi && s.hikaye.ilkYuzlesmeGecildi) news = 'Zafer senin: Bölüm 751 açıldı.';
       },
       /* Can, çıkış anındaki candır: çıkıp girmek iyileştirmez. Oda temizlendiyse sıradaki oda zaten yazılmıştır. */
       /* entry: oda içinde dönen can kapıda kalır, çıkıp girmek iyileştirmez */

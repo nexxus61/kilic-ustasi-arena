@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { BANTER, BOSS_LINES, SCENARIOS, SHARD_TEXTS, UI } from '../data/story/paket.js';
 import { LOBI } from '../data/story/lobi.js';
-import { EMBLEMS, ENDINGS, HEROES, LOBBIES, SHARDS, hearLine, lobbyOf, namesOf, oathState, phaseOf } from './core/story.js';
+import { BOOKS, EMBLEMS, ENDINGS, HEROES, LOBBIES, SHARDS, hearLine, lobbyOf, namesOf, oathState, phaseOf } from './core/story.js';
 import { oathOf } from './core/fighter-kits.js';
 
 /* {OYUNCU}, {ORTAK} ve onların eski yazılışı {sen}, {sevgili}. Kahraman seçilmeden iki ad da yoktur. */
@@ -58,14 +58,39 @@ export function oathText(save, ulti, state = oathState(save)) {
   return { yemin: o.yemin, ad: name.slice(name.indexOf(':') + 1).trim(), alt: o.alt, soz: flavor, emblem: EMBLEMS[state], golge: o.golge };
 }
 
-/* ==================== KAYIP DÖNGÜLER, SON MÜHÜR ==================== */
+/* ==================== KAYIP DÖNGÜLER ==================== */
 /* Kilitli kırığın yalnızca eşiği görünür; döngüsü ve sözü ekrana hiç verilmez. */
 export const shardsOf = save => SHARD_TEXTS.shards.map(x => { const bolum = SHARDS[x.loopNumber], open = save.hikaye.kitap === 2 && !save.hikaye.kopru && save.enBolum >= bolum; return open ? { id: x.id, open, bolum, ad: x.title, text: fill(x.excerpt, save) } : { id: x.id, open, bolum, ad: LOOPS.tabs.memories.lockedLabel.replace('{STAGE}', bolum), text: '' }; }).sort((a, b) => a.bolum - b.bolum);
-const REPLAYS = { ihanet500: 'scene_500_betrayal', lobi501: 'scene_501_sanctuary_shift', yuzlesme750: 'scene_750_intro', final1000: 'scene_1000_intro' };
-/* Yeniden izlenebilen sahneler: yalnızca bir kez izlenmiş olanlar. */
-export const replaysOf = save => Object.entries(REPLAYS).filter(([id]) => save.hikaye.sahne[id] && !(id === 'ihanet500' && save.hikaye.kopru)).map(([id, key]) => ({ id, ad: SCENARIOS.scenes[key].title.replace(' (Giriş)', '') }));
+/* ==================== SAHNELER ==================== */
+/* story.js → SCENES'in kimliği, paketteki sahne. Finalin kapanışı 'son-<yol>' adıyla sorulur. */
+const SCRIPTS = Object.freeze({ ihanet500: 'scene_500_betrayal', lobi501: 'scene_501_sanctuary_shift', yuzlesme750: 'scene_750_intro', kacis750: 'scene_750_escape', giris1000: 'scene_1000_intro', faz1000: 'scene_1000_phase2', final1000: 'scene_1000_choice' });
+const CHOICE_KEY = SCRIPTS.final1000, ENDS = SCENARIOS.scenes[CHOICE_KEY].endings, WHO = { oyuncu: 'oyuncu', ortak: 'ortak', baslik: 'baslik' };
+export const isStaged = id => Object.hasOwn(SCRIPTS, id) || id.startsWith('son-') && Object.hasOwn(ENDS, id.slice(4));
+/* { id, title, hook, beats: [{ duration, visual, sfx, kim, ad, text, title, label }] } • sevgili: ihaneti izlemeden Taht'a varan, karşısındakini tanımaz; o zaman bossun adı gelir */
+export function scriptOf(save, id, sevgili = namesOf(save).sevgili || 'Ortağın') {
+  const end = id.startsWith('son-') ? ENDS[id.slice(4)] : null, scene = end || SCENARIOS.scenes[SCRIPTS[id]], put = t => fill(t.replaceAll('{ORTAK}', sevgili), save), sen = namesOf(save).sen || 'Sen';
+  const beats = scene.beats.map(({ duration, visual, sfx, speaker, text, title = '' }) => {
+    const kim = WHO[speaker] || (speaker?.includes('{ORTAK}') ? 'ortak' : speaker ? 'boss' : ''), ad = { oyuncu: sen, ortak: sevgili, baslik: '' }[speaker] ?? put(speaker || '');
+    return { duration, visual, sfx, kim, ad, text: put(text), title, label: visual.endsWith('yasak_ocak_label') ? BOOKS[2].ocak : '' };
+  });
+  return { id, title: end ? end.subtitle : scene.title.replace(' (Giriş)', ''), hook: scene.musicHook || '', beats };
+}
+/* Taht'ın dört kartı ve geri alınamaz uyarısı */
+export const sealCards = () => ({ warning: SCENARIOS.scenes[CHOICE_KEY].warningText, cards: Object.values(ENDS).map(e => ({ id: e.id, ad: e.label, yol: e.subtitle, soz: e.cardPrompt })) });
+/* Müzik dosyaları: klasör, denenecek türler ve kancanın hangi parçayı hangi yükseklikte çaldığı. Dosya sonradan eklenince kod değişmez. */
+const { audio: SOUND_RULES } = SCENARIOS.meta.engineRules;
+export const SCORE = Object.freeze({ dir: SOUND_RULES.musicDir.replace(/^v2/, '.'), types: SOUND_RULES.supportedExtensions, betrayal: SOUND_RULES.stage500Track, throne: SOUND_RULES.stage1000Track });
+export const trackOf = hook => (!hook ? null : { id: hook.startsWith(SCORE.throne) ? SCORE.throne : hook, level: hook.endsWith('_quiet') ? 0.2 : hook.endsWith('_phase2') ? 0.6 : 0.48 });
+/* Yeniden izlenebilen sahneler: yalnızca görülmüş olanlar. roll: art arda oynayan parçalar */
+const REELS = { ihanet500: ['ihanet500'], lobi501: ['lobi501'], yuzlesme750: ['yuzlesme750', 'kacis750'], final1000: ['giris1000', 'faz1000', 'final1000'] };
+export function replaysOf(save) {
+  const { sahne, kopru, finalSecimi } = save.hikaye; if (kopru) return [];
+  const list = Object.entries(REELS).filter(([id]) => sahne[id]).map(([id, roll]) => ({ id, ad: scriptOf(save, roll[0]).title, roll })); if (finalSecimi) list.push({ id: `son-${finalSecimi}`, ad: ENDS[finalSecimi].subtitle, roll: [`son-${finalSecimi}`] });
+  return list;
+}
+
+/* ==================== SON MÜHÜR ==================== */
 export function sealShelf(save) {
   const mine = save.hikaye.finalSecimi; if (!mine) return null;
-  const ends = SCENARIOS.scenes.scene_1000_choice.endings;
-  return { title: sonMuhurShelf.title, items: Object.keys(ENDINGS).map(id => ({ id, on: id === mine, ad: ends[id].shelfReward.name, yol: ends[id].subtitle, badge: id === mine ? sonMuhurShelf.unlockedBadge : sonMuhurShelf.lockedBadge, text: id === mine ? ends[id].shelfReward.lore : sonMuhurShelf.lockedDescription })) };
+  return { title: sonMuhurShelf.title, items: Object.keys(ENDINGS).map(id => ({ id, on: id === mine, ad: ENDS[id].shelfReward.name, yol: ENDS[id].subtitle, badge: id === mine ? sonMuhurShelf.unlockedBadge : sonMuhurShelf.lockedBadge, text: id === mine ? ENDS[id].shelfReward.lore : sonMuhurShelf.lockedDescription })) };
 }
