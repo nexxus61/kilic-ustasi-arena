@@ -3,7 +3,7 @@
  * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; ayrıca canlı Sığınak'ı ve Admin'in görsel
  * denemesini gezer.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
- * Çalıştırma: node tests/v2.duman.mjs   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
+ * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
  * ==========================================================================*/
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freshSave } from '../v2/js/core/save.js';
-import { advanceStory, chooseHero, seeScene } from '../v2/js/core/story.js';
+import { SCENES, advanceStory, chooseHero, seeScene } from '../v2/js/core/story.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // NODE_PATH'ten gelir
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SUB = '/kilic-ustasi-arena/', DUEL_MS = 20000;
@@ -88,34 +88,37 @@ async function throne() {
   console.log('ok: 1000\'in iki yüzü, final kararı ve sahnesiz tekrarı');
 }
 
-/* Canlı Sığınak: sahne gerçekten kımıldar, döverken ses çıkar, denenen kostüm kayda yazılmaz. Sonra Admin'in bütün görselleri ve hikâye kitabı. */
-async function sanctuary() {
-  const s = fresh('alaz'); s.enBolum = 120; s.altin = 50000; advanceStory(s); const run = await open(s), { page } = run, h = hand(page), scene = page.locator('.dojo canvas, canvas.dojo').first();
-  const moves = async why => { const seen = new Set(), look = () => scene.evaluate(c => { const n = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < n.length; i += 404) k = (k * 31 + n[i] + n[i + 1]) | 0; return k; }); for (const end = Date.now() + 4000; seen.size < 3; await page.waitForTimeout(90)) { assert.ok(Date.now() < end, `${why}: sahne duruyor`); seen.add(await look()); } };
-  await moves('ana ekran'); await page.evaluate(() => { window.__ses = 0; const P = AudioContext.prototype, was = P.createOscillator; P.createOscillator = function () { window.__ses++; return was.call(this); }; }); const back = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
-  await h.k('demirci').click(); await moves('Demirci'); await page.waitForTimeout(400); const kasa = (await run.saved()).altin, blow = page.locator('button', { hasText: /^Döv/ }).first(); for (let i = 0; i < 3; i++) await blow.click(); await h.until(() => page.evaluate(() => window.__ses > 0), 'çekiç ses vermedi'); assert.ok((await run.saved()).altin < kasa); await back();
-  await h.k('kostumler').click(); await moves('Kostümler'); const was = await run.saved(); await page.locator('[data-k="gece"]').first().click(); await moves('kostüm deneme'); await page.waitForTimeout(700); assert.deepEqual((await run.saved()).kostum, was.kostum, 'deneme kayda yazıldı'); await back();
-  await h.open('gorsel'); const all = await page.$$eval('.adm-body [data-k^="g-"]', b => b.map(x => x.dataset.k)); assert.ok(all.length > 60, `${all.length} görsel`); for (const id of all) { await h.k(id).click(); await page.waitForTimeout(40); }
-  await h.open('hikaye'); const parts = await page.$$eval('.adm-body [data-k^="h-bolum-"]', b => b.map(x => x.dataset.k)); assert.ok(parts.length >= 14); for (const id of parts) { await h.k(id).click(); assert.ok((await page.locator('.adm-tale').innerText()).length > 120, id); }
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı'); await run.close('canlı Sığınak'); console.log(`ok: canlı Sığınak, dövme, kostüm deneme, ${all.length} görsel ve ${parts.length} hikâye bölümü`);
-}
-
-try {
-  /* 1 — Boş kayıt: açılış, seçim ve ad, sığınak, sonra ilk oda. Ortağın adı alınamaz; seçim bir daha sorulmaz. */
+/* Boş kayıt: açılış, seçim ve ad, sığınak, sonra ilk oda. Ortağın adı alınamaz; seçim bir daha sorulmaz. */
+async function firstRoom() {
   const first = await open(null, '.prologue .btn'); await first.page.click('.prologue .btn'); await first.page.click('[data-k="kahraman-sera"]');
   await first.page.fill('#ad', 'alaz'); assert.ok(await first.page.locator('[data-k="yemin"]').isDisabled(), 'ortağın adı alınabildi'); await first.page.fill('#ad', 'Deniz'); await first.page.click('[data-k="yemin"]'); await first.page.waitForSelector('.camp .btn.primary');
   await first.page.reload(); await first.page.waitForSelector('.camp .btn.primary'); assert.equal(await first.page.locator('.dawnless').count(), 0, 'seçim yeniden soruldu'); await first.page.click('.camp .btn.primary'); await first.page.waitForSelector('.fight .field');
   await fight(first.page, async () => (await first.saved())?.enBolum >= 1, 60000);
   const after = await first.saved(); assert.equal(after.hikaye.seciliKarakter, 'sera'); assert.equal(after.hikaye.oyuncuAdi, 'Deniz'); assert.ok(after.enBolum >= 1, 'ilk oda 60 sn içinde temizlenmedi'); assert.ok(after.altin > 0, 'oda altın vermedi'); await first.close('ilk oda');
   console.log('ok: yemin edildi, ilk oda temizlendi');
-
-  /* 2 — Çırak düellosu: Ayna'nın uyarıları burada çizilir. Erken biten düello yeniden açılır. */
+}
+/* Çırak düellosu: Ayna'nın uyarıları burada çizilir. Erken biten düello yeniden açılır. */
+async function apprentice() {
   const s = freshSave(Date.now()); s.enBolum = 30; s.ayna.gecti = 1; chooseHero(s, 'alaz'); seeScene(s, 'acilis'); advanceStory(s);
   const duel = await open(s); await duel.page.locator('.door', { hasText: 'Ayna' }).click(); assert.match(await duel.page.locator('[aria-pressed="true"]').first().textContent(), /Çırak/); await duel.page.click('[data-k="savas"]'); await duel.page.waitForSelector('.fight .field');
   const ink = () => duel.page.evaluate(() => { const c = document.querySelector('.fight .field'); return c.width * c.height; }); assert.ok(await ink() > 0, 'savaş alanı boş');
   const cards = await fight(duel.page, async () => false, DUEL_MS); assert.ok(await duel.page.locator('.fight .field').count(), 'düello ekranı kapandı'); await duel.close('Çırak düellosu');
   console.log(`ok: Çırak düellosu 20 sn sürdü (${cards} kart)`);
+}
+/* Canlı Sığınak: sahne gerçekten kımıldar, döverken ses çıkar, denenen kostüm kayda yazılmaz. Sonra Admin'in bütün görselleri ve hikâye kitabı. */
+async function sanctuary() {
+  const s = fresh('alaz'); s.enBolum = 120; s.altin = 50000; advanceStory(s); for (const id of Object.keys(SCENES)) seeScene(s, id); const run = await open(s), { page } = run, h = hand(page), scene = page.locator('canvas.hall, canvas.dojo').first();
+  const moves = async why => { const seen = new Set(), look = () => scene.evaluate(c => { const n = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < n.length; i += 404) k = (k * 31 + n[i] + n[i + 1]) | 0; return k; }); for (const end = Date.now() + 4000; seen.size < 3; await page.waitForTimeout(90)) { assert.ok(Date.now() < end, `${why}: sahne duruyor`); seen.add(await look()); } };
+  await moves('ana ekran'); await page.evaluate(() => { window.__ses = 0; const P = AudioContext.prototype, was = P.createOscillator; P.createOscillator = function () { window.__ses++; return was.call(this); }; }); const back = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
+  await h.k('demirci').click(); await moves('Demirci'); await page.waitForTimeout(400); const kasa = (await run.saved()).altin, blow = page.locator('button', { hasText: /^Döv/ }).first(); for (let i = 0; i < 3; i++) await blow.click(); await h.until(() => page.evaluate(() => window.__ses > 0), 'çekiç ses vermedi'); assert.ok((await run.saved()).altin < kasa); await back();
+  await h.k('kostumler').click(); await moves('Kostümler'); const was = await run.saved(); await page.locator('[data-k="kostum-gece"]').first().click(); await moves('kostüm deneme'); await page.waitForTimeout(700); assert.deepEqual((await run.saved()).kostum, was.kostum, 'deneme kayda yazıldı'); await back();
+  await h.open('gorsel'); const all = await page.$$eval('.adm-body [data-k^="g-"]', b => b.map(x => x.dataset.k)); assert.ok(all.length > 60, `${all.length} görsel`); for (const id of all) { await h.k(id).click(); await page.waitForTimeout(40); }
+  await h.open('hikaye'); const parts = await page.$$eval('.adm-body [data-k^="h-bolum-"]', b => b.map(x => x.dataset.k)); assert.ok(parts.length >= 14); for (const id of parts) { await h.k(id).click(); assert.ok((await page.locator('.adm-tale').innerText()).length > 120, id); }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı'); await run.close('canlı Sığınak'); console.log(`ok: canlı Sığınak, dövme, kostüm deneme, ${all.length} görsel ve ${parts.length} hikâye bölümü`);
+}
 
-  /* 3 — Admin Modu ve hikâyenin üç kapısı; dördü ayrı bağlamda birlikte yürür. */
-  await Promise.all([betrayal(), escape(), throne(), sanctuary()]);
+try {
+  const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
+  /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary });
 } finally { await browser.close(); server.close(); }

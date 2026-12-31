@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { bar, deal, stepRow } from './rune-screen.js';
 
 export function showWardrobe({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğin kostümün savaşta ne yaptığı' }), tag = el('b', { className: 'pass on' }), stage = stageBox(canvas, tag), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğin kostüm üstünde' }), tag = el('b', { className: 'pass on' }), stage = stageBox(canvas, tag), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
   const purse = page('mastery runes boons', 'Kostümler', onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, about), go), main);
   return {
     canvas, flip: stage.flip,
