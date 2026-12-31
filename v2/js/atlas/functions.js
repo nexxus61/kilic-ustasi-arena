@@ -1747,6 +1747,7 @@ export const BOOK = Object.freeze({
   } },
   'shell/fight-screen.js': { ad: 'Savaş ekranı', ico: 'can', ne: 'Can, altın, düğmeler ve pencereler.', islev: {
     'fight-screen.showFight': 'Tuvali, üst çubuğu ve düğmeleri kurar.',
+    'fight-screen.unsay': 'Ekrandaki kısa yazıyı beklemeden siler; tür verilirse yalnızca o türden olanı. Tehlikenin adı sahneye, sonuca veya yeni odaya kalmaz.',
     'fight-screen.showFight.show': 'Yön çubuğunu parmağın altında gösterir.',
     'fight-screen.close': 'Açık pencereyi kapatır.',
     'fight-screen.open': 'Pencere açar; basılı kalan VUR onu atlatamaz.',

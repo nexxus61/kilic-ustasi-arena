@@ -84,7 +84,9 @@ export function showFight({ input, onPause, gold, short = String }) {
     steps(n) { if (last.steps === n) return; last.steps = n; keys.atil.b.dataset.n = n || ''; },
     /* Takılı ultinin düğmesi; ulti yoksa hiç çizilmez. badge: dolunca yanan yemin simgesi */
     ulti(id, ad, badge) { ulti.hidden = !id; if (!id) return; ulti.querySelector('.emblem')?.remove(); if (badge) ulti.prepend(emblem(badge)); ulti.querySelector('.ico').replaceWith(icon(id)); ulti.setAttribute('aria-label', `Ulti: ${ad}`); },
-    say(big, small = '', ms = 1600) { say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
+    say(big, small = '', ms = 1600, tur = '') { say.dataset.tur = tur; say.replaceChildren(...[big && el('strong', { textContent: big }), small && el('span', { textContent: small })].filter(Boolean)); say.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => say.classList.remove('on'), ms); },
+    /* Yazıyı beklemeden kaldırır; tur verilirse yalnızca o türden olanı. Metin de silinir: sönerken sahnenin üstünde okunmasın. */
+    unsay(tur) { if (tur && say.dataset.tur !== tur) return; clearTimeout(sayTimer); say.classList.remove('on'); say.replaceChildren(); },
     /* Yeni rakip veya tuzak kartı. tag: üstündeki etiket • scene: sahnenin sözlü tarifi • moves: ilk savaşta hamleler de öğretilir • play(canvas): canlı sahneyi başlatır, durduranı döndürür */
     meet({ tag, ad, scene, about, moves, play, onStart }) {
       const stage = el('canvas', { className: 'dojo', role: 'img', 'aria-label': scene });

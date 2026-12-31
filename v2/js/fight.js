@@ -24,6 +24,7 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
  * wordsOf(bölüm, 'entry' | 'defeat'): bossun bandı { ad, text, ms } veya null • oathOf(ulti, basıldı mı): ultinin yemini, söylenmeyecekse null
  * onResult(w, { again, leave }): { heading, record, gains, rows, news, whisper, note, actions } • onLeave(): ekran kapandı
  * probe: { before(w), after(w) } v2 Admin'in deneme müdahalesi, her adımın iki yanında; boşken savaş kendi başınadır */
+const HUSHES = new Set(['tehlike_sondu', 'temiz', 'oda', 'yenilgi', 'kacis', 'faz']); // tehlikenin adı bunlardan sonrasına kalmaz
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onEnter = () => {}, interlude = () => null, hushed = () => false, stance, bossOf = chief => chief?.ad || '', wordsOf = () => null, oathOf = () => null, probe = {}, onResult, onLeave, input, audio, ambience = NO_AMBIENCE, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen = showFight({ input, onPause: pause, gold: !!gold, short: n => (n < 1e4 ? String(n) : formatBig(n)) });
@@ -36,7 +37,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     seed = (seed * 16807 + 11) % 2147483647;
     w = createBattle({ ...setup(), seed }); onBegin(w); met = new Set();
     debt = freeze = slow = over = 0; ended = hush = words = false; cut = card = null;
-    input.clear(true); screen.close(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad, own && oathOf(own.id, false)?.emblem); layout(); run();
+    input.clear(true); screen.close(); screen.unsay(); if (gold) screen.gold(gold()); const own = w.hero.kit.ulti; screen.ulti(own?.id, own && ULTIS[own.id].ad, own && oathOf(own.id, false)?.emblem); layout(); run();
   }
   function layout() {
     if (stopped) return;
@@ -80,7 +81,8 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   const calledOf = role => (ROLES[role]?.boss && bossName() || nameOf(role));
   function react() {
     for (const e of w.events) {
-      if (e.type === 'tehlike_uyari' && !known(e.hazard) && !screen.banner.busy()) { onMeet(e.hazard); screen.say(HAZARDS[e.hazard].ad, HAZARDS[e.hazard].ne, 4200); } // çağın tehlikesi ilk uyarısında adını söyler
+      if (HUSHES.has(e.type)) screen.unsay('tehlike');
+      if (e.type === 'tehlike_uyari' && !known(e.hazard) && !screen.banner.busy()) { onMeet(e.hazard); screen.say(HAZARDS[e.hazard].ad, HAZARDS[e.hazard].ne, 4200, 'tehlike'); } // çağın tehlikesi ilk uyarısında adını söyler
       if (e.type === 'temiz' && e.bolum) { onRoom(w, e.bolum, e.iz); if (hushed(e.bolum)) { hush = true; screen.hush(); cut = { wait: 1, then: settle }; } } // kayıt her sahneden ve sesten önce
       if ((e.type === 'kacis' || e.type === 'faz') && !cut) { const tale = interlude('esik', w.plan.rooms[w.room].bolum); if (tale) cut = { wait: 0.35, tale, then: e.type === 'kacis' ? settle : run }; } // boss eşiğinde; aynı karedeki zafer sahneyi görülmüş saymadan sorulur
       if (hush) { if (!calm) slow = 1.2; continue; }
@@ -114,10 +116,10 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     if (tale) aside(tale, () => { run(); meet(); }); else meet();
   }
   /* Hikâye sahnesi araya girer: savaş durur, sahne bitince (veya atlanınca) kaldığı yerden sürer. */
-  function aside(tale, then) { halt(); clearHazards(w); screen.say('', '', 0); input.clear(true); show(); tale(() => { if (!stopped) { input.clear(true); then(); } }, screen, w); }
+  function aside(tale, then) { halt(); clearHazards(w); screen.unsay(); input.clear(true); show(); tale(() => { if (!stopped) { input.clear(true); then(); } }, screen, w); }
   /* Yeni rakip veya tuzak: savaş durur, ne yaptığı ve cevabı canlı gösterilir. "Tanıtıldı" ancak karta basılınca yazılır. */
   function introduce(role, then) {
-    halt(); input.clear(true); show();
+    halt(); screen.unsay(); input.clear(true); show();
     const first = !Object.keys(ROLES).some(known);
     const meeting = {
       tag: TRAPS[role] ? 'YENİ TUZAK' : ROLES[role].duel ? 'DÜELLO' : ROLES[role].boss ? 'BOSS' : 'YENİ RAKİP', ad: nameOf(role), scene: TRAPS[role] ? `${nameOf(role)} tuzağı kahramanı ve rakibini etkiliyor` : `${nameOf(role)} saldırıyor, kahraman doğru cevabı veriyor`, about: FOES[role], moves: first ? moveTexts(screen.touch, true) : null, play: canvas => runMeeting(canvas, quality, () => role, stance),
@@ -144,7 +146,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   function settle() { for (let i = 0; i < 600 && !isOver(w); i++) step(w); w.events.length = 0; finish(); }
   function finish() {
     ended = true; const tale = w.phase === 'won' && interlude('temiz', w.plan.rooms[w.room].bolum);
-    if (tale) aside(tale, verdict); else { halt(); input.clear(); verdict(); }
+    if (tale) aside(tale, verdict); else { halt(); screen.unsay(); input.clear(); verdict(); }
   }
   function verdict() {
     if (gold) screen.gold(gold());
