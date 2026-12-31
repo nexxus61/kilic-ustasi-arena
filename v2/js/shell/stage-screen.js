@@ -3,12 +3,13 @@
  * Yalnızca DOM kurar; ne zaman ne görüneceğini director.js söyler. Oyuncunun adı yalnızca textContent ile yazılır.
  * ==========================================================================*/
 import { app, button, el, keyed, line } from './ui.js';
+import { txt } from '../core/i18n.js';
 
 /* skippable: "Atla" kurulsun mu; ilk izleyişte düğme DOM'da hiç yoktur • onTap(): ekrana dokunuldu • onSkip(): "Atla", Esc veya geri */
 export function showStage({ title, skippable, onTap, onSkip }) {
   const last = document.activeElement, was = app.inert; let open = true;
   const canvas = el('canvas', { className: 'set', 'aria-hidden': 'true' }), who = el('b', { className: 'voice' }), text = el('p', { className: 'words', 'aria-live': 'polite' }), caption = el('div', { className: 'caption' }, who, text), card = el('div', { className: 'plaque' });
-  const box = el('section', { className: 'scenario', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1 }, canvas, card, caption, skippable && keyed(button('Atla', onSkip, 'btn quiet leap'), 'atla'));
+  const box = el('section', { className: 'scenario', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1 }, canvas, card, caption, skippable && keyed(button(txt('stageScreen.showStage.box'), onSkip, 'btn quiet leap'), 'atla'));
   box.onclick = e => { if (!e.target.closest('button')) onTap(); };
   box.onkeydown = e => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (skippable) onSkip(); }

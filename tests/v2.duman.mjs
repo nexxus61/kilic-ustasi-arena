@@ -1,19 +1,20 @@
 /* ============================================================================
  * tests/v2.duman.mjs — Duman testi: v2'yi başsız tarayıcıda açar, kahraman seçer, bir oda oynar, Çırak düellosunu 20 sn sürdürür; sonra Admin Modu'yla
  * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; ayrıca canlı Sığınak'ı ve Admin'in görsel
- * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür. Oyuncu Profili, Bilek Karnesi, ödüllü reklamın dört yeri ve Mağaza önizlemeleri de gezilir.
+ * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür. Oyuncu Profili, Bilek Karnesi, ödüllü reklamın dört yeri ve Mağaza önizlemeleri de gezilir. En sonda iki dil: cihaz dili, elle seçim, canlı geçiş ve üç ekran boyunda taşma.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
- * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar, profil)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
+ * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar, profil, dil, sans, tasma)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
  * ==========================================================================*/
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freshSave } from '../v2/js/core/save.js';
-import { SCENES, advanceStory, chooseHero, seeScene } from '../v2/js/core/story.js';
+import { MEMORIES, SCENES, advanceStory, chooseEnding, chooseHero, seeScene } from '../v2/js/core/story.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // NODE_PATH'ten gelir
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SUB = '/kilic-ustasi-arena/', DUEL_MS = 20000;
@@ -28,8 +29,9 @@ const server = createServer(async (q, a) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
 
-async function open(save = null, ready = '.camp .btn.primary') {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(15000);
+/* dil: cihazın dili. Eski adımlar Türkçe cihazda yürür; İngilizce'yi `dil` adımı gezer. */
+async function open(save = null, ready = '.camp .btn.primary', dil = 'tr-TR', viewport = { width: 390, height: 844 }) {
+  const ctx = await browser.newContext({ viewport, hasTouch: true, serviceWorkers: 'block', locale: dil }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(15000);
   page.on('console', m => m.type() === 'error' && errors.push(m.text())); page.on('pageerror', e => errors.push(e.stack || String(e)));
   await ctx.route(url => url.origin !== base, r => {
     const url = r.request().url(); if (!/^https:\/\/[a-z]+\.supabase\.co\//.test(url)) { errors.push(`dış istek: ${url}`); return r.abort(); }
@@ -157,7 +159,7 @@ async function epochs() {
 /* Profil, karne, başarım, ödüllü reklamın dört yeri ve Admin'in Sicil sekmesi. Reklamı yalnızca düğme açar; erken kapanan ödül vermez. */
 async function record() {
   const s = fresh('alaz', 'Işıl'); s.enBolum = 49; s.altin = 500; s.kosu = { bolum: 50, can: 1 }; advanceStory(s); for (const id of Object.keys(SCENES)) seeScene(s, id); const run = await open(s), { page } = run, h = hand(page), ad = page.locator('.ask.ad'), wait = ms => page.waitForTimeout(ms), body = () => page.locator('.page').innerText();
-  const watch = async (id, done) => { await h.k(id).click(); await ad.waitFor(); assert.match(await ad.innerText(), /Ödüllü Reklam Önizleme[^]*Test Modu/i); if (!done) { await wait(400); await ad.locator('button').click(); } await ad.waitFor({ state: 'detached' }); await wait(120); }, home = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
+  const watch = async (id, done) => { await h.k(id).click(); await ad.waitFor(); assert.match(await ad.innerText(), /Ödüllü Reklam Önizleme[^]*Test Modu/i); if (!done) { await wait(400); await ad.locator('button').click(); } await ad.waitFor({ state: 'detached' }); await wait(120); }, home = async (from = '') => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
   /* Profil ve karne: ilk yarıda ikinci yarının adı geçmez */
   await h.k('profil').click(); await page.waitForSelector('.profile'); assert.match(await body(), /Işıl[^]*49 \/ 500/); assert.doesNotMatch(await body(), SPOILER, 'profil'); await h.k('sekme-karne').click(); assert.match(await body(), /Sırça henüz bileğini okuyor \(0\/5 oda\)/); assert.equal(await page.locator('.radar text').count(), 8); await h.k('sekme-basarim').click(); assert.match(await body(), /\?\?\?/); assert.doesNotMatch(await body(), SPOILER, 'başarımlar'); await h.k('unvan').click(); assert.doesNotMatch(await body(), SPOILER, 'unvan listesi'); await home();
   /* Günlük Ocak Desteği, görev yenileme ve Kırık Kıvılcımı */
@@ -177,8 +179,75 @@ async function record() {
   await run.close('profil'); console.log('ok: profil, Bilek Karnesi, başarım bandı, dört ödüllü yer, erken kapanış ve Admin sicili');
 }
 
+/* ==================== DİL ==================== */
+/* Yalnızca Türkçede geçen sözcükler: İngilizce ekranda biri görünürse sözlüğe uğramamış bir yazı vardır. */
+const load = f => JSON.parse(readFileSync(new URL(`../v2/data/i18n/${f}.json`, import.meta.url), 'utf8')), tokens = o => new Set(Object.values(o).join(' ').replace(/\{[^}]*\}/g, ' ').toLocaleLowerCase('tr').match(/\p{L}{3,}/gu));
+const [enSaid, trSaid] = [new Set([...tokens(load('en')), ...tokens(load('motor.en'))]), new Set([...tokens(load('tr')), ...tokens(load('motor.tr'))])], NAMES = /^(türkçe|işıl|ışıl|hüseyin|kadıoğlu)$/;
+const turkishIn = t => [...new Set(t.replace(/İ/g, 'i').toLowerCase().match(/\p{L}{3,}/gu) || [])].filter(w => (/[çğışöü]/.test(w) || (trSaid.has(w) && !enSaid.has(w))) && !NAMES.test(w));
+/* Ekrandan veya kendi kutusundan taşan yazı ve düğme; yana kaydırılan şerit taşma sayılmaz. */
+const spills = page => page.evaluate(() => {
+  const out = [], W = innerWidth, scrolls = n => { for (let p = n; p && p !== document.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth) return true; return false; };
+  if (document.documentElement.scrollWidth > W + 1) out.push(`sayfa ${document.documentElement.scrollWidth} > ${W}`);
+  for (const n of document.querySelectorAll('body *')) {
+    if (n.closest('svg, canvas, .adm, .adm-tab') || !n.offsetParent || !n.textContent.trim()) continue; const own = [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()), press = n.matches('button, a'); if (!own && !press) continue;
+    const r = n.getBoundingClientRect(), css = getComputedStyle(n), what = `${n.tagName}.${n.className} "${n.textContent.trim().slice(0, 40)}"`; if (!r.width || css.visibility === 'hidden' || /clip|rect/.test(css.clipPath) || r.width <= 2) continue;
+    if ((r.right > W + 1 || r.left < -1) && !scrolls(n)) out.push(`ekran dışı ${what}`);
+    if (css.display !== 'inline' && n.scrollWidth > n.clientWidth + 2 && !scrolls(n)) out.push(`kutudan taşan ${what} ${n.scrollWidth} > ${n.clientWidth}`);
+    if (press && css.overflowY === 'hidden' && n.scrollHeight > n.clientHeight + 2) out.push(`kesik ${what} ${n.scrollHeight} > ${n.clientHeight}`);
+  }
+  return out;
+});
+const SHOTS = process.env.KUA_CEKIM; // klasör verilirse gezilen ekranlar oraya çekilir
+async function crawl(dil, name, viewport) {
+  const done = fresh('sera'); done.enBolum = 1000; done.altin = 5e6; done.kirik = 900; chooseEnding(done, 'muhurle'); advanceStory(done); for (const id of Object.keys(SCENES)) seeScene(done, id); done.hikaye.finalSecimi = 'muhurle'; done.hikaye.acilanAnilar = Object.keys(MEMORIES);
+  const bad = [], look = async (page, where) => { await page.waitForTimeout(180); if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${dil}-${where}.png`) }); bad.push(...(await spills(page)).map(x => `${where}: ${x}`)); if (dil === 'en') bad.push(...turkishIn(await page.locator('body').innerText()).map(w => `${where}: Türkçe kalmış "${w}"`)); };
+  const tag = dil === 'en' ? 'en-GB' : 'tr-TR', first = await open(null, '.prologue .btn', tag, viewport); await look(first.page, 'acilis'); await first.page.click('.prologue .btn'); await look(first.page, 'secim'); await first.page.click('[data-k="kahraman-alaz"]'); await first.page.fill('#ad', 'sera'); await look(first.page, 'secim-ad'); await first.close(`${name} ${dil} açılış`);
+  const run = await open(done, '.camp .btn.primary', tag, viewport), { page } = run, k = id => page.locator(`[data-k="${id}"]`), home = async (from = '') => { for (let calm = 0, i = 0; calm < 3; i++) { assert.ok(i < 60, `${from}: ana ekrana dönülmedi`); if (await page.locator('.tale').count() || !await page.locator('.camp .btn.primary').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++; await page.waitForTimeout(110); } }; page.setDefaultTimeout(5000);
+  await home(); await look(page, 'siginak');
+  for (const id of new Set(['profil', 'donguler', 'ayar', ...await page.locator('.camp [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => !/^(gir|savas|basla|ses|motor|kapi|oda)$/.test(k)))])) {
+    if (!await k(id).count()) continue; await k(id).first().click(); await look(page, id); if (await page.locator('.ask[open]').count()) { await page.keyboard.press('Escape'); await home(id); continue; }
+    /* Sayfanın içindeki sekmeler ve raflar */
+    for (const t of await page.locator('.page .segs [data-k], .page [role="tablist"] [data-k], .page .tabs [data-k]').evaluateAll(l => l.map(b => b.dataset.k).filter(k => !/^dil-/.test(k)).slice(0, 8))) { if (!await k(t).count()) continue; await k(t).first().click({ timeout: 1500 }).catch(() => {}); await look(page, `${id}-${t}`); }
+    await home(id);
+  }
+  await run.close(`${name} ${dil}`); assert.deepEqual([...new Set(bad)], [], `${name} ${dil}`);
+}
+const SIZES = { telefon: { width: 360, height: 740 }, tablet: { width: 820, height: 1180 }, masaustu: { width: 1366, height: 768 } };
+async function fits() { for (const [name, size] of Object.entries(SIZES).filter(([n]) => !process.env.KUA_BOY || n === process.env.KUA_BOY)) await Promise.all(['en', 'tr'].map(dil => crawl(dil, name, size))); console.log('ok: iki dilde telefon, tablet ve masaüstünde taşan yazı yok, İngilizce ekranda Türkçe söz kalmadı'); }
+
+/* Cihaz dili, elle seçim ve sayfa yenilenmeden geçiş */
+async function tongue() {
+  const title = p => p.locator('.prologue').innerText(), langOf = p => p.evaluate(() => document.documentElement.lang);
+  await Promise.all([['tr-TR', 'tr'], ['en-US', 'en'], ['de-DE', 'en'], ['ja-JP', 'en']].map(async ([tag, want]) => { const x = await open(null, '.prologue .btn', tag); assert.equal(await langOf(x.page), want, tag); assert.equal(turkishIn(await title(x.page)).length > 0, want === 'tr', tag); assert.equal(await x.page.locator(`[data-k="dil-${want}"]`).getAttribute('aria-pressed'), 'true'); await x.close(tag); }));
+  /* Seçim ekranında yazılan ad ve seçilen kahraman dil değişince yerinde kalır; seçim cihazı ezer */
+  const a = await open(null, '.prologue .btn', 'de-DE'); await a.page.click('.prologue .btn'); await a.page.click('[data-k="kahraman-sera"]'); await a.page.fill('#ad', 'Deniz'); await a.page.evaluate(() => { window.__ayni = 1; }); await a.page.click('[data-k="dil-tr"]');
+  assert.equal(await langOf(a.page), 'tr'); assert.equal(await a.page.inputValue('#ad'), 'Deniz'); assert.equal(await a.page.locator('[data-k="kahraman-sera"]').getAttribute('aria-pressed'), 'true'); assert.match(await a.page.locator('.dawnless').innerText(), /Gümüş Akış/); await a.page.click('[data-k="yemin"]'); await a.page.waitForSelector('.camp .btn.primary');
+  assert.equal((await a.saved()).dilTercihi, 'tr'); await a.page.reload(); await a.page.waitForSelector('.camp .btn.primary'); assert.equal(await langOf(a.page), 'tr', 'elle seçim cihaz dilini ezmedi'); await a.page.evaluate(() => { window.__ayni = 2; localStorage.removeItem('kua2_ayar'); });
+  await a.page.reload(); await a.page.waitForSelector('.camp .btn.primary'); assert.equal(await langOf(a.page), 'tr', 'kayıttaki seçim okunmadı');
+  await a.page.click('[data-k="ayar"]'); await a.page.evaluate(() => { window.__ayni = 3; }); await a.page.click('[data-k="dil-en"]'); assert.equal(await langOf(a.page), 'en'); assert.deepEqual(turkishIn(await a.page.locator('body').innerText()), []); await a.page.keyboard.press('Escape'); await a.page.waitForSelector('.camp .btn.primary'); assert.deepEqual(turkishIn(await a.page.locator('.camp').innerText()), []); assert.equal(await a.page.evaluate(() => window.__ayni), 3, 'sayfa yenilendi');
+  const kept = await a.saved(); assert.equal(kept.dilTercihi, 'en'); assert.equal(kept.hikaye.oyuncuAdi, 'Deniz'); await a.close('dil seçimi');
+  /* Admin: on sekme, 500 ve 1000 İngilizce; savaş açıkken panelden değil, duraklatınca ayardan değişir */
+  const b = await open(fresh('alaz', 'Mira'), '.camp .btn.primary', 'en-US'), { page } = b, h = hand(page), said = new Set(), left = [], hear = async () => { for (const t of await page.locator('.scenario').allInnerTexts()) t.split('\n').forEach(x => x.trim() && said.add(x.trim())); };
+  await h.open(); for (const t of await page.locator('.adm [data-k^="adm-"].seg').evaluateAll(l => l.map(x => x.dataset.k))) { await h.k(t).click(); turkishIn(await page.locator('.adm').innerText()).forEach(w => left.push(`${t}: ${w}`)); } assert.deepEqual(left, [], 'Admin');
+  const see = async () => { await h.stage.waitFor(); for (const end = Date.now() + 60000; await h.stage.count() && !await page.locator('.fate').count(); await page.waitForTimeout(90)) { assert.ok(Date.now() < end, 'sahne bitmedi'); await hear(); await page.locator('.scenario .set').click({ position: { x: 200, y: 160 }, timeout: 500 }).catch(() => {}); } await hear(); };
+  await h.open('sahne'); await h.k('film-0').click(); await see(); await h.open('sahne'); await h.k('film-7').click(); for (let i = 0; i < 3 && !await page.locator('.fate').count(); i++) { if (await h.stage.count()) await see(); await page.waitForTimeout(400); }
+  assert.ok(said.size > 20, `${said.size} söz`); const all = [...said].join(' '); assert.deepEqual(turkishIn(all).filter(w => /[çğışöü]/.test(w)), []); assert.match(all, /Mira/); assert.doesNotMatch(all, /\{[A-Z]+\}/);
+  assert.equal(await page.locator('.fate').count(), 4, 'dört final kartı'); assert.match((await page.locator('.scenario').innerText()).toUpperCase(), /FORGIVE[^]*EXECUTE[^]*SEAL[^]*REJECT/); for (const size of Object.values(SIZES)) { await page.setViewportSize(size); await page.waitForTimeout(250); if (SHOTS) await page.screenshot({ path: join(SHOTS, `final-en-${size.width}.png`) }); assert.deepEqual(await spills(page), [], `final kartları ${size.width}`); }
+  await b.close('İngilizce sahneler'); console.log(`ok: cihaz dili, elle seçim, canlı geçiş, İngilizce Admin ve 500/1000 sahneleri (${said.size} söz)`);
+}
+/* İkinci Şans: boss kaldığı canla durur, kahraman yarım canla ve kısa süre dokunulmaz kalkar. Sonra savaştan çıkınca tehlikenin adı kalmaz. */
+async function secondChance() {
+  const s = fresh('alaz'); s.enBolum = 49; advanceStory(s); for (const id of Object.keys(SCENES)) seeScene(s, id); const run = await open(s, '.camp .btn.primary', 'en-US'), { page } = run, h = hand(page), wait = ms => page.waitForTimeout(ms), foe = async () => { await h.open('savas'); return +(/Now (\d+)%/.exec(await page.locator('.adm-body').innerText()) || [])[1]; };
+  await h.open('yol'); await h.k('oda').fill('50'); await page.locator('.adm button', { hasText: 'Enter Battle' }).first().click(); await page.waitForSelector('.fight .field'); await wait(700); if (await page.locator('.sheet .btn').count()) await page.locator('.sheet .btn').first().click(); await wait(900);
+  await h.open('savas'); await h.k('boss-1').click(); await wait(500); const left = await foe(); assert.ok(left > 10 && left <= 30, `boss %${left}`); await h.k('oda-1').click(); await page.waitForSelector('.sheet .stats'); assert.match(await h.k('odul-sans').innerText(), /where you fell/i);
+  await h.k('odul-sans').click(); await page.locator('.ask.ad').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {}); await h.until(async () => !await page.locator('.sheet .stats').count(), 'ayağa kalkmadı'); const life = () => page.locator('.hud .bar .num').innerText().then(t => t.match(/\d[\d.,]*/g).map(x => +x.replace(/[.,]/g, '')));
+  await wait(150); const [hp, max] = await life(); assert.ok(max ? Math.abs(hp / max - 0.5) < 0.03 : hp > 0, `can ${hp}/${max}`); await wait(1000); assert.equal((await life())[0], hp, 'dokunulmazken can düştü'); const now = await foe(); assert.ok(Math.abs(now - left) <= 1, `boss %${left} → %${now}`);
+  await h.open('sonsuz'); await h.k('tehlike-lav').click(); await h.until(async () => /Lava Fissure/.test(await named(page)), 'tehlike adını söylemedi'); if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await page.locator('.pause').click(); await page.waitForSelector('.sheet .btn'); await page.locator('.sheet .btn').last().click(); await h.until(async () => { if (await page.locator('.ask[open]').count()) await page.locator('.ask[open] button').last().click(); return !!await page.locator('.camp .btn.primary').count(); }, 'lobiye dönülmedi'); assert.doesNotMatch(await page.locator('body').innerText(), /Lava Fissure/);
+  await run.close('İkinci Şans'); console.log(`ok: İkinci Şans boss'u %${left} canda bıraktı; çıkışta tehlikenin adı silindi`);
+}
+
 try {
   const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
   /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
-  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record });
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record }); await run({ dil: tongue, sans: secondChance }); await run({ tasma: fits });
 } finally { await browser.close(); server.close(); }

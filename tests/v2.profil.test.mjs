@@ -2,16 +2,17 @@
  * tests/v2.profil.test.mjs — Sekiz ölçütlü Savaş DNA'sı, Bilek Karnesi, sicil, başarımlar ve unvanlar, Oyuncu Profili, Online paketi ve ödüllü reklam.
  * Çalıştır: node --test   (Tarayıcı açmaz; reklam ağı taklittir. Kurallar: v2/ARCHITECTURE.md)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createBattle, step } from '../v2/js/core/battle.js';
+import { createBattle, revive, step } from '../v2/js/core/battle.js';
 import { HABITS, HABIT_KEYS, freshDna, habitsOf, learn, percentOf } from '../v2/js/core/dna.js';
 import { LOVER, loverOf } from '../v2/js/core/lover.js';
 import { chiefAt } from '../v2/js/core/bosses.js';
 import { CALIBRATE, STYLES, leading, readWrist, styleOfWrist } from '../v2/js/core/wrist.js';
 import { FEATS, FEAT_IDS, FEAT_TITLES, GROUPS, MASK, earnFeats, featShown, featView, groupShown, scoreOf, setFeat } from '../v2/js/core/feats.js';
-import { freshRecord, recordDuel, recordLoss, recordRoom, recordWave, winRate } from '../v2/js/core/record.js';
+import { freshRecord, recordDuel, recordLoss, recordRoom, recordWave, reopenRoom, winRate } from '../v2/js/core/record.js';
 import { PROFILE_VERSION, buildPlayerProfile, exportOnlineProfilePayload } from '../v2/js/core/profile.js';
 import { ADS, adFree, adLeft, boostGold, chanceOpen, claimAid, claimBoost, claimChance, claimSpark, claimSwap, forgeAid, freshAds, rollAds, sparkShards, watchAd } from '../v2/js/core/ads.js';
 import { clockOf } from '../v2/js/core/day.js';
@@ -160,6 +161,22 @@ test('reklamsız oyuncunun dengesi aynıdır: savaş, yolun altını ve takım r
   for (const f of files.filter(f => f.startsWith('core/') && !['core/ads.js', 'core/save.js', 'core/profile.js', 'core/goods.js'].includes(f))) assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, ''), /reklam/i, f);
 });
 
+test('İkinci Şans düştüğün yerden sürer: rakiplerin canı, boss\'un yüzü ve dalga aynen kalır; %50 can ve kısa dokunulmazlık gelir', () => {
+  for (const [n, sec] of [[50, 6], [34, 5], [600, 6]]) {
+    const w = createBattle({ plan: actPlan(Math.ceil(n / 10), n, n), kit: kitOf(undefined, FIGHTER_KITS.alaz), seed: 5 }), h = w.hero, still = fists(); assert.equal(revive(w, 0.5, 1.8), false, 'düşmeyen kalkmaz');
+    for (let i = 0; i < sec * 60; i++) { h.hp = h.hpMax; step(w, still); w.events.length = 0; } const live = () => w.enemies.filter(e => e.state !== 'dead'); assert.ok(live().length, `${n}: rakip yok`);
+    for (const e of live()) { e.hp = Math.round(e.hpMax * 0.4); if (e.cfg.boss) e.faz = 2; } h.safe = 0; h.hp = 0; step(w, still); assert.equal(w.phase, 'lost');
+    for (let i = 0; i < 90; i++) step(w, still); // düşme anı ekranda oynarken savaş akar
+    const read = () => live().map(e => [e.id, e.hp, e.hpMax, e.faz, e.state]), was = JSON.stringify([read(), w.room, w.wave, w.time, w.tally]); w.events.length = 0;
+    assert.ok(revive(w, ADS.sans.can, ADS.sans.sure)); assert.equal(JSON.stringify([read(), w.room, w.wave, w.time, w.tally]), was, `${n}`); assert.equal(w.phase, 'fight'); assert.equal(h.hp, h.hpMax * 0.5); assert.ok(h.safe >= 1.5 && h.safe <= 2); assert.ok(!w.hazard?.z); assert.ok(w.events.some(e => e.type === 'kalkis'));
+    let hurt = 0; for (let i = 0; i < 1.7 * 60; i++) { step(w, still); hurt += w.events.filter(e => e.type === 'yara').length; w.events.length = 0; } assert.equal(hurt, 0, 'dokunulmaz'); assert.equal(w.phase, 'fight'); assert.equal(revive(w, 0.5, 1.8), false);
+  }
+});
+test('İkinci Şans\'tan sonra odanın hüneri iki kez sayılmaz, yenilgi yazılı kalır', () => {
+  const s = at(33), w = { plan: { act: 4 }, tally: {}, time: 0 }; Object.assign(s.sicil, { bitirici: 7, kacis: 6, siyrilma: 5, pasif: 4, sure: 3 }); const was = { ...s.sicil }; Object.assign(s.sicil, { bitirici: 9, kacis: 9, siyrilma: 9, pasif: 9, sure: 9, yenilgi: was.yenilgi + 1, seri: 0 });
+  reopenRoom(s, was); assert.deepEqual(s.sicil, { ...was, yenilgi: was.yenilgi + 1, seri: 0 });
+});
+
 /* ==================== DÜĞMELERİN AKLI ==================== */
 test('ödüllü düğmeler: karşılık üstünde yazar, erken kapanan ödül vermez, aynı anda ikinci reklam açılmaz, zafer bir kez ödenir', async () => {
   globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} } }), createElement: () => ({}), addEventListener() {} }; const { createAds } = await import('../v2/js/ads-room.js');
@@ -167,6 +184,6 @@ test('ödüllü düğmeler: karşılık üstünde yazar, erken kapanan ödül ve
   const v = ads.victory(200, 50, true); assert.match(v.text, /^Reklam İzle: Altını \+%35 Artır$/); assert.equal(v.note, '+70 altın ve 1 Kırık'); assert.equal(ads.victory(0, 50, true), null);
   assert.equal(await v.run(), null); assert.deepEqual([s.altin, s.kirik], [0, 0]); ok = true; const [one, two] = await Promise.all([v.run(), v.run()]); assert.ok(one); assert.equal(two, null); assert.equal(await v.run(), null); assert.deepEqual([s.altin, s.kirik], [70, 1]); assert.equal(asked.length, 2); assert.ok(writes >= 1);
   ok = false; const aid = ads.aid(() => {}); await aid.run(); assert.equal(adLeft(s, 'ocak'), 2, 'erken kapanan hak harcamaz'); ok = true; await ads.aid(() => {}).run(); assert.equal(ads.aid(() => {}).left, '1 / 2'); await ads.aid(() => {}).run(); assert.ok(ads.aid(() => {}).off);
-  let life = 0; assert.equal(ads.chance({ duel: {} }, 34, () => {}), null); assert.equal(ads.chance({ sonsuz: {} }, 34, () => {}), null); assert.equal(ads.chance({}, 500, () => {}), null); const c = ads.chance({}, 34, x => { life = x; }); assert.match(c.text, /%50 Canla Ayağa Kalk/); await c.run(); assert.equal(life, 0.5); assert.equal(ads.chance({}, 35, () => {}), null);
+  let life = 0; assert.equal(ads.chance({ duel: {} }, 34, () => {}), null); assert.equal(ads.chance({ sonsuz: {} }, 34, () => {}), null); assert.equal(ads.chance({}, 500, () => {}), null); const c = ads.chance({}, 34, (x, safe) => { life = x; assert.ok(safe >= 1.5 && safe <= 2); }); assert.match(c.text, /Kaldığın Yerden Kalk/); assert.match(c.note, /%50 canla[^]*1,8 sn dokunulmaz[^]*Rakiplerin canı aynı kalır/); await c.run(); assert.equal(life, 0.5); assert.equal(ads.chance({}, 35, () => {}), null);
   s.reklam.kaldir = true; asked = []; ok = false; assert.match(ads.spark(() => {}).text, /^Anında Al/); await ads.spark(() => {}).run(); assert.equal(asked.length, 0); assert.equal(s.kirik, 2);
 });

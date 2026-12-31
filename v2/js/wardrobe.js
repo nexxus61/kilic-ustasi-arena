@@ -12,8 +12,9 @@ import { murmur } from './shell/ui.js';
 import { showWardrobe } from './shell/wardrobe-screen.js';
 import { likeness, runGuise } from './practice.js';
 import { runTab } from './refuge.js';
+import { txt } from './core/i18n.js';
 
-const NOTE = 'Altısı da eşit güçtedir, yalnızca oynayışı değiştirir. Hangi hamleyi seviyorsan onu ödüllendireni giy; değiştirmek bedavadır.';
+const NOTE = () => txt('wardrobe.NOTE');
 
 export function createWardrobe({ getSave, mark = () => {}, persist, audio, quality, visit, onward, onBack }) {
   const ready = s => Object.keys(COSTUMES).filter(id => !costumeBlocked(s, id) || !awakeBlocked(s, 'kostum', id)).length;
@@ -26,12 +27,12 @@ export function createWardrobe({ getSave, mark = () => {}, persist, audio, quali
     function show() {
       const s = getSave(), { secili, seviye } = s.kostum, c = COSTUMES[looked], n = seviye[looked], stop = costumeBlocked(s, looked), price = STEPS.price[n], now = c.guc(costumePower(n));
       screen.show({
-        shards: s.kirik, gold: s.altin, wake: wakeRow(s, 'kostum', looked, () => { if (awaken(getSave(), 'kostum', looked)) { persist(); audio.play('dovme'); tab.act('savur'); } show(); }), fight: onward(s), watch: { ad: c.ad, ne: c.ne }, note: garbOf(s) ? `${NOTE} Üstünde Son Mühür zırhın var: kostümünün hamlesi işler, görünüş zırhınındır. Vitrin'de çıkarabilirsin.` : NOTE,
-        items: Object.entries(COSTUMES).map(([id, x]) => ({ id, face: faces[id], ad: x.ad, tarz: x.tarz, text: id === secili ? 'Üstünde' : seviye[id] ? 'Senin' : `Perde ${x.perde}`, price: seviye[id] || costumeBlocked(s, id) === 'yol' ? 0 : STEPS.price[0], worn: id === secili, on: id === looked, run: () => look(id) })),
+        shards: s.kirik, gold: s.altin, wake: wakeRow(s, 'kostum', looked, () => { if (awaken(getSave(), 'kostum', looked)) { persist(); audio.play('dovme'); tab.act('savur'); } show(); }), fight: onward(s), watch: { ad: c.ad, ne: c.ne }, note: garbOf(s) ? txt('wardrobe.open.show.note', { NOTE: NOTE() }) : NOTE(),
+        items: Object.entries(COSTUMES).map(([id, x]) => ({ id, face: faces[id], ad: x.ad, tarz: x.tarz, text: id === secili ? txt('wardrobe.show.items.text') : seviye[id] ? txt('wardrobe.show.items.text.2') : txt('wardrobe.show.items.text.3', { a: x.perde }), price: seviye[id] || costumeBlocked(s, id) === 'yol' ? 0 : STEPS.price[0], worn: id === secili, on: id === looked, run: () => look(id) })),
         pick: {
           ad: c.ad, ne: c.ne, steps: Array.from({ length: STEPS.max }, (_, i) => i < n), gain: now,
-          why: stop === 'son' ? 'Son basamakta.' : stop === 'yol' ? `${costumeAct(s, looked)}. perdenin bossunu yenince ${n ? 'güçlenmeye devam eder' : 'açılır'}. Kırığını şimdiden biriktirebilirsin.` : stop ? `${price - s.kirik} Kırık daha gerekiyor. Kırık, Ayna Düellosu'ndan gelir.` : n ? `Sonraki basamak: ${c.guc(costumePower(n + 1))}` : 'Açınca hemen giyersin.',
-          text: stop === 'son' ? 'Tamam' : n ? 'Güçlendir' : 'Aç ve Giy', price: stop === 'son' ? 0 : price, shard: true, off: !!stop, done: stop === 'son', run: raise
+          why: stop === 'son' ? txt('wardrobe.show.pick.why') : stop === 'yol' ? txt('wardrobe.show.pick.why.2', { a: costumeAct(s, looked), b: n ? txt('wardrobe.show.pick.why.3') : txt('wardrobe.show.pick.why.4') }) : stop ? txt('wardrobe.show.pick.why.5', { a: price - s.kirik }) : n ? txt('wardrobe.show.pick.why.6', { a: c.guc(costumePower(n + 1)) }) : txt('wardrobe.show.pick.why.7'),
+          text: stop === 'son' ? txt('wardrobe.show.pick.text') : n ? txt('wardrobe.show.pick.text.2') : txt('wardrobe.show.pick.text.3'), price: stop === 'son' ? 0 : price, shard: true, off: !!stop, done: stop === 'son', run: raise
         }
       });
     }
@@ -40,7 +41,7 @@ export function createWardrobe({ getSave, mark = () => {}, persist, audio, quali
   }
   return {
     open,
-    note: s => (ready(s) ? 'Kırığın bir kostüme yetiyor' : `Üstünde: ${COSTUMES[s.kostum.secili].ad}`),
+    note: s => (ready(s) ? txt('wardrobe.createWardrobe.note') : txt('wardrobe.createWardrobe.note.2', { a: COSTUMES[s.kostum.secili].ad })),
     mark: s => (ready(s) ? '!' : '')
   };
 }

@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { el, keyed, pickable } from './ui.js';
 import { icon } from './icons.js';
+import { locale, percent, txt } from '../core/i18n.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 export function svg(tag, attrs = {}, ...children) {
@@ -11,8 +12,8 @@ export function svg(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   n.append(...children.filter(c => c || c === 0)); return n;
 }
-export const num = (n, d = 2) => n.toLocaleString('tr-TR', { maximumFractionDigits: d });
-const pct = (n, d = 1) => `%${num(n * 100, d)}`;
+export const num = (n, d = 2) => n.toLocaleString(locale(), { maximumFractionDigits: d });
+const pct = (n, d = 1) => percent(num(n * 100, d));
 const span = (textContent, className = '') => el('span', { textContent, className });
 /* Ekran okuyucuya tek cümle, göze çizim. */
 const figure = (className, label, ...children) => el('div', { className: `fig ${className}`, role: 'img', 'aria-label': label }, ...children);
@@ -22,7 +23,7 @@ const figure = (className, label, ...children) => el('div', { className: `fig ${
 export function chain(r, result, idle) {
   const show = (s, i) => (r.yuzde && s.op !== '×' && s.op !== '÷' ? pct(s.x) : num(s.x, s.d));
   return el('ol', { className: 'chain' }, ...r.zincir.map((s, i) => el('li', { className: `tok${idle(s) ? ' idle' : ''}` }, s.op && el('i', { textContent: s.op }), el('b', { className: 'num', textContent: show(s, i) }), el('small', { textContent: s.ad }))),
-    el('li', { className: 'tok sum' }, el('i', { textContent: '=' }), el('b', { className: 'num', textContent: amount(r, result) }), el('small', { textContent: r.yuvarla ? `${r.birim} (yuvarlanır)` : r.birim || 'sonuç' })));
+    el('li', { className: 'tok sum' }, el('i', { textContent: '=' }), el('b', { className: 'num', textContent: amount(r, result) }), el('small', { textContent: r.yuvarla ? txt('atlasParts.chain.textContent', { a: r.birim }) : r.birim || txt('atlasParts.chain.textContent.2') })));
 }
 export const amount = (r, x) => (r.yuzde ? pct(x) : num(x));
 
@@ -33,7 +34,7 @@ export function dial(a, value, onTurn) {
     const out = el('output', { className: 'num', textContent: a.yaz(value) }), put = x => { input.value = x; out.textContent = a.yaz(+input.value); input.setAttribute('aria-valuetext', out.textContent); fill(); onTurn(+input.value); };
     const input = keyed(el('input', { type: 'range', id, min: a.min, max: a.max, step: a.adim, value }), id); input.oninput = () => put(input.value); input.setAttribute('aria-valuetext', a.yaz(value));
     const fill = () => input.style.setProperty('--at', `${(input.value - a.min) / (a.max - a.min) * 100}%`); fill();
-    const nudge = (d, sign) => { const b = el('button', { type: 'button', className: 'tool nudge', 'aria-label': `${a.ad} ${d > 0 ? 'artır' : 'azalt'}`, textContent: sign }); b.onclick = () => put(+input.value + d * a.adim); return b; };
+    const nudge = (d, sign) => { const b = el('button', { type: 'button', className: 'tool nudge', 'aria-label': `${a.ad} ${d > 0 ? txt('atlasParts.nudge.b.arialabel') : 'azalt'}`, textContent: sign }); b.onclick = () => put(+input.value + d * a.adim); return b; };
     return el('div', { className: 'dial' }, el('label', { htmlFor: id, textContent: a.ad }), out, el('div', { className: 'slide' }, nudge(-1, '−'), input, nudge(1, '+')));
   }
   if (a.tip === 'sec') return el('div', { className: 'dial choose' }, span(a.ad, 'name'), el('div', { className: 'wrap', role: 'group', 'aria-label': a.ad }, ...a.liste.map(([v, ad]) => pickable(el('button', { type: 'button', className: 'seg', textContent: ad, onclick: () => onTurn(v) }), v === value, `${id}-${v}`))));
@@ -44,7 +45,7 @@ export function dial(a, value, onTurn) {
 /* once → sonra: sayıysa iki çubuk, metinse iki levha */
 export function proof({ yap, ad, once, sonra, d = 2 }) {
   const numeric = typeof once === 'number' && typeof sonra === 'number', top = numeric ? Math.max(Math.abs(once), Math.abs(sonra)) || 1 : 1;
-  const side = (x, k) => { const bar = el('i'); if (numeric) bar.style.width = `${Math.max(2, Math.abs(x) / top * 100)}%`; return el('div', { className: `side-${k}` }, el('small', { textContent: k === 'a' ? 'Önce' : 'Sonra' }), numeric && el('span', { className: 'meter' }, bar), el('b', { className: 'num', textContent: numeric ? num(x, d) : String(x) })); };
+  const side = (x, k) => { const bar = el('i'); if (numeric) bar.style.width = `${Math.max(2, Math.abs(x) / top * 100)}%`; return el('div', { className: `side-${k}` }, el('small', { textContent: k === 'a' ? txt('atlasParts.proof.side.textContent') : txt('atlasParts.proof.side.textContent.2') }), numeric && el('span', { className: 'meter' }, bar), el('b', { className: 'num', textContent: numeric ? num(x, d) : String(x) })); };
   return el('div', { className: `proof${numeric ? '' : ' words'}` }, yap && el('p', { className: 'did' }, icon('dugme'), yap), el('p', { className: 'what', textContent: ad }), side(once, 'a'), side(sonra, 'b'));
 }
 
@@ -69,10 +70,10 @@ const DRAW = {
   zaman(c) {
     const all = c.parca.reduce((t, p) => t + p[1], 0), sums = {}; for (const [k, s] of c.parca) sums[k] = (sums[k] || 0) + s;
     const head = el('i', { className: 'head' }); head.style.animationDuration = `${Math.max(1.2, all * 2)}s`;
-    return figure('time', Object.entries(sums).map(([k, s]) => `${c.ad[k]} ${num(s)} saniye`).join(', '), el('div', { className: 'strip' }, ...c.parca.map(([k, s]) => { const i = el('i', { className: `k-${k}` }); i.style.flexGrow = s * 100; return i; }), head),
-      el('ul', { className: 'keys' }, ...Object.entries(sums).map(([k, s]) => el('li', {}, el('i', { className: `k-${k}` }), c.ad[k], el('b', { className: 'num', textContent: `${num(s)} sn` })))));
+    return figure('time', Object.entries(sums).map(([k, s]) => txt('atlasParts.zaman', { a: c.ad[k], b: num(s) })).join(', '), el('div', { className: 'strip' }, ...c.parca.map(([k, s]) => { const i = el('i', { className: `k-${k}` }); i.style.flexGrow = s * 100; return i; }), head),
+      el('ul', { className: 'keys' }, ...Object.entries(sums).map(([k, s]) => el('li', {}, el('i', { className: `k-${k}` }), c.ad[k], el('b', { className: 'num', textContent: txt('atlasParts.zaman.textContent', { a: num(s) }) })))));
   },
-  nokta: c => figure('dots', `Yüz vuruşun ${num(c.dolu, 0)} tanesi`, ...Array.from({ length: 100 }, (_, i) => el('i', { className: i < Math.round(c.dolu) ? 'on' : '' }))),
+  nokta: c => figure('dots', txt('atlasParts.nokta', { a: num(c.dolu, 0) }), ...Array.from({ length: 100 }, (_, i) => el('i', { className: i < Math.round(c.dolu) ? 'on' : '' }))),
   /* Eğrinin üstünde sürükleyince onPick(sıra) */
   egri(c, { onPick } = {}) {
     const W = 340, H = 132, L = 8, R = 8, T = 22, B = 22, n = c.x.length, top = Math.max(...c.seri.flatMap(s => s.y)) || 1, low = Math.min(0, ...c.seri.flatMap(s => s.y));
@@ -94,14 +95,14 @@ const DRAW = {
   /* Sağ uç darbenin indiği andır */
   pencere(c) {
     const at = t => `${(1 - t / c.son) * 100}%`, pin = el('i', { className: 'pin' }); pin.style.left = at(c.simdi);
-    return figure('window', `Darbeden ${num(c.simdi)} saniye önce bastın`, el('div', { className: 'strip' }, ...[...c.bant].reverse().map(([k, from, to]) => { const i = el('i', { className: `w-${k}` }); i.style.flexGrow = (to - from) * 100; return i; }), pin, el('span', { className: 'blow' }, icon('uyari'))),
+    return figure('window', txt('atlasParts.pencere', { a: num(c.simdi) }), el('div', { className: 'strip' }, ...[...c.bant].reverse().map(([k, from, to]) => { const i = el('i', { className: `w-${k}` }); i.style.flexGrow = (to - from) * 100; return i; }), pin, el('span', { className: 'blow' }, icon('uyari'))),
       el('ul', { className: 'keys' }, ...[...c.bant].reverse().map(([k, from, to, ad]) => el('li', { className: c.simdi >= from && c.simdi <= to ? 'on' : '' }, el('i', { className: `w-${k}` }), ad))));
   },
   hedef(c) {
     const R = 96, z = R / 200, g = svg('svg', { viewBox: '-110 -104 220 208', class: 'plan' }, circle(0, 0, (c.menzil + 18) * z, { fill: 'rgba(159,214,255,.07)', stroke: '#9fd6ff', 'stroke-width': 1.2, 'stroke-dasharray': '4 4' }), path(`M0 0L${R} 0`, { stroke: '#f5ecdf', 'stroke-width': 1, opacity: 0.35 }));
     c.foes.forEach((f, i) => { const d = (f.d + 18) * z, x = Math.cos(f.a) * d, y = Math.sin(f.a) * d; if (i === c.best) g.append(path(`M0 0L${x} ${y}`, { stroke: '#f5c451', 'stroke-width': 3.5 }), circle(x, y, 16, { fill: 'none', stroke: '#f5c451', 'stroke-width': 2.5 })); g.append(body(x, y, 10, i ? COLOR.sen : COLOR.rakip)); });
     g.append(body(0, 0, 10, '#b5121b', 0));
-    return figure('top', c.best < 0 ? 'Hedef yok' : `Hedef ${c.best ? 'mavi' : 'kızıl'} rakip`, g);
+    return figure('top', c.best < 0 ? txt('atlasParts.hedef') : txt('atlasParts.hedef.2', { a: c.best ? 'mavi' : txt('atlasParts.hedef.3') }), g);
   },
   alan(c) {
     const s = c.shape, z = 0.5, g = svg('svg', { viewBox: s.kind === 'disc' || s.kind === 'ring' ? '-160 -100 320 200' : '-40 -90 320 180', class: 'plan' }), fill = { fill: 'rgba(217,88,74,.4)', stroke: '#ffd9d0', 'stroke-width': 1.6 };
@@ -109,24 +110,24 @@ const DRAW = {
     if (s.kind === 'lane') g.append(lane(s)); else if (s.kind === 'fan') g.append(...s.lanes.map(lane)); else if (s.kind === 'disc') g.append(circle(s.x * z, s.y * z, s.r * z, fill)); else if (s.kind === 'ring') g.append(circle(s.x * z, s.y * z, s.rad * z, { fill: 'none', stroke: 'rgba(217,88,74,.55)', 'stroke-width': s.band * z })); else g.append(path(sector(s.x * z, s.y * z, s.reach * z, s.face, s.half), fill));
     if (c.rakip) g.append(body(0, 0, c.rakip * z, '#7d3730'));
     g.append(circle(c.x * z, c.y * z, c.r * z, { fill: c.hit ? 'rgba(181,18,27,.5)' : 'rgba(79,159,224,.35)', stroke: '#f5ecdf', 'stroke-width': 1, 'stroke-dasharray': '3 2' }), circle(c.x * z, c.y * z, c.body * z, { fill: c.hit ? '#b5121b' : COLOR.sen, stroke: '#120d16', 'stroke-width': 1.5 }));
-    return figure('top', c.hit ? 'Alan gövdene değiyor' : 'Alan gövdene değmiyor', g, el('ul', { className: 'keys' }, el('li', {}, el('i', { className: 'k-vur' }), 'Uyarı alanı'), el('li', {}, el('i', { className: 'w-hit' }), 'Sayılan gövden')));
+    return figure('top', c.hit ? txt('atlasParts.alan') : txt('atlasParts.alan.2'), g, el('ul', { className: 'keys' }, el('li', {}, el('i', { className: 'k-vur' }), txt('atlasParts.alan.3')), el('li', {}, el('i', { className: 'w-hit' }), txt('atlasParts.alan.4'))));
   },
   nisan(c) {
     const z = 0.62, X = c.uzak * z, Y = -c.on * z, g = svg('svg', { viewBox: '-24 -150 250 190', class: 'plan' }, path(`M${X} 20V-140`, { stroke: '#f5ecdf', 'stroke-width': 1, opacity: 0.3, 'stroke-dasharray': '4 4' }), path(`M0 0L${X} ${Y}`, { stroke: COLOR.rakip, 'stroke-width': 9, opacity: 0.55 }), body(0, 0, 11, '#7d3730'));
-    g.append(svg('g', { opacity: 0.45 }, body(X, 0, 11, '#b5121b', -Math.PI / 2)), body(X, Y, 11, '#b5121b', -Math.PI / 2), text(X + 17, 4, 'Şimdi'), text(X + 17, Y + 4, 'Varacağın yer'));
-    return figure('top', `Saldırı ${num(c.on, 0)} birim öne kurulur`, g);
+    g.append(svg('g', { opacity: 0.45 }, body(X, 0, 11, '#b5121b', -Math.PI / 2)), body(X, Y, 11, '#b5121b', -Math.PI / 2), text(X + 17, 4, txt('atlasParts.nisan')), text(X + 17, Y + 4, txt('atlasParts.nisan.2')));
+    return figure('top', txt('atlasParts.nisan.3', { a: num(c.on, 0) }), g);
   },
   liste: c => el('dl', { className: 'fig sheet-list' }, ...c.satir.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
   can(c) {
     const left = Math.max(0, c.tam - c.giden), gone = el('i', { className: 'gone' }); gone.style.left = `${left / c.tam * 100}%`; gone.style.width = `${Math.min(1, c.giden / c.tam) * 100}%`;
     const guard = el('i', { className: 'guard' }); guard.style.width = `${Math.min(1, c.kalkan / c.tam) * 100}%`;
-    return figure('hp', `${num(c.tam, 0)} candan ${num(c.giden, 1)} gider`, el('div', { className: 'gauge' }, lifeBar(left / c.tam), gone, guard), el('p', { className: 'ends' }, span(`Kalan ${num(left, 0)}`), span(`Giden ${num(c.giden, 1)}`)));
+    return figure('hp', txt('atlasParts.can', { a: num(c.tam, 0), b: num(c.giden, 1) }), el('div', { className: 'gauge' }, lifeBar(left / c.tam), gone, guard), el('p', { className: 'ends' }, span(txt('atlasParts.can.2', { a: num(left, 0) })), span(txt('atlasParts.can.3', { a: num(c.giden, 1) }))));
   },
   boss(c, { face } = {}) {
     const marks = c.isaret.map(m => { const b = el('span', { className: `flag${m.ofke ? ' rage' : ''}${c.can <= m.at ? ' past' : ''}` }, ...(m.ofke ? [icon('uyari')] : m.roller.map(r => face(r)))); b.style.left = `${m.at * 100}%`; return b; });
-    return figure('boss-line', `Canı ${pct(c.can, 0)}`, el('div', { className: 'flags' }, ...marks), el('div', { className: 'gauge' }, lifeBar(c.can)), el('div', { className: 'moves-row' }, ...c.hamle.map(h => el('span', { className: h.on ? 'on' : '' }, h.ad, el('small', { textContent: h.on ? 'biliyor' : `${h.from}. perdede` })))));
+    return figure('boss-line', txt('atlasParts.boss', { a: pct(c.can, 0) }), el('div', { className: 'flags' }, ...marks), el('div', { className: 'gauge' }, lifeBar(c.can)), el('div', { className: 'moves-row' }, ...c.hamle.map(h => el('span', { className: h.on ? 'on' : '' }, h.ad, el('small', { textContent: h.on ? txt('atlasParts.biliyor') : txt('atlasParts.boss.textContent', { a: h.from }) })))));
   },
-  dalga: (c, { face } = {}) => figure('waves', `${c.dalga.length} dalga`, ...c.dalga.map((list, i) => el('div', { className: 'wave' }, el('small', { textContent: `${i + 1}. dalga` }), el('span', {}, ...list.map(r => el('span', { className: 'mate' }, face(r), el('b', { className: 'num', textContent: num(c.bedel[r], 1) })))))))
+  dalga: (c, { face } = {}) => figure('waves', txt('atlasParts.dalga', { a: c.dalga.length }), ...c.dalga.map((list, i) => el('div', { className: 'wave' }, el('small', { textContent: txt('atlasParts.dalga.textContent', { a: i + 1 }) }), el('span', {}, ...list.map(r => el('span', { className: 'mate' }, face(r), el('b', { className: 'num', textContent: num(c.bedel[r], 1) })))))))
 };
 export const drawing = (c, tools) => DRAW[c.tip](c, tools);
 export const SHAPES = Object.freeze(Object.keys(DRAW));

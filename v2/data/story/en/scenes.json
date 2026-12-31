@@ -1,0 +1,399 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Scene Director Timeline and Ending Scripts",
+    "engineRules": {
+      "layeredOverCombat": true,
+      "hybridAdvance": "Runs on an automatic timer; touching the screen moves on to the next beat",
+      "skipButton": {
+        "firstPlay": false,
+        "replayFromArchive": true,
+        "adminPreview": true
+      },
+      "audio": {
+        "musicDir": "v2/assets/audio/",
+        "stage500Track": "stage500_betrayal",
+        "stage1000Track": "stage1000_throne",
+        "supportedExtensions": [
+          ".ogg",
+          ".mp3",
+          ".webm"
+        ],
+        "nonBlockingFallback": true,
+        "sfxEngine": "WebAudio procedural synth (no external SFX files)"
+      }
+    }
+  },
+  "scenes": {
+    "scene_500_betrayal": {
+      "id": "scene_500_betrayal",
+      "title": "The 500th Gate — Broken Oath",
+      "trigger": "stage_500_first_clear",
+      "musicHook": "stage500_betrayal",
+      "unlocksReplayId": "scene_500_betrayal",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 3.5,
+          "visual": "boss_kneel_ash_door_eclipse_glow",
+          "sfx": "stone_grind_low",
+          "speaker": "The Sealkeeper",
+          "text": "You opened the Gate... but it was not the way out. You broke the chain that held them. Look behind you..."
+        },
+        {
+          "t": 3.5,
+          "duration": 3.5,
+          "visual": "camera_pullback_partner_enters_bandaged",
+          "sfx": "music_500_drone_start",
+          "speaker": "oyuncu",
+          "text": "What are you doing here? The Gate is open... we did it!"
+        },
+        {
+          "t": 7,
+          "duration": 3.5,
+          "visual": "partner_unwraps_bandage_transfer_mark_glows",
+          "sfx": "cloth_rustle_metal_chime",
+          "speaker": "ortak",
+          "text": "No, my love. I did it."
+        },
+        {
+          "t": 10.5,
+          "duration": 3.5,
+          "visual": "hilt_emblem_drains_energy_link_sword_trembles",
+          "sfx": "heartbeat_tension",
+          "speaker": "oyuncu",
+          "text": "That bandage... wasn't your arm broken? What is happening?"
+        },
+        {
+          "t": 14,
+          "duration": 4.5,
+          "visual": "three_flash_frames_past_deaths_02s",
+          "sfx": "reverse_echo_flash",
+          "speaker": "ortak",
+          "text": "Forty-six times I lost you in my arms. Forty-six times the Circle erased you, and made me watch. There is no gate the two of us can walk through together."
+        },
+        {
+          "t": 18.5,
+          "duration": 1,
+          "visual": "partner_signature_slash_blackout_015s_single_cut_line",
+          "sfx": "sharp_steel_slash_then_08s_dead_silence",
+          "speaker": null,
+          "text": ""
+        },
+        {
+          "t": 19.5,
+          "duration": 5,
+          "visual": "player_kneels_chest_crack_partner_takes_sword",
+          "sfx": "music_500_tragic_climax",
+          "speaker": "ortak",
+          "text": "There is only one Throne up there. I will climb to it and break the Circle. You stay below... forget, and be safe."
+        },
+        {
+          "t": 24.5,
+          "duration": 2.5,
+          "visual": "center_eclipse_seal_splits_in_two_shards_fly",
+          "sfx": "glass_steel_shatter",
+          "speaker": "oyuncu",
+          "text": "You gave me your word..."
+        },
+        {
+          "t": 27,
+          "duration": 3.5,
+          "visual": "partner_pauses_at_threshold_floor_cracks_player_falls",
+          "sfx": "deep_wind_music_fade",
+          "speaker": "ortak",
+          "text": "Even if you hate me, keep breathing. That is all I ask."
+        },
+        {
+          "t": 30.5,
+          "duration": 3,
+          "visual": "pitch_black_title_card",
+          "sfx": "silence",
+          "speaker": "baslik",
+          "title": "THE SECOND BOOK: BROKEN OATH",
+          "text": "In the forty-seventh cycle, for the first time... your memory was not erased."
+        }
+      ]
+    },
+    "scene_501_sanctuary_shift": {
+      "id": "scene_501_sanctuary_shift",
+      "title": "Day 501 — The Dying Hearth",
+      "trigger": "lobby_first_entry_after_500",
+      "musicHook": null,
+      "unlocksReplayId": "scene_501_sanctuary_shift",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 1.5,
+          "visual": "lobby_warm_empty_stone_hearth_flickers",
+          "sfx": "hearth_crackle_chokes_wind_rises",
+          "speaker": null,
+          "text": ""
+        },
+        {
+          "t": 1.5,
+          "duration": 2,
+          "visual": "light_cools_to_obsidian_grey_bandage_drifts",
+          "sfx": "cold_wind_stone_echo",
+          "speaker": null,
+          "text": ""
+        },
+        {
+          "t": 3.5,
+          "duration": 2.5,
+          "visual": "anvil_darkens_broken_obsidian_blade_yasak_ocak_label",
+          "sfx": "heavy_anvil_clang",
+          "speaker": "oyuncu",
+          "text": "I have not forgotten. This time I will forge the steel myself."
+        }
+      ]
+    },
+    "scene_750_intro": {
+      "id": "scene_750_intro",
+      "title": "Room 750 — Blood Moon Confrontation (Intro)",
+      "trigger": "stage_750_first_entry",
+      "musicHook": null,
+      "unlocksReplayId": "scene_750_confrontation",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 1.5,
+          "visual": "partner_back_turned_holding_stolen_sword_blood_moon",
+          "sfx": "cold_wind_low_hum",
+          "speaker": null,
+          "text": ""
+        },
+        {
+          "t": 1.5,
+          "duration": 3,
+          "visual": "partner_turns_stance_falters_draws_blade",
+          "sfx": "blade_draw_sharp",
+          "speaker": "ortak",
+          "text": "How...? You should have gone back to the Pit! Your memory... no, you were never meant to remember this!"
+        }
+      ]
+    },
+    "scene_750_escape": {
+      "id": "scene_750_escape",
+      "title": "Room 750 — The Unfinished Duel",
+      "trigger": "stage_750_first_30pct_threshold",
+      "musicHook": null,
+      "unlocksReplayId": "scene_750_confrontation",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 3.5,
+          "visual": "blades_lock_sparks_broken_seal_resonates_with_stolen_sword",
+          "sfx": "metal_clash_ring",
+          "speaker": "oyuncu",
+          "text": "My old sword still knows my hand. Run as far as you like; this debt is not settled."
+        },
+        {
+          "t": 3.5,
+          "duration": 3.5,
+          "visual": "partner_mask_cracks_panic_leaps_back",
+          "sfx": "muffled_heartbeat",
+          "speaker": "ortak",
+          "text": "You should have died! At least in the Pit you would have been safe... Now we will both burn!"
+        },
+        {
+          "t": 7,
+          "duration": 2.5,
+          "visual": "flash_loop1_warm_smile_05s_player_hesitates",
+          "sfx": "thin_crystal_chime",
+          "speaker": "oyuncu",
+          "text": "This... I remember that day."
+        },
+        {
+          "t": 9.5,
+          "duration": 3,
+          "visual": "partner_retreats_up_stairs_drops_memory_shard",
+          "sfx": "heavy_stone_door_shut",
+          "speaker": "ortak",
+          "text": "Do not come up! Once I touch the Throne, there will be no one left of me who knows you..."
+        }
+      ]
+    },
+    "scene_1000_intro": {
+      "id": "scene_1000_intro",
+      "title": "Room 1000 — The Throne Room",
+      "trigger": "stage_1000_first_entry",
+      "musicHook": "stage1000_throne",
+      "unlocksReplayId": "scene_1000_throne",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 5,
+          "visual": "crowned_partner_rises_from_obsidian_throne_plants_stolen_sword_draws_true_blade",
+          "sfx": "throne_resonance_blade_draw",
+          "speaker": "Crowned {ORTAK}",
+          "text": "After forty-seven cycles, we are equals at last. Come... break everything I ever taught you, and take the Throne!"
+        }
+      ]
+    },
+    "scene_1000_phase2": {
+      "id": "scene_1000_phase2",
+      "title": "Room 1000 — Shadow of the Throne",
+      "trigger": "stage_1000_phase2_50pct",
+      "musicHook": "stage1000_throne_phase2",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 3,
+          "visual": "shockwave_pushback_cracked_dark_eclipse_bg",
+          "sfx": "eclipse_pulse_boom",
+          "speaker": "Crowned {ORTAK}",
+          "text": "My love alone could not save you. Then I will stop you with the shadow of the Throne!"
+        }
+      ]
+    },
+    "scene_1000_choice": {
+      "id": "scene_1000_choice",
+      "title": "Room 1000 — The Final Choice",
+      "trigger": "stage_1000_first_defeat",
+      "musicHook": "stage1000_throne_quiet",
+      "unlocksReplayId": "scene_1000_throne",
+      "warningText": "This choice seals the Forty-Seventh Cycle forever. It cannot be undone.",
+      "beats": [
+        {
+          "t": 0,
+          "duration": 4.5,
+          "visual": "crown_shatters_partner_kneels_cold_fire_fades",
+          "sfx": "crown_crack_soft_piano_motif",
+          "speaker": "ortak",
+          "text": "I risked your hatred to save you... and then the Throne swallowed me too."
+        },
+        {
+          "t": 4.5,
+          "duration": 4.5,
+          "visual": "player_blade_at_neck_two_emblems_orbit_apart",
+          "sfx": "slow_pulse_tone",
+          "speaker": "ortak",
+          "text": "All your memories have come back, haven't they? You remember those rooms where I lost you forty-six times... Then you decide, my love."
+        }
+      ],
+      "endings": {
+        "affet": {
+          "id": "affet",
+          "label": "FORGIVE",
+          "subtitle": "The Broken Oath Is Mended",
+          "cardPrompt": "Lower the sword. Choose them, not the Throne.",
+          "lobbyState": "final_affet",
+          "oathState": "onarilmis_yemin",
+          "shelfReward": {
+            "name": "Armor of Golden Cracks",
+            "lore": "To forgive is not to forget; it is to seal the break with gold."
+          },
+          "beats": [
+            {
+              "t": 0,
+              "duration": 4,
+              "visual": "player_drops_blade_extends_hand_kintsugi_seal_rejoins_daylight",
+              "sfx": "golden_kintsugi_chime",
+              "speaker": "ortak",
+              "text": "I did not deserve this..."
+            },
+            {
+              "t": 4,
+              "duration": 4,
+              "visual": "throne_crumbles_to_dust_sunlight_through_gate",
+              "sfx": "warm_wind_resolve",
+              "speaker": "oyuncu",
+              "text": "You did not. But there will be no forty-eighth cycle. Get up, we are leaving."
+            }
+          ]
+        },
+        "infaz": {
+          "id": "infaz",
+          "label": "EXECUTE",
+          "subtitle": "The Debt Is Closed",
+          "cardPrompt": "Betrayal has but one price. End the forty-seventh cycle in blood.",
+          "lobbyState": "final_infaz",
+          "oathState": "kirik_yemin",
+          "shelfReward": {
+            "name": "Cloak of the Crimson Execution",
+            "lore": "When an oath is broken, only the keen steel remains."
+          },
+          "beats": [
+            {
+              "t": 0,
+              "duration": 3.5,
+              "visual": "blackout_015s_single_crimson_slash_partner_smiles_to_ash",
+              "sfx": "sharp_steel_slash_then_08s_dead_silence",
+              "speaker": "ortak",
+              "text": "At least... it ended by your hand, and not by mine."
+            },
+            {
+              "t": 3.5,
+              "duration": 4.5,
+              "visual": "split_seal_on_floor_player_walks_past_empty_throne_into_night",
+              "sfx": "cold_night_wind",
+              "speaker": "oyuncu",
+              "text": "The debt is paid. We are both free now."
+            }
+          ]
+        },
+        "muhurle": {
+          "id": "muhurle",
+          "label": "SEAL",
+          "subtitle": "The Throne's New Prisoner",
+          "cardPrompt": "Dying is easy. I chain you forever to the throne you made.",
+          "lobbyState": "final_muhurle",
+          "oathState": "kirik_yemin",
+          "shelfReward": {
+            "name": "Obsidian Warden Armor",
+            "lore": "Justice without mercy turns a throne into a dungeon."
+          },
+          "beats": [
+            {
+              "t": 0,
+              "duration": 4,
+              "visual": "player_drives_broken_seal_into_throne_shadow_chains_bind_partner",
+              "sfx": "heavy_chain_lock_resonance",
+              "speaker": "ortak",
+              "text": "Are you leaving me here... all alone?"
+            },
+            {
+              "t": 4,
+              "duration": 4,
+              "visual": "player_reclaims_original_sword_descends_stairs",
+              "sfx": "echoing_footsteps",
+              "speaker": "oyuncu",
+              "text": "Just as you taught me: instead of staying safe below, watch from above, alone."
+            }
+          ]
+        },
+        "reddet": {
+          "id": "reddet",
+          "label": "REJECT",
+          "subtitle": "Burn Them Both",
+          "cardPrompt": "No Throne, no oath, no you. Tear this Circle out by the root.",
+          "lobbyState": "final_reddet",
+          "oathState": "kirik_yemin",
+          "shelfReward": {
+            "name": "Shroud of Ash and Void",
+            "lore": "The one who breaks the seal becomes neither sovereign nor captive."
+          },
+          "beats": [
+            {
+              "t": 0,
+              "duration": 4,
+              "visual": "player_stabs_heart_of_throne_both_emblems_turn_to_ash",
+              "sfx": "throne_shatter_deep_collapse",
+              "speaker": "oyuncu",
+              "text": "The game that held us captive for forty-seven cycles ends today. Your road is yours, and mine is mine."
+            },
+            {
+              "t": 4,
+              "duration": 4,
+              "visual": "two_unchained_silhouettes_walk_opposite_ways_through_ruined_gate",
+              "sfx": "open_sky_wind",
+              "speaker": "ortak",
+              "text": "For the first time... you are truly free."
+            }
+          ]
+        }
+      }
+    }
+  }
+}

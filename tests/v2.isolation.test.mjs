@@ -2,6 +2,7 @@
  * tests/v2.isolation.test.mjs — v2/ klasörünün v1'den tam ayrı olduğunu denetler.
  * Çalıştırma: node --test   (Ağa çıkmaz; v2/ içindeki bütün dosyaları tarar.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -79,7 +80,7 @@ test('(c) sunucuya yazan hiçbir çağrı yok: yalnızca iki GET adresi', () => 
 
 test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; hepsini yalnızca js/ kökündeki dosyalar bağlar', () => {
   for (const file of files.filter(f => f.startsWith('js/core/'))) {
-    for (const ref of references(file)) assert.match(ref, /^\.\/[\w-]+\.js$/, `${file} → ${ref}`);
+    for (const ref of references(file)) assert.match(ref, file === 'js/core/i18n.js' ? /^\.\.\/\.\.\/data\/i18n\/sozluk\.js$/ : /^\.\/[\w-]+\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /\b(document|window|navigator|localStorage|indexedDB|caches|performance|setTimeout|setInterval|requestAnimationFrame|Date|Math\.random)\b/, file);
   }
   for (const file of files.filter(f => f.startsWith('js/view/'))) {
@@ -87,12 +88,12 @@ test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; 
     assert.doesNotMatch(bare(file), /shadowBlur|\.filter\s*=/, `${file}: kare başına pahalı çizim`);
   }
   for (const file of files.filter(f => f.startsWith('js/atlas/'))) {
-    for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+|\.\.\/core\/[\w-]+|\.\.\/view\/reactions)\.js$/, `${file} → ${ref}`);
+    for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+|\.\.\/core\/[\w-]+|\.\.\/view\/reactions|\.\.\/\.\.\/data\/i18n\/(motor|islev-en))\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /\b(document|navigator|localStorage|indexedDB|caches|performance|setTimeout|setInterval|requestAnimationFrame|Date|Math\.random)\b/, file);
   }
   assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/ads-room.js', 'js/arsenal.js', 'js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/director.js', 'js/duel-room.js', 'js/endless-room.js', 'js/fight.js', 'js/fitting.js', 'js/lines.js', 'js/lobby.js', 'js/loops.js', 'js/lore.js', 'js/main.js', 'js/market.js', 'js/practice.js', 'js/profile-room.js', 'js/quests.js', 'js/refuge.js', 'js/scenes.js', 'js/settings.js', 'js/showroom.js', 'js/wardrobe.js', 'js/workshop.js']);
   for (const file of files.filter(f => f.startsWith('js/shell/'))) {
-    for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+\.js|sw\.js|\.\.\/|#\w+)$/, `${file} → ${ref}`);
+    for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+\.js|\.\.\/core\/i18n\.js|sw\.js|\.\.\/|#\w+)$/, `${file} → ${ref}`);
   }
 });
 

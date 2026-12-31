@@ -8,14 +8,15 @@ import { turnDay } from './day.js';
 import { earn } from './unlock.js';
 import { isGrand } from './record.js';
 import { BETRAYAL } from './story.js';
+import { txt } from './i18n.js';
 
 /* gunde: günlük hak, 0: güne bağlı değil • pay: altının payı • can: ayağa kalkınca canın payı • kirik: Kırık ödülü */
 export const ADS = Object.freeze({
-  zafer: Object.freeze({ ad: 'Ödül Artışı', gunde: 0, pay: 0.35, kirik: 1 }),          // Perdenin kazandırdığı altına eklenir • kirik: yalnızca ilk kez yenilen büyük boss
-  sans: Object.freeze({ ad: 'İkinci Şans', gunde: 0, can: 0.5 }),                       // perde denemesi başına bir kez
-  gorev: Object.freeze({ ad: 'Görev Yenileme', gunde: 2 }),
-  ocak: Object.freeze({ ad: 'Günlük Ocak Desteği', gunde: 2, pay: 0.12 }),              // ulaştığın perdenin altınından
-  kivilcim: Object.freeze({ ad: 'Günlük Kırık Kıvılcımı', gunde: 1, kirik: Object.freeze([1, 2]) }) // ilk kitapta, ikincisinde
+  zafer: Object.freeze({ get ad() { return txt('ads.zafer.ad'); }, gunde: 0, pay: 0.35, kirik: 1 }),          // Perdenin kazandırdığı altına eklenir • kirik: yalnızca ilk kez yenilen büyük boss
+  sans: Object.freeze({ get ad() { return txt('ads.sans.ad'); }, gunde: 0, can: 0.5, sure: 1.8 }),            // perde denemesi başına bir kez • sure: kalkınca dokunulmaz geçen saniye
+  gorev: Object.freeze({ get ad() { return txt('ads.gorev.ad'); }, gunde: 2 }),
+  ocak: Object.freeze({ get ad() { return txt('ads.ocak.ad'); }, gunde: 2, pay: 0.12 }),              // ulaştığın perdenin altınından
+  kivilcim: Object.freeze({ get ad() { return txt('ads.kivilcim.ad'); }, gunde: 1, kirik: Object.freeze([1, 2]) }) // ilk kitapta, ikincisinde
 });
 const DAILY = Object.keys(ADS).filter(id => ADS[id].gunde);
 
@@ -49,7 +50,7 @@ export const chanceOpen = (save, plan, n) => !!n && !plan.duel && !plan.sonsuz &
 function spend(save, id) { if (adLeft(save, id) <= 0) return false; if (ADS[id].gunde) save.reklam.sayac[id]++; return true; }
 /* Zaferin ödülü bir kez alınır; bunu düğmenin sahibi sağlar. Dönen: { altin, kirik } */
 export function claimBoost(save, paid, n, first) { const altin = boostGold(paid), kirik = boostShard(n, first); earn(save, altin); save.kirik += kirik; return { altin, kirik }; }
-/* Düştüğün bölüme yarım canla dönersin; perdede bir kez. */
+/* Düştüğün odada, kaldığın yerden yarım canla kalkarsın (battle.js → revive); perdede bir kez. Kayda da yazılır: sayfa kapanırsa oda aynı canla bekler. */
 export function claimChance(save, plan, n) { if (!chanceOpen(save, plan, n)) return false; save.reklam.sans = actOf(n); save.kosu = { bolum: n, can: ADS.sans.can }; return true; }
 /* Perdeye baştan giren yeniden hak kazanır. */
 export const freshChance = save => { save.reklam.sans = 0; };

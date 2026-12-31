@@ -3,6 +3,7 @@
  * her çağın kendi zemini, havası ve sesi vardır, ortam sesi iz bırakmaz.
  * Çalıştırma: node --test   (Tuval ve ses bağlamı taklittir; kurallar ve çizim gerçektir.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -85,14 +86,15 @@ test('konum baskısı: fırtına iter, girdap iki tarafı da ağırlaştırır, 
 });
 test('sahne, yüz değişimi ve oda bitişi tehlikeyi o anda kaldırır; kalkan tehlike kimseye değmez', () => {
   for (const id of HAZARD_IDS) for (const at of [0.5, HAZARDS[id].warn + 0.05]) { const { w, h, run } = stage(id); run(at); const hp = h.hp; if (!w.hazard.z) continue; clearHazards(w); assert.equal(w.hazard.z, null); assert.ok(w.hazard.wait >= HAZARD_RULES.safe); const seen = run(2.5); assert.ok(!seen.some(x => x.type === 'yara' || /^hazard/.test(x.type)), id); assert.equal(h.hp, hp); }
-  const fight = read('fight.js'), lover = read('core/lover.js'); assert.match(fight, /function aside\([^)]*\) \{ halt\(\); clearHazards\(w\); screen\.unsay\(\);/); assert.equal(lover.match(/clearHazards\(w\);/g).length, 2, 'kaçış ve ikinci yüz');
+  const fight = read('fight.js'), lover = read('core/lover.js'); assert.match(fight, /function aside\([^)]*\) \{ halt\(\); hushPeril\(\);[^\n]*if \(!stopped\) \{ hushPeril\(\);/, 'sahnenin başında ve sonunda'); assert.match(fight, /function hushPeril\(\) \{ clearHazards\(w\); w\.events = [^\n]*'tehlike'[^\n]*screen\.unsay\(\);/); assert.match(fight, /function stop\(\)[^\n]*halt\(\); hushPeril\(\);/, 'savaştan çıkış'); assert.match(read('main.js'), /onShift: \(\) => lobby\?\.fight\(\)\?\.hushPeril\(\)/, 'savaşın üstüne açılan her sahne'); assert.equal(lover.match(/clearHazards\(w\);/g).length, 2, 'kaçış ve ikinci yüz');
   const { w, run } = stage('lav'); w.phase = 'won'; run(0.05); assert.equal(w.hazard.z, null);
 });
 test('tehlikenin yazısı tehlikeyle birlikte gider: sahne, tanıtım, sonuç, yeniden başlama ve oda geçişinde ekranda kalmaz', () => {
   const fight = read('fight.js'), body = name => fight.slice(fight.indexOf(`  function ${name}(`)).split(/\n  }\n|\}\n  (?=function|\/\*)/)[0];
-  for (const name of ['aside', 'introduce', 'begin', 'finish']) assert.match(body(name), /screen\.unsay\(\)/, name); assert.match(fight, /\.ne, 4200, 'tehlike'\)/); assert.match(fight, /if \(HUSHES\.has\(e\.type\)\) screen\.unsay\('tehlike'\)/);
+  for (const name of ['hushPeril', 'introduce', 'begin', 'finish']) assert.match(body(name), /screen\.unsay\(\)/, name); assert.match(fight, /\.ne, 4200, 'tehlike'\)/); assert.match(fight, /if \(HUSHES\.has\(e\.type\)\) screen\.unsay\('tehlike'\)/);
   const ends = fight.match(/HUSHES = new Set\(\[(.*?)\]/)[1]; for (const type of ['tehlike_sondu', 'temiz', 'oda', 'yenilgi', 'kacis', 'faz']) assert.ok(ends.includes(`'${type}'`), type);
   const { w, run } = stage('lav'); run(0.3); w.events.length = 0; clearHazards(w); assert.deepEqual(w.events.map(e => e.type), ['tehlike_sondu'], 'kalkan tehlike bunu ekrana söyler');
+  const trail = stage('lav'); Object.assign(trail.w.hazard, { trail: [1], past: [1], trailT: 3 }); clearHazards(trail.w); assert.deepEqual([trail.w.hazard.trail, trail.w.hazard.past, trail.w.hazard.trailT], [null, null, 0], 'iz ve sayaç da sıfırlanır');
 });
 test('1000\'in ikinci yüzünde mühürler önce gelir: yerde mühür varken tehlike başlamaz, başlamış olan çekilir', () => {
   const { w, e, run } = stage('kiliclar'); e.faz = 2; e.sealT = 99; w.seals.push({ x: 600, y: 600, state: 'warn', warn: 9, t: 0, shape: { kind: 'disc', x: 600, y: 600, r: 50 } }); run(0.1); assert.equal(w.hazard.z, null, 'süren çekildi');
@@ -145,5 +147,5 @@ test('ortam: duraklatınca, kapatınca ve sekme uyuyunca susar, dönünce sürer
 });
 test('ortam savaşa, sahneye ve Ayarlar\'a bağlıdır; kendi anahtarı vardır ve ana sessizliğin içinden geçer', () => {
   const fight = read('fight.js'), director = read('director.js'), main = read('main.js'); assert.match(fight, /paused = true; ambience\.hold\(true\)/); assert.match(fight, /stopped = true; ambience\.stop\(\)/); assert.match(director, /ambience\.soften\(true\)/); assert.match(director, /ambience\.soften\(false\)/);
-  assert.match(main, /feel\.on\('ses'\) && feel\.on\('ortam'\)/); assert.match(read('shell/side-screens.js'), /Ortam Sesleri/); assert.match(read('shell/audio.js'), /host: \(\) => \(running\(\) && !muted \? \{ ctx, out: master \}/, 'sahnenin tam sessizliği ana kazançtadır: ortam da onun içindedir');
+  assert.match(main, /feel\.on\('ses'\) && feel\.on\('ortam'\)/); assert.match(read('shell/side-screens.js'), /switcher\(txt\('sideScreens\.showSettings\.ambient'\)/); assert.match(read('shell/audio.js'), /host: \(\) => \(running\(\) && !muted \? \{ ctx, out: master \}/, 'sahnenin tam sessizliği ana kazançtadır: ortam da onun içindedir');
 });

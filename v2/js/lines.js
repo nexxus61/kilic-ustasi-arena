@@ -1,27 +1,39 @@
 /* ============================================================================
- * lines.js — Hikâye paketinin (data/story/paket.js) tek okuyucusu: hangi söz, kime, ne zaman. Adları yerine koyar, sırası gelen sözü seçer;
+ * lines.js — Hikâye paketinin ve havuzların (data/story) tek okuyucusu; oyunun dili hangisiyse onu verir: hangi söz, kime, ne zaman. Adları yerine koyar, sırası gelen sözü seçer;
  * çizmez, ekran kurmaz ve metin uydurmaz. Bir sözün söylendiğini yalnızca `speak` yazar, saklamak çağırana kalır.
  * ==========================================================================*/
-import { BANTER, BOSS_LINES, SCENARIOS, SHARD_TEXTS, UI } from '../data/story/paket.js';
-import { LOBI } from '../data/story/lobi.js';
+import * as PACK_TR from '../data/story/paket.js';
+import * as PACK_EN from '../data/story/paket-en.js';
+import { CAGLAR as AGES_TR } from '../data/story/caglar.js';
+import { CAGLAR as AGES_EN } from '../data/story/en/caglar.js';
+import { ANILAR as RECALL_TR } from '../data/story/anilar.js';
+import { ANILAR as RECALL_EN } from '../data/story/en/anilar.js';
+import { LOBI as CHATS_TR } from '../data/story/lobi.js';
+import { LOBI as CHATS_EN } from '../data/story/en/lobi.js';
 import { BOOKS, EMBLEMS, ENDINGS, HEROES, LOBBIES, SHARDS, hearLine, lobbyOf, namesOf, oathState, phaseOf } from './core/story.js';
 import { oathOf } from './core/fighter-kits.js';
+import { lang, live, txt } from './core/i18n.js';
+
+/* Aynı biçimde iki dil: dil değişince her okuma ötekinden gelir, burada kopya saklanmaz. */
+const both = (tr, en) => live(() => (lang() === 'tr' ? tr : en)), pack = key => both(PACK_TR[key], PACK_EN[key]);
+const BANTER = pack('BANTER'), BOSS_LINES = pack('BOSS_LINES'), SCENARIOS = pack('SCENARIOS'), SHARD_TEXTS = pack('SHARD_TEXTS'), UI = pack('UI');
+export const CAGLAR = both(AGES_TR, AGES_EN), ANILAR = both(RECALL_TR, RECALL_EN), LOBI = both(CHATS_TR, CHATS_EN);
 
 /* {OYUNCU}, {ORTAK} ve onların eski yazılışı {sen}, {sevgili}. Kahraman seçilmeden iki ad da yoktur. */
-export function fill(text, save) { const n = namesOf(save), sen = n.sen || 'Sen', es = n.sevgili || 'Ortağın'; return text.replace(/\{(OYUNCU|ORTAK|sen|sevgili)\}/g, (_, w) => (w === 'OYUNCU' || w === 'sen' ? sen : es)); }
+export function fill(text, save) { const n = namesOf(save), sen = n.sen || txt('lines.fill.sen'), es = n.sevgili || txt('lines.fill.es'); return text.replace(/\{(OYUNCU|ORTAK|sen|sevgili)\}/g, (_, w) => (w === 'OYUNCU' || w === 'sen' ? sen : es)); }
 const roomOf = save => save.enBolum + 1; // sıradaki bölüm: evreler ve fısıltılar buna bakar
 const within = (n, { minStage = 1, maxStage = 1000, stageRange: [from, to] = [minStage, maxStage] }) => n >= Math.max(from, minStage) && n <= Math.min(to, maxStage);
 
 /* ==================== AÇILIŞ ==================== */
-const { openingAndCharacterSelect: OPEN, resetCycleModal, lostLoopsWindow, sonMuhurShelf } = UI;
-export const PROLOGUE = OPEN.prologueLines, RESET = resetCycleModal, LOOPS = lostLoopsWindow;
-export const CHOICE = Object.freeze({ title: OPEN.promptTitle, note: OPEN.promptSubtitle, name: OPEN.nameInput });
+const OPEN = live(() => UI.openingAndCharacterSelect);
+export const PROLOGUE = live(() => OPEN.prologueLines), RESET = live(() => UI.resetCycleModal), LOOPS = live(() => UI.lostLoopsWindow);
+export const CHOICE = live(() => ({ title: OPEN.promptTitle, note: OPEN.promptSubtitle, name: OPEN.nameInput }));
 export const heroCards = () => Object.entries(OPEN.characters).map(([id, c]) => ({ id, emblem: EMBLEMS[id], ad: c.defaultName, stil: c.title, soz: c.flavorQuote }));
 export const clashText = id => OPEN.nameInput.collisionError.replaceAll('{ORTAK}', HEROES[HEROES[id].es].ad);
 
 /* ==================== SIĞINAK ==================== */
 export const lobbyText = (save, state = lobbyOf(save)) => ({ id: state, ...UI.lobbyStates[state] });
-export const LOBBY_LIST = LOBBIES.map(id => [id, UI.lobbyStates[id].label]);
+export const LOBBY_LIST = live(() => LOBBIES.map(id => [id, UI.lobbyStates[id].label]));
 const PHASE = ['evre_1_sicak', 'evre_2_surcme', 'evre_3_veda'], VOICES = { oyuncu: 'oyuncu', ortak: 'ortak', yanki: 'yanki', sen: 'oyuncu', sevgili: 'ortak' };
 /* an: 'demirci' | 'kostum' | 'yenilgi' | 'ayna' | '' (boşta). Dönen: sırası gelebilecek sözler; havuz yoksa [] */
 export function banterPool(save, an = '') {
@@ -48,7 +60,7 @@ export const wakeText = (save, rnd = Math.random) => (save.hikaye.kitap === 2 &&
 export const WHISPERS = Object.keys(UI.twelveSystemsDualWhispers.systems);
 /* Finalden sonra iki fısıltı susar: lanet bitmiştir ve affedenin gölgesi geri dönmüştür; söz, ekrandakini yalanlamasın. */
 export function whisperOf(save, system) { const w = UI.twelveSystemsDualWhispers.systems[system], s = save.hikaye; if (s.finalSecimi && (system === 'siginak_yenilgi' || system === 'ulti' && s.finalSecimi === 'affet')) return ''; return s.kitap === 2 && !s.kopru ? w.after501 : roomOf(save) >= 300 ? w.stage300_500 : w.before300; }
-const BANNERS = Object.freeze(Object.fromEntries(BOSS_LINES.bosses.filter(b => b.mode === 'banner').map(b => [b.stage, b])));
+const BANNERS = live(() => Object.fromEntries(BOSS_LINES.bosses.filter(b => b.mode === 'banner').map(b => [b.stage, b])));
 export const BANNER_AT = Object.keys(BANNERS).map(Number), BANNER_MS = BOSS_LINES.meta.displayRules.bannerBosses.durationMs;
 /* an: 'entry' | 'defeat'. 500, 750 ve 1000 sahnelidir: null */
 export const bossLine = (save, n, an) => (BANNERS[n] ? { ad: BANNERS[n].name, text: fill(BANNERS[n][an], save), ms: BANNER_MS } : null);
@@ -65,16 +77,16 @@ export const shardsOf = (save, forced = {}) => SHARD_TEXTS.shards.map(x => { con
 /* ==================== SAHNELER ==================== */
 /* story.js → SCENES'in kimliği, paketteki sahne. Finalin kapanışı 'son-<yol>' adıyla sorulur. */
 const SCRIPTS = Object.freeze({ ihanet500: 'scene_500_betrayal', lobi501: 'scene_501_sanctuary_shift', yuzlesme750: 'scene_750_intro', kacis750: 'scene_750_escape', giris1000: 'scene_1000_intro', faz1000: 'scene_1000_phase2', final1000: 'scene_1000_choice' });
-const CHOICE_KEY = SCRIPTS.final1000, ENDS = SCENARIOS.scenes[CHOICE_KEY].endings, WHO = { oyuncu: 'oyuncu', ortak: 'ortak', baslik: 'baslik' };
+const CHOICE_KEY = SCRIPTS.final1000, ENDS = live(() => SCENARIOS.scenes[CHOICE_KEY].endings), WHO = { oyuncu: 'oyuncu', ortak: 'ortak', baslik: 'baslik' };
 export const isStaged = id => Object.hasOwn(SCRIPTS, id) || id.startsWith('son-') && Object.hasOwn(ENDS, id.slice(4));
 /* { id, title, hook, beats: [{ duration, visual, sfx, kim, ad, text, title, label }] } • sevgili: ihaneti izlemeden Taht'a varan, karşısındakini tanımaz; o zaman bossun adı gelir */
-export function scriptOf(save, id, sevgili = namesOf(save).sevgili || 'Ortağın') {
-  const end = id.startsWith('son-') ? ENDS[id.slice(4)] : null, scene = end || SCENARIOS.scenes[SCRIPTS[id]], put = t => fill(t.replaceAll('{ORTAK}', sevgili), save), sen = namesOf(save).sen || 'Sen';
+export function scriptOf(save, id, sevgili = namesOf(save).sevgili || txt('lines.scriptOf')) {
+  const end = id.startsWith('son-') ? ENDS[id.slice(4)] : null, scene = end || SCENARIOS.scenes[SCRIPTS[id]], put = t => fill(t.replaceAll('{ORTAK}', sevgili), save), sen = namesOf(save).sen || txt('lines.scriptOf.sen');
   const beats = scene.beats.map(({ duration, visual, sfx, speaker, text, title = '' }) => {
     const kim = WHO[speaker] || (speaker?.includes('{ORTAK}') ? 'ortak' : speaker ? 'boss' : ''), ad = { oyuncu: sen, ortak: sevgili, baslik: '' }[speaker] ?? put(speaker || '');
     return { duration, visual, sfx, kim, ad, text: put(text), title, label: visual.endsWith('yasak_ocak_label') ? BOOKS[2].ocak : '' };
   });
-  return { id, title: end ? end.subtitle : scene.title.replace(' (Giriş)', ''), hook: scene.musicHook || '', beats };
+  return { id, title: end ? end.subtitle : scene.title.replace(txt('lines.scriptOf.title'), ''), hook: scene.musicHook || '', beats };
 }
 /* Taht'ın dört kartı ve geri alınamaz uyarısı */
 export const sealCards = () => ({ warning: SCENARIOS.scenes[CHOICE_KEY].warningText, cards: Object.values(ENDS).map(e => ({ id: e.id, ad: e.label, yol: e.subtitle, soz: e.cardPrompt })) });
@@ -92,6 +104,6 @@ export function replaysOf(save) {
 
 /* ==================== SON MÜHÜR ==================== */
 export function sealShelf(save) {
-  const mine = save.hikaye.finalSecimi; if (!mine) return null;
+  const mine = save.hikaye.finalSecimi, { sonMuhurShelf } = UI; if (!mine) return null;
   return { title: sonMuhurShelf.title, items: Object.keys(ENDINGS).map(id => ({ id, on: id === mine, ad: ENDS[id].shelfReward.name, yol: ENDS[id].subtitle, badge: id === mine ? sonMuhurShelf.unlockedBadge : sonMuhurShelf.lockedBadge, text: id === mine ? ENDS[id].shelfReward.lore : sonMuhurShelf.lockedDescription })) };
 }

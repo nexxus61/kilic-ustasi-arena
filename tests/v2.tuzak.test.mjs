@@ -2,6 +2,7 @@
  * tests/v2.tuzak.test.mjs — Tuzaklar: adil uyarı, iki tarafa da işleyen aynı kural, tohumlu yerleşim ve düğmelerin altında
  * kalmama. Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA, HERO, HUNT, ROLES, TICK, TRAPS, TRIALS, VIEW_SHORT, axesAt } from '../v2/js/core/tuning.js';

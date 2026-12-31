@@ -3,14 +3,15 @@
  * Yalnızca DOM kurar; ne yapacaklarını js/ kökündeki aynı adlı dosya söyler. Pencere sayfanın dışındadır: savaşta, sahnede ve menüde aynı yerdedir.
  * ==========================================================================*/
 import { button, card, el, keyed, line, off, pickable, swap, tool } from './ui.js';
+import { locale, percent, txt } from '../core/i18n.js';
 
-const text = n => n.toLocaleString('tr-TR');
+const text = n => n.toLocaleString(locale());
 
 /* tabs: [kimlik, ad] • onOpen(), onShut(): düğmeye, kapatmaya veya dışarıya basıldı • onTab(kimlik) */
 export function createDrawer({ tabs, onOpen, onShut, onTab }) {
-  const handle = el('button', { type: 'button', className: 'adm-tab', 'aria-label': 'Admin Modu', 'aria-expanded': false, onclick: () => (box.hidden ? onOpen() : onShut()) }, el('span', { textContent: 'ADMIN' }));
-  const head = el('h2', { textContent: 'Admin Modu', tabIndex: -1 }), status = line('', 'note'), nav = el('nav', { className: 'adm-nav', 'aria-label': 'Admin bölümleri' }), body = el('div', { className: 'adm-body' });
-  const box = el('div', { className: 'adm', hidden: true }, el('div', { className: 'adm-veil', onclick: onShut }), el('section', { className: 'adm-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Admin Modu' }, el('header', { className: 'adm-head' }, el('div', {}, head, status), keyed(tool('kapat', 'Kapat', onShut), 'adm-kapat')), nav, body));
+  const handle = el('button', { type: 'button', className: 'adm-tab', 'aria-label': txt('atlasAdmin.createDrawer.handle.arialabel'), 'aria-expanded': false, onclick: () => (box.hidden ? onOpen() : onShut()) }, el('span', { textContent: txt('atlasAdmin.createDrawer.handle.textContent') }));
+  const head = el('h2', { textContent: txt('atlasAdmin.createDrawer.head.textContent'), tabIndex: -1 }), status = line('', 'note'), nav = el('nav', { className: 'adm-nav', 'aria-label': txt('atlasAdmin.createDrawer.nav.arialabel') }), body = el('div', { className: 'adm-body' });
+  const box = el('div', { className: 'adm', hidden: true }, el('div', { className: 'adm-veil', onclick: onShut }), el('section', { className: 'adm-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': txt('atlasAdmin.createDrawer.box.arialabel') }, el('header', { className: 'adm-head' }, el('div', {}, head, status), keyed(tool('kapat', txt('atlasAdmin.createDrawer.box'), onShut), 'adm-kapat')), nav, body));
   /* Sayfanın ve savaşın tuşları çekmecenin altında kalır: kutuya yazılan harf hamle yapmaz. */
   box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); onShut(); } }; box.onkeyup = e => e.stopPropagation();
   document.body.append(handle, box); let last = null, shown = '';
@@ -43,11 +44,11 @@ export const keys = (k, label, list, run, on = null) => el('div', { className: '
 export function stepper(k, ad, n, [low, top, last], run) {
   const go = (sign, label, to, no) => off(keyed(el('button', { type: 'button', className: 'seg', 'aria-label': `${ad}: ${label}`, onclick: () => run(to) }, el('span', { textContent: sign })), `${k}${sign}`), no);
   const big = last > 20, value = big ? el('input', { type: 'number', min: 0, max: last, value: n, inputMode: 'numeric', 'aria-label': ad, onchange: e => run(+e.target.value) }) : el('b', { className: 'num', textContent: String(n) });
-  return el('div', { className: 'adm-step' }, el('span', {}, ad, top < last && el('small', { textContent: top ? `yolun izni: ${top}` : 'yol henüz açmadı' })), go('−', 'azalt', n - 1, n <= low), big ? keyed(value, `${k}-n`) : value, go('+', 'artır', n + 1, n >= top), go('Tavan', 'tavana çıkar', top, n >= top));
+  return el('div', { className: 'adm-step' }, el('span', {}, ad, top < last && el('small', { textContent: top ? txt('atlasAdmin.izin', { top }) : txt('atlasAdmin.stepper.textContent') })), go('−', txt('atlasAdmin.azalt'), n - 1, n <= low), big ? keyed(value, `${k}-n`) : value, go('+', txt('atlasAdmin.stepper'), n + 1, n >= top), go(txt('atlasAdmin.stepper.2'), txt('atlasAdmin.stepper.3'), top, n >= top));
 }
 /* 0–100 kaydırıcısı. Sürüklerken yalnızca sayı değişir, bırakınca işlenir. */
 export function slider(k, ad, [low, high], value, run) {
-  const out = el('b', { className: 'num', textContent: `%${value}` }), bar = keyed(el('input', { type: 'range', min: 0, max: 100, value, 'aria-label': ad, oninput() { out.textContent = `%${bar.value}`; }, onchange: () => run(+bar.value) }), k);
+  const out = el('b', { className: 'num', textContent: percent(value) }), bar = keyed(el('input', { type: 'range', min: 0, max: 100, value, 'aria-label': ad, oninput() { out.textContent = percent(bar.value); }, onchange: () => run(+bar.value) }), k);
   return el('label', { className: 'adm-slide' }, el('span', { textContent: ad }), out, bar, el('small', { textContent: low }), el('small', { textContent: high }));
 }
 /* Yazılan değeri veren kutu. Enter da düğmeye basar. type: 'number' | 'text' */
@@ -71,9 +72,9 @@ export function createStage(label) { const canvas = el('canvas', { role: 'img', 
 /* ==================== KAYIT METNİ ==================== */
 /* Dışa ve içe aktarmanın ortak kutusu. onFile(metin): dosyadan okundu */
 export function codeBox(value, onFile) {
-  const box = keyed(el('textarea', { value, rows: 6, spellcheck: false, autocapitalize: 'off', 'aria-label': 'Kayıt metni (JSON)', placeholder: 'Kayıt metnini buraya yapıştır.' }), 'adm-json');
-  const file = keyed(el('input', { type: 'file', accept: '.json,application/json,text/plain', 'aria-label': 'Kayıt dosyası seç', async onchange() { const [f] = file.files; if (f) onFile(f.size < 1e6 ? await f.text() : ''); file.value = ''; } }), 'adm-dosya');
-  return { node: el('div', { className: 'adm-code' }, box, el('label', {}, el('small', { textContent: 'Dosyadan oku' }), file)), text: () => box.value, put(t) { box.value = t; box.focus({ preventScroll: true }); box.select(); } };
+  const box = keyed(el('textarea', { value, rows: 6, spellcheck: false, autocapitalize: 'off', 'aria-label': txt('atlasAdmin.codeBox.box.arialabel'), placeholder: txt('atlasAdmin.codeBox.box.placeholder') }), 'adm-json');
+  const file = keyed(el('input', { type: 'file', accept: '.json,application/json,text/plain', 'aria-label': txt('atlasAdmin.codeBox.file.arialabel'), async onchange() { const [f] = file.files; if (f) onFile(f.size < 1e6 ? await f.text() : ''); file.value = ''; } }), 'adm-dosya');
+  return { node: el('div', { className: 'adm-code' }, box, el('label', {}, el('small', { textContent: txt('atlasAdmin.codeBox.node.textContent') }), file)), text: () => box.value, put(t) { box.value = t; box.focus({ preventScroll: true }); box.select(); } };
 }
 /* Pano kapalıysa false: kutudaki metin seçili kalır, elle kopyalanır. */
 export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }

@@ -3,15 +3,16 @@
  * ==========================================================================*/
 import { app, el, keyed, tool } from './ui.js';
 import { icon } from './icons.js';
+import { txt } from '../core/i18n.js';
 
 /* tabs: [{ id, ad, ico }] • onTab(id) • onBack: Ayarlar • onHome: oyun */
 export function showRoomFrame({ tabs, onTab, onBack, onHome }) {
-  const head = el('h1', { textContent: 'Motor Odası', tabIndex: -1 }), hint = el('p', { className: 'hint' });
+  const head = el('h1', { textContent: txt('atlasScreen.showRoomFrame.head.textContent'), tabIndex: -1 }), hint = el('p', { className: 'hint' });
   const view = el('main', { className: 'room-view' }), buttons = Object.fromEntries(tabs.map(t => [t.id, keyed(el('button', { type: 'button', className: 'room-tab', onclick: () => onTab(t.id) }, icon(t.ico), el('span', { textContent: t.ad })), `oda-${t.id}`)]));
-  const play = keyed(el('button', { type: 'button', className: 'btn small', onclick: onHome }, icon('oyna'), el('span', { textContent: 'Oyuna Dön' })), 'oyun');
+  const play = keyed(el('button', { type: 'button', className: 'btn small', onclick: onHome }, icon('oyna'), el('span', { textContent: txt('atlasScreen.showRoomFrame.play.textContent') })), 'oyun');
   const root = el('div', { className: 'room' },
-    el('header', { className: 'room-bar' }, keyed(tool('geri', 'Ayarlara Dön', onBack), 'geri'), el('div', { className: 'room-name' }, head, hint), play),
-    el('nav', { className: 'room-tabs', 'aria-label': 'Motor Odası bölümleri' }, ...Object.values(buttons)), view);
+    el('header', { className: 'room-bar' }, keyed(tool('geri', txt('atlasScreen.showRoomFrame.root'), onBack), 'geri'), el('div', { className: 'room-name' }, head, hint), play),
+    el('nav', { className: 'room-tabs', 'aria-label': txt('atlasScreen.showRoomFrame.root.arialabel') }, ...Object.values(buttons)), view);
   app.replaceChildren(root); window.scrollTo(0, 0); head.focus({ preventScroll: true });
 
   let sheet = null, from = null;

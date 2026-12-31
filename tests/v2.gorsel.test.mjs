@@ -3,6 +3,7 @@
  * ötekinin boyanmış kopyası değildir, örsün başında hikâyenin söylediği kişi durur, sekme değişince sahne de değişir.
  * Çalıştırma: node --test   (Tarayıcı açmaz; tuval taklittir ve çizilen her yolu not eder.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

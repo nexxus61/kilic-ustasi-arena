@@ -10,6 +10,7 @@ import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
 import { listen } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { passed } from './unlock.js';
+import { locale, percent, txt } from './i18n.js';
 
 /* dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür • from: arkandakine değmesin diye önünde başlar • time, rest: sn • Hepsi birinci basamağın sayılarıdır; basamak yalnızca güç katını büyütür */
 export const GUISE = Object.freeze({
@@ -20,15 +21,15 @@ export const GUISE = Object.freeze({
   kaftan: Object.freeze({ time: 0.35, dmg: 0.8, poise: 6, push: 0 }),
   sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
 });
-const sn = n => n.toLocaleString('tr-TR'), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, share = (ad, n) => `${ad}: temel gücünün %${Math.round(n * 100)} kadarı`;
+const sn = n => n.toLocaleString(locale()), pct = n => percent(sn(Math.round(n * 1000) / 10)), share = (ad, n) => txt('costumes.share', { ad, b: Math.round(n * 100) });
 /* perde: bossu bu kostümü açan perde; sırayla gelirler ki her birini denemeye vakit olsun • tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
 export const COSTUMES = Object.freeze({
-  kizil: Object.freeze({ perde: 0, ad: 'Kızıl Pelerin', tarz: 'Son savuruş', ne: 'Zincirin son savuruşu değince kılıcından kızıl bir yarım ay fırlar, önündeki bütün sırayı keser.', guc: k => share('Yarım ay', GUISE.kizil.dmg * k) }),
-  gece: Object.freeze({ perde: 2, ad: 'Gece Kuşağı', tarz: 'Kusursuz kaçınma', ne: `Kusursuz kaçınmak kolaylaşır. Kaçınca ${sn(GUISE.gece.time)} saniye ava çıkarsın: her kesiğini ikinci bir bıçak izler.`, guc: k => share('İkinci bıçak', GUISE.gece.dmg * k) }),
-  dag: Object.freeze({ perde: 4, ad: 'Dağ Kürkü', tarz: 'Denge kırma', ne: `Darbelerin dengeyi ${pct(GUISE.dag.crush - 1)} daha çabuk bozar. Rakip sersemleyince yer sarsılır, çevresindekiler de ezilir.`, guc: k => share('Sarsıntı', GUISE.dag.dmg * k) }),
-  simya: Object.freeze({ perde: 6, ad: 'Simya Önlüğü', tarz: 'Tuzak ve tepkime', ne: `Her ${GUISE.simya.every}. isabetin bir şişe kırar: sıradaki element rakibe bulaşır, izi varsa tepkime olur. Rünün yokken de işler, tuzakları da uyandırır.`, guc: k => share('Her tepkime', GUISE.simya.dmg * k) }),
-  kaftan: Object.freeze({ perde: 8, ad: 'Yel Kaftanı', tarz: 'DÖN ritmi', ne: `Her isabetin DÖN'ü ${sn(GUISE.kaftan.time)} sn erken getirir. DÖN bir kez daha keser ve ardından ilk savuruşun hemen zincirin sonuncusudur.`, guc: k => share('Çelik rüzgâr', GUISE.kaftan.dmg * k) }),
-  sur: Object.freeze({ perde: 10, ad: 'Sur Zırhı', tarz: 'Kalkan ve karşı darbe', ne: `İsabetlerin kalkan örer, en çok canının ${pct(GUISE.sur.most)}'i kadar. Kalkanın darbe yiyince geri patlar ve çevrendekileri savurur.`, guc: k => share('Karşı darbe', GUISE.sur.dmg * k) })
+  kizil: Object.freeze({ perde: 0, get ad() { return txt('costumes.kizil.ad'); }, get tarz() { return txt('costumes.kizil.tarz'); }, get ne() { return txt('costumes.kizil.ne'); }, guc: k => share(txt('costumes.kizil.guc'), GUISE.kizil.dmg * k) }),
+  gece: Object.freeze({ perde: 2, get ad() { return txt('costumes.gece.ad'); }, get tarz() { return txt('costumes.gece.tarz'); }, get ne() { return txt('costumes.gece.ne', { a: sn(GUISE.gece.time) }); }, guc: k => share(txt('costumes.gece.guc'), GUISE.gece.dmg * k) }),
+  dag: Object.freeze({ perde: 4, get ad() { return txt('costumes.dag.ad'); }, get tarz() { return txt('costumes.dag.tarz'); }, get ne() { return txt('costumes.dag.ne', { a: pct(GUISE.dag.crush - 1) }); }, guc: k => share(txt('costumes.dag.guc'), GUISE.dag.dmg * k) }),
+  simya: Object.freeze({ perde: 6, get ad() { return txt('costumes.simya.ad'); }, get tarz() { return txt('costumes.simya.tarz'); }, get ne() { return txt('costumes.simya.ne', { a: GUISE.simya.every }); }, guc: k => share(txt('costumes.simya.guc'), GUISE.simya.dmg * k) }),
+  kaftan: Object.freeze({ perde: 8, get ad() { return txt('costumes.kaftan.ad'); }, get tarz() { return txt('costumes.kaftan.tarz'); }, get ne() { return txt('costumes.kaftan.ne', { a: sn(GUISE.kaftan.time) }); }, guc: k => share(txt('costumes.kaftan.guc'), GUISE.kaftan.dmg * k) }),
+  sur: Object.freeze({ perde: 10, get ad() { return txt('costumes.sur.ad'); }, get tarz() { return txt('costumes.sur.tarz'); }, get ne() { return txt('costumes.sur.ne', { a: pct(GUISE.sur.most) }); }, guc: k => share(txt('costumes.sur.guc'), GUISE.sur.dmg * k) })
 });
 /* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
 /* price: açılış ve sonraki dört basamak • perde: basamağın açıldığı perde. Kostüm bir kez alınıp bitmez: Ayna'dan gelen Kırık yolun ilk yarısı boyunca onu büyütür. */

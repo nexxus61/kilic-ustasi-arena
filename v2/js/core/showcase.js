@@ -6,22 +6,23 @@
 import { passed } from './unlock.js';
 import { ENDINGS } from './story.js';
 import { FEAT_TITLES, featShown, hasFeat } from './feats.js';
+import { txt } from './i18n.js';
 
 /* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • basarim: kazandıran başarım (feats.js) • hiçbiri yoksa baştan senindir */
 const shelf = items => Object.freeze(Object.fromEntries(Object.entries(items).map(([id, x]) => [id, Object.freeze(x)])));
 export const SHELVES = Object.freeze({
-  iz: Object.freeze({ ad: 'Kılıç İzi', ne: 'Savuruşunun ve DÖN\'ünün ardında kalan ışık.', liste: shelf({
-    gumus: { ad: 'Gümüş' }, kor: { ad: 'Kor', altin: 250 }, zumrut: { ad: 'Zümrüt', altin: 600 }, firtina: { ad: 'Fırtına', perde: 3 }, ayna: { ad: 'Ayna', ayna: 3 }, gunes: { ad: 'Gün Doğumu', gorev: 15 }
+  iz: Object.freeze({ get ad() { return txt('showcase.iz.ad'); }, get ne() { return txt('showcase.iz.ne'); }, liste: shelf({
+    gumus: { get ad() { return txt('showcase.liste.gumus.ad'); } }, kor: { get ad() { return txt('showcase.liste.kor.ad'); }, altin: 250 }, zumrut: { get ad() { return txt('showcase.liste.zumrut.ad'); }, altin: 600 }, firtina: { get ad() { return txt('showcase.liste.firtina.ad'); }, perde: 3 }, ayna: { get ad() { return txt('showcase.liste.ayna.ad'); }, ayna: 3 }, gunes: { get ad() { return txt('showcase.liste.gunes.ad'); }, gorev: 15 }
   }) }),
-  parilti: Object.freeze({ ad: 'Parıltı', ne: 'Kritik vurunca ve kusursuz kaçınınca saçılan kıvılcım.', liste: shelf({
-    sade: { ad: 'Sade' }, kiraz: { ad: 'Kiraz Yaprağı', altin: 300 }, yildiz: { ad: 'Yıldız Tozu', altin: 800 }, kiragi: { ad: 'Kırağı', perde: 5 }, golge: { ad: 'Gölge', ayna: 5 }, bayram: { ad: 'Bayram', gorev: 30 }
+  parilti: Object.freeze({ get ad() { return txt('showcase.parilti.ad'); }, get ne() { return txt('showcase.parilti.ne'); }, liste: shelf({
+    sade: { get ad() { return txt('showcase.liste.sade.ad'); } }, kiraz: { get ad() { return txt('showcase.liste.kiraz.ad'); }, altin: 300 }, yildiz: { get ad() { return txt('showcase.liste.yildiz.ad'); }, altin: 800 }, kiragi: { get ad() { return txt('showcase.liste.kiragi.ad'); }, perde: 5 }, golge: { get ad() { return txt('showcase.liste.golge.ad'); }, ayna: 5 }, bayram: { get ad() { return txt('showcase.liste.bayram.ad'); }, gorev: 30 }
   }) }),
-  amblem: Object.freeze({ ad: 'Amblem', ne: 'Arenanın ortasına oyulan işaret.', liste: shelf({
-    kilic: { ad: 'Çapraz Kılıç' }, ay: { ad: 'Ay', altin: 500 }, gunes: { ad: 'Güneş', altin: 1200 }, zirve: { ad: 'Zirve', perde: 7 }, kirik: { ad: 'Kırık Ayna', ayna: 4 }, cark: { ad: 'Çark', gorev: 45 }
+  amblem: Object.freeze({ get ad() { return txt('showcase.amblem.ad'); }, get ne() { return txt('showcase.amblem.ne'); }, liste: shelf({
+    kilic: { get ad() { return txt('showcase.liste.kilic.ad'); } }, ay: { get ad() { return txt('showcase.liste.ay.ad'); }, altin: 500 }, gunes: { get ad() { return txt('showcase.liste.gunes.ad.2'); }, altin: 1200 }, zirve: { get ad() { return txt('showcase.liste.zirve.ad'); }, perde: 7 }, kirik: { get ad() { return txt('showcase.liste.kirik.ad'); }, ayna: 4 }, cark: { get ad() { return txt('showcase.liste.cark.ad'); }, gorev: 45 }
   }) }),
-  unvan: Object.freeze({ ad: 'Unvan', ne: 'Ana menüde adının yerine geçen söz.', liste: shelf({
-    cirak: { ad: 'Kılıç Çırağı' }, kese: { ad: 'Kesesi Dolu', altin: 1500 }, yolacan: { ad: 'Yol Açan', perde: 2 }, sampiyon: { ad: 'Arena Şampiyonu', perde: 10 }, kiran: { ad: 'Ayna Kıran', ayna: 6 }, gunler: { ad: 'Günlerin Ustası', gorev: 60 }, kurucu: { ad: 'Kurucu', kurucu: true }, ...FEAT_TITLES,
-    ...Object.fromEntries(Object.entries(ENDINGS).map(([final, { odul: { unvan: [id, ad] } }]) => [id, { ad, final }]))
+  unvan: Object.freeze({ get ad() { return txt('showcase.unvan.ad'); }, get ne() { return txt('showcase.unvan.ne'); }, liste: shelf({
+    cirak: { get ad() { return txt('showcase.liste.cirak.ad'); } }, kese: { get ad() { return txt('showcase.liste.kese.ad'); }, altin: 1500 }, yolacan: { get ad() { return txt('showcase.liste.yolacan.ad'); }, perde: 2 }, sampiyon: { get ad() { return txt('showcase.liste.sampiyon.ad'); }, perde: 10 }, kiran: { get ad() { return txt('showcase.liste.kiran.ad'); }, ayna: 6 }, gunler: { get ad() { return txt('showcase.liste.gunler.ad'); }, gorev: 60 }, kurucu: { get ad() { return txt('showcase.liste.kurucu.ad'); }, kurucu: true }, ...FEAT_TITLES,
+    ...Object.fromEntries(Object.entries(ENDINGS).map(([final, { odul }]) => [odul.unvan[0], { get ad() { return odul.unvan[1]; }, final }]))
   }) })
 });
 const KINDS = Object.keys(SHELVES), first = kind => Object.keys(SHELVES[kind].liste)[0];

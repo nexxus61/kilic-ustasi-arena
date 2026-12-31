@@ -12,11 +12,12 @@ import { tell, toast } from './shell/ui.js';
 import { kitLook, roomLook, wear } from './fitting.js';
 import { runStyle } from './practice.js';
 import { runTab } from './refuge.js';
+import { live, txt } from './core/i18n.js';
 
 /* Paketin içindeki seçenekler: son vuruşun üç ışığı, dizilimin üç yuvası */
-const FINALES = [['Altın Halka', { parilti: 'kintsugi' }], ['Kırağı Patlaması', { parilti: 'kiragiPatlama' }], ['Kül Çiçeği', { parilti: 'kulCicegi' }]];
-const SLOTS = [['Yuva 1', 'kizil', 'gumus'], ['Yuva 2', 'gece', 'firtina'], ['Yuva 3', 'sur', 'gunes']];
-const INFO = 'Bu özellik henüz etkin değil. Açıldığında buradan alabileceksin; şimdi senden hiçbir ödeme alınmaz.';
+const FINALES = live(() => [[txt('market.0.0'), { parilti: 'kintsugi' }], [txt('market.1.0'), { parilti: 'kiragiPatlama' }], [txt('market.2.0'), { parilti: 'kulCicegi' }]]);
+const SLOTS = live(() => [[txt('market.0.0.2'), 'kizil', 'gumus'], [txt('market.1.0.2'), 'gece', 'firtina'], [txt('market.2.0.2'), 'sur', 'gunes']]);
+const INFO = () => txt('market.INFO');
 
 export function createMarket({ visit, onBack, getSave = null, quality = null }) {
   function open() {
@@ -35,18 +36,18 @@ export function createMarket({ visit, onBack, getSave = null, quality = null }) 
     function show() {
       const s = getSave?.(), now = SHOP.find(x => x.id === shelf), frame = seen?.dene.cerceve || '';
       screen.show({
-        badge: CLOSED, note: 'Buradaki hiçbir şey güç, hasar veya altın satmaz.', soon: SOON, title: now.ad, about: now.ne,
-        watch: { ad: seen ? seen.ad : 'Canlı Önizleme', ne: !seen ? 'Bir ürünün Canlı Önizle düğmesine dokun, üstünde gör.' : seen.dene.yuva ? `${COSTUMES[slot().tarz].ad} ile bir örnek. Kostüm, rün, tılsım ve ulti birlikte saklanır.` : frame ? `${FRAMES[frame].ad} çerçevesi${seen.dene.unvan ? ` ve “${seen.dene.unvan}” unvanı` : ''}. Yalnızca bakıyorsun, kaydın değişmez.` : 'Yalnızca bakıyorsun, kaydın değişmez.', frame, unvan: frame && s ? seen.dene.unvan || titleOf(s) : '', choices: choices() },
+        badge: CLOSED(), note: txt('market.open.show.note'), soon: SOON(), title: now.ad, about: now.ne,
+        watch: { ad: seen ? seen.ad : txt('market.show.watch.ad'), ne: !seen ? txt('market.show.watch.ne') : seen.dene.yuva ? txt('market.show.watch.ne.2', { a: COSTUMES[slot().tarz].ad }) : frame ? txt('market.show.watch.ne.3', { a: FRAMES[frame].ad, b: seen.dene.unvan ? txt('market.show.watch.ne.4', { a: seen.dene.unvan }) : '' }) : txt('market.show.watch.ne.5'), frame, unvan: frame && s ? seen.dene.unvan || titleOf(s) : '', choices: choices() },
         tabs: SHOP.map(x => ({ id: x.id, ad: x.ad, on: x.id === shelf, run() { shelf = x.id; show(); } })),
-        items: now.liste.map(x => ({ ...x, on: seen === x, run: () => tell(x.ad, INFO, { ico: x.ico, badge: SOON }), look: x.dene ? () => preview(x) : null }))
+        items: now.liste.map(x => ({ ...x, on: seen === x, run: () => tell(x.ad, INFO(), { ico: x.ico, badge: SOON() }), look: x.dene ? () => preview(x) : null }))
       });
     }
   }
   /* Ana menüdeki Online düğmesi; ilerleme değişince menüyle birlikte yeniden okunur. */
   function online(save) {
     return onlineOpen(save)
-      ? { shut: false, text: 'Online', note: SOON, run: () => tell('Online', 'Sıralama ve çevrimiçi arena yakında burada açılacak. 100. bölümü geçtin, yerin hazır.', { ico: 'cevrim', badge: SOON }) }
-      : { shut: true, text: 'Online', note: `${ONLINE_AT}. Bölümü Geçince Açılır`, run: () => toast(`Online, ${ONLINE_AT}. bölümü geçince açılır. Geçtiğin: ${save.enBolum} / ${ONLINE_AT}.`) };
+      ? { shut: false, text: txt('market.createMarket.online.text'), note: SOON(), run: () => tell(txt('market.createMarket.online.run'), txt('market.createMarket.online.run.2'), { ico: 'cevrim', badge: SOON() }) }
+      : { shut: true, text: txt('market.createMarket.online.text.2'), note: txt('market.createMarket.online.note', { ONLINE_AT }), run: () => toast(txt('market.createMarket.online.run.3', { ONLINE_AT, b: save.enBolum, ONLINE_AT2: ONLINE_AT })) };
   }
-  return { open, online, door: () => ({ text: 'Mağaza', note: SOON, run: open }) };
+  return { open, online, door: () => ({ text: txt('market.createMarket.door.text'), note: SOON(), run: open }) };
 }

@@ -4,10 +4,11 @@
  * ==========================================================================*/
 import { button, el, keyed, line, page, pickable, stageBox, swap } from './ui.js';
 import { icon } from './icons.js';
+import { txt } from '../core/i18n.js';
 
 export function showStore({ onBack }) {
-  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': 'Seçtiğin görünüşün canlı hâli' }), stage = stageBox(canvas), told = el('div', { className: 'told' }), watch = el('section', { className: 'card watch store-watch' }, stage, told), body = el('div', { className: 'branch shelf' });
-  const slot = page('mastery store', 'Mağaza', onBack, el('div', { className: 'side' }, watch), body);
+  const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': txt('storeScreen.showStore.canvas.arialabel') }), stage = stageBox(canvas), told = el('div', { className: 'told' }), watch = el('section', { className: 'card watch store-watch' }, stage, told), body = el('div', { className: 'branch shelf' });
+  const slot = page('mastery store', txt('storeScreen.showStore.slot'), onBack, el('div', { className: 'side' }, watch), body);
   return {
     canvas, flip: stage.flip,
     /* Önizleme düğmesi alttaysa sahne görünür kalsın */
@@ -16,13 +17,13 @@ export function showStore({ onBack }) {
     show(v) {
       const { watch: w } = v; slot.replaceChildren(el('span', { className: 'soon' }, icon('kilit'), v.badge)); stage.dataset.frame = w.frame;
       swap(told, el('h3', { textContent: w.ad }), w.unvan && el('p', { className: 'worn-title', textContent: w.unvan }), line(w.ne), w.choices.length > 0 && el('div', { className: 'segs', role: 'group', 'aria-label': w.ad }, ...w.choices.map((c, i) => pickable(button(c.ad, c.run, 'seg'), c.on, `secenek-${i}`))));
-      swap(body, line(v.note, 'note'), el('div', { className: 'segs tabs four', role: 'group', 'aria-label': 'Raf' }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `raf-${t.id}`))), line(v.about, 'note'), el('ul', { className: 'goods' }, ...v.items.map(x => ware(x, v.soon))));
+      swap(body, line(v.note, 'note'), el('div', { className: 'segs tabs four', role: 'group', 'aria-label': txt('storeScreen.showStore.show.arialabel') }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `raf-${t.id}`))), line(v.about, 'note'), el('ul', { className: 'goods' }, ...v.items.map(x => ware(x, v.soon))));
     }
   };
 }
 function ware({ id, ico, ad, alt, ne, icinde, on, one, run, look }, soon) {
   const buy = keyed(button(soon, run, 'btn small shut', 'kilit'), `urun-${id}`); buy.setAttribute('aria-disabled', 'true'); buy.setAttribute('aria-label', `${ad}: ${soon}`);
-  const try_ = look && keyed(button('Canlı Önizle', look, 'btn small look', 'oyna'), `bak-${id}`); if (try_) try_.setAttribute('aria-label', `${ad}: Canlı Önizle`);
+  const try_ = look && keyed(button(txt('storeScreen.ware.try_'), look, 'btn small look', 'oyna'), `bak-${id}`); if (try_) try_.setAttribute('aria-label', txt('storeScreen.ware', { ad }));
   /* Kartın kendisi de önizler; önizlemesi olmayan ürün bilgi verir. Düğmelerin tıklaması karta ikinci kez sayılmaz. */
   return el('li', { className: `card ware${on ? ' on' : ''}${one ? ' star' : ''}`, onclick(e) { if (!e?.target?.closest?.('button')) (look || run)(); } }, el('span', { className: 'gem' }, icon(ico)), el('div', { className: 'words' }, el('h2', { textContent: ad }), el('small', { textContent: alt }), line(ne, '')),
     icinde.length > 0 && el('ul', { className: 'samples' }, ...icinde.map(name => el('li', {}, icon('tamam'), name))), el('div', { className: 'ware-go' }, try_, buy));

@@ -11,7 +11,7 @@ export const LOCAL_LIMIT = 96 * 1024; // v2'nin bütün localStorage payı (kara
 export const LOG_ROWS = 500, LOG_CHARS = 300;
 const LOG_BATCH = 40, LOG_DELAY_MS = 2000; // satırlar bu kadar birikince veya bu süre sonunda yazılır
 const IDB_WAIT_MS = 1500;             // veritabanı kilitliyse açılış yedeği beklemez, localStorage kopyasıyla sürer
-const LATE = Symbol('geç');
+const LATE = Symbol('gec');
 const SAVES = 'kayit', LOG = 'gunluk', MAIN = 'ana';
 
 export function localKeys(storage) {

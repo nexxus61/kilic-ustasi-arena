@@ -2,6 +2,7 @@
  * tests/v2.ulti.test.mjs — Ulti: dolum, okunur hazırlık, üç ayrı iş, yükseltme ve Kırık'ın hazır yeri, düğme ve tuş.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

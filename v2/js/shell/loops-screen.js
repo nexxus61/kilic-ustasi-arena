@@ -3,9 +3,10 @@
  * ==========================================================================*/
 import { button, el, keyed, line, page, pickable, swap, vista } from './ui.js';
 import { icon } from './icons.js';
+import { txt } from '../core/i18n.js';
 
 export function showLoops({ title, note, onBack }) {
-  const { canvas, box } = vista('Boşlukta dönen anı kırıkları'), main = el('div', { className: 'branch' }); page('loops', title, onBack, box, line(note, 'murmur'), main);
+  const { canvas, box } = vista(txt('loopsScreen.showLoops')), main = el('div', { className: 'branch' }); page('loops', title, onBack, box, line(note, 'murmur'), main);
   return {
     canvas,
     /* v: { tabs: [{ id, ad, on, run }], empty, hint, shards: [{ id, open, ad, text }], scenes: [{ id, ad, text, run }] } */

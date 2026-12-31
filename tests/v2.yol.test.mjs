@@ -2,6 +2,7 @@
  * tests/v2.yol.test.mjs — v2'nin yolu, ilk boss, altın, Demirci ve kayıt.
  * Çalıştırma: node --test   (Motorun kendisini tarayıcısız oynatır.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA, HERO, ROLES, TICK, axesAt } from '../v2/js/core/tuning.js';

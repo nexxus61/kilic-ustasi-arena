@@ -11,6 +11,7 @@ import { FIELDS } from './fields.js';
 import { afflict } from './status.js';
 import { isComboFinisher } from './forge.js';
 import { listen } from './hooks.js';
+import { locale, percent, txt } from './i18n.js';
 
 export const RANKS = 3;
 export const RANK_AT = Object.freeze([500, 650, 800]); // kademenin açıldığı bölüm: yolun ikinci yarısı boyunca yeni bir şey kalır
@@ -27,42 +28,42 @@ export const WAKE = Object.freeze({
   yemin: Object.freeze({ tempo: [1.12, 1.18, 1.25], erit: [0, 2, 3], after: 2.5 })
 });
 const at = (list, n) => (n > 0 ? list[Math.min(RANKS, n) - 1] : 0);
-const sn = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 }), pct = n => `%${sn(Math.round(n * 1000) / 10)}`, power = n => `temel gücünün ${pct(n)} kadarı`;
-const row = (ad, ne) => Object.freeze({ ad, ne });
+const sn = n => n.toLocaleString(locale(), { maximumFractionDigits: 2 }), pct = n => percent(sn(Math.round(n * 1000) / 10)), power = n => txt('awaken.power', { a: pct(n) });
+const row = (id, ne) => Object.freeze({ get ad() { return txt(`awaken.${id}.ad`); }, ne });
 /* Sütunlar. alan: kaydın neresinde durur • ne(k, kahraman): k. kademenin cümlesi (0–2); kahraman seçilmediyse pasiften söz edilmez */
 export const WAKES = Object.freeze({
   kostum: Object.freeze({
-    ad: 'Kostüm Uyanışı', altin: Object.freeze([1400, 2800, 4900]), kirik: Object.freeze([6, 9, 14]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
+    get ad() { return txt('awaken.kostum.ad'); }, altin: Object.freeze([1400, 2800, 4900]), kirik: Object.freeze([6, 9, 14]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
     liste: Object.freeze({
-      kizil: row('Açık Yara', k => `Zincirin son savuruşu sersemleyen veya açık kalan rakibi bir kez daha keser: ${power(WAKE.kizil.dmg[k])}.`),
-      gece: row('Sessiz Adım', k => `ATIL ${pct(WAKE.gece.rest[k])} daha çabuk toparlanır.`),
-      dag: row('Taş Post', k => `Tuzaklar ${pct(WAKE.dag.trap[k])} daha az yakar, buz seni o kadar az yavaşlatır.`),
-      simya: row('Damıtık İz', k => `Aynı rakipte iki tepkimenin arası ${pct(WAKE.simya.cool[k])} kısalır.`),
-      kaftan: row('Rüzgâr Dersi', (k, hero) => `DÖN'den ${pct(WAKE.kaftan.recover[k])} daha çabuk toparlanırsın${hero ? `; kahramanının pasifi ${pct(WAKE.kaftan.pasif[k])} güçlenir` : ''}.`),
-      sur: row('Sağlam Duruş', k => `Darbe yedikten sonra dokunulmaz anın ${sn(WAKE.sur.safe[k])} saniye uzar.`)
+      kizil: row('kizil', k => txt('awaken.kostum.liste.kizil.2', { a: power(WAKE.kizil.dmg[k]) })),
+      gece: row('gece', k => txt('awaken.kostum.liste.gece.2', { a: pct(WAKE.gece.rest[k]) })),
+      dag: row('dag', k => txt('awaken.kostum.liste.dag.2', { a: pct(WAKE.dag.trap[k]) })),
+      simya: row('simya', k => txt('awaken.kostum.liste.simya.2', { a: pct(WAKE.simya.cool[k]) })),
+      kaftan: row('kaftan', (k, hero) => txt('awaken.kostum.liste.kaftan.2', { a: pct(WAKE.kaftan.recover[k]), b: hero ? txt('awaken.kostum.liste.kaftan.3', { a: pct(WAKE.kaftan.pasif[k]) }) : '' })),
+      sur: row('sur', k => txt('awaken.kostum.liste.sur.2', { a: sn(WAKE.sur.safe[k]) }))
     })
   }),
   run: Object.freeze({
-    ad: 'Rün Aşımı', altin: Object.freeze([1100, 2200, 4100]), kirik: Object.freeze([4, 7, 11]), of: save => save.runler.asim, own: (save, id) => !runeLock(save, id),
+    get ad() { return txt('awaken.run.ad'); }, altin: Object.freeze([1100, 2200, 4100]), kirik: Object.freeze([4, 7, 11]), of: save => save.runler.asim, own: (save, id) => !runeLock(save, id),
     liste: Object.freeze({
-      kor: row('Kor Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Yanarken düşen rakip yanındakilere ${sn(WAKE.asim.kor[k])} saniyelik Kor izi sıçratır.` : ''}`),
-      ayaz: row('Ayaz Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Son savuruşun üşüyen rakibi ${sn(WAKE.asim.ayaz[k])} saniye dondurur.` : ''}`),
-      simsek: row('Şimşek Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` İzli rakibe kritik vurunca yanındakine de çakar: ${power(WAKE.asim.simsek[k])}.` : ''}`),
-      pas: row('Pas Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Son savuruşun paslı kalkanı kırar ve derin işler: ${power(WAKE.asim.pas[k])}.` : ''}`),
-      kul: row('Kül Aşımı', k => `İzi ${pct(WAKE.asim.iz[k] - 1)} derinleşir.${k ? ` Kusursuz kaçınınca yakındaki izli rakipler ${sn(WAKE.asim.kul[k])} saniye çok hafif vurur.` : ''}`)
+      kor: row('kor', k => txt('awaken.run.liste.kor.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kor.3', { a: sn(WAKE.asim.kor[k]) }) : '' })),
+      ayaz: row('ayaz', k => txt('awaken.run.liste.ayaz.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.ayaz.3', { a: sn(WAKE.asim.ayaz[k]) }) : '' })),
+      simsek: row('simsek', k => txt('awaken.run.liste.simsek.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.simsek.3', { a: power(WAKE.asim.simsek[k]) }) : '' })),
+      pas: row('pas', k => txt('awaken.run.liste.pas.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.pas.3', { a: power(WAKE.asim.pas[k]) }) : '' })),
+      kul: row('kul', k => txt('awaken.run.liste.kul.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kul.3', { a: sn(WAKE.asim.kul[k]) }) : '' }))
     })
   }),
   yemin: Object.freeze({
-    ad: 'Kırık Yemin', altin: Object.freeze([1400, 3000, 5500]), kirik: Object.freeze([6, 10, 15]), of: save => save.ulti.yemin, own: (save, id) => !ultiLock(save, id),
+    get ad() { return txt('awaken.yemin.ad'); }, altin: Object.freeze([1400, 3000, 5500]), kirik: Object.freeze([6, 10, 15]), of: save => save.ulti.yemin, own: (save, id) => !ultiLock(save, id),
     liste: Object.freeze({
-      firtina: row('Dinmeyen Fırtına', k => oath(k, 'Kestiği', `Fırtına dinince ${sn(WAKE.yemin.after)} saniye daha hızlı savurursun.`)),
-      yargi: row('Kesin Hüküm', k => oath(k, 'Vurduğu', 'Darbenin ardından ATIL dolar ve DÖN bir saniye erken gelir.')),
-      siginak: row('Kara Eşik', k => oath(k, 'Çemberin içindeki', 'Çember serilince içindekiler dört saniye çok daha hafif vurur.'))
+      firtina: row('firtina', k => oath(k, txt('awaken.yemin.liste.firtina.2'), txt('awaken.yemin.liste.firtina.3', { a: sn(WAKE.yemin.after) }))),
+      yargi: row('yargi', k => oath(k, txt('awaken.yemin.liste.yargi.2'), txt('awaken.yemin.liste.yargi.3'))),
+      siginak: row('siginak', k => oath(k, txt('awaken.yemin.liste.siginak.2'), txt('awaken.yemin.liste.siginak.3')))
     })
   })
 });
 /* Üç kademe üç ayrı iş: tempo, zırh parçalama, sonrasında kalan etki. */
-function oath(k, who, after) { return `Ulti ${pct(WAKE.yemin.tempo[k] - 1)} daha çabuk dolar.${k ? ` ${who} rakibin zırhı ${sn(WAKE.yemin.erit[k])} saniye parçalanır.` : ''}${k > 1 ? ` ${after}` : ''}`; }
+function oath(k, who, after) { return txt('awaken.oath', { a: pct(WAKE.yemin.tempo[k] - 1), b: k ? txt('awaken.oath.2', { who, b: sn(WAKE.yemin.erit[k]) }) : '', c: k > 1 ? ` ${after}` : '' }); }
 
 /* ==================== KAYIT ==================== */
 export const awakeOpen = save => save.hikaye.kitap === 2;

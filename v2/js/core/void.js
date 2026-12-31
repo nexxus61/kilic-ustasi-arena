@@ -7,15 +7,16 @@ import { bounded, rise } from './big.js';
 import { alive, hitEnemy, refit, tell, voidShield } from './combat.js';
 import { isComboFinisher } from './forge.js';
 import { listen } from './hooks.js';
+import { txt } from './i18n.js';
 
 const own = o => Object.freeze(o);
 /* bedel: ilk seviyenin özü • kat: her seviyede bedelin büyümesi • gain: seviye başına kazanç; Çelik ve Zırh katlanır, ötekiler eklenir. Hiçbirinin üst seviyesi yoktur */
 export const POWERS = own({
-  celik: own({ ad: 'Sınırsız Çelik', ico: 'kilic', bedel: 10, kat: 1.155, gain: 1.13 }),
-  tempo: own({ ad: 'Kırık Tempo', ico: 'dongu', bedel: 16, kat: 1.19, gain: 0.05 }),
-  zirh: own({ ad: 'Hiçlik Zırhı', ico: 'zirh', bedel: 10, kat: 1.155, gain: 1.12 }),
-  yanki: own({ ad: 'Tutulma Yankısı', ico: 'girdap', bedel: 16, kat: 1.18, gain: 0.1 }),
-  akis: own({ ad: 'Kül Akışı', ico: 'kul', bedel: 14, kat: 1.2, gain: 0.12 })
+  celik: own({ get ad() { return txt('void.celik.ad'); }, ico: 'kilic', bedel: 10, kat: 1.155, gain: 1.13 }),
+  tempo: own({ get ad() { return txt('void.tempo.ad'); }, ico: 'dongu', bedel: 16, kat: 1.19, gain: 0.05 }),
+  zirh: own({ get ad() { return txt('void.zirh.ad'); }, ico: 'zirh', bedel: 10, kat: 1.155, gain: 1.12 }),
+  yanki: own({ get ad() { return txt('void.yanki.ad'); }, ico: 'girdap', bedel: 16, kat: 1.18, gain: 0.1 }),
+  akis: own({ get ad() { return txt('void.akis.ad'); }, ico: 'kul', bedel: 14, kat: 1.2, gain: 0.12 })
 });
 export const POWER_IDS = Object.freeze(Object.keys(POWERS));
 export const freshPower = () => Object.fromEntries(POWER_IDS.map(id => [id, 0]));

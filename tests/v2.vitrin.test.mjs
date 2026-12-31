@@ -2,6 +2,7 @@
  * tests/v2.vitrin.test.mjs — Vitrin: sıfır stat kuralı, bedel ve eşikler, Kurucu, renklerin okunurluğu, kayıt.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

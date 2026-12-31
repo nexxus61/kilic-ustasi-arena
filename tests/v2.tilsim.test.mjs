@@ -2,6 +2,7 @@
  * tests/v2.tilsim.test.mjs — Tılsımlar: her birinin işi, ortak iyileşme ve kalkan tavanı, ölümsüzlük olmadığı, açılma ve kayıt.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HERO, ROLES, TICK } from '../v2/js/core/tuning.js';

@@ -2,6 +2,7 @@
  * tests/v2.gunluk.test.mjs — Günlük Görevler: gün dönüşü, savaş haberlerinden beslenen sayaçlar, perdeyle büyüyen ödül, kayıt.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

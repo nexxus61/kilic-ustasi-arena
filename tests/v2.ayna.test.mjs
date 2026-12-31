@@ -2,6 +2,7 @@
  * tests/v2.ayna.test.mjs — Ayna Düellosu: gecikmeli göz, niyetler, ayrık ayaklar, sayılı kaçış, kademeler, Kırık ve kayıt.
  * Çalıştır: node --test tests/*.test.mjs
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

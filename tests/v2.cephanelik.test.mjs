@@ -2,6 +2,7 @@
  * tests/v2.cephanelik.test.mjs — Rünler, Tılsım ve Ulti, Kostümler, Vitrin, Ayna Düellosu sayfaları: her kayıtta kurulur, her düğmesine basılır.
  * Çalıştırma: node --test   (Küçük bir sahte sayfa kullanır; ağa çıkmaz.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import { gearOf } from '../v2/js/core/gear.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';

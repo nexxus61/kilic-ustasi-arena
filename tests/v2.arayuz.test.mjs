@@ -2,6 +2,7 @@
  * tests/v2.arayuz.test.mjs — v2 arayüzünün kuralları: geri tuşu, ses kapatma, tanıtım sahneleri, ikonlar ve metinler.
  * Çalıştırma: node --test   (Tarayıcı açmaz; ekranların kendisi tarayıcıda denenir.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

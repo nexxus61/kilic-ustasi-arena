@@ -2,6 +2,7 @@
  * tests/v2.ustalik.test.mjs — v2'nin Ustalık'ı: puan, kural seçimi, takıma işleme, 18 kuralın savaştaki etkisi ve kayıt.
  * Çalıştırma: node --test   (Motorun kendisini tarayıcısız oynatır.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARENA, HERO, ROLES, TICK, axesAt } from '../v2/js/core/tuning.js';

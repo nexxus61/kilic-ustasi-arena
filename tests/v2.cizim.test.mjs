@@ -2,6 +2,7 @@
  * tests/v2.cizim.test.mjs — Çizim hiçbir savaşta hata vermez: tarayıcının reddettiği sayılar (eksi yarıçap, NaN) burada da reddedilir.
  * Çalıştırma: node --test   (Tarayıcı açmaz; tuval taklittir, savaş ve çizim gerçektir.)
  * ==========================================================================*/
+import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FAIR, ROLES, TICK, axesAt } from '../v2/js/core/tuning.js';

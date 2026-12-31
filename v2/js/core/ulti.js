@@ -8,13 +8,14 @@ import { lineDistance } from './geometry.js';
 import { layField } from './fields.js';
 import { listen } from './hooks.js';
 import { lockOf } from './unlock.js';
+import { txt } from './i18n.js';
 
 export const WINDUP = 0.42; // sn
 /* live: etkisinin süresi • end: toparlanma • walk: o sıradaki yürüyüş payı • dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür */
 export const ULTIS = Object.freeze({
-  firtina: Object.freeze({ ad: 'Kılıç Fırtınası', ne: 'Yürürken çevrende dönen bir kılıç çemberi. Okları keser, kalabalığı biçer.', perde: 3, altin: 0, live: 2.2, end: 0.2, walk: 0.95, every: 0.2, reach: 0.95, dmg: 1.4, poise: 6, push: 50 }),
-  yargi: Object.freeze({ ad: 'Yargı', ne: 'Önünde uzun bir yarık açan tek darbe. Kalkanı kırar, dizilenleri birden vurur.', perde: 5, altin: 150, live: 0.16, end: 0.4, walk: 0.1, len: 350, half: 50, dmg: 7, poise: 60, push: 260 }),
-  siginak: Object.freeze({ ad: 'Sığınak', ne: 'Yere serilen çember: okları söndürür, girenleri ağırlaştırır, seni korur ve toparlar.', perde: 7, altin: 180, live: 0.1, end: 0.15, walk: 0.5, shield: 0.1 })
+  firtina: Object.freeze({ get ad() { return txt('ulti.firtina.ad'); }, get ne() { return txt('ulti.firtina.ne'); }, perde: 3, altin: 0, live: 2.2, end: 0.2, walk: 0.95, every: 0.2, reach: 0.95, dmg: 1.4, poise: 6, push: 50 }),
+  yargi: Object.freeze({ get ad() { return txt('ulti.yargi.ad'); }, get ne() { return txt('ulti.yargi.ne'); }, perde: 5, altin: 150, live: 0.16, end: 0.4, walk: 0.1, len: 350, half: 50, dmg: 7, poise: 60, push: 260 }),
+  siginak: Object.freeze({ get ad() { return txt('ulti.siginak.ad'); }, get ne() { return txt('ulti.siginak.ne'); }, perde: 7, altin: 180, live: 0.1, end: 0.15, walk: 0.5, shield: 0.1 })
 });
 /* Dolumun payları. Kusursuz kaçınma on vuruşa bedeldir; aynı atılışta geçilen sonraki darbeler az doldurur (ard). */
 export const CHARGE = Object.freeze({ hit: Object.freeze({ vur: 0.014, don: 0.01 }), blok: Object.freeze({ vur: 0.006 }), kusursuz: 0.14, ard: 0.05, olum: 0.03 });

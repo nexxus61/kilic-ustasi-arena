@@ -1,0 +1,245 @@
+{
+  "meta": {
+    "version": "2.0.0",
+    "title": "Opening, Character Select, Whispers of the 12 Systems, Lobby States, Oath Names and Window Texts"
+  },
+  "openingAndCharacterSelect": {
+    "prologueLines": [
+      "In the pitch dark, a single blade gleams.",
+      "Forty-six times you fell. Forty-six times you forgot.",
+      "Tonight, the Forty-Seventh Cycle begins."
+    ],
+    "promptTitle": "Who Will Take Up the Sword?",
+    "promptSubtitle": "The one you do not choose will stay beside you in the Sanctuary. This choice is locked for the whole cycle.",
+    "characters": {
+      "alaz": {
+        "defaultName": "Alaz",
+        "title": "Ember Cleave",
+        "emblemName": "Ember Shard",
+        "palette": {
+          "primary": "#E5A93C",
+          "accent": "#B22234"
+        },
+        "styleSummary": "Heavy 2-hit combo • Wide arc • SPIN that pushes foes back • Passive: Searing Tip (hits at full reach and on foes winding up break armor)",
+        "flavorQuote": "I land heavy. Once the steel has spoken, there is no need for a second word."
+      },
+      "sera": {
+        "defaultName": "Sera",
+        "title": "Silver Flow",
+        "emblemName": "Silver Vortex",
+        "palette": {
+          "primary": "#D9E4EC",
+          "accent": "#5CC8E5"
+        },
+        "styleSummary": "Fluid 3-hit combo • Long reach • Double-cut SPIN • Passive: Flow (Silver Bleed at 3 charges)",
+        "flavorQuote": "The blade that cannot catch me cannot cut me."
+      }
+    },
+    "nameInput": {
+      "label": "Custom Name (Optional — Locked After One Use)",
+      "placeholder": "Leave empty to use the default name",
+      "lockWarning": "Once you confirm, your character and name cannot be changed during this cycle.",
+      "collisionError": "Your name cannot be the same as that of your partner in the Sanctuary ({ORTAK}).",
+      "confirmButton": "Seal the Oath and Begin"
+    }
+  },
+  "defeatWakeup_501Plus": [
+    "The Broken Oath Seal in your chest flared and dragged you back to the cold stone. You are not permitted to die until this debt is settled.",
+    "You awoke in the empty Sanctuary, coughing ash. No hand holds you now; only the curse of an unfinished oath.",
+    "The Circle spat you out again. The Sanctuary is silent, the hearth is cold. On your feet.",
+    "The broken seal aches in your chest. Until the debt above is paid, there is no leaving these stones."
+  ],
+  "lobbyStates": {
+    "sicak": {
+      "label": "Sanctuary — The Warm Hearth",
+      "partnerSilhouette": true,
+      "partnerBandagedArm": true,
+      "emblem": "tam-tutulma",
+      "atmosphere": "Orange hearthlight and calm ember sparks; by the fire, the stylized silhouette/portrait of your partner."
+    },
+    "bos": {
+      "label": "The Empty Sanctuary — Forbidden Forge",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "Cold obsidian grey, dying embers, an abandoned strip of white bandage on the stone floor; a broken obsidian sword on the anvil."
+    },
+    "final_affet": {
+      "label": "The Mended Sanctuary — Golden Crack",
+      "partnerSilhouette": true,
+      "partnerBandagedArm": false,
+      "emblem": "onarilmis-yemin",
+      "atmosphere": "The hearth is warm again and true daylight seeps through the cracks; the two stand side by side beneath a gleaming seal veined with gold."
+    },
+    "final_infaz": {
+      "label": "The Silent Sanctuary — A Debt Closed",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "A cold, dead hearth beneath an open but dark night sky; the old seal lies split in two on the ground, and the player stands alone."
+    },
+    "final_muhurle": {
+      "label": "The Warden's Sanctuary — The Chained Throne",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": "kirik-yemin",
+      "atmosphere": "A stone hall heavy with shadow; the old sword stolen at 500 has returned to the anvil, and behind it looms the reflection of the chained Throne."
+    },
+    "final_reddet": {
+      "label": "The Sealless Threshold — Open Wind",
+      "partnerSilhouette": false,
+      "partnerBandagedArm": false,
+      "emblem": null,
+      "atmosphere": "A plain, windswept dark wholly cleansed of Circle and seal; neither the Throne nor the old emblems remain."
+    }
+  },
+  "oathUltiOverlays": {
+    "note": "The code reads the real IDs of the 3 existing selectable ultimates and binds the 3 templates below (slot 1/2/3) to them by mechanical theme. Mechanics and investment do not change; the shadow is only visual.",
+    "slots": [
+      {
+        "slotIndex": 0,
+        "ikiliYemin": {
+          "name": "Twin Oath: Eclipse Cleave",
+          "flavor": "The seal gleams; your partner's shadow completes your blow."
+        },
+        "kirikYemin": {
+          "name": "Broken Oath: Lone Cleave",
+          "flavor": "No one appears at your side. Only the fury of your own steel descends."
+        },
+        "onarilmisYemin": {
+          "name": "Mended Oath: Golden Cleave",
+          "flavor": "The gold-veined seal gleams; this time their shadow returns without a lie."
+        }
+      },
+      {
+        "slotIndex": 1,
+        "ikiliYemin": {
+          "name": "Twin Oath: Double Vortex",
+          "flavor": "Two emblems turn on one axis; ember and silver sweep the room."
+        },
+        "kirikYemin": {
+          "name": "Broken Oath: Ash Vortex",
+          "flavor": "The half-finished seal cracks as it turns, and leaves only ash behind."
+        },
+        "onarilmisYemin": {
+          "name": "Mended Oath: Golden Vortex",
+          "flavor": "Golden light spills from the old cracks; two styles meet once more."
+        }
+      },
+      {
+        "slotIndex": 2,
+        "ikiliYemin": {
+          "name": "Twin Oath: Total Eclipse",
+          "flavor": "Time stops for an instant; two oaths become a single blow."
+        },
+        "kirikYemin": {
+          "name": "Broken Oath: Shattered Eclipse",
+          "flavor": "The cracked seal tears through the dark; no shadow walks with you."
+        },
+        "onarilmisYemin": {
+          "name": "Mended Oath: New Eclipse",
+          "flavor": "Over the old wound, a new oath gleams."
+        }
+      }
+    ]
+  },
+  "twelveSystemsDualWhispers": {
+    "note": "One-line whispers of the 12 systems before 300 (surface), from 300 to 500 (crack/doubt) and after 501 (bare truth).",
+    "systems": {
+      "demirci": {
+        "before300": "Even steel forged with one hand will not fail you halfway.",
+        "stage300_500": "The stamp on the hilt grows a little warmer with every blow... as if it were bound to another hand.",
+        "after501": "Forbidden Forge: The mark of transfer has been torn out. This fire now obeys only you."
+      },
+      "kostum": {
+        "before300": "Old armor, kept for you in the Sanctuary. It fits you strangely well.",
+        "stage300_500": "The sweat and the cuts in the lining... why are they exactly your size?",
+        "after501": "Costume Awakening: The armor left in the graves of the past 46 cycles now reveals its true power."
+      },
+      "run": {
+        "before300": "Ancient signs carved into the stones of the Pit lend your steel speed and strength.",
+        "stage300_500": "The lower line of the runes speaks not of freedom, but of 'the price of a sacrifice'.",
+        "after501": "Rune Transcendence: The Circle's script of sacrifice has been turned around; the seal now feeds its bearer."
+      },
+      "tilsim": {
+        "before300": "Little lucky stones, pressed into your palm as you leave the Sanctuary.",
+        "stage300_500": "There are faint notches on the back of the stone... count them, and they come to forty-six.",
+        "after501": "Not luck, but a keystone. Now you know which gate it opened."
+      },
+      "ulti": {
+        "before300": "When your two seals join, their shadow appears at your side in the hardest moment.",
+        "stage300_500": "Each time the seal fills, their shadow stands a little more real, and a little more distant.",
+        "after501": "Broken Oath: The shadow is gone. Your power is no less — but now you are entirely alone."
+      },
+      "ayna": {
+        "before300": "The Glass is a flawless trial: to know your own fighting, and to surpass it.",
+        "stage300_500": "The shadow in the mirror seems to have learned your habits before you did.",
+        "after501": "Your Battle DNA was carried all the way up to the Throne. The Glass no longer imitates you, but the you they knew."
+      },
+      "gunluk_gorev": {
+        "before300": "Quests finished day by day make the road to the Gate a little shorter.",
+        "stage300_500": "The same rooms, the same quests... as if someone were training you to a certain rhythm.",
+        "after501": "You have broken the Circle's habit; now you do the quests not for them, but for your own wrist."
+      },
+      "ustalik": {
+        "before300": "Every combo finisher and every perfect dodge teaches your wrist a new habit.",
+        "stage300_500": "Your wrist recalls a move you have never made, as if it had known it for years.",
+        "after501": "The muscle memory of forty-six cycles has awakened; not even oblivion could erase it."
+      },
+      "altin_ekonomi": {
+        "before300": "The gold left by the fallen keeps the fire of the forge alive.",
+        "stage300_500": "The crowned figure on the coins resembles a silhouette beyond the 500th Gate.",
+        "after501": "The Forbidden Forge asks for more; every step above exacts a heavy price."
+      },
+      "kirik_kaynak": {
+        "before300": "Shards broken from the seal stones lend the steel a hidden gleam.",
+        "stage300_500": "Every Shard is as cold as if it had broken off some old, shattered oath.",
+        "after501": "Rift Essence has awakened. The Shard is no longer an ornament, but the fuel of the Second Book."
+      },
+      "perde_yol": {
+        "before300": "Beyond the 500th Gate, the sky and freedom await you.",
+        "stage300_500": "The higher you climb, the more the wind dies; these walls do not open outward, but deeper in.",
+        "after501": "The Master's Road: 500 was not a way out, but a threshold. The true reckoning is in room 1000."
+      },
+      "siginak_yenilgi": {
+        "before300": "Even when you fall, there is a hand that draws you back to the warmth of the hearth every time.",
+        "stage300_500": "Sometimes, when you open your eyes, the Sanctuary looks for a moment very old, and very cold.",
+        "after501": "What draws you back is no longer love, but the curse of an unfinished oath."
+      }
+    }
+  },
+  "lostLoopsWindow": {
+    "title": "Lost Cycles",
+    "subtitle": "Shards and echoes left behind by forty-seven cycles",
+    "tabs": {
+      "memories": {
+        "label": "Memory Shards",
+        "emptyText": "No memory shard has awakened yet. Beyond the 500th Gate, the past begins to speak.",
+        "lockedLabel": "Locked Memory — Threshold of Stage {STAGE}"
+      },
+      "replays": {
+        "label": "Scene Replay",
+        "emptyText": "No scene has been unlocked yet.",
+        "watchButton": "Watch Again",
+        "skipHint": "While replaying a scene, the 'Skip' button is active."
+      }
+    }
+  },
+  "sonMuhurShelf": {
+    "title": "The Forty-Seventh Cycle — The Final Seal",
+    "hiddenBeforeEnding": true,
+    "unlockedBadge": "Sealed",
+    "lockedBadge": "The Path Not Taken",
+    "lockedDescription": "The choice of the forty-seventh cycle has been made. This path is now closed forever."
+  },
+  "resetCycleModal": {
+    "settingsButton": "Begin a New Cycle (Reset Save)",
+    "step1Title": "Begin a New Cycle?",
+    "step1Body": "All your stage progress, your character, your name, your upgrades and your final seal will be permanently erased.",
+    "step1Confirm": "Continue",
+    "step2Title": "Final Confirmation — This Cannot Be Undone",
+    "step2Body": "This wipes the current save completely and starts the game over from stage 1 and character select. Are you sure?",
+    "step2Confirm": "Yes, Erase the Save and Begin a New Cycle",
+    "cancel": "Cancel"
+  }
+}

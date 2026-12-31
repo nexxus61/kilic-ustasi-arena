@@ -5,10 +5,11 @@
 import { HERO } from './tuning.js';
 import { ACT, PILOT, lastAct } from './road.js';
 import { GOLD_CAP } from './unlock.js';
+import { locale, txt } from './i18n.js';
 
 export const CORE = 20, DEEP = 60, MAX_LEVEL = 110, STAMP_AT = 5; // CORE: ilk çağın son seviyesi, sonrası perde başına bir seviyedir • DEEP: 500'ün seviyesi. Yasak Ocak'ta her seviye bir öncekinden az güç verir, son seviye 991'de açılır
 export const FADE = 0.97; // Yasak Ocak'ta her seviyenin bir öncekine göre payı
-const FIRST_ACTS = PILOT / ACT, tr = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const FIRST_ACTS = PILOT / ACT, tr = n => n.toLocaleString(locale(), { maximumFractionDigits: 1 });
 /* Yasak Ocak'ın n. seviyeye kadar verdiği, 'late' seviye cinsinden: elli seviye yaklaşık yirmi beşe bedeldir. */
 const faded = n => (n > DEEP ? FADE * (1 - FADE ** (n - DEEP)) / (1 - FADE) : 0);
 /* Parçanın n. seviyedeki payı: ilk çağda hızlı, 500'e kadar düz, sonra gittikçe daralan. */
@@ -17,22 +18,22 @@ export const gainOf = (part, n) => PARTS[part].per * Math.min(CORE, n) + PARTS[p
 const lifeAt = n => { const x = HERO.hp * (1 + gainOf('zirh', n)); return n > DEEP ? Math.round(x * 10) / 10 : Math.round(x); };
 /* per: ilk yirmi seviyenin her biri • late: sonrakilerin her biri • etki: ekranda gösterilen toplam • Damgalar güçte denktir, oynayışı değiştirir. */
 export const PARTS = Object.freeze({
-  namlu: { ad: 'Namlu', ne: 'Her darben daha çok can götürür.', per: 0.03, late: 0.01, etki: n => `+%${tr(gainOf('namlu', n) * 100)} hasar`,
-    damga: [{ id: 'enli', ad: 'Enli Namlu', ne: 'Savuruşun yayı genişler, yanındakileri de keser.' }, { id: 'uzun', ad: 'Uzun Namlu', ne: 'Kılıcın uzar; ucuyla vurunca %20 daha sert keser.' }] },
-  agiz: { ad: 'Ağız', ne: 'Kritik vuruş ihtimalin artar. Kritik, 1,8 kat hasardır.', per: 0.01, late: 0.004, etki: n => `%${tr((HERO.crit.chance + gainOf('agiz', n)) * 100)} kritik`,
-    damga: [{ id: 'testere', ad: 'Testere Ağız', ne: 'Kritik vuruş rakibi 3 saniye kanatır.' }, { id: 'jilet', ad: 'Jilet Ağız', ne: 'Arkadan vuruş her zaman kritiktir.' }] },
-  kabza: { ad: 'Kabza', ne: 'Kılıcı daha çabuk savurursun.', per: 0.01, late: 0.002, etki: n => `+%${tr((1 / (1 - gainOf('kabza', n)) - 1) * 100)} savuruş hızı`,
-    damga: [{ id: 'deri', ad: 'Deri Kabza', ne: 'Darbe yiyince DÖN\'ün kalan bekleyişi yarıdan fazla kısalır.' }, { id: 'tel', ad: 'Tel Kabza', ne: 'Her isabetli savuruş DÖN\'ü biraz doldurur.' }] },
-  balcak: { ad: 'Balçak', ne: 'Rakibin dengesini daha çabuk bozar, onu sersemletirsin.', per: 0.035, late: 0.012, etki: n => `+%${tr(gainOf('balcak', n) * 100)} denge kırma`,
-    damga: [{ id: 'cengel', ad: 'Çengel Balçak', ne: 'Sersemleyen rakip daha geç toparlanır.' }, { id: 'kanat', ad: 'Kanat Balçak', ne: 'Rakip sersemleyince kalkan kazanırsın.' }] },
-  zirh: { ad: 'Zırh', ne: 'Canın artar.', per: 0.03, late: 0.01, etki: n => `${tr(lifeAt(n))} can`,
-    damga: [{ id: 'dovme', ad: 'Dövme Zırh', ne: 'Ağır darbelerin seni yakan kısmı yarıya iner.' }, { id: 'dokuma', ad: 'Dokuma Zırh', ne: 'ATIL daha çabuk dolar.' }] }
+  namlu: { get ad() { return txt('forge.namlu.ad'); }, get ne() { return txt('forge.namlu.ne'); }, per: 0.03, late: 0.01, etki: n => txt('forge.namlu.etki', { a: tr(gainOf('namlu', n) * 100) }),
+    damga: [{ id: 'enli', get ad() { return txt('forge.damga.0.ad'); }, get ne() { return txt('forge.damga.0.ne'); } }, { id: 'uzun', get ad() { return txt('forge.damga.1.ad'); }, get ne() { return txt('forge.damga.1.ne'); } }] },
+  agiz: { get ad() { return txt('forge.agiz.ad'); }, get ne() { return txt('forge.agiz.ne'); }, per: 0.01, late: 0.004, etki: n => txt('forge.agiz.etki', { a: tr((HERO.crit.chance + gainOf('agiz', n)) * 100) }),
+    damga: [{ id: 'testere', get ad() { return txt('forge.damga.0.ad.2'); }, get ne() { return txt('forge.damga.0.ne.2'); } }, { id: 'jilet', get ad() { return txt('forge.damga.1.ad.2'); }, get ne() { return txt('forge.damga.1.ne.2'); } }] },
+  kabza: { get ad() { return txt('forge.kabza.ad'); }, get ne() { return txt('forge.kabza.ne'); }, per: 0.01, late: 0.002, etki: n => txt('forge.kabza.etki', { a: tr((1 / (1 - gainOf('kabza', n)) - 1) * 100) }),
+    damga: [{ id: 'deri', get ad() { return txt('forge.damga.0.ad.3'); }, get ne() { return txt('forge.damga.0.ne.3'); } }, { id: 'tel', get ad() { return txt('forge.damga.1.ad.3'); }, get ne() { return txt('forge.damga.1.ne.3'); } }] },
+  balcak: { get ad() { return txt('forge.balcak.ad'); }, get ne() { return txt('forge.balcak.ne'); }, per: 0.035, late: 0.012, etki: n => txt('forge.balcak.etki', { a: tr(gainOf('balcak', n) * 100) }),
+    damga: [{ id: 'cengel', get ad() { return txt('forge.damga.0.ad.4'); }, get ne() { return txt('forge.damga.0.ne.4'); } }, { id: 'kanat', get ad() { return txt('forge.damga.1.ad.4'); }, get ne() { return txt('forge.damga.1.ne.4'); } }] },
+  zirh: { get ad() { return txt('forge.zirh.ad'); }, get ne() { return txt('forge.zirh.ne'); }, per: 0.03, late: 0.01, etki: n => txt('forge.zirh.etki', { a: tr(lifeAt(n)) }),
+    damga: [{ id: 'dovme', get ad() { return txt('forge.damga.0.ad.5'); }, get ne() { return txt('forge.damga.0.ne.5'); } }, { id: 'dokuma', get ad() { return txt('forge.damga.1.ad.5'); }, get ne() { return txt('forge.damga.1.ne.5'); } }] }
 });
 /* Bedava ayar: güç vermez, aynı kılıcı farklı kullandırır. Hasar ile süre birbirini götürür. */
 export const WEIGHTS = Object.freeze({
-  hafif: { ad: 'Hafif', ne: 'Çabuk savurur ama rakibi zor sersemletir.', time: 0.84, dmg: 0.85, poise: 0.78, push: 0.75 },
-  denge: { ad: 'Dengeli', ne: 'Ne ağır ne hafif.', time: 1, dmg: 1, poise: 1, push: 1 },
-  agir: { ad: 'Ağır', ne: 'Yavaş savurur, sert vurur ve çabuk sersemletir.', time: 1.2, dmg: 1.185, poise: 1.36, push: 1.35 }
+  hafif: { get ad() { return txt('forge.hafif.ad'); }, get ne() { return txt('forge.hafif.ne'); }, time: 0.84, dmg: 0.85, poise: 0.78, push: 0.75 },
+  denge: { get ad() { return txt('forge.denge.ad'); }, get ne() { return txt('forge.denge.ne'); }, time: 1, dmg: 1, poise: 1, push: 1 },
+  agir: { get ad() { return txt('forge.agir.ad'); }, get ne() { return txt('forge.agir.ne'); }, time: 1.2, dmg: 1.185, poise: 1.36, push: 1.35 }
 });
 const STAMP = Object.freeze({ arc: 0.5, reach: 1.16, tip: 1.2, tipFrom: 0.84, bleed: 0.6, bleedTime: 3, leather: 0.4, wire: 0.28, hook: 1.4, wing: 0.016, heavyFrom: 0.12, heavy: 0.5, woven: 0.66 });
 export const STAMPS = STAMP;
