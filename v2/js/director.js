@@ -13,11 +13,12 @@ import { refugeOf } from './refuge.js';
 import { castOf, createStage } from './view/stage.js';
 import { showStage } from './shell/stage-screen.js';
 import { emblemArt } from './shell/emblem.js';
+import { NO_AMBIENCE } from './shell/ambience.js';
 
 const GRACE = 0.5; // sn; savaştan taşan basış ilk sözü yutmasın
 const DRONE = /^music_/, FADE = /music_fade/; // dosya çalıyorsa onun yerini tutan ses susar • müziğin söndüğü an
 
-export function createDirector({ audio, music, quality }) {
+export function createDirector({ audio, music, quality, ambience = NO_AMBIENCE }) {
   let show = null, held = false; // oynayan sahne { skip, close } • held: üstünde Admin çekmecesi açık, sahne bekler
 
   /* save: adların ve takımın okunduğu kayıt • roll: art arda oynayacak sahnelerin kimlikleri (story.js → SCENES, 'son-<yol>')
@@ -47,8 +48,8 @@ export function createDirector({ audio, music, quality }) {
     }
     function skip(force) { if (asked && skippable) { close(true); then(true); } else line.skip(force); }
     /* cut: sahne yarıda kesildi, sesi de kesilir */
-    function close(cut = false) { if (!open) return; open = false; show = null; cancelAnimationFrame(raf); if (cut) audio.fade(); if (!hold) music.stop(); stage.release(); screen.close(); }
-    show = { skip, close }; line.start(); if (open) raf = requestAnimationFrame(frame);
+    function close(cut = false) { if (!open) return; open = false; show = null; cancelAnimationFrame(raf); ambience.soften(false); if (cut) audio.fade(); if (!hold) music.stop(); stage.release(); screen.close(); }
+    show = { skip, close }; ambience.soften(true); line.start(); if (open) raf = requestAnimationFrame(frame);
     return show;
   }
   function stop() { show?.close(true); }

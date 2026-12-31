@@ -13,7 +13,7 @@ import { PARTS, SHARD_STEPS, STAMPS, blocked, capOf, kitOf, freshForge, upgrade,
 import { freshMastery, pointsOf, trained } from '../core/mastery.js';
 import { clearRoom, freshSave, leaveRoom, openSave } from '../core/save.js';
 import { COST, emberOpen, forgeName, shardsOf } from '../core/embers.js';
-import { HEROES, LOVER_AT, advanceStory, chooseHero, crossGate } from '../core/story.js';
+import { HEROES, LOVER_AT, advanceStory, chooseEnding, chooseHero, crossGate } from '../core/story.js';
 import { ELEMENTS, REACTIONS, SLOTS, TRAP_RUNE, reactionOf, setRune, slotOpen } from '../core/runes.js';
 import { CHARM, CHARMS, setCharm } from '../core/charms.js';
 import { ULTIS, activeUlti, raiseUlti, setUlti } from '../core/ulti.js';
@@ -25,6 +25,10 @@ import { FIELDS } from '../core/fields.js';
 import { TRAITS } from '../core/traits.js';
 import { freezeOf, shakeOf, soundOf } from '../view/reactions.js';
 import { pieceLock } from '../core/showcase.js';
+import { HAZARDS, hazardOf, withHazards } from '../core/hazards.js';
+import { endlessOpen, endlessRoom } from '../core/endless.js';
+import { formatBig } from '../core/big.js';
+import { freshPower, voidKit } from '../core/void.js';
 import * as lab from './lab.js';
 
 /* yer: haritadaki sütun ve satır • islev: parçayı yürüten işlevler • hesap: machines.js'teki makineler */
@@ -63,7 +67,9 @@ export const NODES = Object.freeze([
   { id: 'nitelik', ad: 'Nitelik', ico: 'kafa', yer: [2, 7], ne: 'İlk çağdan sonra bazı rakipler bir huyla gelir. Huyu başındaki mühürden okunur; uyarısı kısalmaz.', islev: ['traits.traitsAt', 'traits.markWaves', 'traits.wearTrait', 'traits.paceOf'], hesap: ['huy'] },
   { id: 'kahraman', ad: 'Kahraman', ico: 'korkirigi', yer: [0, 8], ne: 'Alaz iki ağır, Sera üç seri savuruşla dövüşür. Güçleri denktir; pasifleri ayrı hamleleri ödüllendirir.', islev: ['story.chooseHero', 'gear.fighterOf', 'instinct.joinPassive', 'instinct.kalkanKir', 'instinct.gumusKanama'], hesap: [] },
   { id: 'uyanis', ad: 'Uyanış', ico: 'kor', yer: [1, 8], ne: 'İkinci Kitap\'ta kostümün, rünün ve ultinin üç yeni kademesi. Düz güç değil, süre, pay ve yeni bir tetik.', islev: ['awaken.awaken', 'awaken.awakeBlocked', 'awaken.awakened', 'awaken.joinAwake'], hesap: [] },
-  { id: 'sevgili', ad: 'Sevgili', ico: 'kan', yer: [2, 8], ne: `${LOVER_AT.join(' ve ')}. bölümün bossu: seçmediğin kahraman. Kendi stiliyle dövüşür ve alışkanlığını okur.`, islev: ['lover.loverOf', 'lover.movesOf', 'lover.weightsOf', 'lover.stepLover', 'dna.learn'], hesap: ['boss'] }
+  { id: 'sevgili', ad: 'Sevgili', ico: 'kan', yer: [2, 8], ne: `${LOVER_AT.join(' ve ')}. bölümün bossu: seçmediğin kahraman. Kendi stiliyle dövüşür ve alışkanlığını okur.`, islev: ['lover.loverOf', 'lover.movesOf', 'lover.weightsOf', 'lover.stepLover', 'dna.learn'], hesap: ['boss'] },
+  { id: 'tehlike', ad: 'Çağ tehlikesi', ico: 'uyari', yer: [3, 8], ne: 'Her çağın arenasında kendi olayı: 8–14 saniyede bir, uzun uyarıyla gelir. ATIL ile kaçılır, tek başına öldürmez.', islev: ['hazards.stepHazards', 'hazards.fireHazard', 'hazards.burn', 'hazards.clearHazards'], hesap: [] },
+  { id: 'cember', ad: 'Sonsuz Çember', ico: 'dongu', yer: [1, 9], ne: 'Finalden sonra açılan, sonu olmayan dalgalar. Gücü yalnızca kendi içinde işler; tek Mühür Taşı ölümden geri döndürür.', islev: ['endless.endlessRoom', 'endless.sealStone', 'endless.fallRun', 'void.voidKit'], hesap: [] }
 ]);
 export const nodeOf = id => NODES.find(n => n.id === id);
 
@@ -188,7 +194,12 @@ export const LINKS = Object.freeze([
   { a: 'don', b: 'sevgili', ne: `Taht'taki Sevgili hamlesi çıkana kadar kılıcını karşılar: darbenin %${Math.round(LOVER.tac.karsi * 100)} kadarı geçer. DÖN ve ulti karşılanmaz.`, kanit: () => ({ yap: 'Halkası yanarken VUR yerine DÖN', ad: 'Darbeden geçen pay (%)', once: LOVER.tac.karsi * 100, sonra: 100 }) },
   { a: 'sevgili', b: 'hikaye', ne: 'İlk yüzleşme geçilince Taht\'a giden yol ve sahneleri açılır.', kanit: () => { const s = second(749), say = () => (s.hikaye.ilkYuzlesmeGecildi ? 'Geçildi' : 'Bekliyor'); advanceStory(s); const once = say(); s.enBolum = LOVER_AT[0]; advanceStory(s); return { yap: '750\'yi geç', ad: 'İlk yüzleşme', once, sonra: say() }; } },
   { a: 'bolum', b: 'rakipler', ne: 'Büyük Kapı\'dan sonra tanıdık rakipler yeni saldırılarla, evrimleşmiş döner.', kanit: () => ({ yap: 'Perde 50 → 100', ad: 'Evrimleşmiş tür', once: evolved(500), sonra: evolved(1000) }) },
-  { a: 'vitrin', b: 'goruntu', ne: 'Seçtiğin görünüş takımla savaşa gider; onu yalnızca çizim okur.', kanit: () => ({ yap: 'Zümrüt izini tak', ad: 'Çizilen iz', once: lab.measureTrace('gumus'), sonra: lab.measureTrace('zumrut') }) }
+  { a: 'vitrin', b: 'goruntu', ne: 'Seçtiğin görünüş takımla savaşa gider; onu yalnızca çizim okur.', kanit: () => ({ yap: 'Zümrüt izini tak', ad: 'Çizilen iz', once: lab.measureTrace('gumus'), sonra: lab.measureTrace('zumrut') }) },
+  { a: 'bolum', b: 'tehlike', ne: 'Tehlikeyi bölümün çağı seçer; ilk iki bölümde hiç yoktur.', kanit: () => { const at = act => { const p = withHazards(actPlan(act)); return HAZARDS[p.rooms[5].hazards.ids[0]].ad; }; return { yap: 'Perde 1 → 11', ad: 'Arenanın tehlikesi', once: at(1), sonra: at(11) }; } },
+  { a: 'tehlike', b: 'can', ne: 'Darbesi canının payıdır: her bölümde ve iki kahramanda aynı ağırlıkta gelir.', kanit: () => { const { pay, ad } = HAZARDS[hazardOf(1)]; return { yap: `${ad} isabet etsin`, ad: 'Kalan can %', once: 100, sonra: Math.round(100 - pay * 100) }; } },
+  { a: 'hikaye', b: 'cember', ne: 'Sonsuz Çember yalnızca finalini seçmiş oyuncuya görünür.', kanit: () => { const s = owned(OPEN); crossGate(s); const say = () => (endlessOpen(s) ? 'Açık' : 'Gizli'), once = say(); s.hikaye.kopru = false; chooseEnding(s, 'affet'); return { yap: 'Finali seç', ad: 'Sonsuz Çember', once, sonra: say() }; } },
+  { a: 'takim', b: 'cember', ne: 'Çember takımını alır ve bir kopyasını büyütür; yoldaki takım olduğu gibi kalır.', kanit: () => { const kit = kitOf(freshForge()), guc = { ...freshPower(), celik: 20 }; return { yap: 'Sınırsız Çelik 0 → 20', ad: 'Çember\'deki hasar', once: Math.round(kit.base.dmg), sonra: Math.round(voidKit(kit, guc).base.dmg) }; } },
+  { a: 'cember', b: 'rakipler', ne: 'Dalganın numarası rakibi katlayarak büyütür; senin gücüne hiç bakmaz.', kanit: () => ({ yap: 'Dalga 1 → 101', ad: 'Rakibin can katı', once: formatBig(endlessRoom(1).growth.hp), sonra: formatBig(endlessRoom(101).growth.hp) }) }
 ]);
 export const linksOf = id => ({ gelen: LINKS.filter(l => l.b === id), giden: LINKS.filter(l => l.a === id) });
 /* Etkinin yayılması: bu parçadan başlayınca hangi parçaya kaçıncı adımda varılır. */
@@ -204,6 +215,7 @@ const ACTS = { free: 'Yürüyor', swing: 'Savuruyor', dash: 'Atılıyor', spin: 
 const busy = w => w.enemies.filter(e => e.state === 'windup' || e.state === 'strike').length;
 export const STEPS = Object.freeze([
   { fn: 'traps.stepTraps', ad: 'Tuzaklar', ico: 'dag', ne: 'Her tuzağın saatini ilerletir: bekler, uyarır, yakar. Buz üstündekini ağırlaştırır.', simdi: w => (w.traps.length ? `${w.traps.length} tuzak, ${w.traps.filter(t => t.state === 'warn').length} uyarıyor` : 'Bu odada tuzak yok') },
+  { fn: 'hazards.stepHazards', ad: 'Çağ tehlikesi', ico: 'uyari', ne: 'Arenanın kendi olayını bekletir, uyarır ve sürdürür; sahne açılınca kaldırır.', simdi: w => (w.hazard?.z ? `${w.hazard.z.c.ad} ${w.hazard.z.state === 'warn' ? 'uyarıyor' : 'sürüyor'}` : 'Tehlike yok') },
   { fn: 'status.wear', ad: 'İzler', ico: 'run', ne: 'Rünün izlerini ve tepkimelerin hâllerini eskitir; yakan iz can götürür.', simdi: w => `${w.enemies.filter(e => Object.keys(e.tags).length).length} rakip etkide` },
   { fn: 'fields.stepFields', ad: 'Alanlar', ico: 'siginak', ne: 'Yere serilen köz yakar, sığınak korur; süresi dolan söner.', simdi: w => (w.fields.length ? `${w.fields.length} alan yerde` : 'Yerde alan yok') },
   { fn: 'hero.stepHero', ad: 'Kahraman', ico: 'kilic', ne: 'Girdiyi okur, hamlesini ilerletir, yürür; kılıç döndüyse keser.', simdi: w => ACTS[w.hero.act] },
@@ -211,6 +223,7 @@ export const STEPS = Object.freeze([
   { fn: 'enemies.giveTurns', ad: 'Sıra', ico: 'hedef', ne: 'Kimin saldıracağına karar verir: izin verilen kadarı, aralıkla.', simdi: w => `${busy(w)} rakip saldırıda` },
   { fn: 'enemies.stepEnemy', ad: 'Rakipler', ico: 'uyari', ne: 'Her rakip yürür, uyarır, kilitlenir, vurur veya açık kalır.', simdi: w => (w.enemies[0] ? `İlk rakip ${STATES[w.enemies[0].state]}` : 'Rakip yok') },
   { fn: 'seals.stepSeals', ad: 'Mühürler', ico: 'uyari', ne: 'Yere serilen mühürler uyarır, sonra bir kez yakar.', simdi: w => (w.seals.length ? `${w.seals.length} mühür yerde` : 'Yerde mühür yok') },
+  { fn: 'void.stepVoid', ad: 'Hiçlik Gücü', ico: 'girdap', ne: 'Yalnızca Sonsuz Çember\'de: yerdeki küreleri ve alınan gücün süresini yürütür.', simdi: w => (w.plan.sonsuz ? `${w.orbs.length} küre yerde` : 'Sonsuz Çember\'de değilsin') },
   { fn: 'enemies.stepArrows', ad: 'Oklar', ico: 'atil', ne: 'Uçan oklar ilerler, değdiğini vurur.', simdi: w => `${w.arrows.length} ok havada` },
   { fn: 'enemies.separate', ad: 'Ayırma', ico: 'yon', ne: 'İç içe geçen gövdeleri ayırır; ağır olan az kayar.', simdi: w => `${w.enemies.length + 1} gövde` },
   { fn: 'hooks.hear', ad: 'Kancalar', ico: 'bag', ne: 'Bu adımın haberlerini bekleyen kurallara dağıtır: rün, tılsım, ulti dolumu, kostüm, kırılım, uyanış ve pasif.', simdi: w => `${Object.keys(w.hooks).length} olay dinleniyor` },
@@ -234,6 +247,9 @@ export const EVENTS = Object.freeze([
   { tip: 'uyari', ad: 'Uyarı', kim: 'enemies.startWindup', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'kilit', ad: 'Kilitlendi', kim: 'enemies.prepare', ek: { role: 'hamleci', kind: 'hamle' } }, { tip: 'saldiri', ad: 'Saldırdı', kim: 'enemies.prepare', ek: { role: 'hamleci', kind: 'hamle' } },
   { tip: 'yere_vur', ad: 'Yere vurdu', kim: 'enemies.STRIKE.darbe', ek: { a: Math.PI, reach: 122 } }, { tip: 'duvar', ad: 'Duvara çarptı', kim: 'enemies.STRIKE.hamle', ek: {} }, { tip: 'sicra', ad: 'Okçu geri sıçradı', kim: 'enemies.hopAway', ek: { a: 0 } }, { tip: 'sicra', ad: 'Ayna atıldı', kim: 'mirror.hop', ek: { a: 0 } }, { tip: 'ok_at', ad: 'Ok attı', kim: 'enemies.shoot', ek: { a: Math.PI } }, { tip: 'ok_kes', ad: 'Ok kesildi', kim: 'hero.stepHero', ek: {} }, { tip: 'ok_sap', ad: 'Ok saplandı', kim: 'enemies.stepArrows', ek: { a: Math.PI } },
   { tip: 'tuzak_uyari', ad: 'Tuzak uyardı', kim: 'traps.stepTraps', ek: { trap: 'diken' } }, { tip: 'tuzak', ad: 'Diken fırladı', kim: 'traps.stepTraps', ek: { trap: 'diken', a: 0, r: 66 } }, { tip: 'tuzak', ad: 'Yıldırım düştü', kim: 'traps.stepTraps', ek: { trap: 'yildirim', a: 0, r: 98 } }, { tip: 'tuzak', ad: 'Alev çıktı', kim: 'traps.stepTraps', ek: { trap: 'ates', a: 0, r: 290 } },
+  { tip: 'tehlike_uyari', ad: 'Çağ tehlikesi uyardı', kim: 'hazards.fireHazard', ek: { hazard: 'zincir' } }, { tip: 'tehlike', ad: 'Kafes indi', kim: 'hazards.start', ek: { hazard: 'zincir', a: 0, shapes: [{ kind: 'disc', x: 0, y: 0, r: 84 }] } }, { tip: 'tehlike_patla', ad: 'Boşluk patladı', kim: 'hazards.LIVE.cekim', ek: { hazard: 'cekim', r: 116 } }, { tip: 'tehlike_sondu', ad: 'Tehlike kalktı', kim: 'hazards.clearHazards', ek: {} },
+  { tip: 'hazardHit', ad: 'Tehlike değdi', kim: 'hazards.caught', ek: { hazard: 'zincir' }, sen: true }, { tip: 'hazardDodged', ad: 'Tehlikeden sıyrıldın', kim: 'hazards.end', ek: { hazard: 'zincir', perfect: true }, sen: true },
+  { tip: 'sok', ad: 'Şok dalgası', kim: 'void.wave', ek: { r: 124 } }, { tip: 'kure', ad: 'Güç küresi düştü', kim: 'void.olum', ek: {} }, { tip: 'kure_al', ad: 'Küreyi aldın', kim: 'void.stepVoid', ek: {}, sen: true },
   { tip: 'tepkime', ad: 'Tepkime', kim: 'runes.react', ek: { id: 'buhar', r: 125 } },
   { tip: 'kostum', ad: 'Yarım ay fırladı', kim: 'costumes.show', ek: { id: 'kizil', a: 0, len: 250 }, sen: true }, { tip: 'kostum', ad: 'Yer sarsıldı', kim: 'costumes.show', ek: { id: 'dag', r: 120 } }, { tip: 'kostum', ad: 'Kalkan geri patladı', kim: 'costumes.show', ek: { id: 'sur', r: 135 }, sen: true },
   { tip: 'pasif', ad: 'Kılıç ısındı', kim: 'instinct.show', ek: { id: 'isindi' }, sen: true }, { tip: 'pasif', ad: 'Kızgın Uç', kim: 'instinct.show', ek: { id: 'kor', a: 0 } }, { tip: 'pasif', ad: 'Gümüş Kanama', kim: 'instinct.show', ek: { id: 'kanama' }, sen: true },

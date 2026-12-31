@@ -41,7 +41,7 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf 
         v.quests,
         keyed(el('button', { type: 'button', className: 'btn primary enter', onclick: v.main.run }, icon('kilic'), el('span', {}, el('b', { textContent: v.main.text }), el('small', { textContent: v.main.note }))), 'gir'),
         el('div', { className: 'wings' }, gate('magaza', 'magaza', v.shop), gate('online', v.online.shut ? 'kilit' : 'cevrim', v.online)),
-        el('nav', { className: 'doors', 'aria-label': 'Menü' }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
+        el('nav', { className: `doors${v.doors.length > 9 ? ' many' : ''}`, 'aria-label': 'Menü' }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
       v.doors.forEach(d => { if (d.badge) camp.querySelector(`[data-k=${d.k}]`).append(el('i', { className: 'badge num', 'aria-hidden': 'true', textContent: d.badge })); });
     }
   };

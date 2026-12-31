@@ -12,7 +12,7 @@ import { RESET } from './lines.js';
 export function openSettings({ getSave, kit, quality, audio, feel, saveState, version, old = false, test = null, admin = null, onBack, actions, log = () => {} }) {
   let fps = 0, frames = 0, since = 0;
   const screen = showSettings({
-    feel: { sound: feel.on('ses'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, admin, onBack,
+    feel: { sound: feel.on('ses'), ambient: feel.on('ortam'), shake: feel.on('sarsinti'), buzz: feel.canBuzz ? feel.on('titresim') : null }, about: { version, old, restart: RESET.settingsButton }, test, admin, onBack,
     actions: {
       ...actions, full: feel.full,
       set(name, on) { feel.set(name, on); if (name === 'titresim' && on) feel.buzz(35); },

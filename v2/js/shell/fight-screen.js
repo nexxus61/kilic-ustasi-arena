@@ -10,8 +10,8 @@ import { moveList } from './side-screens.js';
 
 const ACTS = [['vur', 'VUR', 'kilic'], ['atil', 'ATIL', 'atil'], ['don', 'DÖN', 'don'], ['ulti', 'ULTİ', 'ulti']];
 
-/* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü */
-export function showFight({ input, onPause, gold }) {
+/* input: girdi modülü • onPause: duraklatma düğmesi • gold: altın sayacı görünsün mü • short(n): büyük sayının kısası */
+export function showFight({ input, onPause, gold, short = String }) {
   const touch = window.matchMedia('(any-pointer: coarse)').matches;
   const canvas = el('canvas', { className: 'field', role: 'img', 'aria-label': 'Savaş alanı' });
   const life = el('i', { className: 'life' }), lost = el('i', { className: 'lost' }), shield = el('i', { className: 'guard' }), lifeText = el('b', { className: 'num' });
@@ -62,8 +62,8 @@ export function showFight({ input, onPause, gold }) {
     },
     life(hp, max, guard) {
       const n = Math.ceil(hp), s = Math.ceil(guard);
-      if (last.hp !== n || last.max !== max) { last.hp = n; last.max = max; life.style.transform = lost.style.transform = `scaleX(${hp / max})`; lifeText.textContent = n; bar.classList.toggle('low', hp < max * 0.3); }
-      if (last.guard !== s) { last.guard = s; shield.style.transform = `scaleX(${guard / max})`; }
+      if (last.hp !== n || last.max !== max) { last.hp = n; last.max = max; life.style.transform = lost.style.transform = `scaleX(${hp / max})`; lifeText.textContent = short(n); bar.classList.toggle('low', hp < max * 0.3); }
+      if (last.guard !== s) { last.guard = s; shield.style.transform = `scaleX(${Math.min(1, guard / max)})`; }
     },
     gold(n) { if (last.gold === n) return; last.gold = n; purse.textContent = n.toLocaleString('tr-TR'); },
     /* boss: son oda. Bossun çubuğu aynı satıra gelir ki arena kaymasın. */
@@ -114,6 +114,8 @@ export function showFight({ input, onPause, gold }) {
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))
       ], actions.map(([text, run, ico], i) => button(text, run, i ? 'btn' : 'btn primary', ico)), true);
     },
+    /* Dalga arası: gövdeyi çağıran kurar ve canlı tutar. */
+    pane(kind, heading, body, buttons) { banner.hide(); open(kind, heading, body, buttons, true); },
     close,
     leave() { clearTimeout(sayTimer); banner.hide(); close(); document.documentElement.classList.remove('fighting'); root.remove(); }
   };

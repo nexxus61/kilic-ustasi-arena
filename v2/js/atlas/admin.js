@@ -17,6 +17,9 @@ import { ELEMENTS, SLOTS, activeRunes, freshRunes, runeLock, setRune } from '../
 import { openSave } from '../core/save.js';
 import { BETRAYAL, ENDINGS, LOVER_AT, MEMORIES, NAME, SCENES, THRONE, chooseHero, cleanName, isHero, nameClash } from '../core/story.js';
 import { TICK } from '../core/tuning.js';
+import { breakStone, endlessOpen, fallRun, isThreshold, openRun, sealStone } from '../core/endless.js';
+import { HAZARDS, fireHazard } from '../core/hazards.js';
+import { freshPower } from '../core/void.js';
 import { RANK, ULTIS, freshUlti, setUlti, ultiLock } from '../core/ulti.js';
 import { GOLD_CAP } from '../core/unlock.js';
 import { RANKS, WAKES } from '../core/awaken.js';
@@ -101,6 +104,26 @@ export function setLobby(save, id) {
   if (id.startsWith('final_')) return setEnding(save, id.slice(6)); if (id === 'sicak') return setGate(save, BETRAYAL, false);
   const old = was(save); return road(save, Math.max(BETRAYAL, Math.min(THRONE - 1, save.enBolum)), (key, b) => b <= BETRAYAL + 1 || b < THRONE && old(key));
 }
+/* Görünen tavan: 1: 500 • 2: 1000 • 3: Sonsuz Çember. Tavanın kendisi yazılmaz, onu doğuran yol kurulur; sahneler izlenmiş sayılır ki tavan hemen görünsün. */
+export function setCap(save, step) {
+  if (step === 1) return setGate(save, BETRAYAL, false); if (step === 3) return setEnding(save, save.hikaye.finalSecimi || 'affet');
+  return road(save, Math.max(BETRAYAL, Math.min(THRONE - 1, save.enBolum)), (id, b) => b <= BETRAYAL + 1 || b < THRONE && was(save)(id));
+}
+
+/* ==================== SONSUZ ÇEMBER ==================== */
+/* Çember kapalıysa önce Taht geçilmiş sayılır. */
+const circled = (save, change) => edit(endlessOpen(save) ? save : setCap(save, 3), s => change(s, s.sonsuz));
+export const WAVES = Object.freeze([10, 30, 50, 100, 250]);
+/* n. dalganın kapısı. guclu: güç, o dalgaya kadar bütün özünü harcamış bir koşununki kadardır */
+export const toWave = (save, n, guclu = true) => circled(save, (s, x) => { const by = k => (guclu ? Math.ceil((n - 1) * k) : 0), run = x.kosu; if (x.tas && x.tas.dalga >= n) x.tas = null; x.kosu = { dalga: n - 1, guc: { ...freshPower(), celik: by(0.85), tempo: by(0.16), zirh: by(0.8), yanki: by(0.16), akis: by(0.12) }, oz: run?.oz || 0, kul: run?.kul || 0, can: 1 }; });
+export const grant = (save, oz, kul) => circled(save, s => { const run = openRun(s); run.oz += oz; run.kul += kul; });
+/* Mühür Taşı yalnızca eşikte çakılır: koşu son geçtiği eşiğe alınır, kural esnetilmez. Çakılamazsa null */
+export function plantStone(save) { let done = false; const s = circled(save, (s, x) => { const run = openRun(s); if (!isThreshold(run.dalga)) run.dalga = Math.max(10, run.dalga - run.dalga % 10); done = sealStone(s); }); return done ? s : null; }
+export const dropRun = save => circled(save, s => { openRun(s); fallRun(s); });
+export const smashStone = save => circled(save, s => { breakStone(s); });
+/* [kimlik, ad, çağ] */
+export const HAZARD_LIST = Object.freeze(Object.entries(HAZARDS).map(([id, h]) => Object.freeze([id, h.ad, h.cag])));
+
 /* İki sahne yoldan bağımsız yeniden borç olabilir: sığınağa dönünce oynar. */
 export const setSeen = (save, id, on) => edit(save, s => { s.hikaye.sahne[id] = on; if (id === 'ihanet500') s.hikaye.kopru = !on; });
 /* Panelin gösterdiği bayraklar */
@@ -168,15 +191,16 @@ export function createShelf() {
 
 /* ==================== SAVAŞ İÇİ ==================== */
 /* Motorun kuralları değişmez: her adımın iki yanında dünyaya dokunulur (fight.js → probe).
- * set: { olumsuz, tek: açık mı • kazan: kazanılacak oda { w, room } • kaybet: sıradaki adımda düş } */
-export const freshMeddling = () => ({ olumsuz: false, tek: false, kazan: null, kaybet: false, odunc: false });
+ * set: { olumsuz, tek: açık mı • kazan: kazanılacak oda { w, room } • kaybet: sıradaki adımda düş • tehlike: rakipler gelince doğacak arena tehlikesi } */
+export const freshMeddling = () => ({ olumsuz: false, tek: false, kazan: null, kaybet: false, tehlike: '', odunc: false });
 const LENT = TICK * 4; // kısa dokunulmazlık: adımı örter, ekranda yanıp sönmeye fırsat bulmadan geri alınır
 /* Eşiği olan boss ölmez, eşiğine iner: 750'de kaçar, 1000'de yüz değiştirir. */
 function smite(w, e) { if (e.iron > 0 || e.state === 'dead') return; if (e.floor > 0) e.hp = e.floor; else kill(w, e, 'boss'); }
 export function before(w, set) {
   const h = w.hero, going = w.phase === 'intro' || w.phase === 'fight';
-  if (set.kaybet) { set.kaybet = false; if (going && h.hp > 0) { h.hp = 0; tell(w, 'yenilgi', h.x, h.y); } return; }
+  if (set.kaybet && (going || isOver(w))) { set.kaybet = false; if (going && h.hp > 0) { h.hp = 0; tell(w, 'yenilgi', h.x, h.y); } return; } // iki oda arasında istenen yenilgi sıradaki odayı bekler
   if (set.olumsuz && !isOver(w) && h.safe <= TICK) { h.safe = LENT; set.odunc = true; }
+  if (set.tehlike && w.phase === 'fight') { fireHazard(w, set.tehlike); set.tehlike = ''; }
   if (!set.kazan) return; if (set.kazan.w !== w || set.kazan.room !== w.room || !going) { set.kazan = null; return; }
   if (w.phase === 'fight') { w.wave = w.rooms[w.room].length; for (const e of w.enemies) smite(w, e); } // gelmemiş dalgalar da geçilmiş sayılır
 }

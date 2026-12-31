@@ -18,10 +18,12 @@ import { advanceStory, cleanStory, freshStory } from './story.js';
 import { cleanAwake } from './awaken.js';
 import { learn } from './dna.js';
 import { cleanEmbers, freshEmbers } from './embers.js';
+import { cleanEndless, freshEndless } from './endless.js';
+import { HAZARD_IDS } from './hazards.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 
-export const SCHEMA = 11; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri
-const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 12; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember
+const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];  // ilerlemesi taşınan eski şemalar
 /* Şema 9'un Demirci fiyatları: o kayıtlar parçaya ne verdiğini yazmıyordu. Bugünkü fiyatla doldurulsaydı sökmek altın basardı. */
 const PAID9 = level => { let sum = 0; for (let l = 0; l < level; l++) sum += l < 20 ? 12 + 5 * l : l < 60 ? 160 + 21 * (l - 20) : 1000 + 30 * (l - 60); return sum; };
 const DAYS = 1e6; // gün sayısının üst sınırı
@@ -32,7 +34,7 @@ export const recordKey = (trial, level) => `${trial}_${level}`;
 const KEYS = Object.keys(TRIALS).flatMap(t => Object.keys(LEVELS).map(l => [recordKey(t, l), TRIALS[t].rooms.length]));
 
 export function freshSave(now = 0, { kurucu = false } = {}) {
-  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), tanidik: [], deneme: {} };
+  return { v: SCHEMA, basladi: whole(now, Number.MAX_SAFE_INTEGER), kurucu: kurucu === true, altin: 0, enBolum: 0, kosu: null, demirci: freshForge(), ustalik: freshMastery(), runler: freshRunes(), tilsim: freshCharms(), ulti: freshUlti(), kirik: 0, ayna: freshDuel(), kostum: freshCostumes(), gunluk: freshDaily(), vitrin: freshShowcase(), hikaye: freshStory(), kirilim: freshEmbers(), sonsuz: freshEndless(), tanidik: [], deneme: {} };
 }
 /* "Baştan başlat": yalnızca Kurucu bayrağı kalır. */
 export function resetSave(old, now = 0) { return freshSave(now, { kurucu: old?.kurucu }); }
@@ -57,7 +59,7 @@ export function openSave(raw, now = 0) {
       const n = save.demirci.seviye[p]; save.demirci.odenen[p] = raw.v < 10 ? PAID9(n) : !n ? 0 : typeof gave[p] === 'number' ? whole(gave[p], GOLD_CAP) : worthOf(n);
     }
     if (typeof d.agirlik === 'string' && Object.hasOwn(WEIGHTS, d.agirlik)) save.demirci.agirlik = d.agirlik;
-    if (Array.isArray(raw.tanidik)) save.tanidik = [...Object.keys(ROLES), ...Object.keys(TRAPS), ...Object.keys(TRAITS)].filter(r => raw.tanidik.includes(r));
+    if (Array.isArray(raw.tanidik)) save.tanidik = [...Object.keys(ROLES), ...Object.keys(TRAPS), ...Object.keys(TRAITS), ...HAZARD_IDS].filter(r => raw.tanidik.includes(r));
     if (isObject(raw.kosu)) {
       const bolum = whole(raw.kosu.bolum, OPEN), can = typeof raw.kosu.can === 'number' && raw.kosu.can > 0 ? Math.min(1, raw.kosu.can) : 0;
       if (bolum && can && actOf(bolum) <= lastAct(save.enBolum) && bolum <= save.enBolum + 1) save.kosu = { bolum, can };
@@ -99,6 +101,7 @@ export function openSave(raw, now = 0) {
   if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere ve final seçimine bakar
   if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
   if (raw.v >= 9) cleanAwake(save, raw); // kitaba, kostüme, rüne ve ultiye bakar: en son
+  if (raw.v >= 12) cleanEndless(save, raw.sonsuz); // final seçimine bakar
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : ['kayıt'];
   return { durum: sorunlar.length ? 'onarildi' : 'tamam', save, sorunlar };

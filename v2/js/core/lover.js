@@ -6,6 +6,7 @@ import { ARENA, FAIR } from './tuning.js';
 import { TAU, clamp } from './geometry.js';
 import { alive, setState, tell } from './combat.js';
 import { laySeal } from './ground.js';
+import { clearHazards } from './hazards.js';
 import { stepEnemy } from './enemies.js';
 import { HEROES, THRONE } from './story.js';
 import { eased } from './bosses.js';
@@ -59,12 +60,12 @@ export function loverOf(chief, hero, dna = null) {
 export function readyLover(e) { e.floor = e.hpMax * e.cfg.esik; }
 /* 750: canı eşiğe inince kaçar. Oyuncu tam zafer sayılır; altını bırakır, ölmez. */
 function flee(w, e) {
-  setState(e, 'dead', 0.9); w.tally.kills++; w.loot += e.gold;
+  clearHazards(w); setState(e, 'dead', 0.9); w.tally.kills++; w.loot += e.gold;
   tell(w, 'kacis', e.x, e.y, { gold: e.gold, role: e.role });
 }
 /* 1000: eşikte can yenilenmez; kısa bir dokunulmazlıkla seni iter ve mühürler başlar. Eski yaralar ikinci yüze geçmez. */
 function crown(w, e) {
-  const h = w.hero, a = Math.atan2(h.y - e.y, h.x - e.x), { iron, push } = LOVER.gecis;
+  clearHazards(w); const h = w.hero, a = Math.atan2(h.y - e.y, h.x - e.x), { iron, push } = LOVER.gecis;
   e.floor = 0; e.iron = iron; e.faz = 2; e.rage = true; e.tags = {}; e.sign = ''; e.bleed = e.gumus = 0; e.poise = e.poiseMax; e.sealT = LOVER.muhur.first;
   h.kx += Math.cos(a) * push; h.ky += Math.sin(a) * push; setState(e, 'roam'); e.rest = iron;
   tell(w, 'faz', e.x, e.y, { n: 2 });

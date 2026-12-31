@@ -8,6 +8,7 @@ import { createStore } from './shell/store.js';
 import { hasTraces, installWorker, wipeTraces } from './shell/traces.js';
 import { createQuality } from './shell/quality.js';
 import { createAudio } from './shell/audio.js';
+import { createAmbience } from './shell/ambience.js';
 import { createMusic } from './shell/music.js';
 import { createInput } from './shell/input.js';
 import { bindLifecycle } from './shell/lifecycle.js';
@@ -70,8 +71,8 @@ async function startShell(userId) {
 
   const audio = createAudio(), input = createInput();
   const quality = createQuality({ settings: store.settings, onChange() { lobby?.fight()?.restyle(); panel?.showQuality(); } });
-  const feel = createFeel({ settings: store.settings, audio });
-  const music = createMusic({ audio, get: window.fetch.bind(window), ready: () => !!sw?.controller, ...SCORE }), director = createDirector({ audio, music, quality });
+  const feel = createFeel({ settings: store.settings, audio, onChange: () => ambience.sync() }), ambience = createAmbience({ audio, on: () => feel.on('ses') && feel.on('ortam') });
+  const music = createMusic({ audio, get: window.fetch.bind(window), ready: () => !!sw?.controller, ...SCORE }), director = createDirector({ audio, music, quality, ambience });
   const saveState = () => ({ stamp: store.stamp(), note: ahead ? AHEAD : '', detail: `Kayıt ${store.diag.bytes} bayt • localStorage: ${store.diag.local} • IndexedDB: ${store.diag.idb} • ses: ${audio.state()}` });
 
   function take(opened) {
@@ -122,7 +123,7 @@ async function startShell(userId) {
       const [{ createAdmin }] = await Promise.all([import('./atlas-admin.js'), loadStyle('./css/admin.css')]); if (!alive || admin) return;
       admin = createAdmin({
         getSave: () => save, own: () => real || save, testing: () => !!real, amend(next) { save = next; persist(true); panel?.showSave(); }, restore(next) { real = trial = null; ahead = false; save = next; persist(true); }, store: store.vault,
-        lobby, director, audio, music, feel, quality, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
+        lobby, director, audio, ambience, music, feel, quality, probe, onShift: on => back.set(on || deep), get: window.fetch.bind(window), ready: () => !!sw?.controller, log: text => log.write('admin', text)
       });
     } catch (e) { log.write('hata', e?.message || e); }
   }
@@ -141,7 +142,7 @@ async function startShell(userId) {
 
   const back = createBack(() => !!admin?.shut() || !!lobby?.back());
   lobby = createLobby({
-    getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, quality, feel, director, log: text => log.write('oyun', text),
+    getSave: () => save, persist, notice: () => (real ? 'Test Modu açık: hiçbir şey kaydedilmez. Çıkış Ayarlar\'da.' : ahead ? AHEAD : ''), settings: store.settings, input, audio, ambience, quality, feel, director, log: text => log.write('oyun', text),
     onSettings: openSettingsPage, probe,
     onScreen(on) { deep = on; back.set(on); }
   });
