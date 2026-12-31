@@ -27,6 +27,8 @@ import { RANKS, WAKES } from '../core/awaken.js';
 const copy = x => JSON.parse(JSON.stringify(x)), settle = s => openSave(s).save, whole = (v, most) => Math.max(0, Math.min(most, Math.floor(Number(v)) || 0));
 const edit = (save, change) => { const s = copy(save); change(s); return settle(s); };
 export { GOLD_CAP };
+/* Sicil, başarım ve reklam hakları gibi tek alanlık değişiklik. Aşaması gelmemiş başarım onarımda düşer. */
+export const tweak = edit;
 
 /* ==================== YEDEK ==================== */
 /* read(), write(veri): deponun tek anahtarı (store.js → vault) • kasa: { elle: { an, veri }, oto: { an, veri }, elli }

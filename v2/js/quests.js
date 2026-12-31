@@ -11,7 +11,7 @@ import { questStrip, showQuests } from './shell/quest-screen.js';
 const tr = n => n.toLocaleString('tr-TR');
 
 /* today(): cihazın takvim günü • visit, persist, onBack: öteki sayfalardaki gibi */
-export function createQuests({ getSave, persist, audio, quality, visit, onBack, today, log = () => {} }) {
+export function createQuests({ getSave, persist, audio, quality, visit, onBack, today, ads = null, log = () => {} }) {
   /* Gün değiştiyse yeni görevler gelir; dünden kalan ödül eklenir. */
   function turn() {
     const { fresh, late } = rollDaily(getSave(), today()); if (!fresh) return;
@@ -30,7 +30,7 @@ export function createQuests({ getSave, persist, audio, quality, visit, onBack, 
     function show() {
       turn(); const s = getSave(), list = tasks(), done = list.filter(t => t.done).length, gold = readyGold(s), paid = s.gunluk.alindi.every(Boolean);
       screen.show({
-        gold: s.altin, tasks: list, sum: { heading: paid ? 'Bugünlük tamam' : `${done} / 3 bitti`, text: paid ? 'Yarın üç yeni görev gelir.' : 'Görevler savaşırken kendiliğinden ilerler; seçmen veya açman gerekmez.' },
+        gold: s.altin, tasks: list.map((t, i) => ({ ...t, swap: ads?.swap(i, show) })), aid: ads && { ad: 'Günlük Ocak Desteği', ne: 'İstersen ulaştığın perdenin ölçüsünde küçük bir altın. Almasan da yolun aynıdır.', offer: ads.aid(() => { tab.act('parla'); show(); }) }, sum: { heading: paid ? 'Bugünlük tamam' : `${done} / 3 bitti`, text: paid ? 'Yarın üç yeni görev gelir.' : 'Görevler savaşırken kendiliğinden ilerler; seçmen veya açman gerekmez.' },
         take: { text: gold ? 'Ödülü Topla' : paid ? 'Hepsi toplandı' : 'Toplanacak ödül yok', gold, off: !gold, run: () => collect(() => { tab.act('parla'); show(); }) }, bonus: { text: 'Üçü de bitince prim', gold: bonusGold(s), paid },
         notes: [`Ödüller ulaştığın perdeyle büyür: üç görev ve prim, bir perdenin altınının %${Math.round((PRIZE.each * 3 + PRIZE.all) * 100)} kadarıdır.`, 'Görevler gece yarısı, cihazının saatine göre yenilenir. Bitirip toplamadığın ödül kaybolmaz, ertesi gün altınına eklenir. Antrenman sayılmaz.']
       });

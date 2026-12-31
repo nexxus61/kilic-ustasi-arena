@@ -22,6 +22,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve kanon hikâye özeti. Yeni kural yok | Yazıldı |
 | 14 | Mağaza ve Online kapısı: yalnızca arayüz ve kilit, ikisi de etkin değil. Yeni kural yok | Yazıldı |
 | 15 | Faz 5A: aşamalı görünürlük, on çağ arenası ve tehlikesi, ortam sesleri, Sonsuz Çember | Yazıldı |
+| 16 | Faz 5B: sekiz ölçütlü Savaş DNA'sı ve Bilek Karnesi, başarımlar ve unvanlar, Oyuncu Profili, isteğe bağlı ödüllü reklam altyapısı (Test Modu), dört raflı Mağaza | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -53,7 +54,10 @@ js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası ve Mühür Ta
 js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
-js/market.js  Mağaza sayfası ve ana menüdeki Online düğmesi; ikisi de yalnızca bilgi verir
+js/market.js  Mağaza sayfası (dört raf, Canlı Önizle) ve ana menüdeki Online düğmesi; satın alma yalnızca bilgi verir
+js/fitting.js Mağaza provası: denenen görünüşü sığınağa ve savaşa giydirir. Yalnızca bellektedir
+js/profile-room.js Oyuncu Profili: kart, Bilek Karnesi, başarımlar; unvan ve çerçeve seçimi
+js/ads-room.js ödüllü düğmeler: kuralı çekirdekten okur, reklamı gösterir, ödülü kayda işler
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
 js/refuge.js  canlı Sığınak: kayıttan sahnenin tarifini çıkarır, her sekmenin tuvalini çalıştırır; js/loops.js Kayıp Döngüler penceresi
@@ -104,7 +108,12 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/daily.js` | Günlük Görevler: görev listesi, sayaçlar, ödül |
 | `core/day.js` | Takvim: gün yalnızca ileri gider. Düello ve görevler aynı kuralı kullanır |
 | `core/showcase.js` | Vitrin: raflar, bedel ve eşikler. Hiçbir savaş dosyası onu okumaz |
-| `core/goods.js` | Mağaza'nın rafı ve Online'ın kilidi (`onlineOpen`). Bedel ve güç alanı taşımaz |
+| `core/goods.js` | Mağaza'nın dört rafı, sığınak temaları, profil çerçeveleri ve Online'ın kilidi (`onlineOpen`). Bedel ve güç alanı taşımaz |
+| `core/ads.js` | Ödüllü reklamın kuralları: ödüller, günlük haklar, kapalı olduğu yerler |
+| `core/record.js` | Sicil: bütün savaşlardan kalan sayaçlar |
+| `core/feats.js` | Başarımlar, kazandırdıkları unvanlar ve görünmeyenlerin maskesi |
+| `core/wrist.js` | Bilek Karnesi: alışkanlıklardan oyun tarzı ve Sırça'nın yorumu |
+| `core/profile.js` | Oyuncu Profili'nin ve Online paketinin tek kaynağı |
 | `core/unlock.js` | Ortak açılma yolu: önce perde, sonra altın. Keseye giren altın da buradan geçer (`earn`) |
 | `core/gear.js` | Kayıttan savaş takımı (`gearOf`). Savaş kaydı bilmez, yalnızca takımı okur |
 | `core/testbed.js` | Test Modu'nun kaydı: gerçek kaydın istenen bölüme gelmiş kopyası. Hiçbir zaman saklanmaz |
@@ -112,7 +121,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/fighter-kits.js` | Alaz ve Sera'nın dövüş kontratı: ortak tavanlar ve stil farkı. `gear.js` okur, savaş yalnızca takımı görür |
 | `core/instinct.js` | İki kahramanın pasifi: Kızgın Uç ve Akış |
 | `core/awaken.js` | Uyanış Katmanı: Kostüm Uyanışı, Rün Aşımı, Kırık Yemin. Kademeler, bedeller, metin ve savaştaki tetikler |
-| `core/dna.js` | Savaş DNA'sı: dört alışkanlığın ölçümü, kayan ortalaması ve onarımı |
+| `core/dna.js` | Savaş DNA'sı: sekiz alışkanlığın ölçümü, kayan ortalaması ve onarımı |
 | `core/lover.js` | Sevgili (750, 1000): karşıt kitten türeyen hamleler, uyarlanma, can eşiği, kaçış, ikinci faz, mühürler |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `core/timeline.js` | Sahnenin zaman çizelgesi: süre dolunca veya dokununca ilerler, "Atla" kuralı |
@@ -126,7 +135,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
 | `view/arena.js`, `epochs.js`, `weather.js`, `perils.js` | Arenanın saklanan resmi; on çağın zemini ve kenarı; havası ve canlı ışığı; tehlikelerin uyarısı ve vuruşu |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
-| `view/styles.js` | Vitrin'in renkleri ve amblemleri |
+| `view/styles.js` | Vitrin'in ve Mağaza'nın renkleri, amblemler |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
@@ -134,6 +143,9 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `shell/scene-screen.js` | Çağ kapısı ve anı kartı, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sözü atlatmaz |
 | `shell/stage-screen.js` | Büyük sahnelerin katmanı: tuval, alt yazı, başlık, dört mühür kartı; "Atla" ilk izleyişte hiç kurulmaz |
 | `shell/scene-sfx.js`, `music.js` | Sahnelerin ses tarifleri; klasöre konan iki müziği bulup çalan parça |
+| `shell/profile-screen.js`, `radar.js` | Oyuncu Profili'nin sayfası; Bilek Karnesi'nin sekiz eksenli ağı |
+| `shell/ad-screen.js` | Ödüllü reklamın Test Modu penceresi ve ödüllü düğme |
+| `shell/feat-band.js` | Başarım bandı |
 | `shell/emblem.js`, `speech.js` | Beş simge tek yerden; konuşma balonu ve savaşı durdurmayan bant |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `atlas/admin.js`, `shell/atlas-admin.js`, `css/admin.css` | Admin Modu'nun hesabı ve çekmecesi. İkisini `atlas-admin.js` bağlar |
@@ -389,9 +401,29 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Mağaza ve Online
 
-- **Etkin değildir.** Satın alma düğmeleri sönüktür; karta dokunmak yalnızca bilgi penceresi açar (`ui.js` → `tell`). Ödeme, ağ ve kayıt yazımı yoktur; `STORE_OPEN` ödeme kurulmadan açılmaz.
-- **Güç satılmaz.** Raf reklamsız oyun ve görünüşten ibarettir (`GOODS`); birim testi güç, hasar, can ve altın vaadini reddeder. Kurucu / Destekçi Mührü, Vitrin'in satılmayan Kurucu unvanından ayrıdır.
+- **Etkin değildir.** Satın alma düğmeleri sönüktür ve "Yakında" der; dokunmak yalnızca bilgi penceresi açar (`ui.js` → `tell`). Ödeme, ağ ve kayıt yazımı yoktur; `STORE_OPEN` ödeme kurulmadan açılmaz.
+- **Güç satılmaz.** Dört raf (`SHOP`: paketler ve konfor, izler ve vuruşlar, zırh ve silah, sığınak ve profil) yalnızca görünüş ve kolaylıktır; birim testi güç, hasar, can ve altın vaadini reddeder. Dizilim yuvaları yeni bir özellik eklemez, sahip olduklarını saklar.
+- **Canlı Önizle çalışır.** Zırh ve silah kahramanın üstünde, iz ve son vuruş gerçek motorun savaşında, tema sığınağın kendisinde, çerçeve profil kartında görünür. Görünüş `fitting.js`'te, yalnızca bellektedir; sayfadan çıkınca biter. Admin'in anahtarı açıksa oyun yenilenene kadar sürer.
+- **Mağaza görünüşleri Vitrin'in değildir:** renkleri `STORE_TRACE` ve `STORE_SPARK`'tadır, Vitrin'in raflarına ve kayda girmez.
 - **Online** 100. bölüm geçilince (`enBolum >= 100`) kilitten "Yakında"ya döner. Kilit her menü çiziminde kayıttan okunur, ayrı bir alan tutulmaz: Admin yolu değiştirince düğme de anında değişir.
+
+## Oyuncu Profili, Bilek Karnesi ve başarımlar
+
+- **Profil** ana menünün sol üstündeki karakter rozetinden açılır. Kartı `profile.js` → `buildPlayerProfile` kurar; Online açılınca gidecek sade paket `exportOnlineProfilePayload`'dır. Pakette altın, Kırık, ayar ve cihaz bilgisi yoktur; şu an hiçbir yere gönderilmez.
+- **Görünürlük tek yerden sorulur:** `getVisibleProgressionCap`. 500 geçilmeden tavan `X / 500`'dür, İkinci Kitap, Anı Kırığı, final rozeti ve Sonsuz Çember satırları pakette bile bulunmaz.
+- **Bilek Karnesi** (`wrist.js`) sekiz alışkanlığı radar ve çubukla gösterir. Tarz, alışkanlığın 0,5'ten değil sıradan bir oyuncudan ne kadar saptığına bakar; belirgin bir eğilim yoksa *Dengeli Düellocu*'dur. İlk beş oda kalibrasyondur. Yalnızca okur, güç vermez.
+- **Sicil** (`record.js`) oda, yenilgi, düello ve dalga kapanınca savaşın kendi sayaçlarından toplanır. Savaş döngüsünde yeni iş yoktur.
+- **Başarımlar** (`feats.js`) kayıttan okunur: her biri bir sayı ve hedefidir. `main.js` → `persist` kayıttan hemen önce sorar, açılanlar bantta görünür. İkinci Kitap'ın ve Çember'in başarımları aşaması gelmeden ne kazanılır ne adını söyler (`???`); gizli olanlar kazanılana kadar saklıdır.
+- **Unvanlar** Vitrin'in unvan rafındadır; başarımdan gelenler `FEAT_TITLES` ile aynı rafa eklenir. Takılı unvan menüde, profilde ve Online paketindedir.
+- **Bant** 2,8 sn süzülür, dokunuşu tutmaz ve savaşı durdurmaz; sahne sürerken sırasını bekler.
+
+## Ödüllü reklam
+
+- **Yalnızca isteğe bağlıdır.** Geçiş reklamı, banner ve kendiliğinden açılan pencere yoktur ve eklenmez: `watchAd` yalnızca bir düğmenin `run`'ından çağrılır. Hiç basmayan oyuncunun altını, Kırığı ve savaşı aynıdır; `tests/v2.profil.test.mjs` bunu ölçer.
+- **Gerçek reklam ağı bağlı değildir.** `shell/ad-screen.js` → `previewAd` dört saniyelik Test Modu penceresidir. Ağ gelince yalnızca `main.js`'in `createLobby`'ye verdiği `playAd` değişir; o gün `privacy.html`, `terms.html` ve CSP de aynı PR'da güncellenir.
+- **Beş ödül:** zafer kartında altının %35'i ve ilk kez yenilen büyük bosstan 1 Kırık; yenilgi kartında bölümün başından %50 canla dönüş (perde denemesi başına bir); görev yenileme (günde 2); Günlük Ocak Desteği, ulaşılan perdenin altınının %12'si (günde 2); Kırık Kıvılcımı, ilk kitapta 1, ikincisinde 2 (günde 1).
+- **İkinci şansın kapalı olduğu yerler:** Ayna Düellosu, 500. bölüm, Sonsuz Çember ve antrenman (`chanceOpen`). Orada düğme hiç yoktur.
+- **Erken kapanan reklam ödül vermez;** ödül reklam bittiği andaki kayda işlenir. *Reklamları Kaldır* veya Kurucu hesabı beklemeden alır, günlük haklar aynı kalır.
 
 ## Altın ve Demirci
 
@@ -467,8 +499,8 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 
 Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarında duran **ADMIN** düğmesiyle açılan çekmecedir. Ayarlar'daki anahtar düğmeyi bütün ekranlardan kaldırır; tercih cihazındır.
 
-- **Dokuz sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
-  *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
+- **On sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
+  *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sicil ve Mağaza*: Bilek Karnesi, başarım aç-kapa ve bant denemesi, Reklamları Kaldır Simülasyonu, günlük hakların sıfırlanması, Mağaza provası anahtarı. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
   *Çağ ve Çember*: görünen tavanın üç hâli, on çağın arenası, tehlikesi ve ortam sesi; Çember'de dalgaya ışınlanma, öz ve mühür, Mühür Taşı'nın canlı hâli, ölüm denemesi.
   *Görsel*: bütün sekmeler, dövme, kostümler, rakipler, bosslar ve hamleler; her biri tek dokunuşta canlı oynar. *Hikâye*: kanon özeti (`data/story/kanon.js`), baştan sona tek sayfa; oyunun replik dökümü değildir. Son başlığı oyunun belgeden ayrıldığı yerleri sayar.
 - **Asıl kayıt yitmez.** İlk değişiklikten hemen önce kayıt `kua2_yedek`'e kendiliğinden yazılır (`oto`); elle alınan yedek (`elle`) ayrı durur. Aynı deneme sürdükçe otomatik yedek yenilenmez: yerini denenmiş kayıt alırdı. Dönülen yedek yerinde kalır.
@@ -485,7 +517,7 @@ Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarın
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (12)
+v          şema sürümü (13)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın
@@ -501,6 +533,8 @@ ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
 kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
+sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitirici, kacis, siyrilma, pasif, ayna, sure, acik: [kazanılan başarımlar], cerceve }   sayaçların anlamı record.js'te
+reklam     { gun, an, sayac: { gorev, ocak, kivilcim }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
 sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can }; tas: Mühür Taşı, koşunun can'sız kopyası
@@ -512,6 +546,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
+- Şema 12'de sicil, reklam hakları ve yeni dört alışkanlık yoktu: her şey aynen taşınır. Zafer, büyük boss ve Ayna sayaçları yoldan bilinen kadarıyla dolar, hak edilmiş başarımlar sessizce açılır; ölçülmemiş hünerler sıfırdan, yeni alışkanlıklar nötrden başlar. Eski dört alışkanlık ve örnek sayısı korunur.
 - Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.
 - Şema 8'de uyanış kademeleri, 500 ve 750 bayrakları ve bugünkü `dna` yoktu: ilerleme, altın, Kırık ve bütün yükseltmeler aynen taşınır; bayraklar yoldan hesaplanır, kademeler sıfırdan, alışkanlıklar nötrden başlar.

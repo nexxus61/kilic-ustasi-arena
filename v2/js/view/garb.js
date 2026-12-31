@@ -255,6 +255,8 @@ const fitX = (p, x, y) => (p.who === 'sera' ? x * squeeze(y) : x);
 /* Sera'nın hilali; ucu yukarı bakar. */
 export function moon(c, x, y, k, color) { c.save(); c.translate(x, y); c.scale(k, k); c.rotate(-0.25); form(c, 'M0.6,-4.6 Q-4.8,-4.4 -4.8,0 Q-4.6,4.4 0,4.8 Q3.4,4.6 4.6,1.4 Q1.4,2.6 -0.6,0.4 Q-2,-2.4 0.6,-4.6 Z', color, 'celik', EDGE, 1.1); disc(c, 2, -1.4, 0.9, '#ffffff', EDGE, 0.6); c.restore(); }
 /* Örtüsü ve tacı düşen ortak: giysi aynı, başı açık. */
+/* Mağaza'nın setleri var olan kalıplardan biçilir: siluet ve isabet alanı bildiğin gibidir. */
+GARB.kulGocebesi = { ...GARB.kaftan, arm: GARB.dag.arm, cloth: GARB.gece.cloth, prestij: true }; GARB.sarayMuhafizi = { ...GARB.sur, cloth: GARB.kizil.cloth, prestij: true }; GARB.ayDuellocusu = { ...GARB.kizil, arm: GARB.kaftan.arm, pad: GARB.gece.pad, cloth: GARB.gece.cloth, prestij: true };
 GARB.yuz = { ...GARB.ortulu, hair: true, face: '', helm() {} }; GARB.yenik = { ...GARB.tacli, hair: true, face: '', helm() {} };
 export const armOf = p => SLEEVE[GARB[p.robe].arm(p)], legOf = p => LEG[GARB[p.robe].leg(p)], paintFoot = FOOT;
 

@@ -21,5 +21,5 @@ export function testSave(save, { bolum = 1, kahraman = save.hikaye.seciliKarakte
     for (const id of Object.keys(COSTUMES)) s.kostum.seviye[id] = STEPS.max; s.ayna.gecti = 99;
     s.runler.acik = Object.keys(ELEMENTS); s.tilsim.acik = Object.keys(CHARMS); s.ulti.acik = Object.keys(ULTIS); for (const id of Object.keys(ULTIS)) for (const k of ['altin', 'kirik']) s.ulti[k][id] = RANK[k].max;
   }
-  return openSave(s).save;
+  delete s.sicil; return openSave(s).save; // sicil ve başarımlar istenen bölüme göre yeniden türer
 }

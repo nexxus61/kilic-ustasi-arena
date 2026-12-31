@@ -3,7 +3,7 @@
  * karışır; sahneleri, bantları, konuşmaları ve sesleri tek dokunuşla oynatır. Hesap atlas/admin.js'te, görünüş shell/atlas-admin.js'tedir.
  * Yalnızca bu cihazdaki kayda dokunur: v2'nin sunucuya yazdığı hiçbir şey yoktur. İlk değişiklikten önce asıl kaydın yedeği kendiliğinden alınır.
  * ==========================================================================*/
-import { ENDING_IDS, GOLD_CAP, HABIT_IDS, HAZARD_LIST, LEVERS, PROFILES, SPOTS, WAVES, after, before, bossIn, bottom, ceiling, chargePassive, clearHabits, createShelf, createVault, dropRun, exportText, fillUlti, flagsOf, freshMeddling, grant, healUp, jump, maxAll, plantStone, profile, pull, readImport, rename, retrain, setBossLife, setCap, setEnding, setGate, setHabit, setLobby, setPurse, setSeen, smashStone, strip, swapHero, toWave } from './atlas/admin.js';
+import { ENDING_IDS, GOLD_CAP, HABIT_IDS, HAZARD_LIST, LEVERS, PROFILES, SPOTS, WAVES, after, before, bossIn, bottom, ceiling, chargePassive, clearHabits, createShelf, createVault, dropRun, exportText, fillUlti, flagsOf, freshMeddling, grant, healUp, jump, maxAll, plantStone, profile, pull, readImport, rename, retrain, setBossLife, setCap, setEnding, setGate, setHabit, setLobby, setPurse, setSeen, smashStone, strip, swapHero, toWave, tweak } from './atlas/admin.js';
 import { HABITS, habitsOf } from './core/dna.js';
 import { formatBig } from './core/big.js';
 import { endlessOpen } from './core/endless.js';
@@ -20,17 +20,22 @@ import { createShow } from './atlas-show.js';
 import { AMBIENCES } from './shell/ambience.js';
 import { SCENE_SFX } from './shell/scene-sfx.js';
 import { ask, line, switcher, toast, keyed } from './shell/ui.js';
+import { FEATS, FEAT_IDS, GROUPS, hasFeat, scoreOf, setFeat } from './core/feats.js';
+import { ADS, adLeft, resetAds } from './core/ads.js';
+import { readWrist } from './core/wrist.js';
+import { titleOf } from './core/showcase.js';
+import { keeping, setKeeping } from './fitting.js';
 import { createBanner } from './shell/speech.js';
 import { acts, block, codeBox, copyText, createAir, createDrawer, entry, fold, keys, picks, purse, rows, saveFile, slider, stepper, tale } from './shell/atlas-admin.js';
 
-const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sonsuz', 'Çağ ve Çember'], ['sahne', 'Sahne'], ['gorsel', 'Görsel'], ['hikaye', 'Hikâye']];
+const TABS = [['kayit', 'Kayıt'], ['kahraman', 'Kahraman'], ['yol', 'Yol'], ['guc', 'Güç'], ['savas', 'Savaş'], ['sonsuz', 'Çağ ve Çember'], ['sicil', 'Sicil ve Mağaza'], ['sahne', 'Sahne'], ['gorsel', 'Görsel'], ['hikaye', 'Hikâye']];
 /* Sahne düğmeleri: [ad, art arda oynayacak sahneler, sahnenin sorulduğu bölüm] */
 const REELS = [['500 • İhanet', ['ihanet500'], 500], ['501 • Sığınağın sönüşü', ['lobi501'], 501], ['750 • Giriş', ['yuzlesme750'], 750], ['750 • Kaçış', ['kacis750'], 750], ['1000 • Giriş', ['giris1000'], 1000], ['1000 • İkinci yüz', ['faz1000'], 1000], ['1000 • Karar', ['final1000'], 1000], ['1000 • Baştan sona', ['giris1000', 'faz1000', 'final1000'], 1000]];
 const at = ms => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), tr = n => n.toLocaleString('tr-TR');
 
 /* getSave(): oynanan kayıt • own(): asıl kayıt; Test Modu açıkken ondan ayrıdır • testing(): Test Modu açık mı • amend(kayıt): yerine koyar ve yazar • restore(kayıt): Test Modu'nu da kapatarak yerine koyar
  * store: { read, write } yedeğin durduğu anahtar • probe: savaşa ve sayfalara giden müdahaleler (lobby.js) • onShift(açık): çekmece açıldı veya kapandı; geri tuşu önce onu kapatır • get, ready: müzik dosyası sorma yolu (music.js ile aynı) */
-export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, director, audio, ambience, music, feel, quality, probe, onShift, get, ready, log = () => {} }) {
+export function createAdmin({ getSave, own, testing, amend, restore, store, lobby, band, director, audio, ambience, music, feel, quality, probe, onShift, get, ready, log = () => {} }) {
   const vault = createVault({ ...store, now: Date.now }), shelf = createShelf(), set = freshMeddling(), banner = createBanner(), air = createAir(banner.node), open = new Set();
   const view = { tab: 'kayit', ilk: true, tam: false, oda: 0, atla: true, evre: 50, tracks: null, guclu: true };
   const gallery = createShow({ getSave, quality, audio, onDraw: () => draw() });
@@ -172,6 +177,20 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
           acts('oz', ['+1.000 Öz', () => ring(grant(getSave(), 1e3, 0), 'Öz eklendi.')], ['+1 Milyar Öz', () => ring(grant(getSave(), 1e9, 0), 'Öz eklendi.')], ['+10 Kül Mührü', () => ring(grant(getSave(), 0, 10), 'Mühür eklendi.')])),
         block('Mühür Taşı', `Güç sırası: ${POWER_IDS.map(id => POWERS[id].ad).join(' / ')}`, rows([['Süren koşu', tell(kosu), !!kosu], ['Mühür Taşı', tell(tas), !!tas], ['En yüksek dalga', formatBig(best.sonsuzEnYuksekDalga), true], ['Sonsuz Boss', formatBig(best.sonsuzBoss), true], ['Taş çakmadan', formatBig(best.muhurTasiCakmadanEnYuksekDalga), true]]),
           acts('tas', ['Taşı Son Eşiğe Çak', () => ring(plantStone(getSave()), 'Mühür Taşı çakıldı.')], [tas ? 'Öl: Taşa Dön' : 'Öl: Sıfıra Düş', () => { if (inRing) { meddle(() => { set.kaybet = true; return true; }); return; } const next = dropRun(getSave()); ring(next, next.sonsuz.kosu ? `Taştaki ana dönüldü: ${next.sonsuz.kosu.dalga}. dalga.` : 'Taş yoktu: 1. dalga, sıfır güç.'); }, 'danger'], ['Taşı Kır', () => ring(smashStone(getSave()), 'Taş kırıldı.'), '', !tas && !kosu]))
+      ];
+    },
+    /* Karne, başarımlar, ödüllü reklam ve Mağaza provası */
+    sicil(s) {
+      const w = readWrist(s), feat = (id, on) => tweak(getSave(), x => setFeat(x, id, on)), many = on => tweak(getSave(), x => FEAT_IDS.forEach(id => setFeat(x, id, on))), band1 = id => { hide(); band.push([{ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: FEATS[id].unvan?.[1] || '' }]); }, left = ['gorev', 'ocak', 'kivilcim'];
+      return [
+        block('Bilek Karnesi', w.hazir ? `Tarz: ${w.ad}. Kaydırıcılar Kahraman sekmesinde.` : w.soz, acts('karne', ['Karneyi Aç', () => { hide(false); held = false; lobby.profile('karne'); }, 'primary'], ['Profili Aç', () => { hide(false); held = false; lobby.profile('kart'); }])),
+        block('Başarımlar ve unvanlar', `${s.sicil.acik.length} / ${FEAT_IDS.length} açık, ${scoreOf(s)} puan. Takılı unvan: ${titleOf(s)}. Açılan başarım unvanını da verir. Koşulu zaten dolmuş olan, kapatılsa da sıradaki kayıtta yeniden açılır.`,
+          acts('basarim', ['Hepsini Aç', () => apply(many(true), 'Bütün başarımlar açık.')], ['Hepsini Kapat', () => apply(many(false), 'Başarımlar kapandı.')]),
+          ...Object.entries(GROUPS).map(([g, x]) => fold(`grup-${g}`, x.ad, open.has(`grup-${g}`), on => { if (on) open.add(`grup-${g}`); else open.delete(`grup-${g}`); draw(); }, () => [keys(`b-${g}`, 'Dokun: aç veya kapat', FEAT_IDS.filter(id => FEATS[id].grup === g).map(id => [id, `${FEATS[id].ad}${FEATS[id].unvan ? ` (${FEATS[id].unvan[1]})` : ''}`]), id => { const on = !hasFeat(getSave(), id); apply(feat(id, on), `${FEATS[id].ad} ${on ? 'açıldı' : 'kapandı'}.`); }, id => hasFeat(getSave(), id))]))),
+        block('Bildirim bandı', 'Çekmece kapanır, bant 2,8 saniye görünür. Kayda bir şey yazılmaz.', acts('bant', ['Bandı Göster', () => band1('lekesiz1'), 'primary'], ['Unvanlı Bant', () => band1(FEAT_IDS.find(id => FEATS[id].unvan))], ['Üç Bant Art Arda', () => { hide(); band.push(FEAT_IDS.slice(0, 3).map(id => ({ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: '' }))); }])),
+        block('Ödüllü reklam', 'Test Modu: gerçek reklam ağı bağlı değildir.', keyed(switcher('Reklamları Kaldır Simülasyonu', 'Ödüllü düğmeler beklemeden verir; günlük haklar aynı kalır.', s.reklam.kaldir, on => apply(tweak(getSave(), x => { x.reklam.kaldir = on; }), on ? 'Reklamlar kaldırılmış sayılıyor.' : 'Reklam önizlemesi yeniden açık.')), 'r-kaldir'),
+          rows(left.map(id => [ADS[id].ad, `${adLeft(s, id)} / ${ADS[id].gunde} hak`, adLeft(s, id) > 0])), acts('reklam', ['Günlük Limitleri Sıfırla', () => apply(tweak(getSave(), resetAds), 'Günlük haklar ve ikinci şans yenilendi.')])),
+        block('Mağaza provası', 'Açıkken Canlı Önizle ile denenen iz, zırh, kılıç, tema ve çerçeve sığınakta, savaşta ve profilde de kalır. Kayda yazılmaz.', keyed(switcher('Denediğim üstümde kalsın', 'Kapatınca kendi görünüşüne dönersin.', keeping(), on => { setKeeping(on); lobby.refresh(); }), 'm-prova'), acts('magaza', ['Mağazayı Aç', () => { hide(false); held = false; lobby.market(); }, 'primary']))
       ];
     },
     sahne(s) {

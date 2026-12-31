@@ -2,6 +2,7 @@
  * duel-room.js — Ayna Düellosu sayfası: hangi kademenin açık olduğunu, ne ödediğini gösterir ve kazanılan Kırık'ı kayda işler.
  * Kademelerin kuralı core/duel.js'te, Ayna'nın aklı core/mirror.js'tedir.
  * ==========================================================================*/
+import { recordDuel } from './core/record.js';
 import { DUEL, dailyCap, dailyLeft, duelPlan, rollDuel, shardsFor, tierCount, tierOf, tierOpen, tierOpensAt, winDuel } from './core/duel.js';
 import { clockOf } from './core/day.js';
 import { SHARD_STEPS } from './core/forge.js';
@@ -52,7 +53,7 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
       setup() { const kit = geared(); return { plan: duelPlan(i, kit), kit }; },
       onResult(w, { again, leave }) {
         const s = getSave(), won = w.phase === 'won', { won: shards, first } = won ? winDuel(s, i, today()) : { won: 0, first: false }, more = won && tierOpen(s, i + 1);
-        s.ayna.kac++; mark('ayna'); persist(); log(`düello ${tierOf(i).ad} ${won ? `kazanıldı, ${shards} Kırık` : 'kaybedildi'} • ${Math.round(w.time)} sn`);
+        s.ayna.kac++; recordDuel(s, w); mark('ayna'); persist(); log(`düello ${tierOf(i).ad} ${won ? `kazanıldı, ${shards} Kırık` : 'kaybedildi'} • ${Math.round(w.time)} sn`);
         const up = more ? [`Sonraki Kademe • ${tierOf(i + 1).ad}`, () => { i++; again(); }, 'kilic'] : null, once = [won ? 'Yeniden Dövüş' : 'Yeniden Dene', again, 'yenile'], list = ['Kademeler', () => leave(open), 'ayna'];
         return {
           whisper: shards ? whisperOf(s, 'kirik_kaynak') : '', heading: won ? `${tierOf(i).ad} yenildi` : 'Ayna kazandı', record: first ? 'İlk zafer: iki kat Kırık.' : '', gains: shards ? [{ ico: 'kirik', value: shards, label: 'Kırık' }] : [], rows: [],

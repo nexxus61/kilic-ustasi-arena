@@ -177,7 +177,7 @@ rün için 10 ve Ustalık için 6 puan) öneridir. Rünlerin kendi ustalığı y
 
 ## Savaş DNA'sı
 
-`core/dna.js` her bölümün sonunda dört alışkanlığı ölçer ve kayan ortalamaya katar (yeni bölümün payı beşte bir; ilk bölümler düz ortalamadır). Hepsi 0–1'dir, 0,5 nötrdür:
+`core/dna.js` her bölümün sonunda sekiz alışkanlığı ölçer ve kayan ortalamaya katar (yeni bölümün payı beşte bir; ilk bölümler düz ortalamadır). Hepsi 0–1'dir, 0,5 nötrdür:
 
 | Ölçüt | Neyi ölçer | 0 | 1 |
 |---|---|---|---|
@@ -185,10 +185,15 @@ rün için 10 ve Ustalık için 6 puan) öneridir. Rünlerin kendi ustalığı y
 | `donOrani` | Dolabilen DÖN'lerin kaçının kullanıldığı | DÖN'ü saklar | doldukça döner |
 | `mesafeTercihi` | En yakın rakibe ortalama uzaklık | dibine girer | uzak durur |
 | `ultiZamanlamasi` | Dolu ultinin bekleyişi | dolunca basar | bekletir |
+| `komboDisiplini` | Başlanan zincirlerin kaçının son vuruşa vardığı | vurup çekilir | zinciri bitirir |
+| `agresiflikBaskisi` | Dövüşün ne kadarının saldırıyla geçtiği | bekleyip karşılar | hiç durmaz |
+| `pasifUstaligi` | Kızgın Uç'un veya Akış'ın işleme sıklığı | pasifini unutur | pasifini işletir |
+| `tehlikeRefleksi` | Arena tehlikesinden sıyrılma, düşük canda kaçış, darbesiz seri | tehlikeye yakalanır | soğukkanlı sıyrılır |
 
-- **Deterministiktir:** aynı savaş hep aynı ölçümü verir. Üç saniyeden kısa bölüm ölçülmez; ulti hiç dolmadıysa o ölçüt ortalamaya katılmaz.
+- **Deterministiktir:** aynı savaş hep aynı ölçümü verir. Üç saniyeden kısa bölüm ölçülmez; yaşanmamış ölçüt (dolmayan ulti, başlanmayan zincir) ortalamaya katılmaz.
 - Ölçüm bölümün ilerlemesiyle aynı yazmada kayda girer. Yalnızca yol yazar; antrenman ve Ayna Düellosu yazmaz, Ayna'nın aklı ve gücü ondan etkilenmez.
-- **Baskın alışkanlık** nötrden en uzak olandır (`habitsOf`); 750 ve 1000 onu okur.
+- **Baskın alışkanlık** nötrden en uzak olandır (`habitsOf`); 750 birini, 1000 ikisini okur. Ağırlık en çok %50 artar: bir hamlenin seçilme payı böylece en çok 10 puan kadar kayar, uyarı ve hasar değişmez.
+- Oyuncu aynı ölçümü profilindeki Bilek Karnesi'nde görür (`core/wrist.js`).
 
 ## Kayıt: `hikaye`
 
@@ -207,7 +212,7 @@ ilkYuzlesmeGecildi  true: 750 zaferi kazanıldı
 sahne             { sahne: görüldü mü }       ihanet500: 500/501 geçişi • lobi501: sığınağın ilk dönüşümü
 sohbet            { duyulan, kalan }            söylenmiş sözler • boşta söze kalan oda
 yalnizUlti        true: Kırık Yemin'in ilk ultisi basıldı, artık adı anılır
-dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi }   hepsi 0…1, ornek: ölçülen bölüm sayısı
+dna               { ornek, atilSikligi, donOrani, mesafeTercihi, ultiZamanlamasi, komboDisiplini, agresiflikBaskisi, pasifUstaligi, tehlikeRefleksi }   hepsi 0…1, ornek: ölçülen bölüm sayısı
 ```
 
 - Şema 6 ve öncesi hikâyesiz gelir. İlerlemişse kahramansız kalamaz: kayıt saklanır, yol baştan başlar (`main.js`).

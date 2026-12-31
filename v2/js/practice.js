@@ -241,6 +241,7 @@ export const runGuise = (canvas, quality, pick) => runShow(canvas, quality, pick
 /* Vitrin: iz üç savuruş ve dönüşle, parıltı kaçış ve kritikle, amblem boş arenada görünür. */
 const LOOKS = Object.freeze({
   iz: { len: k => chain(k, 2.2), hold: three, play: [[2.6, 'don']], put: [[H, 92, 0]] },
+  vurus: { len: () => 2.4, hold: () => [0.4, 1], put: [[H, 86, 0, { hp: 1 }]] },
   parilti: { kritik: true, len: () => HIT + 1.8, play: [[HIT - 0.06, 'atil', 1, 0.12]], hold: () => [HIT + 0.1, HIT + 1.1], put: guard },
   amblem: { at: [ARENA.w / 2 - 165, ARENA.h / 2 + 10], len: () => 4, play: [[1, 'yuru', 0, 1, 0.2], [2.6, 'yuru', 0, -1, 0.2]], put: [] }
 });

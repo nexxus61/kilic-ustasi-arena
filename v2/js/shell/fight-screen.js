@@ -2,6 +2,7 @@
  * fight-screen.js — Savaşın ekranı: tuval, can çubuğu, düğmeler, rakip tanıtımı, duraklatma ve sonuç. Kuralları bilmez; verilen
  * sayıyı gösterir. Her öğe yalnızca değeri değişince güncellenir.
  * ==========================================================================*/
+import { adButton } from './ad-screen.js';
 import { app, button, coin, el, keyed, line, tool } from './ui.js';
 import { icon } from './icons.js';
 import { emblem } from './emblem.js';
@@ -106,13 +107,13 @@ export function showFight({ input, onPause, gold, short = String }) {
     resume() { if (sheet) resume?.(); },
     /* Son darbeden sonra ekran kararır; kutlama yoktur. */
     hush() { root.classList.add('hush'); },
-    /* still: kutlamasız kart • gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar */
-    result({ won, still, heading, record, gains, rows, notes, whisper, actions }) {
+    /* still: kutlamasız kart • gains: [{ ico, value, label }] • rows: [ad, değer] • actions: [metin, işlev, ikon]; ilki öne çıkar • offer: isteğe bağlı ödüllü düğme (ad-screen.js → adButton) */
+    result({ won, still, heading, record, gains, rows, notes, whisper, actions, offer }) {
       banner.hide();
       root.classList.remove('hush'); open(`end ${still ? 'still' : won ? 'won' : 'lost'}`, heading, [
         el('div', { className: 'verdict' }, icon(still ? 'kirik' : won ? 'usta' : 'kafa'), el('h2', { textContent: heading })), record && line(record, 'ver'),
         gains.length ? el('ul', { className: 'gains' }, ...gains.map(g => el('li', {}, g.ico === 'altin' ? coin(g.value) : el('b', { className: 'num' }, icon(g.ico), String(g.value)), el('small', { textContent: g.label })))) : null,
-        ...notes.map(n => n && line(n)), whisper && line(whisper, 'murmur'),
+        offer && offered(offer), ...notes.map(n => n && line(n)), whisper && line(whisper, 'murmur'),
         el('dl', { className: 'stats' }, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { className: 'val', textContent: v })]))
       ], actions.map(([text, run, ico], i) => button(text, run, i ? 'btn' : 'btn primary', ico)), true);
     },
@@ -122,3 +123,5 @@ export function showFight({ input, onPause, gold, short = String }) {
     leave() { clearTimeout(sayTimer); banner.hide(); close(); document.documentElement.classList.remove('fighting'); root.remove(); }
   };
 }
+/* Ödül alınınca düğme söner, yerine ne eklendiği yazılır. */
+function offered(o) { const said = line('', 'good'); return el('div', { className: 'offer' }, adButton({ ...o, async run() { const got = await o.run(); if (got) said.textContent = got.note; return got; } }), said); }

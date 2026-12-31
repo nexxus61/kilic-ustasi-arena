@@ -46,7 +46,7 @@ test('kahraman ve ad: kilidi yalnızca panel aşar; yol ve takım değişmez, or
   assert.equal(A.swapHero(A.rename(s, 'Sera').save, 'alaz').hikaye.oyuncuAdi, '', 'yeni ortağın adı düşer'); assert.equal(A.swapHero(freshSave(1), 'sera').hikaye.seciliKarakter, 'sera');
 });
 test('Savaş DNA\'sı: kaydırıcı bossun okuduğu değeri yazar, karşıdaki Sevgili hemen uyarlanır', () => {
-  let s = A.jump(FULL, 750); for (const id of A.HABIT_IDS) { const x = A.setHabit(s, id, 0.93); assert.equal(x.hikaye.dna[id], 0.93); assert.ok(x.hikaye.dna.ornek >= 1); steady(x); } assert.equal(A.HABIT_IDS.length, 4);
+  let s = A.jump(FULL, 750); for (const id of A.HABIT_IDS) { const x = A.setHabit(s, id, 0.93); assert.equal(x.hikaye.dna[id], 0.93); assert.ok(x.hikaye.dna.ornek >= 1); steady(x); } assert.equal(A.HABIT_IDS.length, 8);
   s = A.setHabit(s, 'atilSikligi', 0.97); const w = fightAt(s, 750), e = until(w, () => A.bossIn(w)) && A.bossIn(w), was = copy(e.cfg); assert.equal(e.cfg.aliskanlik[0].id, 'atilSikligi'); assert.ok(A.retrain(w, A.setHabit(A.clearHabits(s), 'donOrani', 0.02).hikaye.dna)); assert.equal(A.bossIn(w).cfg.aliskanlik[0].id, 'donOrani');
   for (const k of ['hp', 'dmg', 'moves', 'speed']) assert.deepEqual(copy(A.bossIn(w).cfg)[k], was[k], `${k}: yalnızca hamle tercihi değişir`); assert.equal(A.retrain(fightAt(s, 10), s.hikaye.dna), false);
 });

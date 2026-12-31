@@ -15,9 +15,9 @@ import { runTab, vowOf } from './refuge.js';
 const tr = n => n.toLocaleString('tr-TR'), secs = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const RULE = Object.fromEntries(BRANCHES.flatMap(b => MASTERY[b].kat.flat().map(r => [r.id, { ...r, branch: b }])));
 
-/* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • mark(an): sığınağa dönünce ortak bundan söz eder • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü */
+/* visit(ad, yenile, durdur): sayfayı lobiye tanıtır • mark(an): sığınağa dönünce ortak bundan söz eder • onward(kayıt): savaşa dönüş düğmesi { text, run } • onBack(): menü • ads: ödüllü düğmeler (ads-room.js) */
 const STANCE = { vur: 'savur', atil: 'gard', don: 'guc' }; // seçili hamlenin duruşu
-export function createWorkshop({ getSave, mark = () => {}, persist, audio, quality, visit, onward, onBack }) {
+export function createWorkshop({ getSave, mark = () => {}, persist, audio, quality, visit, onward, onBack, ads = null }) {
   /* ==================== DEMİRCİ ==================== */
   const cracks = s => (emberOpen(s) ? EMBER_PARTS.filter(p => !emberBlocked(s, p)).length : 0), idle = s => EMBER_PARTS.some(p => s.kirilim.kademe[p] && !s.kirilim.secim[p]);
   const ready = s => Object.keys(PARTS).filter(p => !blocked(s, p)).length + cracks(s);
@@ -29,7 +29,7 @@ export function createWorkshop({ getSave, mark = () => {}, persist, audio, quali
       const s = getSave(), d = s.demirci, kit = gearOf(s), cap = capOf(s.enBolum), back = spentOn(d), melt = shardsIn(d);
       const change = (ok, sound) => { if (!ok) return; persist(); if (sound === 'dovme') tab.act('dov'); else audio.play(sound); show(); };
       screen.show({
-        gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s),
+        gold: s.altin, embers: emberOpen(s) ? shardsLeft(s) : null, shards: s.kirik, fight: onward(s), spark: ads && { ad: 'Günlük Kırık Kıvılcımı', ne: 'Örsten sıçrayan küçük bir kırık. İsteğe bağlıdır; Kırık yine Ayna Düellosu\'ndan gelir.', offer: ads.spark(show) },
         stats: [['Can', tr(kit.hp)], ['Vuruş', kit.swing.map(c => Math.round(c.dmg)).join(' / ')], ['Kritik', `%${Math.round(kit.crit * 100)}`], ['Tam zincir', `${secs(kit.swing.reduce((t, c) => t + c.windup + c.active + c.recover, 0))} sn`]],
         weights: Object.entries(WEIGHTS).map(([id, w]) => ({ id, ad: w.ad, ne: w.ne, on: d.agirlik === id, run: () => change(setWeight(s, id), 'blok') })),
         refund: back ? { text: `Parçaları Sök (${tr(back)} altın${melt ? ` ve ${melt} Kırık` : ''} geri gelir)`, run: refund } : null,

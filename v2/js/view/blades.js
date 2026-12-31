@@ -10,19 +10,19 @@ const OWN = {
   alaz: { guard: '#c98f3c', plate: '#4a4450', grip: '#5a3022', gem: '#ff7a2c', glow: '#ff8a34', core: '#ffe2a8', stone: '#2a2230' },
   sera: { guard: '#cfdbe8', plate: '#7d8fae', grip: '#2b3a62', gem: '#5cc8e5', glow: '#7fd8ff', core: '#f2fcff', stone: '#232c44' }
 };
-/* kind: 'celik' 1–500 • 'obsidyen' 501+ • 'altin' affedişten sonra, çatlakları altınla dikili • 'muhur' mühürle dönen eski kılıç • 'calinti' 750'de karşındaki • 'ayna' • 'karanlik' taçlının elindeki */
-export const BLADES = ['celik', 'obsidyen', 'altin', 'muhur', 'calinti', 'ayna', 'karanlik'];
+/* kind: 'celik' 1–500 • 'obsidyen' 501+ • 'altin' affedişten sonra, çatlakları altınla dikili • 'muhur' mühürle dönen eski kılıç • 'calinti' 750'de karşındaki • 'ayna' • 'karanlik' taçlının elindeki • 'muhurlu' Mağaza'nın obsidyeni, içinde mor mühür */
+export const BLADES = ['celik', 'obsidyen', 'altin', 'muhur', 'calinti', 'ayna', 'karanlik', 'muhurlu'];
 const blades = new Map();
 /* look: takımın görünüşü (forge.js → kitOf) • hot: Kızgın Uç dolu, ağız akkor. Aynı istek aynı nesneyi döndürür. */
 export function bladeOf(who, look, kind = 'celik', hot = false) {
   const tier = Math.min(STEEL.length - 1, look.tier || 0), key = `${who}${tier}${look.long ? 'u' : ''}${look.wide ? 'e' : ''}${kind}${hot ? 'h' : ''}`; let b = blades.get(key);
   if (!b) {
-    const own = OWN[who] || OWN.alaz, [face, back] = STEEL[tier], over = kind === 'ayna' ? { guard: '#b9a4f0', plate: '#6a56a8', grip: '#2f2456', gem: '#ffffff', glow: '#b48cff', core: '#ffffff', stone: '#4a3a86' } : kind === 'altin' ? { glow: '#ffc64a', core: '#fff6cf', guard: '#e2b450' } : kind === 'karanlik' ? { guard: '#8a6a2c', plate: '#1d1826', glow: '#ff5a6e', core: '#ffd9c0', stone: '#17121f' } : {};
+    const own = OWN[who] || OWN.alaz, [face, back] = STEEL[tier], over = kind === 'muhurlu' ? { guard: '#6d5a96', plate: '#2e2740', grip: '#1d1728', gem: '#c9a4ff', glow: '#8f5cff', core: '#e9dcff', stone: '#15101e' } : kind === 'ayna' ? { guard: '#b9a4f0', plate: '#6a56a8', grip: '#2f2456', gem: '#ffffff', glow: '#b48cff', core: '#ffffff', stone: '#4a3a86' } : kind === 'altin' ? { glow: '#ffc64a', core: '#fff6cf', guard: '#e2b450' } : kind === 'karanlik' ? { guard: '#8a6a2c', plate: '#1d1826', glow: '#ff5a6e', core: '#ffd9c0', stone: '#17121f' } : {};
     blades.set(key, b = Object.freeze({ who: OWN[who] ? who : 'alaz', kind, hot, face, back, n: look.long ? 1.17 : 1, m: look.wide ? 1.36 : 1, rim: '#ffffff', ...own, ...over }));
   }
   return b;
 }
-const STONE = new Set(['obsidyen', 'altin', 'ayna', 'karanlik']);
+const STONE = new Set(['obsidyen', 'altin', 'ayna', 'karanlik', 'muhurlu']);
 /* Alaz: geniş, iki ağızlı, ağır uzun kılıç. Ortasındaki olukta kor damarı yürür. */
 function broad(c, b, X, Y) {
   if (STONE.has(b.kind)) {
