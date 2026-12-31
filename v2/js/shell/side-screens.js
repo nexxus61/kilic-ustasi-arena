@@ -77,7 +77,7 @@ export function showSettings({ feel, about, language, test: trial, admin, action
   page('settings', txt('sideScreens.showSettings.2'), onBack, box,
     card(txt('sideScreens.showSettings.dil'), tongues(language.now, language.pick), line(txt('sideScreens.showSettings.dil.2'))),
     actions.atlas && el('section', { className: 'card engine' }, icon('motor', 'ico emblem'), el('div', {}, el('h2', { textContent: txt('sideScreens.showSettings.textContent') }), line(txt('sideScreens.showSettings.3'))), keyed(button(txt('sideScreens.showSettings.4'), actions.atlas, 'btn primary', 'motor'), 'motor')),
-    admin && card(txt('sideScreens.showSettings.5'), keyed(switcher(txt('sideScreens.showSettings.6'), txt('sideScreens.showSettings.7'), admin.on, admin.flip), 'admin')),
+    admin && card(txt('sideScreens.showSettings.5'), line(txt('sideScreens.showSettings.7')), keyed(button(txt('sideScreens.showSettings.6'), admin, 'btn primary', 'ayar'), 'admin')),
     trial && testCard(trial),
     card(txt('sideScreens.showSettings.8'), sound, ambient, keyed(switcher(txt('sideScreens.showSettings.9'), txt('sideScreens.showSettings.10'), feel.shake, on => actions.set('sarsinti', on)), 'sarsinti'),
       feel.buzz === null ? null : keyed(switcher(txt('sideScreens.showSettings.11'), txt('sideScreens.showSettings.12'), feel.buzz, on => actions.set('titresim', on)), 'titresim'), el('div', { className: 'line' }, test, actions.full && keyed(button(txt('sideScreens.showSettings.13'), actions.full, 'btn small', 'tam'), 'tam'))),

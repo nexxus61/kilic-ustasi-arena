@@ -133,3 +133,8 @@ test('Admin yalnızca test sürümünde ve yalnızca yerelde: hesap yazmaz, sunu
   const core = read('js/atlas/admin.js'), hand = read('js/atlas-admin.js'), main = read('js/main.js'); assert.doesNotMatch(core, /localStorage|indexedDB|\bfetch\b|persist/); assert.doesNotMatch(hand, /localStorage|indexedDB|supabase|persist\(/); assert.match(read('js/shell/config.js'), /export const ADMIN_MODE = (true|false);/);
   assert.match(main, /if \(!ADMIN_MODE \|\| admin/); assert.match(main, /import\('\.\/atlas-admin\.js'\)/); assert.match(hand, /delete probe\.before; delete probe\.after; delete probe\.kirik/); assert.equal(Object.keys(ENDINGS).length, 4);
 });
+test('Admin Paneli ekranın kenarında durmaz: Ayarlar\'daki ve duraklatma kartındaki düğme açar', () => {
+  const drawer = read('js/shell/atlas-admin.js'), main = read('js/main.js'); assert.doesNotMatch(drawer + read('css/admin.css'), /adm-tab/); assert.match(drawer, /document\.body\.append\(box\)/);
+  assert.match(read('js/shell/side-screens.js'), /button\(txt\('sideScreens\.showSettings\.6'\), admin,/); assert.match(main, /admin: ADMIN_MODE \? openAdmin : null/); assert.doesNotMatch(main, /settings\.(get|set)\('admin'/); // eski anahtarı kapatmış cihazda da düğme çalışır
+  assert.match(read('js/shell/fight-screen.js'), /onAdmin && keyed/); assert.match(read('js/fight.js'), /onAdmin: probe\.open/); assert.match(read('js/atlas-admin.js'), /delete probe\.open/);
+});

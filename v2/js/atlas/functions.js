@@ -1446,7 +1446,7 @@ const DEFTER = Object.freeze({
     'main.startAdmin': 'ADMIN çekmecesini indirir; inmezse oyun aynen sürer.',
     'main.amend': 'Admin\'in değiştirdiği kaydı yerine koyar ve yazar.',
     'main.restore': 'Yedekteki kaydı geri koyar; Test Modu açıksa kapanır.',
-    'main.flipAdmin': 'ADMIN düğmesini açar veya her ekrandan kaldırır.',
+    'main.openAdmin': 'Ayarlar\'daki düğmeden Admin Paneli\'ni açar.',
     'main.openSettingsPage': 'Ayarlar sayfasını açar.',
     'main.startShell.remove': 'Oyunu durdurur ve v2\'nin izlerini siler.',
     'main.stop': 'Savaşı, sesi ve geri tuşunu kapatır.',

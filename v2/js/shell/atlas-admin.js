@@ -1,5 +1,5 @@
 /* ============================================================================
- * atlas-admin.js — ADMIN çekmecesinin görünüşü: her ekranın kenarında duran düğme, yandan açılan pencere ve içindeki kollar.
+ * atlas-admin.js — ADMIN çekmecesinin görünüşü: yandan açılan pencere ve içindeki kollar. Açan düğmeler Ayarlar'da ve duraklatma kartındadır.
  * Yalnızca DOM kurar; ne yapacaklarını js/ kökündeki aynı adlı dosya söyler. Pencere sayfanın dışındadır: savaşta, sahnede ve menüde aynı yerdedir.
  * ==========================================================================*/
 import { button, card, el, keyed, line, off, pickable, swap, tool } from './ui.js';
@@ -7,19 +7,17 @@ import { locale, percent, txt } from '../core/i18n.js';
 
 const text = n => n.toLocaleString(locale());
 
-/* tabs: [kimlik, ad] • onOpen(), onShut(): düğmeye, kapatmaya veya dışarıya basıldı • onTab(kimlik) */
-export function createDrawer({ tabs, onOpen, onShut, onTab }) {
-  const handle = el('button', { type: 'button', className: 'adm-tab', 'aria-label': txt('atlasAdmin.createDrawer.handle.arialabel'), 'aria-expanded': false, onclick: () => (box.hidden ? onOpen() : onShut()) }, el('span', { textContent: txt('atlasAdmin.createDrawer.handle.textContent') }));
+/* tabs: [kimlik, ad] • onShut(): kapatmaya veya dışarıya basıldı • onTab(kimlik) */
+export function createDrawer({ tabs, onShut, onTab }) {
   const head = el('h2', { textContent: txt('atlasAdmin.createDrawer.head.textContent'), tabIndex: -1 }), status = line('', 'note'), nav = el('nav', { className: 'adm-nav', 'aria-label': txt('atlasAdmin.createDrawer.nav.arialabel') }), body = el('div', { className: 'adm-body' });
   const box = el('div', { className: 'adm', hidden: true }, el('div', { className: 'adm-veil', onclick: onShut }), el('section', { className: 'adm-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': txt('atlasAdmin.createDrawer.box.arialabel') }, el('header', { className: 'adm-head' }, el('div', {}, head, status), keyed(tool('kapat', txt('atlasAdmin.createDrawer.box'), onShut), 'adm-kapat')), nav, body));
   /* Sayfanın ve savaşın tuşları çekmecenin altında kalır: kutuya yazılan harf hamle yapmaz. */
   box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); onShut(); } }; box.onkeyup = e => e.stopPropagation();
-  document.body.append(handle, box); let last = null, shown = '';
+  document.body.append(box); let last = null, shown = '';
   return {
-    open() { if (!box.hidden) return; last = document.activeElement; box.hidden = false; handle.setAttribute('aria-expanded', true); head.focus({ preventScroll: true }); },
-    close() { if (box.hidden) return; box.hidden = true; handle.setAttribute('aria-expanded', false); if (last?.isConnected) last.focus({ preventScroll: true }); },
+    open() { if (!box.hidden) return; last = document.activeElement; box.hidden = false; head.focus({ preventScroll: true }); },
+    close() { if (box.hidden) return; box.hidden = true; if (last?.isConnected) last.focus({ preventScroll: true }); },
     isOpen: () => !box.hidden,
-    hot(on) { handle.classList.toggle('hot', on); }, // açık unutulan hile düğmede yanar
     /* wide: okuma sayfası çekmeceyi genişletir */
     show(tab, state, nodes, { wide = false } = {}) {
       const top = tab === shown ? body.scrollTop : 0; shown = tab; status.textContent = state; box.classList.toggle('wide', wide);
@@ -28,7 +26,7 @@ export function createDrawer({ tabs, onOpen, onShut, onTab }) {
     },
     /* Sayfadaki bir bölüme kaydırır; verilmezse başa döner. */
     reveal(id) { const part = id && body.querySelector(`#${id}`); if (part) { part.scrollIntoView(); part.focus({ preventScroll: true }); } else body.scrollTop = 0; },
-    remove() { handle.remove(); box.remove(); }
+    remove() { box.remove(); }
   };
 }
 

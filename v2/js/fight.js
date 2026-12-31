@@ -24,7 +24,7 @@ const MAX_LAG = 0.1; // sn; sekme takılırsa savaş ileri sarmaz
  * interlude(an, bölüm): 'oda', 'esik', 'temiz' veya 'ara' (sıradaki oda gelmeden) anının sahnesi; işlev verirse savaş durur, bitince çağrılan sürdürür. İşlev (sürdür, ekran, w) alır • hushed(bölüm): bu zafer sessizdir • onEnter(bölüm): odaya girildi • stance(): tanıtım kartında dövüşen kahramanın takımı • bossOf(boss): bossun ekrandaki adı
  * wordsOf(bölüm, 'entry' | 'defeat'): bossun bandı { ad, text, ms } veya null • oathOf(ulti, basıldı mı): ultinin yemini, söylenmeyecekse null
  * onResult(w, { again, leave, rise }): { heading, record, gains, rows, news, whisper, note, actions } • onLeave(): ekran kapandı
- * probe: { before(w), after(w) } v2 Admin'in deneme müdahalesi, her adımın iki yanında; boşken savaş kendi başınadır */
+ * probe: { before(w), after(w) } v2 Admin'in deneme müdahalesi, her adımın iki yanında; boşken savaş kendi başınadır • probe.open(): paneli açar, varsa duraklatma kartında düğmesi durur */
 const HUSHES = new Set(['tehlike_sondu', 'temiz', 'oda', 'yenilgi', 'kacis', 'faz']); // tehlikenin adı bunlardan sonrasına kalmaz
 export function startFight({ title, setup, gold = null, lessons = {}, known, onMeet, onBegin = () => {}, onRoom = () => {}, onPause = () => {}, onLost = () => {}, onEnter = () => {}, interlude = () => null, hushed = () => false, stance, bossOf = chief => chief?.ad || '', wordsOf = () => null, oathOf = () => null, probe = {}, onResult, onLeave, input, audio, ambience = NO_AMBIENCE, quality, feel }) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,7 +137,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
     halt(); paused = true; ambience.hold(true); input.clear(true); onPause(w);
     const road = !!w.act || !!w.plan.sonsuz;
     screen.paused({
-      title: title(), note: road ? txt('fight.startFight.pause.note', { a: w.act ? 'odaya' : 'dalgaya' }) : '', onResume: resume, onRestart: road ? null : again, onLeave: () => leave(),
+      title: title(), note: road ? txt('fight.startFight.pause.note', { a: w.act ? 'odaya' : 'dalgaya' }) : '', onResume: resume, onRestart: road ? null : again, onLeave: () => leave(), onAdmin: probe.open,
       feel: [{ k: 'ses', on: feel.on('ses'), icons: ['ses', 'sessiz'], label: txt('fight.feel.0.label'), flip: on => feel.set('ses', on) }, { k: 'ortam', on: feel.on('ortam'), icons: ['ortam', 'ortamsiz'], label: txt('fight.feel.1.label'), flip: on => feel.set('ortam', on) }, { k: 'sarsinti', on: feel.on('sarsinti'), icons: ['sarsinti', 'duragan'], label: txt('fight.feel.2.label'), flip: on => feel.set('sarsinti', on) }]
     });
     layout();
