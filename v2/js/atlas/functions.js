@@ -418,6 +418,9 @@ export const BOOK = Object.freeze({
     'daily.whole': 'Bozuk sayıyı sıfırla sınır arasına çeker.',
     'daily.cleanDaily': 'Kayıttaki görev defterini onarır.'
   } },
+  'core/goods.js': { ad: 'Mağaza rafı', ico: 'magaza', ne: 'Dört kozmetik ve reklamsız ürün, Online kapısının kilidi. Satış yoktur, kayda yazmaz.', islev: {
+    'goods.onlineOpen': '100. bölüm geçildi mi? Online düğmesinin kilidi buna bakar.'
+  } },
   'core/showcase.js': { ad: 'Vitrin', ico: 'vitrin', ne: 'Dört raf görünüş ve nasıl açıldıkları. Güç vermez.', islev: {
     'showcase.shelf': 'Bir rafın parçalarını değişmez hâle getirir.',
     'showcase.first': 'Rafın baştan senin olan ilk parçası.',
@@ -701,7 +704,16 @@ export const BOOK = Object.freeze({
   'view/actor.js': { ad: 'Oyuncular', ico: 'kafa', ne: 'Hikâyede ve sığınakta kişilerin tavırları: çekiç vurur, düşünür, kılıç çevirir.', islev: {
     'actor.planted': 'Yere saplı kılıcı çizer; ucu taşın içinde kalır.',
     'actor.swing': 'Eldeki aleti veya çekici ele oturtur.',
+    'actor.grip': 'Kılıç tutan eli bedenin yanında bir yere koyar.',
+    'actor.free': 'Serbest elin yerini söyler.',
+    'actor.bladeLen': 'Kılıcın kabzadan ucuna boyunu verir.',
+    'actor.slant': 'Sırttaki kılıcı, ucu yere değmeyecek kadar eğer.',
+    'actor.wheel': 'Çevrilen kılıcın görünen boyu: ucu ne tepeye ne yere taşar.',
+    'actor.rahat': 'İki kolu yanında, kılıcı sırtında bekler.',
+    'actor.dur': 'Kılıcını yanında tutarak durur.',
     'actor.omuz': 'Kılıcı omzunda, yola bakar.',
+    'actor.sirt': 'Kılıcını arkasında alçakta tutar.',
+    'actor.dik': 'Kılıcını yanında dik tutar.',
     'actor.gard': 'Savaşa hazır duruş.',
     'actor.sapla': 'Kılıcı yere saplar, iki elini kabzaya koyar.',
     'actor.ates': 'Ateşe eğilir, elini sıcağa uzatır, arada başını kaldırır.',
@@ -719,6 +731,9 @@ export const BOOK = Object.freeze({
     'actor.uzat': 'Elini uzatır.',
     'actor.tut': 'Sahnenin istediği açıda durur.',
     'actor.play': 'Kişiyi o tavırla oynatır; elinin yerini geri söyler.',
+    'actor.extentOf': 'Kişinin başından kılıcının ucuna kapladığı yeri ölçer; kadraj buna göre denetlenir.',
+    'actor.add': 'Ölçüye bir nokta katar.',
+    'actor.put': 'Bir parçanın köşelerini ölçüye katar.',
     'actor.inkOf': 'Çevrilen kılıcın izine renk seçer.',
     'actor.arcs': 'Çevrilen kılıcın ardındaki ışık.',
     'actor.handOf': 'Elin sahnedeki yeri: kılıç, kıvılcım ve ışık oraya konur.'
@@ -816,6 +831,8 @@ export const BOOK = Object.freeze({
     'rig.figure': 'Bedeni katman katman dizer: kumaş, bacaklar, gövde, omuzluk, baş, kol, silah.',
     'rig.cloth': 'Kumaşı doğru katmanda çizer.',
     'rig.main': 'Silahlı kolu ve silahı çizer.',
+    'rig.steel': 'Eldeki silahı çizer.',
+    'rig.slung': 'Sırtta asılı silahı çizer.',
     'rig.spare': 'Öteki kolu ve taşıdığını çizer.',
     'rig.left': 'Sol omuzluk ile kolun sırasını seçer.',
     'rig.reach': 'Omuzdan ele uzanan iki kemikli kol.',
@@ -899,7 +916,8 @@ export const BOOK = Object.freeze({
     'wisps.shatter': 'Ayna\'nın bedeninden kopan kırıklar.'
   } },
   'view/portraits.js': { ad: 'Portreler', ico: 'kostum', ne: 'Seçim ekranında duran Alaz ile Sera.', islev: {
-    'portraits.bakePortrait': 'Kahramanın büyük portresini bir kez görüntüye çevirir.'
+    'portraits.createPortrait': 'Seçim kartındaki kahramanı kurar: kendi zırhı, kılıcı ve duruşu.',
+    'portraits.draw': 'Kahramanı ve ardında parlayan simgesini kartın boyuna göre canlı çizer.'
   } },
   'view/warnings.js': { ad: 'Uyarılar', ico: 'uyari', ne: 'Darbenin ineceği yer. Vurulan alanın aynısı çizilir.', islev: {
     'warnings.trace': 'Saldırı alanının kenarını çizer.',
@@ -1095,6 +1113,7 @@ export const BOOK = Object.freeze({
     'sanctuary.act': 'Sahneye bir iş yaptırır: döv, savur veya parla.',
     'sanctuary.busy': 'Çekiç, gösteri veya geçiş sürüyor mu? Sürüyorsa tam hızda çizilir.',
     'sanctuary.head': 'Konuşanın başı ekranda nerede? Balon oraya konur.',
+    'sanctuary.framing': 'Kişilerin son karede kapladığı yer ile sahnenin çerçevesi; taşma testte buradan yakalanır.',
     'sanctuary.release': 'Kapanan sahnenin belleğini bırakır.',
     'sanctuary.tracing': 'Seçtiğin izin renklerini fırçaya çevirir.'
   } },
@@ -1420,7 +1439,16 @@ export const BOOK = Object.freeze({
     'refuge.runTab.stop': 'Sayfa kapanınca sahneyi veya gösterimi durdurur.',
     'refuge.show': 'Sahne ile savaş gösterimi arasında geçer.',
     'refuge.runTab.act': 'Sekmedeki işi sahneye iletir: döv, savur, parla.',
-    'refuge.heroFace': 'Seçim kartının portresini hazırlar.'
+    'refuge.heroFace': 'Seçim kartındaki canlı kahramanı kurar; sayfa kapanınca durur.',
+    'refuge.paint': 'Seçim kartının sıradaki karesini çizdirir.'
+  } },
+  'market.js': { ad: 'Mağaza\'nın aklı', ico: 'magaza', ne: 'Mağaza sayfası ve Online düğmesi. İkisi de şimdilik yalnızca bilgi verir.', islev: {
+    'market.createMarket': 'Mağaza ile Online düğmesini menüye bağlar.',
+    'market.open': 'Mağaza sayfasını açar.',
+    'market.show': 'Rafı ve "Şu An Etkin Değil" rozetini yazar.',
+    'market.show.run': 'Karta dokununca özelliğin henüz etkin olmadığını söyler; ödeme başlatmaz.',
+    'market.online': 'Online düğmesini kayda göre kilitli veya "Yakında" yapar.',
+    'market.createMarket.online.run': 'Kilitliyken kısa mesaj, açıkken bilgi penceresi gösterir.'
   } },
   'showroom.js': { ad: 'Vitrin\'in aklı', ico: 'vitrin', ne: 'Rafları ekrana anlatır, alınanı kayda yazar.', islev: {
     'showroom.tr': 'Sayıyı Türkçe yazar.',
@@ -1534,6 +1562,7 @@ export const BOOK = Object.freeze({
     'scene-screen.end': 'Sahneyi kapatır ve bir kez haber verir.',
     'scene-screen.skip': 'Sahneyi atlar; atlanan da görülmüş sayılır.',
     'scene-screen.showOpening': 'Açılış ekranını kurar: önce söz, sonra seçim.',
+    'scene-screen.keeperOf': 'Kahramanın kartı: canlı hâli, adı, stili ve tek sözü.',
     'scene-screen.choose': 'Karanlıktan seçim kartlarına geçer.',
     'scene-screen.judge': 'Adı denetler; engel varken düğme kapalı kalır.',
     'scene-screen.pick': 'Kahraman kartını seçer.',
@@ -1565,7 +1594,8 @@ export const BOOK = Object.freeze({
     'home-screen.refuge': 'Sığınağın hâlini ekran okuyucuya söyler.',
     'home-screen.inset': 'Kahraman başlıkla menünün arasında dursun diye boş yeri ölçer.',
     'home-screen.sound': 'Ses düğmesinin ikonunu değiştirir.',
-    'home-screen.show': 'Altını, perdeyi ve dört kapıyı yeniler.'
+    'home-screen.gate': 'Mağaza ve Online düğmesi; etkin olmasa da basılır, nedenini söyler.',
+    'home-screen.show': 'Altını, perdeyi ve kapıları yeniler.'
   } },
   'shell/road-screen.js': { ad: 'Bölümler ekranı', ico: 'yol', ne: 'On çağ, her birinde on perde.', islev: {
     'road-screen.showRoad': 'Bölümler sayfasını çizer.',
@@ -1619,6 +1649,11 @@ export const BOOK = Object.freeze({
     'quest-screen.showQuests': 'Günlük Görevler sayfasını kurar.',
     'quest-screen.show': 'Özeti, üç görevi ve primi ekrana koyar.',
     'quest-screen.quest': 'Tek görevin satırı: işi, ilerlemesi ve ödülü.'
+  } },
+  'shell/store-screen.js': { ad: 'Mağaza ekranı', ico: 'magaza', ne: 'Dört özellik kartı ve sönük satın alma düğmeleri.', islev: {
+    'store-screen.showStore': 'Mağaza sayfasını kurar.',
+    'store-screen.show': 'Rozeti ve kartları çizer.',
+    'store-screen.ware': 'Tek özellik kartı: simgesi, sözü, örnekleri ve sönük düğmesi.'
   } },
   'shell/showcase-screen.js': { ad: 'Vitrin ekranı', ico: 'vitrin', ne: 'Canlı önizleme, dört raf ve Kurucu rozeti.', islev: {
     'showcase-screen.founder': 'Taçlı Kurucu rozeti.',
@@ -1691,7 +1726,10 @@ export const BOOK = Object.freeze({
     'ui.vista': 'Sayfanın üstünde duran canlı sahne.',
     'ui.loadStyle': 'Bir sayfanın biçim dosyasını ilk açılışta indirir.',
     'ui.toast': 'Altta beliren kısa bildirim.',
+    'ui.popup': 'Açılan pencerenin ortak kalıbı.',
+    'ui.windowed': 'Cihaz bu pencereyi destekliyor mu?',
     'ui.ask': 'Onay penceresi.',
+    'ui.tell': 'Yalnızca bilgi veren, tek düğmeli pencere.',
     'ui.asking': 'Şu an onay bekleniyor mu?'
   } },
   'shell/icons.js': { ad: 'İkonlar', ico: 'dugme', ne: 'Oyunun kendi ikonları.', islev: {

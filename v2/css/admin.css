@@ -39,8 +39,8 @@ body:has(.adm:not([hidden])) #toast { top: auto; bottom: calc(18px + var(--pb));
 @media (max-height: 700px) { .adm-stage canvas { height: 220px; } } @media (max-height: 480px) { .adm-stage canvas { height: 168px; } }
 
 /* Hikâye */
-.adm-tale { width: min(100%, 660px); margin-inline: auto; display: grid; gap: 22px; padding: 4px 4px 0; scroll-margin-top: 14px; font-size: 17px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
-.adm-tale header { display: grid; gap: 2px; } .adm-body .adm-tale h2 { font-size: 28px; line-height: 1.15; } .adm-tale h3 { font: 700 19px/1.25 var(--title); color: var(--gold-hi); }
-.adm-tale section { display: grid; gap: 7px; } .adm-tale section > small { margin-top: -5px; } .adm-tale .tale-age { padding-top: 16px; border-top: 1.5px solid var(--trim); } .adm-tale .tale-age h3 { font-size: 23px; }
-.adm-tale .tale-line b { display: block; font: 700 15px/1.3 var(--title); color: #b9aec4; } .adm-tale .tale-line.oyuncu b { color: var(--gold); } .adm-tale .tale-line.ortak b { color: #a9d6e6; } .adm-tale .tale-line.boss b { color: #e09a8c; }
-.adm-tale .tale-line.anlatici { color: #cdc3d6; font-style: italic; } .adm-tale .tale-line.baslik { font: 700 19px/1.35 var(--title); color: var(--text); } .adm-tale hr { width: 44px; margin: 4px 0; border: 0; border-top: 1.5px solid var(--rim); }
+.adm-tale { width: min(100%, 680px); margin-inline: auto; display: grid; gap: 34px; padding: 4px 4px 0; font-size: 17px; line-height: 1.6; user-select: text; -webkit-user-select: text; }
+.adm-tale section { display: grid; gap: 10px; scroll-margin-top: 10px; outline: 0; } .adm-tale section + section { padding-top: 26px; border-top: 1.5px solid var(--trim); } .adm-tale header { display: grid; gap: 2px; }
+.adm-body .adm-tale h2 { font-size: 28px; line-height: 1.15; color: var(--gold-hi); } .adm-tale h3 { margin-top: 8px; font: 700 20px/1.25 var(--title); color: var(--text); } .adm-tale p, .adm-tale dd { color: #ddd3e2; text-wrap: pretty; }
+.adm-tale dl { display: grid; gap: 10px; margin: 0; } .adm-tale dt { font: 700 17px/1.35 var(--title); color: var(--gold); } .adm-tale dd { margin: 1px 0 0; }
+.adm-tale blockquote { margin: 2px 0; padding: 10px 14px; background: #1c1523; border: 1.5px solid var(--rim); } .adm-tale blockquote b { font: 700 15px/1.3 var(--title); color: #a9d6e6; } .adm-tale blockquote p { font-style: italic; }

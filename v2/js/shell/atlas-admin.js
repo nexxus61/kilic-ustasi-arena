@@ -19,12 +19,14 @@ export function createDrawer({ tabs, onOpen, onShut, onTab }) {
     close() { if (box.hidden) return; box.hidden = true; handle.setAttribute('aria-expanded', false); if (last?.isConnected) last.focus({ preventScroll: true }); },
     isOpen: () => !box.hidden,
     hot(on) { handle.classList.toggle('hot', on); }, // açık unutulan hile düğmede yanar
-    /* top: yeni bir bölüm açıldı, okumaya başından başlansın • wide: okuma sayfası çekmeceyi genişletir */
-    show(tab, state, nodes, { top: fresh = false, wide = false } = {}) {
+    /* wide: okuma sayfası çekmeceyi genişletir */
+    show(tab, state, nodes, { wide = false } = {}) {
       const top = tab === shown ? body.scrollTop : 0; shown = tab; status.textContent = state; box.classList.toggle('wide', wide);
-      swap(nav, ...tabs.map(([id, ad]) => pickable(button(ad, () => onTab(id), 'seg'), id === tab, `adm-${id}`))); swap(body, ...nodes); body.scrollTop = top; if (fresh) body.querySelector('.adm-tale')?.scrollIntoView();
+      swap(nav, ...tabs.map(([id, ad]) => pickable(button(ad, () => onTab(id), 'seg'), id === tab, `adm-${id}`))); swap(body, ...nodes); body.scrollTop = top;
       if (!box.contains(document.activeElement) && !box.hidden) head.focus({ preventScroll: true });
     },
+    /* Sayfadaki bir bölüme kaydırır; verilmezse başa döner. */
+    reveal(id) { const part = id && body.querySelector(`#${id}`); if (part) { part.scrollIntoView(); part.focus({ preventScroll: true }); } else body.scrollTop = 0; },
     remove() { handle.remove(); box.remove(); }
   };
 }
@@ -60,9 +62,9 @@ export function fold(k, title, open, onToggle, body) { const d = el('details', {
 export const rows = list => el('ul', { className: 'adm-rows' }, ...list.map(([ad, state, good]) => el('li', { className: good ? 'good' : '' }, el('span', { textContent: ad }), el('b', { textContent: state }))));
 
 /* ==================== HİKÂYE VE SAHNE ==================== */
-/* Hikâyenin bir bölümü. chapter: atlas-book.js'in verdiği; satırdaki null iki konuşmanın arasıdır */
-export const tale = ({ ad, alt, parca }) => el('article', { className: 'adm-tale' }, el('header', {}, el('small', { textContent: alt }), el('h2', { textContent: ad })), ...parca.map(p => el('section', { className: p.kapi ? 'tale-age' : '' }, el('h3', { textContent: p.ad }), p.alt && el('small', { textContent: p.alt }),
-  ...p.satir.map(x => (x ? el('p', { className: `tale-line ${x.kim}` }, x.ad && el('b', { textContent: x.ad }), x.text) : el('hr'))))));
+/* Kanon özeti. chapters: atlas-admin.js'in verdiği KANON; metindeki dizi alıntı, nesne madde listesidir */
+const told = x => (typeof x === 'string' ? el('p', { textContent: x }) : Array.isArray(x) ? el('blockquote', {}, el('b', { textContent: x[0] }), el('p', { textContent: `“${x[1]}”` })) : el('dl', {}, ...Object.entries(x).map(([ad, t]) => el('div', {}, el('dt', { textContent: ad }), el('dd', { textContent: t })))));
+export const tale = chapters => el('article', { className: 'adm-tale' }, ...chapters.map(c => el('section', { id: `kanon-${c.id}`, tabIndex: -1 }, el('header', {}, el('small', { textContent: c.alt }), el('h2', { textContent: c.ad })), ...c.parca.flatMap(p => [el('h3', { textContent: p.ad }), ...p.metin.map(told)]))));
 /* Canlı sahne: tuval ve altında neyin göründüğü. Tuval çekmecenin başında durur, düğmeler altından kayar. */
 export function createStage(label) { const canvas = el('canvas', { role: 'img', 'aria-label': label }), caption = line('', 'note'); return { canvas, node: el('div', { className: 'adm-stage' }, canvas, caption), tell(t) { caption.textContent = t; } }; }
 

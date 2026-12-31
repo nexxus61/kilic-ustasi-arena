@@ -90,7 +90,7 @@ test('tablet belleği: zemin önbelleği ve tuval 8 milyon pikseli aşmaz, küç
 });
 test('dar düzen: Motor Odası\'nın biçimi açılışta inmez; on kapılı menü iki eşit sıradır; hiçbir dokunma hedefi 44 pikselin altında yazılmaz', () => {
   assert.doesNotMatch(read('index.html'), /atlas\.css/); assert.match(read('js/main.js'), /loadStyle\('\.\/css\/atlas\.css'\)/); const menu = read('css/menu.css');
-  assert.doesNotMatch(menu, /\.door:nth-child\(6\) \{/); assert.equal(menu.match(/\.door:nth-child\(6\):nth-last-child\(4\)/g).length, 2); assert.match(menu, /\.road \.act-detail \{[^}]*top: calc\(84px \+ var\(--pt\)\)/);
+  assert.doesNotMatch(menu, /\.door:nth-child\(6\) \{/); const wide = menu.match(/\.doors \{ grid-template-columns: repeat\(10,/g).length; assert.equal(wide, 3); assert.equal(menu.match(/\.door:nth-child\(6\):nth-last-child\(4\) \{ grid-column: 2 \/ span 2; \}/g).length, wide, 'dokuz kapıda ikinci sıra ortalanır'); assert.match(menu, /\.road \.act-detail \{[^}]*top: calc\(84px \+ var\(--pt\)\)/);
   for (const f of ['shell', 'menu', 'fight', 'atlas', 'admin']) for (const m of read(`css/${f}.css`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.(btn|seg|tool|take|quest-strip|door|where|act-row|trial|nudge)(?![\w-])[^ ]*$/.test(m[1].trim())) for (const [, n] of m[2].matchAll(/min-height: (\d+)px/g)) assert.ok(+n >= 44, `${f}: ${m[1].trim()} ${n}`);
 });
 test('ilk perde her odada en çok bir yeni rakip tanıtır: iki kart arka arkaya gelmez', () => {

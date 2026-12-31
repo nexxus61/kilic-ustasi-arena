@@ -13,7 +13,7 @@ const TABLES = ['SOUND', 'ON', 'DEMOS', 'MEET', 'PARTS', 'MASTERY', 'IDLE', 'SHO
 /* Kural tabloları: her satırı bir kuraldır ve ağda yer alır; kuralın dinlediği olaylar o satırın parçası sayılır. */
 const RULE_TABLES = ['HOOKS'];
 /* Nesne üzerinden çağrılan işlevler hangi dosyada? Her dosyada aynı adla anılırlar; `screen` bunlardan değildir, çağıranın kapsamından bulunur (screenOf). */
-const HANDLES = { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', director: 'director', music: 'music', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings', mirror: 'duel-room', closet: 'wardrobe', quests: 'quests', vitrine: 'showroom'
+const HANDLES = { audio: 'audio', quality: 'quality', feel: 'feel', input: 'input', store: 'store', settings: 'store', log: 'store', scene: 'scene', fx: 'effects', camera: 'camera', director: 'director', music: 'music', lobby: 'lobby', shop: 'workshop', arms: 'arsenal', back: 'back', home: 'home-screen', road: 'road-screen', panel: 'settings', mirror: 'duel-room', closet: 'wardrobe', quests: 'quests', vitrine: 'showroom', market: 'market'
 };
 const SHORT = 60; // bundan kısa iç ok işlevi, işlev sayılmaz
 const WORDS = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'new', 'of', 'in', 'super', 'do', 'else']);

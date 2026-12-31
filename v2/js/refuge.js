@@ -9,7 +9,7 @@ import { oathOf } from './core/fighter-kits.js';
 import { garbOf } from './core/showcase.js';
 import { lobbyText } from './lines.js';
 import { createSanctuary } from './view/sanctuary.js';
-import { bakePortrait } from './view/portraits.js';
+import { createPortrait } from './view/portraits.js';
 import { emblemArt } from './shell/emblem.js';
 import { calm, edition } from './practice.js';
 
@@ -48,5 +48,12 @@ export function runTab(canvas, quality, { getSave, more, demo = null, flip = () 
   live(); show(false);
   return { stop, act(id) { if (room) room.act(id); else if (id === 'dov') onHit?.(); }, renew: () => room?.renew(), demo: show };
 }
-/* Seçim kartındaki portre */
-export const heroFace = who => bakePortrait(who, 3);
+/* Seçim kartındaki canlı önizleme; run() sayfaya konunca başlatır, sayfadan kalkınca kendiliğinden durur. emblem: ardında parlayan simge */
+export function heroFace(who, emblem, quality) {
+  const canvas = document.createElement('canvas'), man = createPortrait(who), still = calm(); let raf = 0, last = 0, picked = false;
+  function paint(ms) {
+    if (!canvas.isConnected) { raf = 0; return; } raf = requestAnimationFrame(paint); if (last && ms - last < 1000 / quality.profile().menuFps - 4) return; last = ms; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    const ratio = quality.pixelRatio(w, h, window.devicePixelRatio || 1); man.draw(canvas, emblemArt(emblem), Math.round(w * ratio), Math.round(h * ratio), ms / 1000, still, picked);
+  }
+  return { canvas, run() { if (!raf) raf = requestAnimationFrame(paint); }, pick(on) { picked = on; } };
+}

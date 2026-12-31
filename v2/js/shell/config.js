@@ -2,7 +2,7 @@
  * config.js — v2 kabuğunun sabitleri: sürüm, depolama adları ve salt okunur rol denetiminin adresi.
  * Hiçbir modülü import etmez.
  * ==========================================================================*/
-export const V2_VERSION = '2.16.0';
+export const V2_VERSION = '2.17.0';
 export const ADMIN_MODE = true; // ADMIN çekmecesi yalnızca bu test sürümündedir; oyuncuya açılan sürümde false olur
 
 /* Bu kökende başka oyunların da verisi var: v2'nin yazdığı ve sildiği her ad bu öneklerle başlar. */

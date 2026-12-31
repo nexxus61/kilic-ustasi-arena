@@ -27,8 +27,8 @@ export const memoryOf = (s, id) => told(ANILAR.find(x => x.ani === id && mine(s,
 export const unveiled = (s, n) => !!s.hikaye.seciliKarakter && s.hikaye.sahne.ihanet500 && !s.hikaye.kopru && (n === THRONE || s.hikaye.sahne.yuzlesme750);
 export const bossName = (s, chief) => (chief?.sevgili && unveiled(s, chief.no) ? `${chief.no === THRONE ? 'Taçlı ' : ''}${namesOf(s).sevgili}` : chief?.ad || '');
 
-/* director: director.js • visit: menü sayfası açar (lobby.js) */
-export function createScenes({ getSave, persist, audio, director, visit, log = () => {} }) {
+/* director: director.js • quality: seçim ekranının canlı görselleri • visit: menü sayfası açar (lobby.js) */
+export function createScenes({ getSave, persist, audio, director, visit, quality, log = () => {} }) {
   let tale = null, put = null; // tale: açık sözlü ekran • put: finali bu oturumda erteleyen kayıt; menü ona bir daha kendiliğinden sormaz
   const active = () => !!tale || director.active();
   function play(id, title, rows, then) {
@@ -64,7 +64,7 @@ export function createScenes({ getSave, persist, audio, director, visit, log = (
   function choose(then) {
     visit(() => { if (getSave().hikaye.seciliKarakter) then(); }, null, false); // başka sekmede yemin edildiyse burada yeniden sorulmaz
     showOpening({
-      prologue: PROLOGUE, ...CHOICE, heroes: heroCards().map(h => ({ ...h, face: heroFace(h.id) })), most: NAME.max, onPick: () => audio.play('dokun'),
+      prologue: PROLOGUE, ...CHOICE, heroes: heroCards().map(h => ({ ...h, face: heroFace(h.id, h.emblem, quality) })), most: NAME.max, onPick: () => audio.play('dokun'),
       check: (id, typed) => (nameClash(id, typed) ? clashText(id) : typed.trim() && !cleanName(typed) ? `Ad en az ${NAME.min} harf olmalı.` : ''),
       onStart(id, typed) { if (!chooseHero(getSave(), id, typed)) return; seen('acilis'); log(`kahraman: ${id}`); audio.play('ulti_hazir'); then(); }
     });

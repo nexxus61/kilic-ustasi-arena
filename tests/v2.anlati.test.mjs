@@ -16,10 +16,10 @@ const at = (n, hero = 'alaz', son = '') => testSave(freshSave(1), { bolum: n, ka
 const clean = (t, why) => { assert.ok(typeof t === 'string' && t.trim(), why); assert.doesNotMatch(t, /[{}<>]|undefined|null/, `${why}: ${t}`); };
 
 /* ==================== PAKET ==================== */
-test('paket.js, JSON dosyalarından üretilenle bire bir aynıdır; oyunda yalnızca lines.js, Admin\'de hikâye kitabı okur', () => {
+test('paket.js, JSON dosyalarından üretilenle bire bir aynıdır; onu yalnızca lines.js okur', () => {
   assert.equal(read('data/story/paket.js'), packText());
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  assert.deepEqual(walk('js/').filter(f => /paket\.js'/.test(read(f))), ['js/atlas-book.js', 'js/lines.js']);
+  assert.deepEqual(walk('js/').filter(f => /paket\.js'/.test(read(f))), ['js/lines.js']);
 });
 test('beş simge optimize WebP dosyasıdır; ekran onlara yalnızca shell/emblem.js ile ulaşır', () => {
   const files = readdirSync(new URL('assets/emblems/', v2)); assert.deepEqual(files.sort(), Object.values(EMBLEMS).map(x => `${x}.webp`).sort());

@@ -21,6 +21,7 @@ import { createDuelRoom } from './duel-room.js';
 import { createWardrobe } from './wardrobe.js';
 import { createQuests } from './quests.js';
 import { createShowroom } from './showroom.js';
+import { createMarket } from './market.js';
 import { styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { createScenes, bossName } from './scenes.js';
@@ -49,12 +50,13 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const mark = an => { moment = an; };
   const shop = createWorkshop({ mark, getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const vitrine = createShowroom({ getSave, persist, audio, quality, visit, onward, onBack: open });
+  const market = createMarket({ visit, onBack: open });
   const closet = createWardrobe({ mark, getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
   const quests = createQuests({ getSave, persist, audio, quality, visit, onBack: open, today: mirror.today, log });
 
   const past = createLoops({ getSave, quality, visit, onBack: open, probe, replay: id => tales.replay(id) });
-  const tales = createScenes({ getSave, persist, audio, director, visit, log });
+  const tales = createScenes({ getSave, persist, audio, director, visit, quality, log });
 
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. */
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : lastAct(s.enBolum); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
@@ -94,7 +96,8 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'vitrin', ico: 'vitrin', ad: 'Vitrin', note: vitrine.note(s), run: vitrine.open },
           ...(endingDue(s) ? [{ k: 'muhur', ico: 'kirik', ad: 'Son Mühür', note: 'Seçimin bekliyor', badge: '!', run: openSeal }] : []),
           { k: 'antrenman', ico: 'hedef', ad: 'Antrenman', note: 'Elini dene', run: openTraining }
-        ]
+        ],
+        shop: market.door(), online: market.online(s)
       });
     }
   }

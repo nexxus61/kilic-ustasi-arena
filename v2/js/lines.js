@@ -16,7 +16,7 @@ const within = (n, { minStage = 1, maxStage = 1000, stageRange: [from, to] = [mi
 const { openingAndCharacterSelect: OPEN, resetCycleModal, lostLoopsWindow, sonMuhurShelf } = UI;
 export const PROLOGUE = OPEN.prologueLines, RESET = resetCycleModal, LOOPS = lostLoopsWindow;
 export const CHOICE = Object.freeze({ title: OPEN.promptTitle, note: OPEN.promptSubtitle, name: OPEN.nameInput });
-export const heroCards = () => Object.entries(OPEN.characters).map(([id, c]) => ({ id, emblem: EMBLEMS[id], ad: c.defaultName, stil: c.title, simge: c.emblemName, ne: c.styleSummary, soz: c.flavorQuote }));
+export const heroCards = () => Object.entries(OPEN.characters).map(([id, c]) => ({ id, emblem: EMBLEMS[id], ad: c.defaultName, stil: c.title, soz: c.flavorQuote }));
 export const clashText = id => OPEN.nameInput.collisionError.replaceAll('{ORTAK}', HEROES[HEROES[id].es].ad);
 
 /* ==================== SIĞINAK ==================== */

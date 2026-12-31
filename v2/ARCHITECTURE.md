@@ -19,7 +19,8 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları | Yazıldı |
 | 11 | Kalibrasyon: tek parça tırmanış, ekonomi, Ayna, evrimleşmiş rakipler, kahraman seçimi ve sahneler | Yazıldı |
 | 12 | Admin Modu: test sürümünün her ekrandan açılan çekmecesi. Yeni kural yok | Yazıldı |
-| 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve hikâye kitabı. Yeni kural yok | Yazıldı |
+| 13 | Görünüş: eklemli çizim motoru, bütün bedenler, giysiler ve kılıçlar; her sekmede canlı Sığınak; Admin'de görsel deneme ve kanon hikâye özeti. Yeni kural yok | Yazıldı |
+| 14 | Mağaza ve Online kapısı: yalnızca arayüz ve kilit, ikisi de etkin değil. Yeni kural yok | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -50,6 +51,7 @@ js/duel-room.js Ayna Düellosu sayfası: kademe seçimi, düelloyu açma, Kırı
 js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
+js/market.js  Mağaza sayfası ve ana menüdeki Online düğmesi; ikisi de yalnızca bilgi verir
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
 js/refuge.js  canlı Sığınak: kayıttan sahnenin tarifini çıkarır, her sekmenin tuvalini çalıştırır; js/loops.js Kayıp Döngüler penceresi
@@ -61,9 +63,9 @@ js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını ba�
 js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
 js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, sahneler ve dört final, simgeler, sözler, bantlar
 js/atlas-admin.js Admin Modu: yedek, ışınlanma, bayraklar, yükseltmeler, savaşa karışma ve sahne merkezi. Oyun açıldıktan sonra arkadan iner
-js/atlas-show.js Admin'in görsel denemesi: sekmeler, dövme, kostümler, rakipler, bosslar, hamleler; js/atlas-book.js bütün hikâyenin okunacak sırası
+js/atlas-show.js Admin'in görsel denemesi: sekmeler, dövme, kostümler, rakipler, bosslar, hamleler
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
-data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir
+data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir, kanon.js Admin'in okuduğu özettir
 assets/audio/ iki özel müziğin yeri (şimdilik boş); dosya konunca kendiliğinden çalar
 ```
 
@@ -98,6 +100,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/daily.js` | Günlük Görevler: görev listesi, sayaçlar, ödül |
 | `core/day.js` | Takvim: gün yalnızca ileri gider. Düello ve görevler aynı kuralı kullanır |
 | `core/showcase.js` | Vitrin: raflar, bedel ve eşikler. Hiçbir savaş dosyası onu okumaz |
+| `core/goods.js` | Mağaza'nın rafı ve Online'ın kilidi (`onlineOpen`). Bedel ve güç alanı taşımaz |
 | `core/unlock.js` | Ortak açılma yolu: önce perde, sonra altın. Keseye giren altın da buradan geçer (`earn`) |
 | `core/gear.js` | Kayıttan savaş takımı (`gearOf`). Savaş kaydı bilmez, yalnızca takımı okur |
 | `core/testbed.js` | Test Modu'nun kaydı: gerçek kaydın istenen bölüme gelmiş kopyası. Hiçbir zaman saklanmaz |
@@ -115,14 +118,14 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/foes.js`, `chiefs.js`, `ages.js`, `arms.js` | Sekiz rakip, yüz boss, on çağın giyimi, taşıdıkları silahlar |
 | `view/figures.js`, `trails.js`, `ghosts.js`, `wisps.js`, `thrift.js` | Savaşan bedenin hamlesi, kılıç izi, gölge ve yeminin ruhu, çevresinde yaşayan süsler, Düşük seviyenin tutumlu çizimi |
 | `view/sanctuary.js`, `rooms.js`, `horizons.js` | Canlı Sığınak: her sekmenin sahnesi, duran eşya, kapının ardındaki on çağ |
-| `view/actor.js`, `hammer.js`, `veil.js`, `portraits.js` | Savaş dışında oynayan kişi, çekicin ritmi, sekme geçişi, seçim kartındaki duruş |
+| `view/actor.js`, `hammer.js`, `veil.js`, `portraits.js` | Savaş dışında oynayan kişi, çekicin ritmi, sekme geçişi, seçim kartındaki canlı duruş |
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
-| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
+| `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `store-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
 | `shell/scene-screen.js` | Çağ kapısı ve anı kartı, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sözü atlatmaz |
 | `shell/stage-screen.js` | Büyük sahnelerin katmanı: tuval, alt yazı, başlık, dört mühür kartı; "Atla" ilk izleyişte hiç kurulmaz |
 | `shell/scene-sfx.js`, `music.js` | Sahnelerin ses tarifleri; klasöre konan iki müziği bulup çalan parça |
@@ -317,6 +320,9 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 - **Kostüm deneme.** Dokunulan kostüm kaydı değiştirmeden sahnede giyilir; giysi değişince veya kuşanınca kılıç çevirme bir kez oynar (`savur`). Son Mühür rafında ışık o finalindir, seçilmeyen yol silüettir.
 - **Geçiş** 0,3 sn'dir (`veil.js`): eski sahnenin son karesi yenisinin üstünde erir. Hareketi azaltan cihazda oynamaz.
 - **Hız.** Sahne menü hızında döner; çekiç, gösteri veya geçiş sürerken tam hıza çıkar. Yeni sekme `PLACES`'e bir satır, `rooms.js`'e eşyasıyla gelir.
+- **Kimse kesilmez.** Her yerin çerçevesi (`PLACES` → `w`, `h`) kişileri başından kılıcının ucuna alır; birim testi `room.framing()` ile her sekmeyi, iki kahramanı, kısa ve uzun kılıcı ölçer. Ölçüyü `actor.js` → `extentOf` verir: tavır veya yer eklenince elle bakılmaz, test söyler.
+- **Kılıç hep görünür.** Elde olmadığında sırtta asılıdır (`SLUNG`); yalnızca Demirci'de oyuncununki örsün üstündedir.
+- **Saç tek parçadır** (`heroes.js` → `HAIR`, `NAPE`): savaş, sığınak, seçim kartı ve sahneler onu çizer. `GARB.hair` `'alt'` ise yalnızca başlığın altından görünen kısa saç, `false` ise hiç saç çizilir.
 
 ## Kostümler
 
@@ -351,6 +357,12 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Kurucu.** Kayıttaki `kurucu` bayrağı ana menüde ve Unvan rafında taçlı rozettir, "Kurucu" unvanını da açar. Satılmaz.
 - **Okunurluk.** İzler uyarının kırmızısına ve Ayna'nın moruna benzemez, amblem taştan yalnızca bir ton koyudur.
 - **Yeni parça** `SHELVES`'e bir satır, `view/styles.js`'e rengi veya çizimiyle gelir.
+
+## Mağaza ve Online
+
+- **Etkin değildir.** Satın alma düğmeleri sönüktür; karta dokunmak yalnızca bilgi penceresi açar (`ui.js` → `tell`). Ödeme, ağ ve kayıt yazımı yoktur; `STORE_OPEN` ödeme kurulmadan açılmaz.
+- **Güç satılmaz.** Raf reklamsız oyun ve görünüşten ibarettir (`GOODS`); birim testi güç, hasar, can ve altın vaadini reddeder. Kurucu / Destekçi Mührü, Vitrin'in satılmayan Kurucu unvanından ayrıdır.
+- **Online** 100. bölüm geçilince (`enBolum >= 100`) kilitten "Yakında"ya döner. Kilit her menü çiziminde kayıttan okunur, ayrı bir alan tutulmaz: Admin yolu değiştirince düğme de anında değişir.
 
 ## Altın ve Demirci
 
@@ -398,7 +410,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Arayüz
 
-- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu, Vitrin, Antrenman kapılardır; günlük görevler tek satırlık şerittir. Yapılacak iş varsa kapıda işaret durur.
+- **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu, Vitrin, Antrenman kapılardır; Mağaza ve Online savaş düğmesinin altında (yatay telefonda yanında) ayrı durur; günlük görevler tek satırlık şerittir. Yapılacak iş varsa kapıda işaret durur.
 - **Menü sahneleri** kaydı her karede okumaz: kayıt yazılınca artan sayaca bakar (`practice.js` → `renew`, `watchKit`). Zemin önbelleği 8, tuval 6 milyon pikseli aşmaz.
 - **Hikâye anları** (`scenes.js`): menüden önce, boss odasından önce, bossun canı eşiğe inince ve zaferden sonra. Sahne açılmadan altın ve ilerleme çoktan yazılmıştır; sahneye giden savaşta kontroller kilitlidir (`fight.js` → `cut`).
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
@@ -428,7 +440,7 @@ Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarın
 
 - **Sekiz sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
   *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
-  *Görsel*: bütün sekmeler, dövme, kostümler, rakipler, bosslar ve hamleler; her biri tek dokunuşta canlı oynar. *Hikâye*: oyundaki bütün sözler, okunacak sırayla ve iki kahramanın gözünden.
+  *Görsel*: bütün sekmeler, dövme, kostümler, rakipler, bosslar ve hamleler; her biri tek dokunuşta canlı oynar. *Hikâye*: kanon özeti (`data/story/kanon.js`), baştan sona tek sayfa; oyunun replik dökümü değildir. Son başlığı oyunun belgeden ayrıldığı yerleri sayar.
 - **Asıl kayıt yitmez.** İlk değişiklikten hemen önce kayıt `kua2_yedek`'e kendiliğinden yazılır (`oto`); elle alınan yedek (`elle`) ayrı durur. Aynı deneme sürdükçe otomatik yedek yenilenmez: yerini denenmiş kayıt alırdı. Dönülen yedek yerinde kalır.
 - **Her kayıt onarımdan geçer.** `atlas/admin.js` kaydın kopyasını değiştirir ve `openSave`'den geçirir: panelin verdiği, yenilenen sayfanın açacağıyla aynıdır. Bu yüzden bayraklar tek tek değil, onları doğuran yolla birlikte yazılır;
   bir yükseltmenin tavanı da yolun izin verdiği yerdir. Yol geri gidince kırpılan takım rafta bekler, ilerleyince geri gelir.

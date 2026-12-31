@@ -11,6 +11,9 @@ import { createTalk } from './speech.js';
 /* Perdenin on odası: geçilen, sıradaki, kalan; sonuncusu boss. */
 export const steps = (rooms, className = 'steps') => el('span', { className, 'aria-hidden': 'true' }, ...rooms.map((state, i) => el('i', { className: `${state}${i === rooms.length - 1 ? ' boss' : ''}` }, i === rooms.length - 1 && icon('kafa'))));
 
+/* Mağaza ve Online: etkin olmasalar da basılır, nedenini söylerler. */
+const gate = (k, ico, { shut = false, text, note, run }) => keyed(el('button', { type: 'button', className: `plate wing${shut ? ' shut' : ''}`, onclick: run }, icon(ico), el('span', {}, el('b', { textContent: text }), el('span', { className: 'sr', textContent: ' — ' }), el('small', { className: shut ? '' : 'soon', textContent: note }))), k);
+
 /* loops: Kayıp Döngüler'in adı • onLoops, onGuide, onSound, onSettings: başlık düğmeleri • headOf(kim): konuşanın başının yeri */
 export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf }) {
   const canvas = el('canvas', { className: 'hall', role: 'img', 'aria-label': 'Sığınak' });
@@ -28,7 +31,7 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf 
       return side ? { top: t.bottom - all.top, left: 0, right: all.right - c.left, bottom: 0 } : { top: t.bottom - all.top, left: 0, right: 0, bottom: Math.max(0, all.bottom - c.top) };
     },
     sound(on) { sound.replaceChildren(icon(on ? 'ses' : 'sessiz')); sound.setAttribute('aria-pressed', on); sound.classList.toggle('mute', !on); },
-    /* v: { gold, shards, title, founder, act, range, rooms, quests, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }] } */
+    /* v: { gold, shards, title, founder, act, range, rooms, quests, notice, onRoad, main: { text, note, run }, doors: [{ k, ico, ad, note, badge, run }], shop: { text, note, run }, online: { shut, text, note, run } } */
     show(v) {
       purse.replaceChildren(...[coin(v.gold), v.shards > 0 && shard(v.shards)].filter(Boolean)); // Kırık, ilk kazanılınca görünür
       rank.replaceChildren(...[v.founder && founder(), !(v.founder && v.title === 'Kurucu') && el('span', { textContent: v.title })].filter(Boolean)); // rozet zaten Kurucu diyorsa ikinci kez yazılmaz
@@ -37,6 +40,7 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, headOf 
         keyed(el('button', { type: 'button', className: 'plate where', onclick: v.onRoad }, el('b', { textContent: v.act }), el('span', { className: 'val', textContent: v.range }), steps(v.rooms)), 'yer'),
         v.quests,
         keyed(el('button', { type: 'button', className: 'btn primary enter', onclick: v.main.run }, icon('kilic'), el('span', {}, el('b', { textContent: v.main.text }), el('small', { textContent: v.main.note }))), 'gir'),
+        el('div', { className: 'wings' }, gate('magaza', 'magaza', v.shop), gate('online', v.online.shut ? 'kilit' : 'cevrim', v.online)),
         el('nav', { className: 'doors', 'aria-label': 'Menü' }, ...v.doors.map(d => keyed(el('button', { type: 'button', className: `plate door${d.badge ? ' hot' : ''}`, onclick: d.run }, icon(d.ico), el('b', { textContent: d.ad }), el('span', { className: 'sr', textContent: d.note })), d.k))));
       v.doors.forEach(d => { if (d.badge) camp.querySelector(`[data-k=${d.k}]`).append(el('i', { className: 'badge num', 'aria-hidden': 'true', textContent: d.badge })); });
     }

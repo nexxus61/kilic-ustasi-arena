@@ -46,7 +46,7 @@ const cape = (o = {}) => ({ at: [-1.5, -18], len: 33, w: [7, 9.5, 12, 13.5, 14.5
 const both2 = (front, rear) => [front, rear];
 
 /* ==================== GİYSİLER ==================== */
-/* torso(c, p, sırt) • pad(c, p): dışa bakan omuzluk, (0, 0) omuz eklemi • helm(c, p, sırt): başın üstüne, boyun (0, 0) • hair: saç görünür mü • face: 'acik' | 'yarim' | 'kapali' */
+/* torso(c, p, sırt) • pad(c, p): dışa bakan omuzluk, (0, 0) omuz eklemi • helm(c, p, sırt): başın üstüne, boyun (0, 0) • hair: saç görünür mü; 'alt' ise yalnızca başlığın altından görünen kısmı • face: 'acik' | 'yarim' | 'kapali' */
 export const GARB = {
   /* Kızıl Pelerin. Alaz: ağır, omuzları zırhlı, yere değen pelerin. Sera: dar ceket, uzun atkı, yırtmaçlı etek. */
   kizil: {
@@ -130,7 +130,7 @@ export const GARB = {
   },
   /* Yel Kaftanı: sorguçlu sarık, sırma omuz şalı, geniş kuşak, iki yana açılan uzun etekler. */
   kaftan: {
-    arm: () => 'kolluk', leg: () => 'salvar', hair: true,
+    arm: () => 'kolluk', leg: () => 'salvar', hair: 'alt',
     torso(c, p, rear) {
       F(c, p, 'M-14,-3 Q-20,7 -20,20 L-3,22 L2,6 L8,21 L20,18 Q19,7 14,-3 Z', p.cape); S(c, p, 'M-19,17 L-4,18.6 M9,17.6 L19,15', p.trim, 2.2); trunk(c, p, p.cape);
       if (!rear) { F(c, p, 'M-3,-42 L9,-42 L6,-8 L0,-8 Z', p.cloth, 'bez', EDGE, 1.6); S(c, p, 'M-4,-41 L0,-9 M10,-41 L6,-9', p.trim, 2.2); for (const y of [-34, -28, -22, -16]) { S(c, p, `M-11,${y} L-2,${y + 1} M8,${y + 1} L14,${y}`, p.trim, 1.7); disc(c, fitX(p, 3, y), y + 1, 1.4, p.trim, EDGE, 1); } }
@@ -227,7 +227,7 @@ export const GARB = {
 /* ---------- Karşındaki eski ortağın ---------- */
 /* 750: yolcu kapüşonu, çatlak yarım maske. Saçı ve gözü tanıdıktır. */
 GARB.ortulu = {
-  arm: () => 'plaka', leg: () => 'zirh', hair: true, prestij: true,
+  arm: () => 'plaka', leg: () => 'zirh', hair: 'alt', prestij: true,
   torso(c, p, rear) {
     F(c, p, 'M-15,-3 L-20,20 L-12,16 L-6,21 L-2,6 L6,6 L10,21 L15,15 L20,19 L15,-3 Z', p.cape); trunk(c, p); F(c, p, 'M-19,-36 Q-6,-30 3,-31 Q12,-31 19,-35 L16,-18 Q11,-10 3,-7 Q-8,-9 -16,-18 Z', p.metal, 'celik'); if (rear) { belt(c, p, p.leather, null); return; }
     S(c, p, 'M-18,-34.4 Q-6,-28.6 3,-29.4 Q12,-29.6 18,-33.4 M-15,-17 Q-8,-9.6 3,-8.6 Q11,-11 15.4,-17.6', p.trim, 1.6); V(c, p, 'M3,-29 L-1,-22 L5,-17 L1,-9', 1.6); belt(c, p); S(c, p, 'M-17,-32 L10,-9', p.leather, 3);
