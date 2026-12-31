@@ -1,0 +1,61 @@
+/* ============================================================================
+ * director.js — Sahne Yönetmeni: scenes.json'daki sahneyi savaşın veya sığınağın üstünde oynatır. Zamanı core/timeline.js, görüntüyü view/stage.js,
+ * ekranı shell/stage-screen.js yürütür. Kaydı yalnızca okur (adlar, takım); hiçbir şey yazmaz, ne zaman çağrılacağını da bilmez.
+ * Müzik, simge ve görüntü beklenmez: gelmeyen parça yoktur, sahne yine akar.
+ * ==========================================================================*/
+import { canSkip, createTimeline } from './core/timeline.js';
+import { EMBLEMS, HEROES, THRONE, isHero } from './core/story.js';
+import { chiefAt } from './core/bosses.js';
+import { gearOf } from './core/gear.js';
+import { SCORE, scriptOf, trackOf } from './lines.js';
+import { calm, portrait } from './practice.js';
+import { refugeOf } from './refuge.js';
+import { castOf, createStage } from './view/stage.js';
+import { showStage } from './shell/stage-screen.js';
+import { emblemArt } from './shell/emblem.js';
+
+const GRACE = 0.5; // sn; savaştan taşan basış ilk sözü yutmasın
+const DRONE = /^music_/, FADE = /music_fade/; // dosya çalıyorsa onun yerini tutan ses susar • müziğin söndüğü an
+
+export function createDirector({ audio, music, quality }) {
+  let show = null; // oynayan sahne { skip, close }
+
+  /* save: adların ve takımın okunduğu kayıt • roll: art arda oynayacak sahnelerin kimlikleri (story.js → SCENES, 'son-<yol>')
+   * isReplay, isAdminPreview: "Atla" var mı • hold: sahne bitince müzik sürsün (savaş devam ediyor) • choice: { cards, warning, later, onPick(yol), onLater() }; son sözden sonra sorulur, o zaman sahneyi close() kapatır
+   * then(atlandı mı): bir kez, ekran kapandıktan sonra */
+  function play(save, roll, { isReplay = false, isAdminPreview = false, hold = false, choice = null, then = () => {} } = {}) {
+    stop(); const masked = save.hikaye.kopru && roll[0] !== 'ihanet500' ? chiefAt(THRONE).ad : undefined, scripts = roll.map(id => scriptOf(save, id, masked)), beats = scripts.flatMap(s => s.beats.map((b, i) => ({ ...b, hook: i ? '' : s.hook })));
+    const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', { es } = HEROES[who], old = roll[0] === 'ihanet500', files = { ...EMBLEMS, sen: EMBLEMS[who], es: EMBLEMS[es] }, art = id => emblemArt(files[id]); Object.keys(files).forEach(art);
+    const skippable = canSkip({ isReplay, isAdminPreview }), screen = showStage({ title: scripts[0].title, skippable, onTap: () => line.tap(), onSkip: skip });
+    const stage = createStage(screen.canvas, { cast: castOf({ who, es, look: gearOf(save).look, kirik: !old, bekci: old ? portrait('bekci', 360, chiefAt(500), 1.4) : null }), art, refuge: refugeOf(save), calm: calm() });
+    const cued = beats.some(b => DRONE.test(b.sfx)); // müziğin gireceği an işaretliyse sahne başında çalmaz
+    let raf = 0, last = 0, asked = false, extra = 0, open = true;
+    const line = createTimeline(beats, { skippable, grace: GRACE, onBeat, onEnd });
+
+    function onBeat(i) {
+      const b = beats[i]; screen.say(b); extra = 0;
+      const drone = DRONE.test(b.sfx); if (b.hook && !cued || drone && !music.playing()) { const t = trackOf(b.hook || scripts[0].hook); if (t) music.play(t.id, t.level); }
+      if (FADE.test(b.sfx)) music.stop(2.6);
+      if (!drone || !music.playing()) audio.play(b.sfx);
+    }
+    function onEnd(skipped) { if (choice && !skipped) { asked = true; screen.choose({ ...choice, onLater() { close(); choice.onLater(); } }); } else { close(); then(skipped); } }
+    function frame(ms) {
+      if (!open) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0; last = ms; // gizlenen sekme sahneyi ileri sarmaz
+      line.tick(dt); if (!open) return; if (asked) extra += dt;
+      const { clientWidth: cw, clientHeight: ch } = screen.canvas, b = beats[line.at()]; if (cw && ch) stage.draw(b.visual, Math.min(b.duration, line.time() + extra), b.duration, dt, cw, ch, quality.pixelRatio(cw, ch, window.devicePixelRatio || 1));
+    }
+    function skip() { if (asked && skippable) { close(); then(true); } else line.skip(); }
+    function close() { if (!open) return; open = false; show = null; cancelAnimationFrame(raf); if (!hold) music.stop(); stage.release(); screen.close(); }
+    show = { skip, close }; line.start(); if (open) raf = requestAnimationFrame(frame);
+    return show;
+  }
+  function stop() { show?.close(); }
+  return {
+    play, stop, active: () => !!show, skip: () => show?.skip(),
+    /* Savaşın müziği. n: girilen oda, 0: savaş yok • due: 500'ün sahnesi hâlâ bekliyor mu. Yaklaşan odanın parçası önceden iner; Taht'ın müziği sahneleri geçilmişken de çalar. */
+    tune(n, due = false) {
+      if (n === THRONE) { if (music.playing() !== SCORE.throne) { const t = trackOf(SCORE.throne); music.play(t.id, t.level); } } else music.stop();
+      if (n > THRONE - 10 && n < THRONE) music.prepare(SCORE.throne); if (due && n > 490 && n <= 500) music.prepare(SCORE.betrayal);
+    }
+  };
+}

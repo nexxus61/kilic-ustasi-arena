@@ -262,6 +262,15 @@ export const BOOK = Object.freeze({
     'embers.kulkabuk': 'Kül Kabuğu: darbe yiyince çevreyi savurur ve yakar.',
     'embers.joinEmbers': 'Seçilmiş kırılımları bekledikleri olaylara bağlar.'
   } },
+  'core/timeline.js': { ad: 'Sahnenin saati', ico: 'dongu', ne: 'Adım süresi dolunca kendiliğinden, dokununca hemen ilerler.', islev: {
+    'timeline.canSkip': 'Bu izleyişte "Atla" var mı? İlk izleyişte yoktur.',
+    'timeline.createTimeline': 'Sahnenin zaman çizelgesini kurar.',
+    'timeline.go': 'Sıradaki adıma geçer; adım kalmadıysa sahneyi bitirir.',
+    'timeline.finish': 'Sahnenin bittiğini bir kez haber verir.',
+    'timeline.tick': 'Geçen süreyi işler; artan süre sonraki adıma kalır.',
+    'timeline.tap': 'Dokunuşla sonraki adıma geçer.',
+    'timeline.skip': 'Sahneyi atlar; "Atla" yoksa hiçbir şey yapmaz.'
+  } },
   'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
     'traits.isTrait': 'Böyle bir nitelik var mı?',
     'traits.traitsAt': 'Bölümün nitelikleri ve odadaki payları; perdede üç odadan ikisi işaretlidir.',
@@ -687,7 +696,8 @@ export const BOOK = Object.freeze({
     'heroes.Y': 'Kılıcın enince ölçek.',
     'heroes.person': 'Kahramanı parçalarından bir araya getirir: pelerin, gövde, baş, kol, kılıç.',
     'heroes.armed': 'Kılıcı ve onu tutan kolu çizer.',
-    'heroes.breath': 'Dururken alınan nefes.'
+    'heroes.breath': 'Dururken alınan nefes.',
+    'heroes.sword': 'Elde olmayan kılıcı çizer: yere saplı veya havada.'
   } },
   'view/kit.js': { ad: 'Çizim takımı', ico: 'kostum', ne: 'Bütün karakterlerin ortak fırçaları: parça bir kez çizilir, saklanır.', islev: {
     'kit.ease': 'Hareketi yumuşatır.',
@@ -799,6 +809,59 @@ export const BOOK = Object.freeze({
     'effects.drawCoins': 'Yerdeki altınları çizer.',
     'effects.draw': 'Halkaları ve kıvılcımları çizer.',
     'effects.drawWords': 'Yazıları en üste çizer.'
+  } },
+  'view/stage.js': { ad: 'Sahnenin çizimi', ico: 'kitap', ne: 'Hikâye sahnelerini savaşın kendi çizimleriyle kurar.', islev: {
+    'stage.noise': 'Parçacıklara her seferinde aynı kalan dağılım verir.',
+    'stage.span': 'Adımın içinde bir aralığın ne kadarı geçti?',
+    'stage.glowOf': 'Bir renkte ışıma lekesi hazırlar.',
+    'stage.light': 'Hazır ışıma lekesini verir, yoksa hazırlar.',
+    'stage.gate': '500\'ün Büyük Kapı\'sı.',
+    'stage.stairs': '750\'nin basamakları ve iki direği.',
+    'stage.throne': 'Obsidyen Taht: sağlam veya dağılırken.',
+    'stage.body': 'Bir kişiyi savaşın çizimiyle sahneye koyar.',
+    'stage.you': 'Oyuncuyu kendi yanına koyar.',
+    'stage.mate': 'Ortağı kendi yanına koyar.',
+    'stage.bandage': 'Koldaki beyaz sargı.',
+    'stage.ribbon': 'Çözülen veya sürüklenen sargı.',
+    'stage.blade': 'Yere saplı veya uçan kılıç.',
+    'stage.glow': 'Bir noktaya ışıma koyar.',
+    'stage.wash': 'Bütün ekranı bir renkle örter.',
+    'stage.dust': 'Savrulup sönen tanecikler.',
+    'stage.stream': 'İki nokta arasında akan ışık damlaları.',
+    'stage.sparks': 'Çarpışan çeliğin kıvılcımları.',
+    'stage.slash': 'Ekranı boydan boya kesen tek çizgi.',
+    'stage.cracks': 'Yerde yürüyen çatlak.',
+    'stage.at': 'Çatlağın o ana kadar yürüdüğü nokta.',
+    'stage.chains': 'Ortağı Taht\'a bağlayan gölge zincirler.',
+    'stage.rays': 'Yukarıdan inen gün ışığı.',
+    'stage.crest': 'Hikâye simgesini çizer; inmediyse atlar.',
+    'stage.halves': 'İkiye ayrılan mührün yarıları.',
+    'stage.kintsugi': 'Kırığı birleştiren altın damar.',
+    'stage.calmer': 'Hareketi azaltan cihazda ani ışığı kısar.',
+    'stage.past': 'Geçmiş ölümlerden kısa bir kare.',
+    'stage.guard': 'Diz çöken Mühür Bekçisi.',
+    'stage.mark': 'Ortağın bileğindeki aktarım damgası.',
+    'stage.ringOut': 'Dışa yayılan dalga.',
+    'stage.push': 'Kamerayı bir noktaya yaklaştırır.',
+    'stage.shake': 'Kısa bir sarsıntı verir.',
+    'stage.door': 'Kapının üstünde yanan mühür.',
+    'stage.moon': 'Kanlı ay ve ışığı.',
+    'stage.eclipse': 'Taht\'ın ardındaki kararmış güneş.',
+    'stage.wound': 'Göğüsteki çatlak ve sızan kor.',
+    'stage.shards': 'Uçuşan mühür kırıkları.',
+    'stage.crystal': 'Ortağın düşürdüğü anı kırığı.',
+    'stage.fracture': 'Karanlığın çatlakları.',
+    'stage.gust': 'Rüzgârın ince çizgileri.',
+    'stage.derive': 'Türetilen görünüşü bir kez kurar, sonra saklar.',
+    'stage.bare': 'Örtüsü açılan ortağın görünüşü.',
+    'stage.shade': 'Kişinin tek renk silueti.',
+    'stage.castOf': 'Sahnede kim hangi giysi ve kılıçla duruyor?',
+    'stage.createStage': 'Sahnenin çizicisini kurar.',
+    'stage.room': 'Sığınağın bir hâlini kopyalar.',
+    'stage.bake': 'Zemini ve arka planı bir kez hazırlar.',
+    'stage.draw': 'Sahnenin bir karesini çizer.',
+    'stage.paint': 'Hazır arka planı serer.',
+    'stage.release': 'Sahnenin görüntülerini bırakır.'
   } },
   'view/styles.js': { ad: 'Görünüşlerin renkleri', ico: 'vitrin', ne: 'İzlerin ve parıltıların rengi, amblemlerin çizimi.', islev: {
     'styles.traceOf': 'Takımdaki izin üç rengi; tanınmayan iz gümüş çizilir.',
@@ -972,7 +1035,8 @@ export const BOOK = Object.freeze({
     'fight.verdict': 'Sahne de bittiyse sonuç ekranını doldurur.',
     'fight.stop': 'Döngüyü, dinleyicileri ve ekranı kapatır.',
     'fight.onKey': 'Savaşta Esc ve P duraklatır.',
-    'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.'
+    'fight.back': 'Geri tuşu: savaşırken duraklatır, durmuşken menüye döner.',
+    'fight.settle': 'Sahneye kesilen zaferin kapanışını görünmeden tamamlar.'
   } },
   'lines.js': { ad: 'Hikâye metinleri', ico: 'kitap', ne: 'Paketteki sözü seçer: hangi söz, kime, ne zaman. Metin uydurmaz.', islev: {
     'lines.fill': 'Sözdeki yer tutuculara iki adı koyar.',
@@ -990,20 +1054,22 @@ export const BOOK = Object.freeze({
     'lines.oathText': 'Ultinin yemin adı, sözü ve simgesi.',
     'lines.shardsOf': 'On anı kırığı; kilitlinin yalnızca eşiği görünür.',
     'lines.replaysOf': 'Yeniden izlenebilecek sahneler.',
-    'lines.sealShelf': 'Son Mühür rafı; seçimden önce hiç yoktur.'
+    'lines.sealShelf': 'Son Mühür rafı; seçimden önce hiç yoktur.',
+    'lines.isStaged': 'Bu sahneyi Sahne Yönetmeni mi oynatır?',
+    'lines.scriptOf': 'Sahnenin adımlarını paketten okur, adları koyar.',
+    'lines.sealCards': 'Dört final kartının metni ve uyarısı.',
+    'lines.trackOf': 'Müzik kancası hangi dosyayı, ne yükseklikte çalar?'
   } },
-  'scenes.js': { ad: 'Sahne Yönetmeni', ico: 'kitap', ne: 'Hikâyenin dört anını oyuna bağlar, görüleni kayda yazar.', islev: {
+  'scenes.js': { ad: 'Hikâyenin anları', ico: 'kitap', ne: 'Sahneleri oyunun anlarına bağlar, görüleni kayda yazar.', islev: {
     'scenes.mine': 'Bu söz seçtiğin kahramana mı yazılmış?',
     'scenes.beats': 'Sözlere adları koyar ve konuşanı belirtir.',
     'scenes.told': 'Düz cümleleri anlatıcının sözüne çevirir.',
-    'scenes.linesOf': 'Bir sahnenin veya sahnedeki bir anın sözleri.',
+    'scenes.linesOf': 'Çağ kapısının sözleri.',
     'scenes.memoryOf': 'Bir anının sözleri; iki kahramanınki ayrıdır.',
     'scenes.unveiled': 'Sevgili\'nin yüzü artık açık mı?',
     'scenes.bossName': 'Bossun ekrandaki adı: ihanetten önce Sevgili tanınmaz.',
     'scenes.createScenes': 'Sahne Yönetmeni\'ni kurar.',
-    'scenes.toneOf': 'Sahnenin rengi: sıcak, kırılan veya soğuk.',
     'scenes.play': 'Sözleri ekrana verir, bitince haber alır.',
-    'scenes.sealOf': 'Sahnenin üstünde hangi mühür durur?',
     'scenes.seen': 'Sahneyi kayda görüldü diye yazar.',
     'scenes.run': 'Bir sahneyi oynatır; biterse de atlanırsa da borç kapanır.',
     'scenes.remember': 'Bir anıyı oynatır ve açılmış sayar.',
@@ -1017,7 +1083,9 @@ export const BOOK = Object.freeze({
     'scenes.interlude': 'Bu odanın bir sahnesi varsa savaşa verir, yoksa boş döner.',
     'scenes.menu': 'Ana menüde bekleyen sahneleri sırayla oynatır.',
     'scenes.fallen': 'Yenilgi kartındaki söz: seni kimin geri çektiğini söyler.',
-    'scenes.fled': '750\'de kaçan Sevgili\'nin son sözü.'
+    'scenes.hushed': 'Bu zafer sessiz mi: 500\'ün ve Taht\'ın ilk geçilişi.',
+    'scenes.tune': 'Girilen odanın müziğini Sahne Yönetmeni\'ne bildirir.',
+    'scenes.stop': 'Açık sahneyi ve müziği kapatır.'
   } },
   'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler ile Tılsım ve Ulti sayfalarının aklı.', islev: {
     'arsenal.tr': 'Sayıyı Türkçe yazar.',
@@ -1061,6 +1129,17 @@ export const BOOK = Object.freeze({
     'wardrobe.look': 'Kostümü sahneye çıkarır; seninse giydirir.',
     'wardrobe.raise': 'Kostümü açıp giydirir veya güçlendirir, kaydeder.',
     'wardrobe.note': 'Ana menü düğmesinin alt yazısı.'
+  } },
+  'director.js': { ad: 'Sahne Yönetmeni', ico: 'kitap', ne: 'Zamanı, görüntüyü, sesi ve ekranı tek sahnede birleştirir. Kayda yazmaz.', islev: {
+    'director.createDirector': 'Sahne Yönetmeni\'ni ses, müzik ve kaliteyle kurar.',
+    'director.play': 'Sahneyi savaşın veya sığınağın üstünde oynatır.',
+    'director.onBeat': 'Adımın sözünü, sesini ve müziğini başlatır.',
+    'director.onEnd': 'Sahneyi kapatır veya dört mührü sorar.',
+    'director.frame': 'Sahnenin bir karesi: süreyi işler, görüntüyü çizer.',
+    'director.skip': '"Atla": yalnızca yeniden izlerken ve önizlemede işler.',
+    'director.close': 'Sahneyi kaldırır, görüntülerini ve müziğini bırakır.',
+    'director.stop': 'Oynayan sahneyi haber vermeden kapatır.',
+    'director.tune': 'Girilen odanın müziğini açar, yaklaşanınkini indirir.'
   } },
   'duel-room.js': { ad: 'Düello odası', ico: 'ayna', ne: 'Ayna Düellosu sayfasının aklı ve düellonun sonucu.', islev: {
     'duel-room.today': 'Cihazın takvim günü. Saate yalnızca burası bakar.',
@@ -1185,9 +1264,9 @@ export const BOOK = Object.freeze({
   } },
 
   /* ==================== KABUK ==================== */
-  'shell/scene-screen.js': { ad: 'Sahne ekranı', ico: 'kitap', ne: 'Sözlü sahneler ve açılış: kahraman ile ad seçimi.', islev: {
+  'shell/scene-screen.js': { ad: 'Sahne ekranı', ico: 'kitap', ne: 'Çağ kapısı ve anı kartları, açılışta kahraman ile ad seçimi.', islev: {
     'scene-screen.showTale': 'Sözlü sahneyi her şeyin üstünde açar.',
-    'scene-screen.step': 'Sıradaki söze veya seçime geçer.',
+    'scene-screen.step': 'Sıradaki söze geçer, söz bitince kapanır.',
     'scene-screen.close': 'Sahneyi kaldırır, alttaki ekranı geri verir.',
     'scene-screen.end': 'Sahneyi kapatır ve bir kez haber verir.',
     'scene-screen.skip': 'Sahneyi atlar; atlanan da görülmüş sayılır.',
@@ -1314,6 +1393,11 @@ export const BOOK = Object.freeze({
     'speech.hide': 'Bandı kaldırır.',
     'speech.show': 'Bandı süresi kadar gösterir.'
   } },
+  'shell/scene-sfx.js': { ad: 'Sahne sesleri', ico: 'ses', ne: 'Sahnelerin otuz sesinin tarifi. Ses dosyası yoktur.', islev: {
+    'scene-sfx.wind': 'Rüzgâr: altta uğultu, üstte ıslık.',
+    'scene-sfx.heart': 'Boğuk kalp atışı.',
+    'scene-sfx.ring': 'Uzun titreşen metal.'
+  } },
   'shell/screens.js': { ad: 'Kapı ekranları', ico: 'kilit', ne: 'Yetki beklenirken ve kapı kapalıyken görünenler.', islev: {
     'screens.back': 'v1.3.4\'e dönüş bağlantısı.',
     'screens.logo': 'Oyunun adı.',
@@ -1371,7 +1455,13 @@ export const BOOK = Object.freeze({
     'audio.voice': 'Tek bir tınıyı üretir.',
     'audio.mute': 'Sesi kapatır ve çalanları keser.',
     'audio.play': 'Adı verilen efekti çalar.',
-    'audio.state': 'Sesin durumu.'
+    'audio.state': 'Sesin durumu.',
+    'audio.recipeOf': 'Sesin tarifini bulur: savaşınki veya sahneninki.',
+    'audio.silence': 'Bütün sesi kısa bir süre tamamen susturur.',
+    'audio.decode': 'Müzik dosyasını açar; açılamazsa boş döner.',
+    'audio.loop': 'Müziği yumuşak girişle döngüde çalar.',
+    'audio.at': 'Müziğin yüksekliğini yavaşça değiştirir.',
+    'audio.stop': 'Müziği söndürerek bitirir.'
   } },
   'shell/feel.js': { ad: 'His', ico: 'sarsinti', ne: 'Bu cihazın ses, sarsıntı ve titreşim tercihi.', islev: {
     'feel.createFeel': 'Tercihleri okur; düğmelere hafif tık sesini bağlar.',
@@ -1382,6 +1472,14 @@ export const BOOK = Object.freeze({
   'shell/back.js': { ad: 'Geri tuşu', ico: 'geri', ne: 'Telefonun geri hareketi oyunun içinde kalır.', islev: {
     'back.createBack': 'Geri tuşunu oyuna bağlar.',
     'back.sync': 'Menü dışındayken geçmişe tek bir ara kayıt koyar.'
+  } },
+  'shell/music.js': { ad: 'Müzik', ico: 'ses', ne: 'Klasöre eklenen iki özel müziği bulur ve çalar. Dosya yoksa sessizce vazgeçer.', islev: {
+    'music.createMusic': 'Müzik çalıcısını kurar.',
+    'music.load': 'Dosyayı sırayla dener: ogg, mp3, webm.',
+    'music.prepare': 'Yaklaşan anın müziğini önceden indirir.',
+    'music.stop': 'Çalan müziği söndürür.',
+    'music.play': 'Parçayı çalar; zaten çalıyorsa yalnızca yüksekliğini değiştirir.',
+    'music.start': 'İnen parçayı, hâlâ isteniyorsa başlatır.'
   } },
   'shell/quality.js': { ad: 'Grafik kalitesi', ico: 'oyna', ne: 'Seviye seçimi ve Otomatik koruma.', islev: {
     'quality.drawsInSoftware': 'Ekran kartı çalışıyor mu?',
@@ -1397,6 +1495,12 @@ export const BOOK = Object.freeze({
     'quality.frame': 'Kare süresini ölçer; uzun süre yavaşsa efektleri kısar.',
     'quality.settle': 'Savaşın durduğu anda çözünürlüğü de eşitler.',
     'quality.pixelRatio': 'Tuvalin kaç piksel olacağını hesaplar.'
+  } },
+  'shell/stage-screen.js': { ad: 'Sahne katmanı', ico: 'kitap', ne: 'Sahnenin tuvali, alt yazısı, başlık kartı ve dört mühür kartı.', islev: {
+    'stage-screen.showStage': 'Katmanı savaşın veya sığınağın üstünde açar.',
+    'stage-screen.say': 'Adımın sözünü, başlığını veya etiketini yazar.',
+    'stage-screen.choose': 'Dört kalıcı mührü ve uyarısını gösterir.',
+    'stage-screen.close': 'Katmanı kaldırır, alttaki ekranı geri verir.'
   } },
   'shell/store.js': { ad: 'Kayıt deposu', ico: 'tamam', ne: 'Cihaza yazan tek yer. Yalnızca kua2_ adlarını kullanır.', islev: {
     'store.localKeys': 'v2\'nin bu cihazdaki anahtarları.',

@@ -21,18 +21,22 @@ self.addEventListener('activate', event => {
 /* Sorgu ve parça olmadan: aynı dosya tek kopya tutulur. */
 const keyOf = url => { const u = new URL(url); return u.origin + u.pathname; };
 
+/* Özel müzikler (assets/audio/) sonradan eklenir; sayfa onları deneyerek bulur (js/shell/music.js). Dosya yoksa veya inemiyorsa yanıt boştur (204): oyuncunun konsoluna 404 düşmez. */
+const MUSIC = `${self.registration.scope}assets/audio/`, none = () => new Response(null, { status: 204 });
+
 self.addEventListener('fetch', event => {
-  const { request } = event;
+  const { request } = event, music = request.url.startsWith(MUSIC);
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return; // Supabase ve v1 buradan geçmez
   event.respondWith((async () => {
     try {
       const response = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
       if (response.ok) event.waitUntil(remember(keyOf(request.url), response.clone()));
-      return response;
+      return music && !response.ok ? none() : response;
     } catch (err) {
       const cache = await openExisting();
       const kept = await cache?.match(keyOf(request.url)) || (request.mode === 'navigate' && await cache?.match(self.registration.scope));
       if (kept) return kept;
+      if (music) return none();
       throw err;
     }
   })());

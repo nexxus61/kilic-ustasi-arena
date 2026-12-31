@@ -523,6 +523,15 @@ export const CALLS = Object.freeze({
   'core/testbed.js': {
     'testbed.testSave': 'story.previewStory story.isHero story.chooseEnding road.isBoss forge.capOf save.openSave'
   },
+  'core/timeline.js': {
+    'timeline.canSkip': '',
+    'timeline.createTimeline': 'timeline.go',
+    'timeline.go': 'timeline.finish',
+    'timeline.finish': '',
+    'timeline.tick': 'timeline.go',
+    'timeline.tap': 'timeline.go',
+    'timeline.skip': 'timeline.finish'
+  },
   'core/traits.js': {
     'traits.isTrait': '',
     'traits.traitsAt': 'geometry.createRandom',
@@ -733,6 +742,7 @@ export const CALLS = Object.freeze({
     'heroes.Y': 'heroes.x',
     'heroes.person': 'heroes.slim heroes.armed heroes.locks kit.legs kit.limb kit.hand kit.stamp heroes.BACK.kizil heroes.BACK.gece heroes.BACK.dag heroes.BACK.simya heroes.BACK.kaftan heroes.BACK.sur',
     'heroes.armed': 'kit.limb kit.stamp kit.hand',
+    'heroes.sword': 'kit.stamp',
     'heroes.breath': ''
   },
   'view/kit.js': {
@@ -832,6 +842,59 @@ export const CALLS = Object.freeze({
     'snares.drawSeals': 'warnings.trace',
     'snares.drawTrap': 'snares.diken snares.buz snares.yildirim snares.ates'
   },
+  'view/stage.js': {
+    'stage.noise': '',
+    'stage.span': 'geometry.clamp',
+    'stage.glowOf': '',
+    'stage.light': 'stage.glowOf',
+    'stage.gate': 'kit.ink',
+    'stage.stairs': 'kit.ink kit.dark kit.seam',
+    'stage.throne': 'kit.ease geometry.clamp kit.ink stage.dust',
+    'stage.body': 'kit.shadow heroes.person',
+    'stage.you': 'stage.body',
+    'stage.mate': 'stage.body',
+    'stage.bandage': 'kit.ink kit.seam',
+    'stage.ribbon': '',
+    'stage.blade': 'heroes.sword',
+    'stage.glow': 'stage.light',
+    'stage.wash': '',
+    'stage.dust': 'stage.noise geometry.clamp',
+    'stage.stream': 'kit.mix stage.glow',
+    'stage.sparks': 'stage.noise',
+    'stage.slash': 'kit.mix kit.ease',
+    'stage.cracks': 'stage.at',
+    'stage.at': 'kit.mix',
+    'stage.chains': 'kit.mix',
+    'stage.rays': 'stage.glow',
+    'stage.crest': '',
+    'stage.halves': '',
+    'stage.kintsugi': '',
+    'stage.calmer': '',
+    'stage.past': 'stage.wash stage.calmer stage.glow stage.body',
+    'stage.guard': '',
+    'stage.mark': 'stage.crest stage.glow',
+    'stage.ringOut': 'kit.ease',
+    'stage.push': '',
+    'stage.shake': 'stage.span',
+    'stage.door': 'stage.glow stage.crest',
+    'stage.moon': 'kit.disc stage.glow',
+    'stage.eclipse': 'stage.glow kit.disc',
+    'stage.wound': 'stage.glow kit.seam',
+    'stage.shards': 'stage.noise kit.ease',
+    'stage.crystal': 'stage.glow kit.ink kit.seam',
+    'stage.fracture': 'kit.seam',
+    'stage.gust': '',
+    'stage.derive': '',
+    'stage.bare': 'stage.derive heroes.lookOf',
+    'stage.shade': 'stage.derive heroes.lookOf',
+    'stage.castOf': 'heroes.bladeOf heroes.lookOf stage.bare stage.shade',
+    'stage.createStage': '',
+    'stage.room': 'sanctuary.createSanctuary',
+    'stage.bake': 'arena.paintArena',
+    'stage.draw': 'stage.bake kit.sharpen kit.zoom stage.paint stage.room',
+    'stage.paint': '',
+    'stage.release': ''
+  },
   'view/styles.js': {
     'styles.age': '',
     'styles.ageOf': '',
@@ -897,6 +960,17 @@ export const CALLS = Object.freeze({
     'arsenal.boonMark': 'arsenal.freeHole arsenal.noUlti arsenal.wares',
     'arsenal.opened': ''
   },
+  'director.js': {
+    'director.createDirector': 'director.play director.stop',
+    'director.play': 'director.stop bosses.chiefAt lines.scriptOf story.isHero emblem.emblemArt timeline.canSkip stage-screen.showStage director.skip stage.createStage stage.castOf gear.gearOf practice.portrait refuge.refugeOf practice.calm timeline.createTimeline director.onBeat director.onEnd director.close director.frame',
+    'director.onBeat': 'lines.trackOf stage-screen.say music.play music.stop audio.play',
+    'director.onEnd': 'director.close stage-screen.choose',
+    'director.frame': 'quality.pixelRatio',
+    'director.skip': 'director.close',
+    'director.close': 'music.stop stage-screen.close',
+    'director.stop': '',
+    'director.tune': 'lines.trackOf music.play music.stop music.prepare'
+  },
   'duel-room.js': {
     'duel-room.today': 'day.clockOf',
     'duel-room.USES': 'awaken.awakeOpen',
@@ -918,12 +992,12 @@ export const CALLS = Object.freeze({
     'fight.layout': 'quality.settle scene.resize fight-screen.insets quality.pixelRatio scene.draw',
     'fight.run': 'fight.frame',
     'fight.halt': '',
-    'fight.frame': 'battle.step fight.react fight.show battle.isOver fight.finish quality.frame scene.draw',
+    'fight.frame': 'battle.step fight.react fight.show fight.aside battle.isOver fight.finish quality.frame scene.draw',
     'fight.show': 'fight.showBoss fight-screen.life fight-screen.cool fight-screen.steps',
     'fight.showBoss': 'fight.bossName fight-screen.boss',
     'fight.bossName': '',
     'fight.calledOf': 'fight.bossName fight.nameOf',
-    'fight.react': 'reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter fight.layout scene.react audio.play feel.buzz fight-screen.gold quality.settle',
+    'fight.react': 'fight.settle fight.run reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter fight.layout scene.react audio.play feel.buzz fight-screen.gold quality.settle',
     'fight.enter': 'fight.aside fight.run fight.meet fight-screen.rooms',
     'fight.greet': 'lore.habitLine lore.bossTip fight.nameOf fight.bossName fight-screen.say',
     'fight.meet': 'fight.introduce fight.greet',
@@ -934,6 +1008,7 @@ export const CALLS = Object.freeze({
     'fight.resume': 'fight.run fight-screen.close input.clear',
     'fight.again': 'fight.halt fight.begin',
     'fight.leave': 'fight.stop',
+    'fight.settle': 'battle.isOver battle.step fight.finish',
     'fight.finish': 'fight.aside fight.verdict fight.halt input.clear',
     'fight.verdict': 'fight.again fight.leave fight.calledOf lore.bossTip fight-screen.gold fight-screen.result',
     'fight.stop': 'fight.halt fight.onKey input.clear fight-screen.leave',
@@ -955,7 +1030,11 @@ export const CALLS = Object.freeze({
     'lines.bossLine': 'lines.fill',
     'lines.oathText': 'story.oathState fighter-kits.oathOf',
     'lines.shardsOf': 'lines.fill',
-    'lines.replaysOf': '',
+    'lines.isStaged': '',
+    'lines.scriptOf': 'story.namesOf lines.fill',
+    'lines.sealCards': '',
+    'lines.trackOf': '',
+    'lines.replaysOf': 'lines.scriptOf',
     'lines.sealShelf': ''
   },
   'lobby.js': {
@@ -1012,7 +1091,7 @@ export const CALLS = Object.freeze({
     'main.enter': 'screens.showChecking main.reload gate.checkAdmin main.lock main.startShell',
     'main.lock': 'screens.showLocked traces.hasTraces main.lock.remove',
     'main.lock.remove': 'main.askRemove screens.showRemoved traces.wipeTraces main.reload',
-    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel save.openBest ui.toast ui.ask main.lock main.reload main.take story.stranded save.resetSave main.persist back.createBack lobby.createLobby main.openSettingsPage lifecycle.bindLifecycle gate.sameUser store.write store.load store.setAside store.keep store.leave lobby.back lobby.open input.listen audio.suspend feel.on audio.unlock store.checkExternal',
+    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel music.createMusic director.createDirector save.openBest ui.toast ui.ask main.lock main.reload main.take story.stranded save.resetSave main.persist back.createBack lobby.createLobby main.openSettingsPage lifecycle.bindLifecycle gate.sameUser store.write store.load store.setAside store.keep store.leave lobby.back lobby.open input.listen audio.suspend feel.on audio.unlock store.checkExternal',
     'main.onExternal': 'main.adopt ui.toast',
     'main.onWiped': 'main.stop screens.showRemoved main.reload',
     'main.onChange': 'settings.showQuality',
@@ -1096,30 +1175,30 @@ export const CALLS = Object.freeze({
   },
   'scenes.js': {
     'scenes.mine': '',
-    'scenes.beats': 'story.namesOf bosses.chiefAt',
+    'scenes.beats': 'story.namesOf',
     'scenes.told': '',
-    'scenes.linesOf': 'scenes.told scenes.mine',
+    'scenes.linesOf': 'scenes.told',
     'scenes.memoryOf': 'scenes.told scenes.mine',
     'scenes.unveiled': '',
     'scenes.bossName': 'scenes.unveiled story.namesOf',
-    'scenes.createScenes': 'scenes.gate scenes.choose scenes.replay scenes.interlude scenes.menu scenes.finale',
-    'scenes.toneOf': '',
-    'scenes.play': 'scene-screen.showTale scenes.toneOf scenes.sealOf scenes.beats audio.play',
-    'scenes.sealOf': 'story.oathState',
+    'scenes.createScenes': 'scenes.gate scenes.choose scenes.replay scenes.interlude scenes.hushed scenes.menu scenes.finale director.skip',
+    'scenes.play': 'scene-screen.showTale story.oathState scenes.beats audio.play',
     'scenes.seen': 'story.seeScene',
-    'scenes.run': 'scenes.finale story.epochOf scenes.play scenes.linesOf scenes.seen',
+    'scenes.run': 'scenes.finale lines.isStaged scenes.play story.epochOf scenes.linesOf scenes.seen director.play',
     'scenes.remember': 'scenes.play scenes.memoryOf story.openMemory',
-    'scenes.finale': 'scenes.seal scenes.play scenes.linesOf',
-    'scenes.seal': 'ui.ask story.chooseEnding scenes.seen scenes.play scenes.linesOf audio.play',
+    'scenes.finale': 'lines.sealCards scenes.seal director.play',
+    'scenes.seal': 'ui.ask story.chooseEnding director.play',
     'scenes.gate': 'story.dueScene scenes.seen scenes.choose',
     'scenes.choose': 'scene-screen.showOpening lines.heroCards refuge.heroFace audio.play',
     'scenes.check': 'story.nameClash lines.clashText story.cleanName',
     'scenes.onStart': 'story.chooseHero scenes.seen audio.play',
-    'scenes.replay': 'scenes.linesOf scenes.play',
+    'scenes.replay': 'lines.replaysOf director.play',
     'scenes.interlude': 'story.dueScene story.dueMemory scenes.run scenes.remember',
+    'scenes.hushed': 'story.endingDue',
     'scenes.menu': 'story.seeScene story.dueScene story.dueMemory scenes.run scenes.remember',
-    'scenes.fallen': 'lines.wakeText story.phaseOf scenes.mine scenes.beats',
-    'scenes.fled': 'scenes.beats scenes.linesOf'
+    'scenes.tune': 'director.tune',
+    'scenes.stop': 'director.stop director.tune',
+    'scenes.fallen': 'lines.wakeText story.phaseOf scenes.mine scenes.beats'
   },
   'settings.js': {
     'settings.openSettings': 'side-screens.showSettings practice.runHall settings.showQuality feel.on side-screens.save',
@@ -1172,6 +1251,7 @@ export const CALLS = Object.freeze({
     'workshop.masteryMark': 'mastery.pointsLeft mastery.unchosen'
   },
   'shell/audio.js': {
+    'audio.recipeOf': '',
     'audio.createAudio': 'audio.unlock audio.suspend',
     'audio.build': 'audio.suspend',
     'audio.unlock': 'audio.build',
@@ -1179,8 +1259,13 @@ export const CALLS = Object.freeze({
     'audio.release': '',
     'audio.admit': 'audio.release',
     'audio.voice': 'audio.release',
+    'audio.silence': '',
+    'audio.decode': '',
+    'audio.loop': 'audio.at',
+    'audio.at': '',
+    'audio.stop': 'audio.at',
     'audio.mute': 'audio.release',
-    'audio.play': 'audio.admit audio.voice',
+    'audio.play': 'audio.recipeOf audio.admit audio.voice audio.silence',
     'audio.state': ''
   },
   'shell/back.js': {
@@ -1279,6 +1364,14 @@ export const CALLS = Object.freeze({
     'mastery-screen.pass': '',
     'mastery-screen.show': 'ui.el ui.swap ui.keyed ui.button ui.pickable ui.off icons.icon'
   },
+  'shell/music.js': {
+    'music.createMusic': 'music.prepare music.stop',
+    'music.load': 'audio.decode',
+    'music.prepare': 'music.load audio.state',
+    'music.stop': '',
+    'music.play': 'music.start music.prepare',
+    'music.start': 'audio.loop'
+  },
   'shell/quality.js': {
     'quality.drawsInSoftware': 'quality.open',
     'quality.open': '',
@@ -1321,7 +1414,7 @@ export const CALLS = Object.freeze({
   },
   'shell/scene-screen.js': {
     'scene-screen.showTale': 'ui.el ui.button scene-screen.step emblem.emblem scene-screen.skip scene-screen.close',
-    'scene-screen.step': 'ui.button scene-screen.skip ui.keyed scene-screen.end',
+    'scene-screen.step': 'ui.button scene-screen.skip scene-screen.end',
     'scene-screen.close': '',
     'scene-screen.end': 'scene-screen.close',
     'scene-screen.skip': 'scene-screen.end',
@@ -1330,6 +1423,11 @@ export const CALLS = Object.freeze({
     'scene-screen.judge': 'ui.off',
     'scene-screen.pick': 'ui.pickable scene-screen.judge',
     'scene-screen.start': 'scene-screen.judge'
+  },
+  'shell/scene-sfx.js': {
+    'scene-sfx.wind': '',
+    'scene-sfx.heart': '',
+    'scene-sfx.ring': ''
   },
   'shell/screens.js': {
     'screens.back': 'ui.el',
@@ -1370,6 +1468,12 @@ export const CALLS = Object.freeze({
     'speech.createBanner': 'ui.el speech.hide',
     'speech.hide': '',
     'speech.show': 'speech.hide emblem.emblem ui.el'
+  },
+  'shell/stage-screen.js': {
+    'stage-screen.showStage': 'ui.el ui.keyed ui.button',
+    'stage-screen.say': 'ui.el ui.line',
+    'stage-screen.choose': 'ui.line ui.el ui.keyed ui.button',
+    'stage-screen.close': ''
   },
   'shell/store.js': {
     'store.localKeys': '',

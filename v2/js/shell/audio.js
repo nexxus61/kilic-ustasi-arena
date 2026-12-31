@@ -2,7 +2,10 @@
  * audio.js — Prosedürel Web Audio motoru. Ses dosyası yoktur; her tını osilatör ve gürültüden üretilir.
  * Zincir: ses → ana kazanç → sınırlayıcı → çıkış. Aynı anda en çok MAX_VOICES kaynak çalar.
  * iOS sesi yalnızca dokunuşta açar; telefon araması ve kilitten sonra da yeniden dokunuş ister (unlock).
+ * Sahne efektlerinin tarifleri scene-sfx.js'tedir. İki sahne müziği (music.js) ayrı bir kazançtan aynı zincire girer: ses kapalıyken o da susar.
  * ==========================================================================*/
+import { SCENE_SFX } from './scene-sfx.js';
+
 const MAX_VOICES = 24;
 const KIND_GAP = 0.035; // aynı tür ses en erken bu kadar sonra yeniden başlar (sn)
 const MASTER = 0.72;    // sınırlayıcının kendi yükseltmesini dengeler
@@ -64,9 +67,10 @@ const RECIPES = {
   yenilgi: { urgent: true, parts: [['triangle', 330, 311, 0.34, 0.060], ['triangle', 262, 247, 0.40, 0.060, 0.18], ['sine', 98, 60, 0.70, 0.110, 0.32]] }
 };
 export const SOUNDS = Object.freeze(Object.keys(RECIPES));
+const recipeOf = name => (Object.hasOwn(RECIPES, name) ? RECIPES[name] : Object.hasOwn(SCENE_SFX, name) ? SCENE_SFX[name] : null);
 
 export function createAudio({ hidden = () => document.hidden, Context = window.AudioContext || window.webkitAudioContext } = {}) {
-  let ctx = null, master = null, noise = null, muted = false;
+  let ctx = null, master = null, bed = null, noise = null, muted = false; // bed: müziğin kazancı
   const voices = [];           // çalan kaynaklar, eskiden yeniye
   const startedAt = new Map(); // tür → son başlangıç
   const running = () => ctx?.state === 'running';
@@ -79,6 +83,7 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
     limiter.threshold.value = -8; limiter.knee.value = 4; limiter.ratio.value = 20;
     limiter.attack.value = 0.002; limiter.release.value = 0.12;
     master.connect(limiter); limiter.connect(ctx.destination);
+    bed = ctx.createGain(); bed.gain.value = muted ? 0 : 1; bed.connect(master);
     noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -136,18 +141,36 @@ export function createAudio({ hidden = () => document.hidden, Context = window.A
     src.start(t); src.stop(t + dur + 0.02);
   }
 
+  /* Bütün zincir `after` sonra susar, `hold` boyunca hiçbir şey duyulmaz (müzik de), sonra geri açılır. */
+  function silence([after, hold]) {
+    const g = master.gain, t = ctx.currentTime + after;
+    g.setValueAtTime(MASTER, t); g.linearRampToValueAtTime(0, t + 0.02); g.setValueAtTime(0, t + 0.02 + hold); g.linearRampToValueAtTime(MASTER, t + 0.06 + hold);
+  }
+
   return {
     unlock, suspend,
-    mute(on) { muted = on; if (on) for (const v of [...voices]) { try { v.src.stop(); } catch { /* henüz başlamamış */ } release(v); } },
+    /* Müzik dosyasını açar. Bağlam yoksa veya dosya çözülemiyorsa null; hata fırlatmaz. */
+    async decode(bytes) { try { return ctx ? await ctx.decodeAudioData(bytes) : null; } catch { return null; } },
+    /* Müziği döngüyle çalar. Dönen: { level(yükseklik), stop(sönme süresi) }; ses çalışmıyorsa null */
+    loop(buffer, vol) {
+      if (!buffer || !running()) return null;
+      try {
+        const src = ctx.createBufferSource(), g = ctx.createGain(), at = (v, sec) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(v, t + sec); };
+        src.buffer = buffer; src.loop = true; src.connect(g); g.connect(bed); g.gain.value = 0; src.start(); at(vol, 0.8); src.onended = () => { src.disconnect(); g.disconnect(); };
+        return { level: v => at(v, 1.2), stop(sec = 1.2) { try { at(0, sec); src.stop(ctx.currentTime + sec + 0.05); } catch { /* bağlam kapanmış */ } } };
+      } catch { return null; }
+    },
+    mute(on) { muted = on; if (bed) bed.gain.value = on ? 0 : 1; if (on) for (const v of [...voices]) { try { v.src.stop(); } catch { /* henüz başlamamış */ } release(v); } },
     /* Arka plandan dönüş: bağlam yoksa kurmaz, onun için dokunuş gerekir. iOS'ta bu deneme sonuçsuz kalabilir; ilk dokunuş açar. */
     resume() { if (ctx) unlock(); },
     /* Bağlam çalışmıyorken kaynak oluşturulmaz: saat durduğu için hepsi birikip dönüşte aynı anda çalardı. */
     play(name) {
-      const r = RECIPES[name];
+      const r = recipeOf(name);
       if (!r || muted || !running()) return false;
       try {
         if (!admit(name, r.parts.length, r.urgent)) return false;
         for (const p of r.parts) voice(p, r.urgent);
+        if (r.silence) silence(r.silence);
         return true;
       } catch { return false; }
     },

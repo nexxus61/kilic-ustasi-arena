@@ -46,17 +46,20 @@ export const PHASES = Object.freeze([1, 151, 351]);
 
 /* ==================== SAHNELER ==================== */
 /* Her sahne bir kez oynar. an: Sahne Yönetmeni'nin soracağı yer: 'secim' ilk savaştan önce • 'temiz' oda temizlenip kayıt yazılınca, sonuç kartından önce
- * 'lobi' ana menü açılınca • 'oda' odaya girerken • bolum: hangi bölümde */
+ * 'lobi' ana menü açılınca • 'oda' odaya girerken • 'esik' savaş sürerken bossun canı eşiğine inince (lover.js) • bolum: hangi bölümde */
 export const SCENES = locked({
   acilis: { an: 'secim', bolum: 0 },
   ...Object.fromEntries(EPOCHS.filter(e => e.no > 1 && e.ilk !== BETRAYAL + 1).map(e => [`cag${e.no}`, { an: 'temiz', bolum: e.ilk - 1 }])), // altıncı çağın kapısı ihanetin kendisidir
   ihanet500: { an: 'temiz', bolum: BETRAYAL },
   lobi501: { an: 'lobi', bolum: BETRAYAL + 1 },
   yuzlesme750: { an: 'oda', bolum: LOVER_AT[0] },
+  kacis750: { an: 'esik', bolum: LOVER_AT[0] },
+  giris1000: { an: 'oda', bolum: THRONE },
+  faz1000: { an: 'esik', bolum: THRONE },
   final1000: { an: 'temiz', bolum: THRONE }
 });
-/* İki özel müzik; dosyaları assets/audio/. most: en büyük boy (bayt) */
-export const MUSIC = locked({ 'ihanet-500': { an: 'temiz', bolum: BETRAYAL }, 'final-1000': { an: 'oda', bolum: THRONE }, most: 200 * 1024 });
+/* İki özel müzik; dosyaları assets/audio/. an: çalmaya başladığı yer • most: en büyük boy (bayt) */
+export const MUSIC = locked({ stage500_betrayal: { an: 'temiz', bolum: BETRAYAL }, stage1000_throne: { an: 'oda', bolum: THRONE }, most: 2 * 1024 * 1024 });
 /* Geri dönen anılar. bolum: temizlenince açılır */
 export const MEMORIES = locked({ elYazisi: { bolum: 550 }, dongu1: { bolum: 650, dongu: 1 }, dongu14: { bolum: 700, dongu: 14 }, dongu32: { bolum: 850, dongu: 32 }, dongu41: { bolum: 900, dongu: 41 } });
 /* Kayıp Döngüler penceresindeki on kırık: hangi döngü, hangi bölümden sonra. Yukarıda aynı döngünün anısı varsa eşiği odur, kırık sahnesinden önce açılmaz. Kayda yazılmaz, yoldan okunur. */
@@ -74,10 +77,10 @@ export const ENDINGS = locked({
 
 /* ==================== KAYIT ==================== */
 /* kopru: 500 geçildi ama ihanet sahnesi izlenmedi; sahne hâlâ borçtur • ihanetGecildi, ilkYuzlesmeGecildi: 500 ve 750 zaferinin izi, yolla birlikte yazılır •
- * sohbet: sığınakta söylenmiş sözlerin kimlikleri ve ortağın kendiliğinden yeniden konuşmasına kalan oda • yalnizUlti: Kırık Yemin'in ilk ultisi basıldı (o ilki açıklanmaz) •
+ * lobiDonusumuGoruldu: sığınağın sönüşü izlendi • sohbet: sığınakta söylenmiş sözlerin kimlikleri ve ortağın kendiliğinden yeniden konuşmasına kalan oda • yalnizUlti: Kırık Yemin'in ilk ultisi basıldı (o ilki açıklanmaz) •
  * dna: savaşın her bölümde senden öğrendiği dört alışkanlık (dna.js); 750 ve 1000'de sana döner */
 export const freshStory = () => ({
-  seciliKarakter: null, oyuncuAdi: '', oyuncuAdiKilitli: false, kitap: 1, lobiDurumu: 'sicak', acilanAnilar: [], finalSecimi: null, kopru: false, ihanetGecildi: false, ilkYuzlesmeGecildi: false, sohbet: { duyulan: [], kalan: 0 }, yalnizUlti: false,
+  seciliKarakter: null, oyuncuAdi: '', oyuncuAdiKilitli: false, kitap: 1, lobiDurumu: 'sicak', acilanAnilar: [], finalSecimi: null, kopru: false, ihanetGecildi: false, lobiDonusumuGoruldu: false, ilkYuzlesmeGecildi: false, sohbet: { duyulan: [], kalan: 0 }, yalnizUlti: false,
   sahne: Object.fromEntries(Object.keys(SCENES).map(id => [id, false])), dna: freshDna()
 });
 /* Oyuncunun yazdığı ad: görünmez ve yön değiştiren karakterler atılır. Uymayan ad '' olur, varsayılan kullanılır. */
@@ -104,7 +107,7 @@ export const phaseOf = save => (save.hikaye.kitap === 2 ? PHASES.length + 1 : PH
 export function sceneReady(save, id) {
   const { an, bolum } = SCENES[id];
   if (id === 'ihanet500') return save.enBolum >= BETRAYAL;
-  if (id === 'lobi501' && save.hikaye.kopru) return false;
+  if (save.hikaye.kopru && (id === 'lobi501' || an === 'oda' || an === 'esik')) return false;
   return (bolum <= BETRAYAL || save.hikaye.kitap === 2) && save.enBolum >= (an === 'temiz' ? bolum : bolum - 1);
 }
 const owed = (s, id) => !s.sahne[id] || id === 'ihanet500' && s.kopru; // köprüden geçen ihaneti henüz izlemedi
@@ -114,21 +117,24 @@ export const dueScene = (save, an, bolum = 0) => ORDER.find(id => SCENES[id].an 
 /* Sahne bitince (veya atlanınca) çağrılır. Seçim isteyen sahne, seçim yapılmadan bitmiş sayılmaz. */
 export function seeScene(save, id) {
   const s = save.hikaye; if (!Object.hasOwn(SCENES, id) || !sceneReady(save, id) || id === 'acilis' && !s.seciliKarakter || id === 'final1000' && !s.finalSecimi) return false;
-  s.sahne[id] = true; if (id === 'ihanet500') { s.kitap = 2; s.lobiDurumu = BOOKS[2].lobi; s.ihanetGecildi = true; s.kopru = false; }
+  s.sahne[id] = true; if (id === 'ihanet500') { s.kitap = 2; s.lobiDurumu = BOOKS[2].lobi; s.ihanetGecildi = true; s.kopru = false; } if (id === 'lobi501') s.lobiDonusumuGoruldu = true;
   return true;
 }
 /* Büyük Kapı: 500 zaferi kitabı, sığınağı ve bayrağı tek seferde çevirir; hiçbir parayı veya yükseltmeyi almaz. Sahne gelince dueScene onu yine sorar. */
 export const atGate = save => save.hikaye.kitap === 1 && save.enBolum >= BETRAYAL;
 export function crossGate(save) { if (!atGate(save)) return false; seeScene(save, 'ihanet500'); return save.hikaye.kopru = true; }
 /* Oda temizlenip yol ilerleyince (save.js → clearRoom): hikâyenin yola bağlı bayrakları aynı yazmada döner. */
-export function advanceStory(save) { crossGate(save); save.hikaye.ilkYuzlesmeGecildi = save.hikaye.kitap === 2 && save.enBolum >= LOVER_AT[0]; }
+export function advanceStory(save) {
+  crossGate(save); const s = save.hikaye; s.ilkYuzlesmeGecildi = s.kitap === 2 && save.enBolum >= LOVER_AT[0];
+  if (s.kitap === 2) for (const [id, { an, bolum }] of Object.entries(SCENES)) if ((an === 'oda' || an === 'esik') && save.enBolum >= bolum) s.sahne[id] = true; // geçilmiş oda bir daha sahne açmaz: yeniden oynayan yalnızca dövüşür
+}
 const memoryReady = (save, id) => save.hikaye.kitap === 2 && save.enBolum >= MEMORIES[id].bolum;
 export const dueMemory = save => Object.keys(MEMORIES).find(id => memoryReady(save, id) && !save.hikaye.acilanAnilar.includes(id)) || '';
 export function openMemory(save, id) { const list = save.hikaye.acilanAnilar; if (!Object.hasOwn(MEMORIES, id) || !memoryReady(save, id) || list.includes(id)) return false; list.push(id); return true; }
 /* Taht'ta seçim bekliyor mu? Seçmeden çıkan oyuncuya yeniden sorulur. */
 export const endingDue = save => save.hikaye.kitap === 2 && save.enBolum >= THRONE && !save.hikaye.finalSecimi;
-/* Final bir kez seçilir, geri alınmaz. */
-export function chooseEnding(save, id) { if (!Object.hasOwn(ENDINGS, id) || !endingDue(save)) return false; save.hikaye.finalSecimi = id; save.hikaye.lobiDurumu = `final_${id}`; return true; }
+/* Final bir kez seçilir, geri alınmaz. Seçim, sığınağın hâli ve sahnenin izi birlikte yazılır. */
+export function chooseEnding(save, id) { if (!Object.hasOwn(ENDINGS, id) || !endingDue(save)) return false; save.hikaye.finalSecimi = id; save.hikaye.lobiDurumu = `final_${id}`; save.hikaye.sahne.final1000 = true; return true; }
 
 /* Sığınağın görünen hâli ve yeminin simgesi. İhanet izlenmeden ikisi de değişmez: ekran sahneden önce ele vermez. */
 export const LOBBIES = Object.freeze(['sicak', 'bos', ...Object.keys(ENDINGS).map(id => `final_${id}`)]);

@@ -198,14 +198,14 @@ const SWORD = part([-20, -16, 104, 32], (c, b) => {
 });
 
 /* ==================== KİŞİ ==================== */
-/* p: { aim: baktığı yön, pose: { a, out }, still: kılıcı bekliyor, fast (0–1), sway, walk, move, whirl, lean, flash } • pal: lookOf • blade: bladeOf */
+/* p: { aim: baktığı yön, pose: { a, out }, still: kılıcı bekliyor, fast (0–1), sway, walk, move, whirl, lean, flash } • pal: lookOf • blade: bladeOf; eli boşsa null */
 export function person(g, p, pal, blade) {
   const side = Math.cos(p.aim) < -0.06 ? -1 : 1, rear = Math.sin(p.aim) < -0.52, { flash } = p, thin = slim(pal), ang = p.still ? (side > 0 ? 0.62 : Math.PI - 0.62) : p.aim + p.pose.a, out = p.still ? (thin ? 13 : 16.5) : p.pose.out;
   const cos = Math.cos(ang), sin = Math.sin(ang), hx = cos * out * 0.82, hy = 0.6 + sin * out * 0.62, up = sin < -0.3 || rear && sin < 0.3, bob = p.move ? Math.abs(Math.sin(p.walk)) * 1.7 * p.move : p.idle * 0.7;
   g.save(); g.lineJoin = 'round'; g.translate(Math.cos(p.aim) * p.lean, Math.sin(p.aim) * p.lean * 0.6 - bob);
   const armed = () => {
     const sx = (cos >= 0 ? 1 : -1) * (thin ? 7 : 9.4); limb(g, sx, -6, hx, hy, pal.robe === 'kaftan' ? pal.cape : pal.body, flash, thin ? 3.8 : 5); if (!thin && !p.still) limb(g, -sx * 0.7, -5, hx - cos * 9, hy - sin * 9, pal.body, flash, 5);
-    g.save(); g.translate(hx, hy); g.rotate(ang); if (cos < 0) g.scale(1, -1); stamp(g, SWORD, blade, flash); g.restore();
+    if (blade) { g.save(); g.translate(hx, hy); g.rotate(ang); if (cos < 0) g.scale(1, -1); stamp(g, SWORD, blade, flash); g.restore(); }
     hand(g, hx, hy, pal.glove, flash, thin ? 2.8 : 3.5); if (!thin && !p.still) hand(g, hx - cos * 9, hy - sin * 9, pal.glove, flash, 3.3);
   };
   if (up) armed();
@@ -219,4 +219,6 @@ export function person(g, p, pal, blade) {
   if (!up) armed();
   g.restore();
 }
+/* Elde olmayan kılıç: yere saplı veya havada. Kabzası (0, 0), ucu sağda. */
+export const sword = (g, blade) => stamp(g, SWORD, blade);
 export const breath = t => Math.sin(t * 2.4);

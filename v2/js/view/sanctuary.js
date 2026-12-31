@@ -81,7 +81,7 @@ export function createSanctuary(canvas) {
   const g = canvas.getContext('2d'); let key = '', back = null, me = null, mate = null, warm = null, view = null, m = MOODS.sicak;
   const drop = img => { if (img) img.width = img.height = 1; };
   function build(look, art, W, H, v) {
-    [back, me, mate, warm].forEach(drop); mate = null; m = MOODS[look.state] || MOODS.sicak; view = v;
+    [back, me, mate, warm].forEach(drop); mate = null; m = MOODS[look.state] || MOODS.sicak; if (look.fark) m = { ...m, ...look.fark }; view = v;
     back = document.createElement('canvas'); back.width = W; back.height = H; const c = back.getContext('2d'), { z, x, y } = v, box = [-x / z, -y / z, W / z, H / z]; c.lineJoin = c.lineCap = 'round'; c.setTransform(z, 0, 0, z, x, y);
     if (m.gok === 'ruzgar') sky(c, m, box); else if (m.gok) ruin(c, m, box); else wall(c, m, box); floor(c, m, box);
     if (m.gun) daylight(c, box); if (m.taht) throne(c); if (m.ates >= 0) hearth(c, m); if (art && m.ates > 0) { c.save(); c.globalAlpha = 0.96; c.drawImage(art, -33, -184, 66, 66); c.restore(); }
@@ -91,10 +91,10 @@ export function createSanctuary(canvas) {
   const spot = side => (m.gok === 'ruzgar' ? 0 : side * SPOT * (m.gun ? 0.92 : 1));
   function body(img, side, t, flip) { const [fx, fy, fw, fh] = FIGURE, x = spot(side), k = 1 + Math.sin(t * 1.7 + side) * 0.006; g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(x, 9, 42, 8, 0, 0, TAU); g.fill(); const { z, x: ox, y: oy } = view; g.setTransform(flip ? -z : z, 0, 0, z * k, ox + x * z, oy + 10 * z); g.drawImage(img, fx, fy, fw, fh); g.setTransform(z, 0, 0, z, ox, oy); }
   return {
-    /* look: { state, who, es, tarz } • art: mührün görüntüsü, inene kadar null • cw, ch: CSS pikseli • inset: başlığın ve menünün örttüğü pay */
+    /* look: { state, who, es, tarz, fark } • fark: hâlden ayrılan yanlar, adı `ad` (sahneler sığınağı adım adım değiştirir) • art: mührün görüntüsü, inene kadar null • cw, ch: CSS pikseli • inset: başlığın ve menünün örttüğü pay */
     draw(look, art, cw, ch, inset, ratio, t, calm) {
       const W = Math.round(cw * ratio), H = Math.round(ch * ratio), w = cw - inset.left - inset.right, h = Math.max(60, ch - inset.top - inset.bottom), z = Math.min(clamp(h / 232, 0.36, 1.9), w / 340) * ratio, v = { z, x: (inset.left + w / 2) * ratio, y: (inset.top + h) * ratio - 16 * z };
-      const now = [W, H, Math.round(v.z * 100), Math.round(v.x), Math.round(v.y), look.state, look.who, look.tarz, !!art].join(); if (now !== key) { key = now; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } build(look, art, W, H, v); }
+      const now = [W, H, Math.round(v.z * 100), Math.round(v.x), Math.round(v.y), look.state, look.fark?.ad, look.who, look.tarz, !!art].join(); if (now !== key) { key = now; if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } build(look, art, W, H, v); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.setTransform(view.z, 0, 0, view.z, view.x, view.y);
       const beat = calm ? 0.9 : 0.86 + 0.08 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 11.9);
       if (m.ates === 2) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * beat; g.drawImage(warm, -170, -210, 340, 340); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; fire(g, calm ? 1 : t, 1); }

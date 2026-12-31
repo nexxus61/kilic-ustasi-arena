@@ -51,15 +51,16 @@ js/showroom.js Vitrin sayfası
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
 js/refuge.js  sığınağın canlı sahnesi; js/loops.js Kayıp Döngüler penceresi
-js/scenes.js  Sahne Yönetmeni: kahraman seçimi, 500 ihaneti, anılar, son yüz ve finaller. Neyin sırası geldiğini story.js söyler
+js/scenes.js  hikâyenin anları: kahraman seçimi, sahneler, anılar, finaller. Neyin sırası geldiğini story.js söyler, görüleni kayda o işler
+js/director.js Sahne Yönetmeni: scenes.json'daki sahneyi savaşın veya sığınağın üstünde oynatır. Kayda yazmaz
 js/lore.js    oyuncuya anlatılan metinler: rakipler, ipuçları, hamleler
 js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rakip tanıtımı. Savaşın kendi motorunu ve çizimini koşturur
 js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
 js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
-js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, simgeler, sözler, bantlar
+js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, sahneler ve dört final, simgeler, sözler, bantlar
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir
-assets/audio/ iki özel müziğin yeri (şimdilik boş)
+assets/audio/ iki özel müziğin yeri (şimdilik boş); dosya konunca kendiliğinden çalar
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
@@ -103,16 +104,20 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/dna.js` | Savaş DNA'sı: dört alışkanlığın ölçümü, kayan ortalaması ve onarımı |
 | `core/lover.js` | Sevgili (750, 1000): karşıt kitten türeyen hamleler, uyarlanma, can eşiği, kaçış, ikinci faz, mühürler |
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
+| `core/timeline.js` | Sahnenin zaman çizelgesi: süre dolunca veya dokununca ilerler, "Atla" kuralı |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
 | `view/kit.js`, `heroes.js`, `foes.js`, `chiefs.js` | Karakterler: ortak fırçalar, iki kahraman, rakipler, bosslar. Parça bir kez çizilir, savaşta kopyalanır; `figures.js` onları yerine ve hamlesine oturtur |
 | `view/portraits.js`, `sanctuary.js` | Büyük portreler ve sığınağın altı hâli |
+| `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
 | `view/styles.js` | Vitrin'in renkleri ve amblemleri |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
 | `shell/home-screen.js`, `road-screen.js`, `forge-screen.js`, `mastery-screen.js`, `rune-screen.js`, `boon-screen.js`, `duel-screen.js`, `wardrobe-screen.js`, `quest-screen.js`, `showcase-screen.js`, `side-screens.js` | Menü sayfaları. Hazır veriyi basar; kural ve kayıt bilmez |
-| `shell/scene-screen.js` | Hikâye sahnesi, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sahneyi atlatmaz |
+| `shell/scene-screen.js` | Çağ kapısı ve anı kartı, siyah açılış ve kahraman seçimi. Basılı tutulan tuş sözü atlatmaz |
+| `shell/stage-screen.js` | Büyük sahnelerin katmanı: tuval, alt yazı, başlık, dört mühür kartı; "Atla" ilk izleyişte hiç kurulmaz |
+| `shell/scene-sfx.js`, `music.js` | Sahnelerin ses tarifleri; klasöre konan iki müziği bulup çalan parça |
 | `shell/emblem.js`, `speech.js` | Beş simge tek yerden; konuşma balonu ve savaşı durdurmayan bant |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
@@ -365,7 +370,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Ana ekran** tek büyük düğmelidir: kaldığın yerden devam. Bölümler, Demirci, Ustalık, Rünler, Tılsım ve Ulti, Kostümler, Ayna Düellosu, Vitrin, Antrenman kapılardır; günlük görevler tek satırlık şerittir. Yapılacak iş varsa kapıda işaret durur.
 - **Menü sahneleri** kaydı her karede okumaz: kayıt yazılınca artan sayaca bakar (`practice.js` → `renew`, `watchKit`). Zemin önbelleği 8, tuval 6 milyon pikseli aşmaz.
-- **Hikâye anları** (`scenes.js`): menüden önce, boss odasından önce ve zaferden sonra. Sahne açılmadan altın ve ilerleme çoktan yazılmıştır; atlanan sahne de görülmüş sayılır.
+- **Hikâye anları** (`scenes.js`): menüden önce, boss odasından önce, bossun canı eşiğe inince ve zaferden sonra. Sahne açılmadan altın ve ilerleme çoktan yazılmıştır; sahneye giden savaşta kontroller kilitlidir (`fight.js` → `cut`).
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası. Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.
 - **Tanıtım.** Yeni rakip ilk çıktığında savaş durur, `practice.js` → `MEET` sahnesi saldırısını ve doğru cevabını oynatır. Yeni rakip `lore.js` metni ve `MEET` sahnesiyle gelir; birim testi sahnede darbe yenmediğini ve karşılık verildiğini denetler.
 - **Sonuç kartı** ilk 450 ms basış almaz: basılı kalan parmak veya tuş kartı atlatmaz. İlk düğme en yararlı adımdır (yeni puan varsa Ustalık, altın yetiyorsa Demirci).
@@ -392,7 +397,7 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (10)
+v          şema sürümü (11)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın

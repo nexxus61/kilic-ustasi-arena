@@ -19,6 +19,5 @@ export const POOLS = {
   lobi: { id: 'kimlik', evre: 'sayi', an: 'metin', icin: 'metin?', satir: 'konusma' },   // evre: story.js → phaseOf
   caglar: { cag: 'kimlik', satir: 'metinler' },                                           // cag: EPOCHS → no; en çok iki cümle
   anilar: { ani: 'kimlik', icin: 'metin?', satir: 'metinler' },                           // ani: MEMORIES; en çok iki satır
-  sahneler: { id: 'kimlik', sahne: 'metin', an: 'metin?', icin: 'metin?', satir: 'konusma' }, // sahne: SCENES • an: sahneyle birlikte oynamaz, bu adla sorulur
   ipuclari: { id: 'kimlik', ad: 'metin', alan: 'metin', olcu: 'metin', esik: 'sayi', ipucu: 'metin', satir: 'metinler' }
 };

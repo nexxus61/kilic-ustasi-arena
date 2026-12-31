@@ -86,14 +86,14 @@ test('Kayıp Döngüler: on kırık eşiğinde açılır, kilitlisi sözünü ve
   assert.equal(Object.keys(SHARDS).length, 10); const s = at(700), list = shardsOf(s); assert.equal(list.length, 10);
   for (const x of list) { assert.equal(x.open, s.enBolum >= x.bolum); clean(x.ad, x.id); if (x.open) clean(x.text, x.id); else { assert.equal(x.text, ''); assert.ok(x.ad.includes(x.bolum)); } }
   assert.ok(shardsOf(at(400)).every(x => !x.open)); assert.ok(shardsOf(at(1000)).every(x => x.open)); assert.deepEqual(replaysOf(at(400)), []);
-  const end = at(1000, 'sera', 'infaz'); assert.deepEqual(replaysOf(end).map(x => x.id).filter(id => id !== 'final1000'), ['ihanet500', 'lobi501', 'yuzlesme750']); replaysOf(end).forEach(x => clean(x.ad, x.id)); clean(LOOPS.title, 'ad');
+  const end = at(1000, 'sera', 'infaz'); assert.deepEqual(replaysOf(end).map(x => x.id), ['ihanet500', 'lobi501', 'yuzlesme750', 'final1000', 'son-infaz']); assert.deepEqual(replaysOf(at(760)).map(x => x.id), ['ihanet500', 'lobi501', 'yuzlesme750']); replaysOf(end).forEach(x => clean(x.ad, x.id)); clean(LOOPS.title, 'ad');
 });
-test('yeniden izleme sahneyi oynatır ama kayda tek harf yazmaz', async () => {
+test('çağ kapısı ve anı kartı: Esc atlar, atlanan da görülmüş sayılır', async () => {
   const made = []; globalThis.document = { body: { append(n) { made.push(n); } }, activeElement: null, getElementById: () => ({}), createElement: () => node(), createElementNS: () => node(), documentElement: node() }; globalThis.window ??= { matchMedia: () => ({ matches: false }) };
   function node() { const n = { dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, lastChild: {}, append() {}, prepend() {}, replaceChildren() {}, setAttribute() {}, removeAttribute() {}, focus() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }; return n; }
-  const { createScenes } = await import('../v2/js/scenes.js'), s = at(1000, 'alaz', 'affet'), was = JSON.stringify(s); let wrote = 0, box = null;
-  const run = createScenes({ getSave: () => s, persist() { wrote++; }, audio: { play() {} }, visit() {} }); run.replay('ihanet500'); box = made.at(-1); assert.ok(box, 'sahne açılmadı'); assert.equal(box.dataset.tekrar, true); assert.ok(run.active());
-  box.onkeydown({ key: 'Escape', stopPropagation() {}, preventDefault() {} }); assert.equal(run.active(), false); assert.equal(wrote, 0); assert.equal(JSON.stringify(s), was);
+  const { createScenes } = await import('../v2/js/scenes.js'), s = at(101); s.hikaye.sahne.cag2 = false; let wrote = 0, went = 0;
+  const run = createScenes({ getSave: () => s, persist() { wrote++; }, audio: { play() {} }, director: { active: () => false }, visit() {} }); run.interlude('temiz', 100)(() => went++); const box = made.at(-1); assert.ok(box, 'kart açılmadı'); assert.ok(run.active()); assert.equal(wrote, 0);
+  box.onkeydown({ key: 'Escape', stopPropagation() {}, preventDefault() {} }); assert.equal(run.active(), false); assert.deepEqual([wrote, went, s.hikaye.sahne.cag2], [1, 1, true]);
 });
 test('Son Mühür rafı seçimden önce hiç yoktur; sonra bir yol açık, üçü kalıcı kapalıdır', () => {
   assert.equal(sealShelf(at(1000)), null); assert.equal(sealShelf(at(100)), null);

@@ -35,7 +35,7 @@ const calls = Object.fromEntries(Object.values(CALLS).flatMap(f => Object.entrie
 const callers = {}; for (const [id, to] of Object.entries(calls)) for (const t of to) (callers[t] ||= []).push(id);
 
 /* getSave(): canlı kayıt • visit(yenile, durdur, derin, yukarı): ekranı lobby.js'e tanıtır • onBack: Ayarlar • onHome: ana menü */
-export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome }) {
+export function openRoom({ getSave, quality, audio, feel, director, visit, onBack, onHome }) {
   const save = JSON.parse(JSON.stringify(getSave())), still = calm(), faces = {};
   let now = '', stop = null, trail = [];
   const face = role => { const src = (faces[role] ||= portrait(role, 40)), c = src.cloneNode(); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c; };
@@ -69,7 +69,7 @@ export function openRoom({ getSave, quality, audio, feel, visit, onBack, onHome 
     }),
     hesap: (root, first) => showMachines(root, { mac, fn, save, face, first }),
     islev: root => showFunctions(root, { book, fn, count: Object.keys(calls).length }),
-    hikaye: root => showStory(root, { save, quality })
+    hikaye: root => showStory(root, { save, quality, director })
   };
 
   visit(null, () => stop?.(), true, () => { if (!frame.shut()) onBack(); });
