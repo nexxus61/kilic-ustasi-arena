@@ -62,7 +62,7 @@ export function createScenes({ getSave, persist, audio, director, visit, log = (
   }
   /* Açılış: seçim ve ad tek düğmeyle, bir kez mühürlenir; kilidi ekranın kendisi söyler. */
   function choose(then) {
-    visit(null, null, false);
+    visit(() => { if (getSave().hikaye.seciliKarakter) then(); }, null, false); // başka sekmede yemin edildiyse burada yeniden sorulmaz
     showOpening({
       prologue: PROLOGUE, ...CHOICE, heroes: heroCards().map(h => ({ ...h, face: heroFace(h.id) })), most: NAME.max, onPick: () => audio.play('dokun'),
       check: (id, typed) => (nameClash(id, typed) ? clashText(id) : typed.trim() && !cleanName(typed) ? `Ad en az ${NAME.min} harf olmalı.` : ''),
@@ -92,7 +92,7 @@ export function createScenes({ getSave, persist, audio, director, visit, log = (
     gate, choose, replay, interlude, hushed, menu, finale, active,
     /* Girilen odanın müziği; 0: savaş yok */
     tune: n => director.tune(n, !getSave().hikaye.sahne.ihanet500),
-    skip() { if (tale) tale.skip(); else director.skip(); }, stop() { tale?.close(); tale = null; director.stop(); director.tune(0); },
+    skip(force) { if (tale) tale.skip(); else director.skip(force); }, stop() { tale?.close(); tale = null; director.stop(); director.tune(0); },
     /* Yenilgi kartının sözü: seni kimin geri çektiği kitapla ve evreyle değişir. */
     fallen() { const s = getSave(); if (s.hikaye.kitap === 2) return wakeText(s); const x = s.hikaye.seciliKarakter && LOBI.find(r => r.evre === phaseOf(s) && r.an === 'yenilgi' && mine(s, r)); if (!x) return ''; const [b] = beats(s, x.satir); return b.ad ? `${b.ad}: ${b.text}` : b.text; }
   };

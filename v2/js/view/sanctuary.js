@@ -51,7 +51,8 @@ function hearth(c, m) {
   if (m.ates === 0) for (let i = 0; i < 9; i++) disc(c, -26 + i * 6.4, -1, 2.6 + noise(i) * 2.4, '#4a4a55', null);
 }
 function anvil(c, m, who, tarz) {
-  const alone = !m.ortak; c.save(); if (alone) { c.translate(-104, 12); c.scale(1.24, 1.24); } else c.translate(72, 6); // tek kalınca örs, ortağın yerindedir c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 2, 30, 6, 0, 0, TAU); c.fill();
+  const alone = !m.ortak; c.save(); if (alone) { c.translate(-104, 12); c.scale(1.24, 1.24); } else c.translate(72, 6); // tek kalınca örs, ortağın yerindedir
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 2, 30, 6, 0, 0, TAU); c.fill();
   ink(c, 'M-15,0 L-17,-24 L17,-24 L15,0 Z', '#4b3226', EDGE, 2.2); seam(c, 'M-16,-17 L16,-17 M-15.4,-7 L15.4,-7', '#2a1b16', 2); const g = c.createLinearGradient(-20, -52, 20, -24); g.addColorStop(0, '#8b8c9a'); g.addColorStop(0.5, '#565764'); g.addColorStop(1, '#2f303a');
   ink(c, 'M-36,-47 Q-24,-51 -14,-51 L24,-51 L24,-43 Q12,-41 10,-33 L15,-24 L-15,-24 L-10,-33 Q-12,-41 -22,-42 Q-31,-42 -36,-47 Z', g, EDGE, 2.4); seam(c, 'M-29,-47.6 L22,-49', 'rgba(255,255,255,0.45)', 1.6);
   if (m.ors) { c.translate(-31, -56); c.rotate(-Math.PI / 2 + 0.03); c.scale(0.66, 0.66); restingBlade(c, who, tarz, m.ors === 'kirik'); } c.restore();

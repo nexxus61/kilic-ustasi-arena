@@ -6,7 +6,7 @@
 .dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(12, 9, 16, .82), rgba(12, 9, 16, .3) 16%, transparent 26%, transparent 56%, rgba(12, 9, 16, .8) 80%, rgba(12, 9, 16, .94)); }
 .home > .tools, .home > .crest, .home > .camp { position: relative; }
 .tools { width: 100%; max-width: 960px; display: flex; align-items: center; gap: 8px; }
-.home .purse { margin-right: auto; padding: 6px 2px; }
+.home .purse { margin-right: auto; min-width: 0; padding: 6px 2px; display: flex; flex-wrap: wrap; gap: 3px 12px; } .home .purse .coin { margin: 0; }
 .tool.mute { color: var(--dim); }
 .crest { margin-top: clamp(8px, 2.6vh, 34px); display: grid; justify-items: center; gap: 7px; text-align: center; }
 .crest .logo { font-size: clamp(30px, 9vw, 46px); opacity: .92; }
@@ -57,6 +57,7 @@
   .home { padding-top: calc(8px + var(--pt)); padding-bottom: calc(8px + var(--pb)); } .notice { font-size: 12.5px; line-height: 1.2; } .camp { grid-area: 2 / 2; align-self: end; max-width: none; gap: 6px; } .enter { min-height: 52px; padding: 4px 16px 6px; } .enter b { font-size: 23px; } .where { padding: 7px 14px 8px; gap: 4px 10px; } .quest-strip, .take { min-height: 44px; }
   .doors { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; } .door { grid-column: span 2; min-height: 50px; padding: 5px 1px; gap: 5px; font-size: 13.5px; } .door:nth-child(6):nth-last-child(4) { grid-column: 2 / span 2; } .door:last-child:nth-child(3n + 1) { grid-column: span 2; } .door .ico { width: 20px; height: 20px; }
 }
+@media (max-width: 359px), (orientation: landscape) and (max-width: 640px) { .tools { gap: 5px; } .home .purse .coin { font-size: 14.5px; gap: 4px; } .home .purse .coin i { width: 11px; height: 11px; border-width: 1.5px; } .home .purse .shard i { height: 13px; border: 0; } } /* sekiz haneli kese dört düğmenin yanına sığsın */
 @media (max-width: 359px) { .doors { gap: 6px; } .door { font-size: 13.5px; } .settings .segs { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 700px) and (orientation: landscape) { .doors { gap: 5px; } .door { font-size: 12.5px; } }
 
@@ -191,6 +192,7 @@ details { border-top: 1.5px solid var(--rim); margin-top: 4px; } details[open] {
   .road .act-detail, .mastery .side, .forge .side { top: 10px; } .card { padding: 12px 14px; gap: 9px; } .page .btn.primary { min-height: 46px; }
   .act-detail .foe .face { width: 46px; height: 46px; } .act-detail .foe { grid-template-columns: 46px minmax(0, 1fr); }
 }
+@media (max-width: 359px) { .foe-pick small { font-size: 12.5px; } }
 @media (orientation: landscape) and (max-width: 960px) { .foe-pick { padding-inline: 4px; } .foe-pick small { font-size: 12.5px; } }
 
 /* ==================== GÜNLÜK GÖREVLER ==================== */

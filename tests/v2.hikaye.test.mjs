@@ -82,7 +82,7 @@ test('seçim: ad ve kahraman birlikte, bir kez kilitlenir; Sevgili öteki kahram
   const plain = freshSave(); chooseHero(plain, 'alaz'); assert.deepEqual(namesOf(plain), { sen: 'Alaz', sevgili: 'Sera' }); assert.equal(chooseHero(plain, 'alaz', 'Sonradan'), false);
 });
 test('ad: görünmez ve yön değiştiren karakter kalmaz, boyu sınırlıdır, iki kez temizlemek değiştirmez', () => {
-  assert.equal(cleanName('A\u202Eli\u200B\n Can'), 'Ali Can'); assert.equal(cleanName('I\u0307pek'), '\u0130pek'); assert.equal(cleanName('\u3164\u2800'), ''); assert.equal(cleanName('x'), ''); for (const v of [null, 5, {}, undefined]) assert.equal(cleanName(v), '');
+  assert.equal(cleanName('A\u202Eli\u200B\n Can'), 'Ali Can'); assert.equal(cleanName('I\u0307pek'), '\u0130pek'); assert.equal(cleanName('\u3164\u2800'), ''); assert.equal(cleanName('{ORTAK}'), 'ORTAK', 'ham yer tutucu görünümü adda kalmaz'); assert.equal(cleanName('x'), ''); for (const v of [null, 5, {}, undefined]) assert.equal(cleanName(v), '');
   for (const t of ['a'.repeat(99), '⚔️'.repeat(30), `${'b'.repeat(19)} c`, '\uD800ab', 'e\u0301'.repeat(40)]) { const once = cleanName(t); assert.ok([...once].length <= NAME.max); assert.equal(cleanName(once), once); }
 });
 
@@ -191,7 +191,7 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
 });
 test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-room.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */

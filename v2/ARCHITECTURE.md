@@ -18,6 +18,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 9 | Uzun yol: 1000 bölüm, on çağ, yüz boss, 550 güç tavanı, Yasak Ocak, üç rakip, altı nitelik, Ayna'nın yansımaları | Yazıldı |
 | 10 | Hikâyenin mekanik iskeleti: Alaz ve Sera kitleri, 500 → 501 kırılımı, Uyanış Katmanı, Savaş DNA'sı, 750 ve 1000 düelloları | Yazıldı |
 | 11 | Kalibrasyon: tek parça tırmanış, ekonomi, Ayna, evrimleşmiş rakipler, kahraman seçimi ve sahneler | Yazıldı |
+| 12 | Admin Modu: test sürümünün her ekrandan açılan çekmecesi. Yeni kural yok | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -58,13 +59,14 @@ js/practice.js menüdeki canlı sahneler: ana ekran, örs, kural gösterimi, rak
 js/atlas-room.js Motor Odası: sekmeler ve gezinme; js/atlas/ ile ekranını bağlar. Yalnızca istenince iner
 js/atlas-scenes.js Motor Odası'nın canlı sahneleri: gerçek motor, hazır anlar
 js/atlas-story.js Motor Odası'nın Hikâye Önizleme bölümü: altı sığınak, sahneler ve dört final, simgeler, sözler, bantlar
+js/atlas-admin.js Admin Modu: yedek, ışınlanma, bayraklar, yükseltmeler, savaşa karışma ve sahne merkezi. Oyun açıldıktan sonra arkadan iner
 js/main.js    giriş: kapı, kayıt, sayfanın yaşam döngüsü
 data/story/*  hikâyenin Türkçe metinleri. Kod taşımaz, hiçbir dosyayı import etmez; paket.js beş JSON'dan üretilir
 assets/audio/ iki özel müziğin yeri (şimdilik boş); dosya konunca kendiliğinden çalar
 ```
 
 Bu sınırları `tests/v2.isolation.test.mjs` denetler.
-Bu belgedeki sayıları `tests/v2.belge.test.mjs` koddan okur. `tests/v2.duman.mjs` v2'yi başsız tarayıcıda açar: Yemin'i eder, bir oda oynar, Çırak düellosunu 20 sn sürdürür; konsola düşen tek hata CI'yı kırar.
+Bu belgedeki sayıları `tests/v2.belge.test.mjs` koddan okur. `tests/v2.duman.mjs` v2'yi başsız tarayıcıda açar: Yemin'i eder, bir oda oynar, Çırak düellosunu 20 sn sürdürür, Admin Modu'yla 500, 750 ve 1000'i ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; konsola düşen tek hata CI'yı kırar.
 Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `tests/v2.cephanelik.test.mjs` farklı kayıtlarla kurar ve her düğmesine basar.
 
 | Dosya | Görevi |
@@ -120,6 +122,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `shell/scene-sfx.js`, `music.js` | Sahnelerin ses tarifleri; klasöre konan iki müziği bulup çalan parça |
 | `shell/emblem.js`, `speech.js` | Beş simge tek yerden; konuşma balonu ve savaşı durdurmayan bant |
 | `shell/fight-screen.js` | Savaşın üstündeki her şey: can, altın, bölüm, boss çubuğu, düğmeler, tanıtım, duraklatma ve sonuç kartları |
+| `atlas/admin.js`, `shell/atlas-admin.js`, `css/admin.css` | Admin Modu'nun hesabı ve çekmecesi. İkisini `atlas-admin.js` bağlar |
 | `shell/feel.js`, `shell/back.js` | Ses, sarsıntı ve titreşim tercihi; telefonun geri tuşu |
 | `atlas/lab.js` | Ölçüm: küçük bir savaş kurar, motoru koşturur, çıkan sayıyı okur |
 | `atlas/journey.js` | Yolcu: yalnızca kazandığını harcayarak istenen bölüme gelen bir oyuncunun kaydı |
@@ -391,6 +394,21 @@ Ayarlar'dan açılan, admine v2'nin içini gösteren bölümdür. v2 her girişt
 - **Ayrı yüklenir.** `atlas-room.js` `import()` ile, biçimi (`css/atlas.css`) onunla birlikte gelir: inmezse oyun etkilenmez, Ayarlar açık kalır. Odayı `main.js`'ten başka hiçbir dosya tanımaz.
 - **İşlev ekler, siler veya adını değiştirirsen** `node tests/v2.source.mjs > v2/js/atlas/calls.js` çalıştır ve `functions.js`'e bir cümle yaz. Yeni düğme `buttons.js`'e, yeni olay `systems.js` → `EVENTS`'e,
   yeni formül `machines.js`'e gelir. Eksik kalırsa `tests/v2.motor.test.mjs` hata verir.
+
+## Admin Modu
+
+Test sürümünde (`shell/config.js` → `ADMIN_MODE`) her ekranın sol kenarında duran **ADMIN** düğmesiyle açılan çekmecedir. Ayarlar'daki anahtar düğmeyi bütün ekranlardan kaldırır; tercih cihazındır.
+
+- **Altı sekme.** *Kayıt*: yedek, geri dönüş, dışa ve içe aktarma, temiz sıfırlama. *Kahraman*: Alaz ve Sera, ad, Savaş DNA'sı. *Yol*: ışınlanma, 500/750/1000'in ilk veya tekrar hâli, hikâye bayrakları.
+  *Güç*: para, bütün yükseltmeler, iki hazır profil. *Savaş*: ölümsüzlük, tek vuruş, boss canı, ulti, pasif, odayı kazanma ve kaybetme. *Sahne*: sahneler, anı kırıkları, bantlar, sözler, sesler, müzik dosyaları.
+- **Asıl kayıt yitmez.** İlk değişiklikten hemen önce kayıt `kua2_yedek`'e kendiliğinden yazılır (`oto`); elle alınan yedek (`elle`) ayrı durur. Aynı deneme sürdükçe otomatik yedek yenilenmez: yerini denenmiş kayıt alırdı. Dönülen yedek yerinde kalır.
+- **Her kayıt onarımdan geçer.** `atlas/admin.js` kaydın kopyasını değiştirir ve `openSave`'den geçirir: panelin verdiği, yenilenen sayfanın açacağıyla aynıdır. Bu yüzden bayraklar tek tek değil, onları doğuran yolla birlikte yazılır;
+  bir yükseltmenin tavanı da yolun izin verdiği yerdir. Yol geri gidince kırpılan takım rafta bekler, ilerleyince geri gelir.
+- **Motorun kuralı değişmez.** Savaşa her adımın iki yanından dokunulur (`fight.js` → `probe`). Kazanılan oda, kaçan boss ve ikinci yüz motorun kendi yolundan geçer; hiçbir hile açık değilken savaş bayt bayt aynıdır.
+- **Çekmece açıkken** savaş durur, sahne bekler. Geri tuşu ve Esc önce çekmeceyi kapatır; yazılan harf savaşa gitmez.
+- **Önizleme iz bırakmaz.** Sahne, bant ve sözler kaydın kopyasıyla oynar; anı kırıklarının açılması yalnızca o oturumluktur. "İlk izleyiş" seçilince "Atla" gizlidir, çıkış yine çekmecededir.
+- **Yalnızca bu cihaz.** v2'nin sunucuya yazdığı hiçbir şey yoktur, Admin de eklemez. Test Modu açıkken değişiklikler onun kopyasında kalır, yedek yine asıl kayıttan alınır.
+- **Ayrı yüklenir.** İnmezse oyun aynen sürer, yalnızca günlüğe yazılır.
 
 ## Kayıt: `kua2_save`
 

@@ -46,7 +46,8 @@ export const wakeText = (save, rnd = Math.random) => (save.hikaye.kitap === 2 &&
 
 /* ==================== FISILTI, BOSS, YEMİN ==================== */
 export const WHISPERS = Object.keys(UI.twelveSystemsDualWhispers.systems);
-export function whisperOf(save, system) { const w = UI.twelveSystemsDualWhispers.systems[system], s = save.hikaye; return s.kitap === 2 && !s.kopru ? w.after501 : roomOf(save) >= 300 ? w.stage300_500 : w.before300; }
+/* Finalden sonra iki fısıltı susar: lanet bitmiştir ve affedenin gölgesi geri dönmüştür; söz, ekrandakini yalanlamasın. */
+export function whisperOf(save, system) { const w = UI.twelveSystemsDualWhispers.systems[system], s = save.hikaye; if (s.finalSecimi && (system === 'siginak_yenilgi' || system === 'ulti' && s.finalSecimi === 'affet')) return ''; return s.kitap === 2 && !s.kopru ? w.after501 : roomOf(save) >= 300 ? w.stage300_500 : w.before300; }
 const BANNERS = Object.freeze(Object.fromEntries(BOSS_LINES.bosses.filter(b => b.mode === 'banner').map(b => [b.stage, b])));
 export const BANNER_AT = Object.keys(BANNERS).map(Number), BANNER_MS = BOSS_LINES.meta.displayRules.bannerBosses.durationMs;
 /* an: 'entry' | 'defeat'. 500, 750 ve 1000 sahnelidir: null */
@@ -59,8 +60,8 @@ export function oathText(save, ulti, state = oathState(save)) {
 }
 
 /* ==================== KAYIP DÖNGÜLER ==================== */
-/* Kilitli kırığın yalnızca eşiği görünür; döngüsü ve sözü ekrana hiç verilmez. */
-export const shardsOf = save => SHARD_TEXTS.shards.map(x => { const bolum = SHARDS[x.loopNumber], open = save.hikaye.kitap === 2 && !save.hikaye.kopru && save.enBolum >= bolum; return open ? { id: x.id, open, bolum, ad: x.title, text: fill(x.excerpt, save) } : { id: x.id, open, bolum, ad: LOOPS.tabs.memories.lockedLabel.replace('{STAGE}', bolum), text: '' }; }).sort((a, b) => a.bolum - b.bolum);
+/* Kilitli kırığın yalnızca eşiği görünür; döngüsü ve sözü ekrana hiç verilmez. forced: Admin'in geçici kararı { kimlik: açık mı }, kayda girmez */
+export const shardsOf = (save, forced = {}) => SHARD_TEXTS.shards.map(x => { const bolum = SHARDS[x.loopNumber], open = forced[x.id] ?? (save.hikaye.kitap === 2 && !save.hikaye.kopru && save.enBolum >= bolum); return open ? { id: x.id, open, bolum, ad: x.title, text: fill(x.excerpt, save) } : { id: x.id, open, bolum, ad: LOOPS.tabs.memories.lockedLabel.replace('{STAGE}', bolum), text: '' }; }).sort((a, b) => a.bolum - b.bolum);
 /* ==================== SAHNELER ==================== */
 /* story.js → SCENES'in kimliği, paketteki sahne. Finalin kapanışı 'son-<yol>' adıyla sorulur. */
 const SCRIPTS = Object.freeze({ ihanet500: 'scene_500_betrayal', lobi501: 'scene_501_sanctuary_shift', yuzlesme750: 'scene_750_intro', kacis750: 'scene_750_escape', giris1000: 'scene_1000_intro', faz1000: 'scene_1000_phase2', final1000: 'scene_1000_choice' });

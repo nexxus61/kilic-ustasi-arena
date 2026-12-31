@@ -25,6 +25,10 @@ test('çizelge: adımlar süreyle kendiliğinden, dokunuşla hemen ilerler; sonu
   const { log, line } = reel([1, 2, 1]); line.start(); line.start(); assert.deepEqual(log, [0]); line.tick(0.9); assert.deepEqual(log, [0]); line.tick(0.2); assert.deepEqual(log, [0, 1]); assert.ok(Math.abs(line.time() - 0.1) < 1e-9, 'artan süre kaybolmaz');
   assert.ok(line.tap()); assert.deepEqual(log, [0, 1, 2]); assert.equal(line.time(), 0); assert.ok(line.tap()); assert.deepEqual(log, [0, 1, 2, 'bitti']); assert.equal(line.tap(), false); line.tick(9); assert.equal(line.skip(), false); assert.equal(log.length, 4); assert.equal(line.at(), 2, 'son adım ekranda kalır');
 });
+test('çizelge: "Atla"sı olmayan ilk izleyişi yalnızca zorla isteyen (Admin) bitirir', () => {
+  const { log, line } = reel([1, 1]); line.start(); assert.equal(line.skip(), false); assert.deepEqual(log, [0]); assert.ok(line.skip(true)); assert.deepEqual(log, [0, 'atlandı']); assert.equal(line.skip(true), false);
+  assert.match(read('js/director.js'), /onSkip: \(\) => skip\(\)/, 'düğmenin olayı "zorla" sayılmasın'); assert.match(read('js/director.js'), /function onEnd\(skipped\) \{ if \(choice\) \{/, 'karar atlanmaz');
+});
 test('çizelge: kare hızı ne olursa olsun sahne aynı sürede biter; uzun bir kare birkaç adımı geçer', () => {
   const total = 6.5; for (const dt of [1 / 120, 1 / 60, 1 / 24, 0.1]) { const { log, line } = reel([1, 0.2, 2.3, 3]); line.start(); let t = 0; while (!line.done()) { line.tick(dt); t += dt; } assert.ok(Math.abs(t - total) <= dt + 1e-6, `${dt}: ${t}`); assert.deepEqual(log, [0, 1, 2, 3, 'bitti']); }
   const { log, line } = reel([1, 1, 1]); line.start(); line.tick(2.5); assert.deepEqual(log, [0, 1, 2]);
@@ -61,6 +65,12 @@ test('ses: her sfx anahtarının tarifi vardır; büyük kesikten sonra bütün 
   const down = g.log.find(x => x.v === 0), up = g.log.findLast(x => x.v > 0); assert.ok(up.t - down.t >= 0.8, 'sessizlik'); assert.ok(up.v > 0.5, 'ses geri gelir');
   for (const id of Object.keys(SCENE_SFX)) { made[0].currentTime += 0.2; assert.ok(a.play(id), id); }
 });
+test('ses: yarıda kesilen sahnenin uzun sesleri söner, yarım kalan sessizlik kalkar; biten sese dokunulmaz', async () => {
+  const { Context, made } = fakeAudio(), a = createAudio({ hidden: () => false, Context }); a.fade(); assert.equal(made.length, 0, 'dokunuşsuz bağlam kurulmaz'); await a.unlock(); const c = made[0], master = c.gains[0].gain; assert.ok(a.play('sharp_steel_slash_then_08s_dead_silence')); c.currentTime += 0.1; assert.ok(a.play(Object.keys(SCENE_SFX).find(id => SCENE_SFX[id].parts.some(p => p[3] > 1.5))));
+  master.value = 0.2; master.log.length = 0; const voices = c.gains.slice(1).map(g => g.gain), before = voices.map(g => g.log.length); a.fade(0.25); assert.ok(master.log.at(-1).v > 0.5, 'ana ses geri gelir'); assert.ok(master.log.at(-1).t - c.currentTime <= 0.05);
+  const faded = voices.filter((g, i) => g.log.length > before[i]); assert.ok(faded.length); for (const g of faded) assert.deepEqual(g.log.at(-1), { v: 0, t: c.currentTime + 0.25 }); assert.match(read('js/director.js'), /if \(cut\) audio\.fade\(\)/);
+});
+test('boss eşiğinde sahneye kesilen savaş duraklatılamaz: menüye çıkan kaçışı kaçırırdı', () => { const f = read('js/fight.js'), pause = f.slice(f.indexOf('function pause()'), f.indexOf('function resume()')); assert.match(pause, /if \(!running \|\| cut \|\| isOver\(w\)\) return;/); });
 function fakeAudio() {
   const param = () => { const p = { value: 0, log: [], cancelScheduledValues() {}, setValueAtTime(v, t) { p.log.push({ v, t }); }, linearRampToValueAtTime(v, t) { p.log.push({ v, t }); }, exponentialRampToValueAtTime() {} }; return p; }, made = [];
   class Context {

@@ -13,10 +13,16 @@ import { emblem } from './shell/emblem.js';
 import { createBanner, createTalk } from './shell/speech.js';
 import { shard } from './shell/loops-screen.js';
 
-const STAGES = [[50, 'Evre 1'], [320, 'Evre 2'], [430, 'Evre 3'], [470, 'Son eşik'], [550, 'Öfke'], [700, '700'], [900, '900']]; // sığınağın durduğu bölüm: konuşma havuzu ona bakar
+export const STAGES = [[50, 'Evre 1'], [320, 'Evre 2'], [430, 'Evre 3'], [470, 'Son eşik'], [550, 'Öfke'], [700, '700'], [900, '900']]; // sığınağın durduğu bölüm: konuşma havuzu ona bakar
 /* Sahne düğmeleri: [ad, art arda oynayacak sahneler, sahnenin sorulduğu bölüm] */
 const REEL = [['500', ['ihanet500'], 500], ['501', ['lobi501'], 501], ['750', ['yuzlesme750', 'kacis750'], 750], ['1000', ['giris1000', 'faz1000', 'final1000'], 1000]];
-const CUES = [['', 'Boşta'], ['demirci', 'Demirci'], ['kostum', 'Kostüm'], ['yenilgi', 'Yenilgi'], ['ayna', 'Ayna']];
+export const CUES = [['', 'Boşta'], ['demirci', 'Demirci'], ['kostum', 'Kostüm'], ['yenilgi', 'Yenilgi'], ['ayna', 'Ayna']];
+
+/* Sahneyi kaydın kopyasıyla oynatır: hiçbir şey görülmüş veya seçilmiş sayılmaz. Dört kart da sorulur ama seçim yalnızca kapanışını oynatır. n: sahnenin bölümü • preview: "Atla" var mı • then(): hepsi bitince */
+export function film({ save, hero, director, roll, n, preview = true, then = () => {} }) {
+  const { warning, cards } = sealCards();
+  director.play(testSave(save, { bolum: n, kahraman: hero }), roll, { isAdminPreview: preview, then, choice: roll.at(-1) === 'final1000' ? { warning, cards, later: 'Kapat', onPick(id) { director.stop(); film({ save, hero, director, roll: [`son-${id}`], n, preview, then }); }, onLater: then } : null });
+}
 
 export function showStory(root, { save, quality, director }) {
   let hero = save.hikaye.seciliKarakter || 'alaz', state = 'sicak', at = 50, copy = null;
@@ -46,13 +52,8 @@ export function showStory(root, { save, quality, director }) {
       el('h2', { textContent: 'Anı kırıkları' }), el('ul', { className: 'shards one' }, ...shardsOf(past).map(shard)),
       el('h2', { textContent: 'Fısıltılar' }), wake && line(wake, 'murmur'), ...WHISPERS.map(w => line(whisperOf(copy, w), 'murmur')));
   }
-  /* Sahne bitince dört kart da sorulur, ama seçim yalnızca kapanışını oynatır. */
-  function film(roll, n) {
-    const s = testSave(save, { bolum: n, kahraman: hero }), { warning, cards } = sealCards(); talk.stop(); banner.hide();
-    director.play(s, roll, { isAdminPreview: true, choice: roll.at(-1) === 'final1000' ? { warning, cards, later: 'Kapat', onPick(id) { director.stop(); film([`son-${id}`], n); }, onLater() {} } : null });
-  }
   function reels() {
-    const plate = (k, ad, title, roll, n) => { const b = keyed(button(ad, () => film(roll, n), 'btn', 'oyna'), `sahne-${k}`); b.append(el('small', { textContent: title })); return b; };
+    const plate = (k, ad, title, roll, n) => { const b = keyed(button(ad, () => { talk.stop(); banner.hide(); film({ save, hero, director, roll, n }); }, 'btn', 'oyna'), `sahne-${k}`); b.append(el('small', { textContent: title })); return b; };
     return el('div', { className: 'reels' }, ...REEL.map(([ad, roll, n]) => plate(ad, ad, scriptOf(copy, roll[0]).title, roll, n)), ...sealCards().cards.map(c => plate(`son-${c.id}`, c.ad, c.yol, [`son-${c.id}`], 1000)));
   }
   function cry(n, an) { const x = bossLine(copy, n, an); banner.show(x, x.ms); }

@@ -4,7 +4,7 @@
  * localStorage kotası v1 ile ortaktır: burası taşarsa v1 kaydı yazılamaz. Bu yüzden toplam boy sınırlıdır ve
  * günlük yalnızca IndexedDB'ye gider.
  * ==========================================================================*/
-import { LOCAL_PREFIX, SAVE_KEY, SETTINGS_KEY, BROKEN_KEY, DB_NAME } from './config.js';
+import { LOCAL_PREFIX, SAVE_KEY, SETTINGS_KEY, BROKEN_KEY, VAULT_KEY, DB_NAME } from './config.js';
 import { within } from './wait.js';
 
 export const LOCAL_LIMIT = 96 * 1024; // v2'nin bütün localStorage payı (karakter)
@@ -171,6 +171,10 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
     set: (key, value) => writeLocal(SETTINGS_KEY, JSON.stringify({ ...readLocal(SETTINGS_KEY), [key]: value }))
   };
 
+  /* ==================== YEDEK KASASI ==================== */
+  /* Asıl kayıttan ayrı durur: kaydın yazılması, sıfırlanması ve bozulması ona değmez. write: yazılabildi mi */
+  const vault = { read: () => readLocal(VAULT_KEY), write: data => writeLocal(VAULT_KEY, JSON.stringify(data)) };
+
   /* ==================== GÜNLÜK ==================== */
   const log = {
     write(tur, metin) {
@@ -201,7 +205,7 @@ export function createStore({ storage, idb, now = Date.now, onExternal = () => {
   }
 
   return {
-    load, keep, setAside, save, checkExternal, settings, log, diag,
+    load, keep, setAside, save, checkExternal, settings, vault, log, diag,
     /* Uygulama arka plana gidiyor: işletim sistemi onu habersiz kapatabilir. */
     flush: () => Promise.all([backup(), flushLog()]),
     /* Sayfadan çıkılıyor (ör. v1'e dönüş). Safari sayfayı geri tuşu için dondurup saklar; yarım kalan işlemi de onunla donar ve

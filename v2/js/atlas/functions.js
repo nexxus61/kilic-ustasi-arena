@@ -957,6 +957,10 @@ export const BOOK = Object.freeze({
     'main.testPanel': 'Test Modu kartının seçeneklerini hazırlar.',
     'main.restart': 'Önce sorar, sonra ilerlemeyi sıfırlar.',
     'main.openAtlas': 'Motor Odası\'nı indirir ve açar.',
+    'main.startAdmin': 'ADMIN çekmecesini indirir; inmezse oyun aynen sürer.',
+    'main.amend': 'Admin\'in değiştirdiği kaydı yerine koyar ve yazar.',
+    'main.restore': 'Yedekteki kaydı geri koyar; Test Modu açıksa kapanır.',
+    'main.flipAdmin': 'ADMIN düğmesini açar veya her ekrandan kaldırır.',
     'main.openSettingsPage': 'Ayarlar sayfasını açar.',
     'main.startShell.remove': 'Oyunu durdurur ve v2\'nin izlerini siler.',
     'main.stop': 'Savaşı, sesi ve geri tuşunu kapatır.',
@@ -1000,6 +1004,10 @@ export const BOOK = Object.freeze({
     'lobby.playTrial.onResult': 'Antrenmanın sonucunu ve rekorunu gösterir.',
     'lobby.onKey': 'Menüde Esc bir geri çıkarır.',
     'lobby.back': 'Telefonun geri tuşu ne yapacak?',
+    'lobby.quit': 'Süren sahneyi ve savaşı kapatır.',
+    'lobby.homeward': 'Ne açıksa bırakır, sığınağa döner.',
+    'lobby.refresh': 'Kayıt dışarıdan değişince açık sayfayı yeni kayıtla çizer.',
+    'lobby.say': 'Sığınakta konuşma balonu açtırır; sığınakta değilsek açmaz.',
     'lobby.stop': 'Menüyü ve süren savaşı kapatır.'
   } },
   'loops.js': { ad: 'Kayıp Döngüler', ico: 'dongu', ne: 'Anı kırıkları ve yeniden izlenen sahneler.', islev: {
@@ -1028,6 +1036,7 @@ export const BOOK = Object.freeze({
     'fight.introduce': 'Savaşı durdurup yeni rakibin kartını açar.',
     'fight.onStart': 'Kart kapanınca savaşı sürdürür.',
     'fight.pause': 'Duraklatır ve yerini kaydettirir.',
+    'fight.resume': 'Duraklatılmış savaşı kaldığı yerden sürdürür.',
     'fight.resume': 'Kaldığı yerden sürdürür.',
     'fight.again': 'Aynı savaşı baştan başlatır.',
     'fight.leave': 'Savaşı kapatıp istenen sayfaya geçer.',
@@ -1085,6 +1094,7 @@ export const BOOK = Object.freeze({
     'scenes.fallen': 'Yenilgi kartındaki söz: seni kimin geri çektiğini söyler.',
     'scenes.hushed': 'Bu zafer sessiz mi: 500\'ün ve Taht\'ın ilk geçilişi.',
     'scenes.tune': 'Girilen odanın müziğini Sahne Yönetmeni\'ne bildirir.',
+    'scenes.skip': 'Açık sahneyi atlar; Admin isterse ilk izleyişi de bitirir.',
     'scenes.stop': 'Açık sahneyi ve müziği kapatır.'
   } },
   'arsenal.js': { ad: 'Cephanelik', ico: 'run', ne: 'Rünler ile Tılsım ve Ulti sayfalarının aklı.', islev: {
@@ -1458,6 +1468,8 @@ export const BOOK = Object.freeze({
     'audio.state': 'Sesin durumu.',
     'audio.recipeOf': 'Sesin tarifini bulur: savaşınki veya sahneninki.',
     'audio.silence': 'Bütün sesi kısa bir süre tamamen susturur.',
+    'audio.fade': 'Kesilen sahnenin çalan seslerini çabucak söndürür.',
+    'audio.now': 'Ses ayarını o anki değerinden başlatır; araya sıçrama girmez.',
     'audio.decode': 'Müzik dosyasını açar; açılamazsa boş döner.',
     'audio.loop': 'Müziği yumuşak girişle döngüde çalar.',
     'audio.at': 'Müziğin yüksekliğini yavaşça değiştirir.',

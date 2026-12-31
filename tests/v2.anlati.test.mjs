@@ -88,6 +88,10 @@ test('Kayıp Döngüler: on kırık eşiğinde açılır, kilitlisi sözünü ve
   assert.ok(shardsOf(at(400)).every(x => !x.open)); assert.ok(shardsOf(at(1000)).every(x => x.open)); assert.deepEqual(replaysOf(at(400)), []);
   const end = at(1000, 'sera', 'infaz'); assert.deepEqual(replaysOf(end).map(x => x.id), ['ihanet500', 'lobi501', 'yuzlesme750', 'final1000', 'son-infaz']); assert.deepEqual(replaysOf(at(760)).map(x => x.id), ['ihanet500', 'lobi501', 'yuzlesme750']); replaysOf(end).forEach(x => clean(x.ad, x.id)); clean(LOOPS.title, 'ad');
 });
+test('final sonrası fısıltılar ekrandakiyle çelişmez: sönen sığınaktan ve gölgesiz ultiden söz edilmez', () => {
+  for (const id of Object.keys(ENDINGS)) { const s = at(1000, 'alaz', id); assert.equal(whisperOf(s, 'siginak_yenilgi'), '', id); assert.equal(whisperOf(s, 'ulti') === '', id === 'affet', id); for (const w of WHISPERS) if (!['siginak_yenilgi', 'ulti'].includes(w)) clean(whisperOf(s, w), w); }
+  for (const n of [100, 400, 600]) assert.ok(whisperOf(at(n), 'siginak_yenilgi'));
+});
 test('çağ kapısı ve anı kartı: Esc atlar, atlanan da görülmüş sayılır', async () => {
   const made = []; globalThis.document = { body: { append(n) { made.push(n); } }, activeElement: null, getElementById: () => ({}), createElement: () => node(), createElementNS: () => node(), documentElement: node() }; globalThis.window ??= { matchMedia: () => ({ matches: false }) };
   function node() { const n = { dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} }, lastChild: {}, append() {}, prepend() {}, replaceChildren() {}, setAttribute() {}, removeAttribute() {}, focus() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }; return n; }

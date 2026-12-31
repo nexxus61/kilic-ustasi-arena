@@ -1,0 +1,72 @@
+/* ============================================================================
+ * atlas-admin.js — ADMIN çekmecesinin görünüşü: her ekranın kenarında duran düğme, yandan açılan pencere ve içindeki kollar.
+ * Yalnızca DOM kurar; ne yapacaklarını js/ kökündeki aynı adlı dosya söyler. Pencere sayfanın dışındadır: savaşta, sahnede ve menüde aynı yerdedir.
+ * ==========================================================================*/
+import { button, card, el, keyed, line, off, pickable, swap, tool } from './ui.js';
+
+const text = n => n.toLocaleString('tr-TR');
+
+/* tabs: [kimlik, ad] • onOpen(), onShut(): düğmeye, kapatmaya veya dışarıya basıldı • onTab(kimlik) */
+export function createDrawer({ tabs, onOpen, onShut, onTab }) {
+  const handle = el('button', { type: 'button', className: 'adm-tab', 'aria-label': 'Admin Modu', 'aria-expanded': false, onclick: () => (box.hidden ? onOpen() : onShut()) }, el('span', { textContent: 'ADMIN' }));
+  const head = el('h2', { textContent: 'Admin Modu', tabIndex: -1 }), status = line('', 'note'), nav = el('nav', { className: 'adm-nav', 'aria-label': 'Admin bölümleri' }), body = el('div', { className: 'adm-body' });
+  const box = el('div', { className: 'adm', hidden: true }, el('div', { className: 'adm-veil', onclick: onShut }), el('section', { className: 'adm-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Admin Modu' }, el('header', { className: 'adm-head' }, el('div', {}, head, status), keyed(tool('kapat', 'Kapat', onShut), 'adm-kapat')), nav, body));
+  /* Sayfanın ve savaşın tuşları çekmecenin altında kalır: kutuya yazılan harf hamle yapmaz. */
+  box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); onShut(); } }; box.onkeyup = e => e.stopPropagation();
+  document.body.append(handle, box); let last = null, shown = '';
+  return {
+    open() { if (!box.hidden) return; last = document.activeElement; box.hidden = false; handle.setAttribute('aria-expanded', true); head.focus({ preventScroll: true }); },
+    close() { if (box.hidden) return; box.hidden = true; handle.setAttribute('aria-expanded', false); if (last?.isConnected) last.focus({ preventScroll: true }); },
+    isOpen: () => !box.hidden,
+    hot(on) { handle.classList.toggle('hot', on); }, // açık unutulan hile düğmede yanar
+    show(tab, state, nodes) {
+      const top = tab === shown ? body.scrollTop : 0; shown = tab; status.textContent = state;
+      swap(nav, ...tabs.map(([id, ad]) => pickable(button(ad, () => onTab(id), 'seg'), id === tab, `adm-${id}`))); swap(body, ...nodes); body.scrollTop = top;
+      if (!box.contains(document.activeElement) && !box.hidden) head.focus({ preventScroll: true });
+    },
+    remove() { handle.remove(); box.remove(); }
+  };
+}
+
+/* ==================== KOLLAR ==================== */
+export const block = (title, note, ...children) => card(title, note && line(note), ...children);
+/* list: [[metin, işlev, görünüş, kullanılamaz mı]] */
+export const acts = (k, ...list) => el('div', { className: 'adm-acts' }, ...list.filter(Boolean).map(([ad, run, look = '', no = false], i) => off(keyed(button(ad, run, `btn small ${look}`), `${k}-${i}`), no)));
+/* Biri seçili düğmeler. now: seçilinin kimliği */
+export const picks = (k, label, list, now, run) => el('div', { className: 'adm-picks', role: 'group', 'aria-label': label }, el('small', { textContent: label }), el('div', { className: 'adm-chips' }, ...list.map(([id, ad]) => pickable(button(ad, () => run(id), 'seg'), id === now, `${k}-${id ?? 'yok'}`))));
+/* Bağımsız düğmeler: basınca iş yapar, seçili kalmaz. on(kimlik) verilirse açık olanlar yanar. */
+export const keys = (k, label, list, run, on = null) => el('div', { className: 'adm-picks', role: 'group', 'aria-label': label }, label && el('small', { textContent: label }), el('div', { className: 'adm-chips' }, ...list.map(([id, ad]) => { const b = button(ad, () => run(id), 'seg'); return on ? pickable(b, on(id), `${k}-${id}`) : keyed(b, `${k}-${id}`); })));
+/* Kademe: eksi, değer, artı ve tavan. low, top: yolun izin verdiği aralık • last: oyunun son kademesi */
+export function stepper(k, ad, n, [low, top, last], run) {
+  const go = (sign, label, to, no) => off(keyed(el('button', { type: 'button', className: 'seg', 'aria-label': `${ad}: ${label}`, onclick: () => run(to) }, el('span', { textContent: sign })), `${k}${sign}`), no);
+  const big = last > 20, value = big ? el('input', { type: 'number', min: 0, max: last, value: n, inputMode: 'numeric', 'aria-label': ad, onchange: e => run(+e.target.value) }) : el('b', { className: 'num', textContent: String(n) });
+  return el('div', { className: 'adm-step' }, el('span', {}, ad, top < last && el('small', { textContent: top ? `yolun izni: ${top}` : 'yol henüz açmadı' })), go('−', 'azalt', n - 1, n <= low), big ? keyed(value, `${k}-n`) : value, go('+', 'artır', n + 1, n >= top), go('Tavan', 'tavana çıkar', top, n >= top));
+}
+/* 0–100 kaydırıcısı. Sürüklerken yalnızca sayı değişir, bırakınca işlenir. */
+export function slider(k, ad, [low, high], value, run) {
+  const out = el('b', { className: 'num', textContent: `%${value}` }), bar = keyed(el('input', { type: 'range', min: 0, max: 100, value, 'aria-label': ad, oninput() { out.textContent = `%${bar.value}`; }, onchange: () => run(+bar.value) }), k);
+  return el('label', { className: 'adm-slide' }, el('span', { textContent: ad }), out, bar, el('small', { textContent: low }), el('small', { textContent: high }));
+}
+/* Yazılan değeri veren kutu. Enter da düğmeye basar. type: 'number' | 'text' */
+export function entry(k, label, { type = 'text', value = '', most = null, yes }, run) {
+  const box = keyed(el('input', { type, value, ...(type === 'number' ? { min: 0, max: most, inputMode: 'numeric' } : { maxLength: most, autocomplete: 'off', spellcheck: false }) }), k), send = () => run(type === 'number' ? Math.max(0, Math.min(most, Math.floor(+box.value) || 0)) : box.value);
+  box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+  return el('div', { className: 'adm-entry' }, el('label', {}, el('small', { textContent: label }), box), keyed(button(yes, send, 'btn small'), `${k}-tamam`));
+}
+export const purse = (k, ad, n, list) => el('div', { className: 'adm-purse' }, el('span', {}, ad, ' ', el('b', { className: 'num', textContent: text(n) })), acts(k, ...list));
+/* Açılıp kapanan küme; açıkken body() çizilir. */
+export function fold(k, title, open, onToggle, body) { const d = el('details', { className: 'adm-fold', open }, keyed(el('summary', { textContent: title }), k), ...(open ? body() : [])); d.ontoggle = () => { if (d.open !== open) onToggle(d.open); }; return d; }
+export const rows = list => el('ul', { className: 'adm-rows' }, ...list.map(([ad, state, good]) => el('li', { className: good ? 'good' : '' }, el('span', { textContent: ad }), el('b', { textContent: state }))));
+
+/* ==================== KAYIT METNİ ==================== */
+/* Dışa ve içe aktarmanın ortak kutusu. onFile(metin): dosyadan okundu */
+export function codeBox(value, onFile) {
+  const box = keyed(el('textarea', { value, rows: 6, spellcheck: false, autocapitalize: 'off', 'aria-label': 'Kayıt metni (JSON)', placeholder: 'Kayıt metnini buraya yapıştır.' }), 'adm-json');
+  const file = keyed(el('input', { type: 'file', accept: '.json,application/json,text/plain', 'aria-label': 'Kayıt dosyası seç', async onchange() { const [f] = file.files; if (f) onFile(f.size < 1e6 ? await f.text() : ''); file.value = ''; } }), 'adm-dosya');
+  return { node: el('div', { className: 'adm-code' }, box, el('label', {}, el('small', { textContent: 'Dosyadan oku' }), file)), text: () => box.value, put(t) { box.value = t; box.focus({ preventScroll: true }); box.select(); } };
+}
+/* Pano kapalıysa false: kutudaki metin seçili kalır, elle kopyalanır. */
+export async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+export function saveFile(name, t) { const url = URL.createObjectURL(new Blob([t], { type: 'application/json' })), a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+/* Hangi ekran açık olursa olsun bandı en üstte gösteren katman */
+export function createAir(node) { const air = el('div', { className: 'adm-air' }, node); document.body.append(air); return { remove() { air.remove(); } }; }

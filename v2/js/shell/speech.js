@@ -12,9 +12,10 @@ export function createTalk(root, headOf) {
     clearTimeout(timer); const x = rest.shift(); if (!x) { box.hidden = true; return; }
     box.dataset.kim = x.kim; who.textContent = x.ad; who.hidden = !x.ad; text.textContent = x.text; box.hidden = false; box.classList.remove('in'); place(x.kim); box.classList.add('in'); timer = setTimeout(next, readTime(x.text));
   }
-  /* Balon konuşanın başının üstünde durur; yer yoksa başlığın altına kadar iner; yatay ekranda başlık yanda kaldığı için engel değildir. */
+  /* Balon konuşanın başının üstünde durur; yer yoksa başlığın altına kadar iner; yatay ekranda başlık yanda kaldığı için engel değildir, balon da yandaki menüye taşmaz. */
   function place(kim) {
-    const at = headOf(kim), w = root.clientWidth, half = box.offsetWidth / 2; if (!at) return;
+    const at = headOf(kim) || { x: root.clientWidth / 2, y: root.clientHeight * 0.45 }, menu = root.querySelector('.camp'); // sahnede olmayan ortada konuşur
+    const w = menu && menu.offsetTop < at.y && menu.offsetLeft > at.x ? menu.offsetLeft : root.clientWidth; box.style.maxWidth = `${Math.min(320, w - 16)}px`; const half = box.offsetWidth / 2;
     const x = Math.max(half + 8, Math.min(w - half - 8, at.x)), bar = root.querySelector('header'), over = bar && bar.offsetLeft < x + half, y = Math.max(over ? bar.offsetTop + bar.offsetHeight + 4 : 6, at.y - box.offsetHeight - 14); box.style.left = `${Math.round(x - half)}px`; box.style.top = `${Math.round(y)}px`; box.style.setProperty('--tail', `${Math.round(Math.max(18, Math.min(half * 2 - 18, at.x - x + half)))}px`);
   }
   return { say(lines) { rest = [...lines]; next(); }, stop() { clearTimeout(timer); rest = []; box.hidden = true; } };
