@@ -90,7 +90,7 @@ test('çekirdek tarayıcıyı, kabuk çekirdeği bilmez; çizim kabuğu bilmez; 
     for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+|\.\.\/core\/[\w-]+|\.\.\/view\/reactions)\.js$/, `${file} → ${ref}`);
     assert.doesNotMatch(bare(file), /\b(document|navigator|localStorage|indexedDB|caches|performance|setTimeout|setInterval|requestAnimationFrame|Date|Math\.random)\b/, file);
   }
-  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/arsenal.js', 'js/atlas-admin.js', 'js/atlas-book.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/director.js', 'js/duel-room.js', 'js/fight.js', 'js/lines.js', 'js/lobby.js', 'js/loops.js', 'js/lore.js', 'js/main.js', 'js/practice.js', 'js/quests.js', 'js/refuge.js', 'js/scenes.js', 'js/settings.js', 'js/showroom.js', 'js/wardrobe.js', 'js/workshop.js']);
+  assert.deepEqual(files.filter(f => /^js\/[\w-]+\.js$/.test(f)).sort(), ['js/arsenal.js', 'js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-scenes.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/director.js', 'js/duel-room.js', 'js/fight.js', 'js/lines.js', 'js/lobby.js', 'js/loops.js', 'js/lore.js', 'js/main.js', 'js/market.js', 'js/practice.js', 'js/quests.js', 'js/refuge.js', 'js/scenes.js', 'js/settings.js', 'js/showroom.js', 'js/wardrobe.js', 'js/workshop.js']);
   for (const file of files.filter(f => f.startsWith('js/shell/'))) {
     for (const ref of references(file)) assert.match(ref, /^(\.\/[\w-]+\.js|sw\.js|\.\.\/|#\w+)$/, `${file} → ${ref}`);
   }

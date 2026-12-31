@@ -5,7 +5,7 @@
  * ==========================================================================*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { chiefAt } from '../v2/js/core/bosses.js';
 import { createBattle, step } from '../v2/js/core/battle.js';
 import { COSTUMES, STEPS, raiseCostume, wearCostume } from '../v2/js/core/costumes.js';
@@ -16,7 +16,7 @@ import { gearOf } from '../v2/js/core/gear.js';
 import { loverOf } from '../v2/js/core/lover.js';
 import { freshSave, openSave } from '../v2/js/core/save.js';
 import { garbOf, sealGarb, styleOf, wearGarb } from '../v2/js/core/showcase.js';
-import { ENDINGS, LOBBIES, bladeOf, chooseHero, smithOf } from '../v2/js/core/story.js';
+import { ENDINGS, EPOCHS, LOBBIES, bladeOf, chooseHero, smithOf } from '../v2/js/core/story.js';
 import { testSave } from '../v2/js/core/testbed.js';
 import { ROLES, TICK } from '../v2/js/core/tuning.js';
 
@@ -35,7 +35,7 @@ globalThis.document = { body: sheet(), documentElement: sheet(), activeElement: 
 const { drawEnemy, drawHero } = await import('../v2/js/view/figures.js'), { drawSlash, stabs, sweepOf } = await import('../v2/js/view/trails.js'), { sharpen, zoom } = await import('../v2/js/view/kit.js'), { GARB } = await import('../v2/js/view/garb.js');
 const { lookOf, rigOf } = await import('../v2/js/view/heroes.js'), { TAVIRLAR, play } = await import('../v2/js/view/actor.js'), { BLOW, QUEUE, createHammer } = await import('../v2/js/view/hammer.js'), { FRESH, SHIFT, forget, leave, pending } = await import('../v2/js/view/veil.js');
 const { MOODS } = await import('../v2/js/view/rooms.js'), { PLACES, createSanctuary } = await import('../v2/js/view/sanctuary.js'), { bladeOf: steelOf } = await import('../v2/js/view/blades.js'), { refugeOf, vowOf } = await import('../v2/js/refuge.js');
-const { drilling, parading } = await import('../v2/js/practice.js'), { bookOf } = await import('../v2/js/atlas-book.js'), { VIEWS } = await import('../v2/js/atlas-show.js'), { fill } = await import('../v2/js/lines.js');
+const { drilling, parading } = await import('../v2/js/practice.js'), { VIEWS } = await import('../v2/js/atlas-show.js'), { FRAME, createPortrait } = await import('../v2/js/view/portraits.js');
 
 const g = paper(), read = f => readFileSync(new URL(`../v2/js/${f}`, import.meta.url), 'utf8'), player = (hero = 'alaz') => { const s = freshSave(3); chooseHero(s, hero, ''); return s; }, at = (bolum, hero = 'alaz') => testSave(player(hero), { bolum, kahraman: hero });
 /* İşin boyadığı bütün yollar. Parçalar bir kez hazırlanıp saklandığı için önce keskinlik değiştirilir: hepsi yeniden boyanır. */
@@ -161,13 +161,39 @@ test('resmigeçit: her rakip ve yirmi boss bütün hamlelerini sırayla yapar, s
   for (let n = 50; n <= 1000; n += 50) { const c = chiefAt(n), chief = c.sevgili ? loverOf(c, 'alaz') : c; for (const faz of n === 1000 ? [1, 2] : [1]) assert.ok(play1({ role: 'bekci', chief, cag: Math.ceil(n / 100), faz, kit }, 0), n); }
   for (const id of ['zincir', 'don', 'atil', 'pasif']) assert.ok(drilling(id, kit(), 2), id);
 });
-test('hikâye kitabı eksiksizdir: oyundaki her söz iki kahramanın kitabından en az birinde okunur, adlar yerine oturur', async () => {
-  const load = f => import(`../v2/data/story/${f}.js`), pack = { ...await load('paket') }, pools = { ...await load('anilar'), ...await load('caglar'), ...await load('ipuclari'), ...await load('lobi') }, base = freshSave(1), books = HEROES.map(h => bookOf(base, h));
-  const text = books.map(b => JSON.stringify(b)).join('\n'), saves = HEROES.map(h => testSave(base, { bolum: 1000, kahraman: h })), clean = t => JSON.stringify(t).slice(1, -1); assert.doesNotMatch(text, /\{(OYUNCU|ORTAK)\}|undefined|NaN/);
-  /* Söz olmayanlar: üretim notları, düğme yazıları, dövüş stilinin özeti ve sahne adının kısa hâli */
-  const SKIP = /\.(meta|tone|era|note|styleSummary|emblemName|placeholder|label|lockedLabel|skipHint|watchButton|confirmButton|step2Confirm)(\.|$)|scene_750_intro\.title$/; let count = 0; const missing = [];
-  const walk = (v, path) => { if (typeof v === 'string') { if (v.length < 12 || !/\s/.test(v) || SKIP.test(path)) return; count++; if (!text.includes(clean(v)) && !saves.some(s => text.includes(clean(fill(v, s))))) missing.push(`${path}: ${v.slice(0, 60)}`); } else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); };
-  for (const [k, v] of Object.entries({ ...pack, ...pools })) if (typeof v === 'object') walk(v, k); assert.deepEqual(missing, []); assert.ok(count > 330, `${count} söz`);
-  for (const b of books) { assert.equal(new Set(b.map(x => x.id)).size, b.length); for (const x of b) assert.ok(x.ad && x.parca.length && x.parca.every(p => p.ad && (p.kapi || p.satir.length)), x.id); } assert.equal(JSON.stringify(base), JSON.stringify(freshSave(1)), 'okumak kayda dokunmaz');
+test('kanon özeti: oyun içi replik dökümü değil, belgenin bütün kritik olaylarını taşıyan ve ondan kısa bir özettir', async () => {
+  const { KANON } = await import('../v2/data/story/kanon.js'), flat = x => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(flat) : Object.entries(x).flat()), chapters = KANON.map(c => ({ ...c, text: [c.ad, c.alt, ...c.parca.flatMap(p => [p.ad, ...p.metin.flatMap(flat)])].join('\n') })), all = chapters.map(c => c.text).join('\n');
+  assert.deepEqual(KANON.map(c => c.id), ['cember', 'kahramanlar', 'uyanis', 'gizem', 'kitap1', 'ihanet', 'kitap2', 'taht', 'finaller', 'farklar']); for (const c of KANON) assert.ok(c.ad && c.alt && c.parca.every(p => p.ad && p.metin.length), c.id);
+  const has = (id, ...words) => { const { text } = chapters.find(c => c.id === id); for (const w of words) assert.ok(text.includes(w), `${id}: ${w}`); };
+  has('cember', 'Unutuş', 'Obsidyen Taht', 'Pas Çukuru', 'Kan Kilidi', 'Seçilmiş Tanık Laneti', 'kırk yedinci'); has('kahramanlar', 'Alaz, Kor Kesimi', 'Sera, Gümüş Akış', 'Tam Tutulma Mührü'); has('uyanis', 'sargı', 'kolum kırıldı', '1–150', '151–350', '351–499', '501–1000');
+  has('gizem', 'Yenilgi', 'Demirci', 'Ayna Düellosu', 'Tılsımlar', 'Rünler', 'Kostümler', 'Ustalık', 'Ulti', 'Günlük görevler', 'Vitrin', 'Bosslar', 'Tuzaklar'); // belgenin on iki sistemi
+  has('ihanet', 'Mühür Bekçisi', 'Çember Anahtarı', 'hançer', 'Yemin Kılıcı', 'Kırk altı kez', 'yemin yüzüğü', 'Kırık Eşik', 'Obsidyen Kılıç Kırığı', 'ilk kez silinmemiştir'); has('kitap2', 'Yasak Ocak', 'Döngü 1:', 'Döngü 14:', 'Döngü 32:', 'Döngü 41:', 'el yazısı', 'Ölmeliydin', 'kontrol arzusu'); has('taht', 'Savaş DNA', 'sol omzu', 'diz çöken', 'kararı sen ver');
+  has('finaller', ...Object.values(ENDINGS).flatMap(e => [e.ad, e.son, e.odul.unvan[1]])); for (const e of EPOCHS) assert.ok(all.includes(e.ad), e.ad); for (let n = 50; n <= 1000; n += 50) assert.match(all, new RegExp(`\\(${n}\\)`), `${n}. bölümün bossu`);
+  const words = all.split(/\s+/).length; assert.ok(words > 1200 && words < 2200, `${words} kelime`); assert.doesNotMatch(all, /[{}<>]|undefined|\p{Extended_Pictographic}/u); // belge ~3850 kelimedir
+  const admin = read('atlas-admin.js') + read('shell/atlas-admin.js'); assert.match(admin, /tale\(KANON\)/); assert.doesNotMatch(admin, /BANTER|paket\.js|h-kim|satir/, 'replik dökümü kalmadı');
+});
+/* ==================== KADRAJ, SAÇ VE SEÇİM KARTI ==================== */
+test('sığınakta hiç kimse kesilmez: her sekmede başı, kolları, pelerini ve kılıcıyla oyuncu da ortak da sahnenin içindedir', () => {
+  for (const hero of HEROES) for (const state of ['sicak', 'bos', 'final_affet']) for (const kilicim of [{ tier: 0 }, { tier: 5, long: true, wide: true }]) for (const id of Object.keys(PLACES)) {
+    const s = at(state === 'sicak' ? 160 : 1001, hero), look = { ...refugeOf(s, state, { yer: id, ...vowOf(s) }), kilicim }, room = createSanctuary(sheet()); let met = false;
+    for (let i = 0; i < 42; i++) {
+      if (i === 14) { room.act('dov'); room.act('savur'); room.act('parla'); } room.step(0.06); room.draw(look, null, 390, 220, { top: 0, left: 0, right: 0, bottom: 0 }, 1, i * 0.06, false, 5);
+      const { seen, frame: [left, top, right, low] } = room.framing(); assert.ok(seen.sen, `${id}: oyuncu yok`); met ||= !!seen.es;
+      for (const [who, b] of Object.entries(seen)) assert.ok(b[0] >= left - 0.5 && b[1] >= top - 0.5 && b[2] <= right + 0.5 && b[3] <= low + 0.5, `${id}/${state}/${hero}/${who}: ${b.map(Math.round)} çerçeve ${[left, top, right, low].map(Math.round)}`);
+    }
+    if (['ev', 'demirci', 'kostum'].includes(id)) assert.equal(met, state !== 'bos', `${id}/${state}: ortak ocak sıcakken yanındadır`);
+  }
+});
+test('çekiç ustanın yüzünü örtmez: kalkan el başın önünden değil yanından geçer', () => {
+  for (const who of HEROES) for (let t = 0; t < BLOW.end; t += 0.02) { const { hx } = play(g, {}, { pal: lookOf(who, 'kizil'), blade: null, tool: 'cekic', act: 'dov', x: 0, y: 0, k: 1 }, t); assert.ok(hx > 6, `${who} ${t.toFixed(2)}: ${hx}`); }
+});
+test('Alaz\'ın saçı tek ortak parçadandır; başlık altında kısalır, kapalı miğferde hiç yoktur', () => {
+  const src = read('view/heroes.js'); assert.equal(src.match(/const HAIR = /g).length, 1); for (const f of readdirSync(new URL('../v2/js/view/', import.meta.url))) if (f !== 'heroes.js') assert.doesNotMatch(read(`view/${f}`), /\bHAIR\b|p\.streak/, `${f}: saç yalnızca heroes.js'te çizilir`);
+  for (const [id, x] of Object.entries(GARB)) assert.ok([true, false, undefined, 'alt'].includes(x.hair), id); for (const id of ['kaftan', 'ortulu']) assert.equal(GARB[id].hair, 'alt', id); assert.ok(['kizil', ...GARBS].every(id => GARB[id]));
+  const body = robe => { const { pal, blade } = { pal: lookOf('alaz', robe), blade: steelOf('alaz', { tier: 1 }, 'celik') }; return [...painted(() => play(g, {}, { pal, blade, act: 'dur', x: 0, y: 0, k: 1 }, 1))]; };
+  const long = 'M-8,-5.8 L-9.2,-14', short = 'M-8.2,-6.4 L-10,-12'; for (const [id, x] of Object.entries(GARB)) { const d = body(id); assert.equal(d.some(p => p.startsWith(long)), x.hair === true, `${id}: uzun saç`); assert.equal(d.some(p => p.startsWith(short)), x.hair === 'alt', `${id}: başlık altı`); }
+});
+test('seçim kartı: iki kahraman da başından kılıcının ucuna kartın içindedir ve kımıldar', () => {
+  for (const who of HEROES) { const man = createPortrait(who), c = sheet(300, 366), seen = new Set(); for (let t = 0; t < 8; t += 0.25) for (const picked of [false, true]) { const [left, top, right, low] = man.draw(c, null, 300, 366, t, false, picked); seen.add(`${top.toFixed(2)} ${left.toFixed(2)}`); assert.ok(left >= FRAME[0] && top >= FRAME[1] && right <= FRAME[2] && low <= FRAME[3], `${who} ${t}: ${[left, top, right, low].map(Math.round)}`); } assert.equal(seen.size > 4, true, `${who} kımıldamıyor`); }
 });
 test('Kombo zinciri görüntüde de kontratla biter: son vuruşun izi ayrıdır', () => { for (const hero of HEROES) { const kit = kitOf(undefined, FIGHTER_KITS[hero]); assert.equal(kit.swing.filter((_, i) => isComboFinisher(kit, i)).length, 1); } });

@@ -191,7 +191,7 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
 });
 test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-book.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js', 'js/showroom.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/bosses.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/refuge.js', 'js/scenes.js', 'js/showroom.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */
@@ -209,7 +209,7 @@ test('metinler: her satır şemaya uyar, kimlikler çekirdekte vardır, dosyalar
     }
   }
   for (const r of LOBI) assert.ok(r.evre >= 1 && r.evre <= PHASES.length + 1 && sema.MOMENTS.includes(r.an), r.id); for (const r of CAGLAR) assert.ok(EPOCHS.some(e => e.no === r.cag) && r.satir.length <= 2); for (const r of ANILAR) assert.ok(Object.hasOwn(MEMORIES, r.ani) && r.satir.length <= 2);
-  for (const f of readdirSync(new URL('data/story/', v2))) { if (f.endsWith('.json')) continue; assert.ok(f.endsWith('.js') && (['sema.js', 'paket.js'].includes(f) || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
+  for (const f of readdirSync(new URL('data/story/', v2))) { if (f.endsWith('.json')) continue; assert.ok(f.endsWith('.js') && (['sema.js', 'paket.js', 'kanon.js'].includes(f) || Object.hasOwn(POOL, f.slice(0, -3))), f); assert.doesNotMatch(read(`data/story/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /\bimport\b|=>|\bfunction\b/, f); }
 });
 test('eksik metin yok: her sahnenin, anının, finalin, yenilginin ve iki kahramanın sözü yazılmıştır; iki ad da söze doğru oturur', () => {
   for (const [hero, k] of Object.entries(HEROES)) {

@@ -12,6 +12,7 @@ import { button, el, keyed, line, pickable, swap } from './shell/ui.js';
 import { emblem } from './shell/emblem.js';
 import { createBanner, createTalk } from './shell/speech.js';
 import { shard } from './shell/loops-screen.js';
+import { keeperOf } from './shell/scene-screen.js';
 
 export const STAGES = [[50, 'Evre 1'], [320, 'Evre 2'], [430, 'Evre 3'], [470, 'Son eşik'], [550, 'Öfke'], [700, '700'], [900, '900']]; // sığınağın durduğu bölüm: konuşma havuzu ona bakar
 /* Sahne düğmeleri: [ad, art arda oynayacak sahneler, sahnenin sorulduğu bölüm] */
@@ -45,12 +46,12 @@ export function showStory(root, { save, quality, director }) {
       !state.startsWith('final_') && group('Bölüm', STAGES.filter(([b]) => (state === 'bos') === b > 500), at, b => set({ at: b }), 'evre'), group('Konuşma balonu', CUES, null, say, 'soz'),
       group('Boss bandı: giriş', BANNER_AT.map(b => [b, String(b)]), null, b => cry(b, 'entry'), 'giris'), group('Boss bandı: son söz', BANNER_AT.map(b => [b, String(b)]), null, b => cry(b, 'defeat'), 'son'));
     swap(marks, ...Object.values(EMBLEMS).map(file => el('figure', {}, emblem(file), el('figcaption', { textContent: file }))));
-    const past = testSave(save, { bolum: 1000, kahraman: hero }), wake = wakeText(copy);
+    const keepers = heroCards().map(h => ({ ...h, face: heroFace(h.id, h.emblem, quality) })), past = testSave(save, { bolum: 1000, kahraman: hero }), wake = wakeText(copy);
     swap(words, el('h2', { textContent: 'Sahneler' }), reels(), el('h2', { textContent: 'Simgeler' }), marks,
       el('h2', { textContent: 'Yemin' }), ...Object.keys(ULTIS).map(u => { const o = oathText(copy, u); return el('div', { className: 'vow' }, emblem(o.emblem), el('p', {}, el('b', { textContent: `${o.yemin}: ${o.ad}` }), el('span', { textContent: `${o.soz} (${o.alt}${o.golge ? `, gölge: ${HEROES[o.golge].ad}` : ', gölge yok'})` }))); }),
-      el('h2', { textContent: CHOICE.title }), el('div', { className: 'keepers' }, ...heroCards().map(h => el('div', { className: `plate oathkeeper on ${h.id}` }, el('span', { className: 'portrait' }, heroFace(h.id), emblem(h.emblem)), el('b', { textContent: h.ad }), el('i', { textContent: h.stil }), el('small', { textContent: clashText(h.id) })))),
+      el('h2', { textContent: CHOICE.title }), el('div', { className: 'keepers' }, ...keepers.map(h => el('div', { className: `plate oathkeeper on ${h.id}` }, ...keeperOf(h)))), ...keepers.map(h => line(clashText(h.id), 'note')),
       el('h2', { textContent: 'Anı kırıkları' }), el('ul', { className: 'shards one' }, ...shardsOf(past).map(shard)),
-      el('h2', { textContent: 'Fısıltılar' }), wake && line(wake, 'murmur'), ...WHISPERS.map(w => line(whisperOf(copy, w), 'murmur')));
+      el('h2', { textContent: 'Fısıltılar' }), wake && line(wake, 'murmur'), ...WHISPERS.map(w => line(whisperOf(copy, w), 'murmur'))); keepers.forEach(h => h.face.run());
   }
   function reels() {
     const plate = (k, ad, title, roll, n) => { const b = keyed(button(ad, () => { talk.stop(); banner.hide(); film({ save, hero, director, roll, n }); }, 'btn', 'oyna'), `sahne-${k}`); b.append(el('small', { textContent: title })); return b; };

@@ -70,16 +70,23 @@ export function toast(text) {
   toastEl.textContent = text; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
-/* Onaylandıysa true. Esc ve pencere dışı vazgeçmektir. look: silmeyen, ilerleten soruda 'primary' */
-export function ask(title, text, yes, look = 'danger') {
-  if (typeof HTMLDialogElement === 'undefined') return Promise.resolve(window.confirm(`${title}\n\n${text}`)); // iOS 15.3 ve öncesi
-  return new Promise(resolve => {
-    const box = el('dialog', { className: 'ask', 'aria-label': title }), end = answer => () => box.close(answer);
-    box.append(el('div', { className: 'card' }, el('h2', { textContent: title }), line(text), el('div', { className: 'row' }, button('Vazgeç', end('')), button(yes, end('yes'), `btn ${look}`))));
-    box.onclick = e => { if (e.target === box) box.close(''); };
-    box.onclose = () => { box.remove(); resolve(box.returnValue === 'yes'); };
-    document.body.append(box);
-    box.showModal();
-  });
+/* Pencere: Esc ve dışına dokunmak vazgeçmektir. buttons: [metin, cevap, sınıf] • Dönen: seçilen cevap, vazgeçilince '' */
+const popup = (title, body, buttons) => new Promise(resolve => {
+  const box = el('dialog', { className: 'ask', 'aria-label': title });
+  box.append(el('div', { className: 'card' }, ...body, el('div', { className: 'row' }, ...buttons.map(([text, answer, look]) => button(text, () => box.close(answer), look)))));
+  box.onclick = e => { if (e.target === box) box.close(''); };
+  box.onclose = () => { box.remove(); resolve(box.returnValue); };
+  document.body.append(box); box.showModal();
+});
+const windowed = () => typeof HTMLDialogElement !== 'undefined'; // iOS 15.3 ve öncesinde yoktur
+/* Onaylandıysa true. look: silmeyen, ilerleten soruda 'primary' */
+export async function ask(title, text, yes, look = 'danger') {
+  if (!windowed()) return window.confirm(`${title}\n\n${text}`);
+  return await popup(title, [el('h2', { textContent: title }), line(text)], [['Vazgeç', '', 'btn'], [yes, 'yes', `btn ${look}`]]) === 'yes';
+}
+/* Yalnızca bilgi veren pencere. ico: üstteki simge • badge: adın altındaki rozet */
+export async function tell(title, text, { ico, badge }) {
+  if (!windowed()) { window.alert(`${title} (${badge})\n\n${text}`); return; }
+  await popup(title, [el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon(ico)), el('h2', { textContent: title }), el('span', { className: 'soon' }, badge)), line(text)], [['Tamam', '', 'btn primary']]);
 }
 export const asking = () => !!document.querySelector('.ask[open]');
