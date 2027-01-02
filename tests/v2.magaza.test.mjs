@@ -38,7 +38,7 @@ test('Mağaza etkin değildir: dört rafın hiçbir ürünü güç satmaz, düğ
   assert.equal(STORE_OPEN, false); assert.deepEqual(SHOP.map(s => [s.id, s.liste.length]), [['konfor', 3], ['izler', 5], ['zirhlar', 4], ['siginak', 7]]); assert.equal(new Set(GOODS.map(x => x.id)).size, 19);
   for (const name of ['Reklamları Kaldır', '47. Döngü Kurucu Paketi', 'Usta Dizilim Yuvaları', 'Ay Tutulması İzi', 'Kor Yağmuru İzi', 'Kanlı Ay Kesimi', 'Altın Kintsugi Parıltısı', 'Hiçlik Alevi', 'Kül Göçebesi Seti', 'Karanlık Saray Muhafızı Seti', 'Ay Işığı Düellocusu Seti', 'Obsidyen Mühür Kılıcı', 'Yağmurlu Gece Sığınağı', 'Kanlı Ay Ocağı', 'Altın Şafak Harabeleri', 'Kor Alevi Çerçevesi', 'Buz Kristali Çerçevesi', 'Kintsugi Altını Çerçevesi', 'Son Vuruş Efekt Paketi']) assert.ok(GOODS.some(x => x.ad === name), name);
   for (const x of GOODS) { assert.ok(ICON_NAMES.includes(x.ico), x.ico); for (const k of Object.keys(x)) assert.ok(['ad', 'alt', 'dene', 'icinde', 'ico', 'id', 'ne', 'one'].includes(k), `${x.id}: fiyat, güç veya bedel alanı yoktur (${k})`); for (const k of Object.keys(x.dene || {})) assert.ok(['iz', 'parilti', 'giysi', 'kilic', 'tema', 'cerceve', 'vurus', 'unvan', 'yuva'].includes(k), k); assert.doesNotMatch(`${x.ad} ${x.ne} ${x.icinde.join(' ')}`, /hasar|can\b|altın (kazan|ver)|güç|₺|\btl\b/i); }
-  let page = null; createMarket({ visit(show) { page = show; }, onBack() {} }).open(); assert.equal(typeof page, 'function', 'geri tuşu sayfayı bilir'); assert.match(app.textContent, new RegExp(`Mağaza${CLOSED()}`)); let seen = 0;
+  let page = null; createMarket({ visit(show) { page = show; }, onBack() {} }).open(); assert.equal(typeof page, 'function', 'geri tuşu sayfayı bilir'); assert.match(app.textContent, new RegExp(CLOSED())); assert.equal(app.find('odul-altinZinciri'), undefined, 'kaydı olmayan yerde zincir kurulmaz'); let seen = 0;
   for (const shelf of SHOP) {
     app.find(`raf-${shelf.id}`).click();
     for (const x of shelf.liste) {
@@ -59,6 +59,12 @@ test('Mağaza izleri uyarı ve rakip renklerinden ayrıdır; her ürünün çizi
   const far = (a, b) => Math.hypot(...a.split(',').map((v, i) => v - b.split(',')[i]));
   for (const { dene } of GOODS) { if (!dene) continue; if (dene.iz) assert.ok(STORE_TRACE[dene.iz], dene.iz); if (dene.parilti) assert.ok(sparkBy(dene.parilti), dene.parilti); if (dene.tema) assert.ok(THEMES[dene.tema]); if (dene.cerceve) assert.ok(FRAMES[dene.cerceve]); if (dene.giysi) assert.ok(Object.hasOwn(GARB, dene.giysi), dene.giysi); }
   for (const [id, list] of Object.entries(STORE_TRACE)) { assert.equal(list.length, 3); for (const c of list) { assert.ok(far(c, '255,75,58') > 80, `${id} uyarıya benziyor`); assert.ok(far(c, FOE) > 45, `${id} Ayna'ya benziyor`); } }
+});
+
+test('günlük zincirler yalnızca ilk raftadır; adımı, ödülü ve sıçramayı gösterir, kese üstte durur, kapıdaki söz zincirle değişir', () => {
+  const s = at(300), ran = []; s.altin = 1234; s.reklam.sayac.altinZinciri = 4; const ads = { chain: id => ({ k: id, para: 'altin', ad: id, at: 4, of: 10, off: false, text: 'İzle', note: '+5', steps: Array.from({ length: 10 }, (_, i) => ({ no: i + 1, kac: `${i * 7}`, big: i % 5 === 4, is: i < 4 ? 'al' : i === 4 ? 'sira' : '' })), run: async () => { ran.push(id); } }) };
+  const market = createMarket({ visit() {}, onBack() {}, getSave: () => s, ads }); market.open(); const links = app.all().filter(n => n.tag === 'li' && /\b(al|sira)\b/.test(n.className)); assert.equal(links.length, 10); assert.equal(links.filter(n => /sira big/.test(n.className)).length, 2); assert.match(app.textContent, /4 \/ 10/); assert.ok(app.find('kazan-altin') && app.find('kazan-kirik'));
+  app.find('odul-altinZinciri').click(); assert.deepEqual(ran, ['altinZinciri']); app.find('raf-izler').click(); assert.equal(app.find('odul-altinZinciri'), undefined); assert.equal(market.door().note, 'Günlük Ödül'); Object.assign(s.reklam.sayac, { altinZinciri: 10, kirikZinciri: 3 }); assert.equal(market.door().note, SOON());
 });
 
 /* ==================== ONLINE ==================== */

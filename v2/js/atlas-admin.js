@@ -22,7 +22,7 @@ import { AMBIENCES } from './shell/ambience.js';
 import { SCENE_SFX } from './shell/scene-sfx.js';
 import { ask, line, switcher, toast, keyed } from './shell/ui.js';
 import { FEATS, FEAT_IDS, GROUPS, hasFeat, scoreOf, setFeat } from './core/feats.js';
-import { ADS, adLeft, resetAds } from './core/ads.js';
+import { ADS, DAILY, adLeft, resetAds } from './core/ads.js';
 import { readWrist } from './core/wrist.js';
 import { titleOf } from './core/showcase.js';
 import { keeping, setKeeping } from './fitting.js';
@@ -184,7 +184,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
     },
     /* Karne, başarımlar, ödüllü reklam ve Mağaza provası */
     sicil(s) {
-      const w = readWrist(s), feat = (id, on) => tweak(getSave(), x => setFeat(x, id, on)), many = on => tweak(getSave(), x => FEAT_IDS.forEach(id => setFeat(x, id, on))), band1 = id => { hide(); band.push([{ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: FEATS[id].unvan?.[1] || '' }]); }, left = ['gorev', 'ocak', 'kivilcim'];
+      const w = readWrist(s), feat = (id, on) => tweak(getSave(), x => setFeat(x, id, on)), many = on => tweak(getSave(), x => FEAT_IDS.forEach(id => setFeat(x, id, on))), band1 = id => { hide(); band.push([{ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: FEATS[id].unvan?.[1] || '' }]); }, left = DAILY;
       return [
         block(txt('atlasAdmin.PAGES.sicil.0'), w.hazir ? txt('atlasAdmin.PAGES.sicil.0.2', { a: w.ad }) : w.soz, acts('karne', [txt('atlasAdmin.sicil.0.0'), () => { hide(false); held = false; lobby.profile('karne'); }, 'primary'], [txt('atlasAdmin.sicil.0.0.2'), () => { hide(false); held = false; lobby.profile('kart'); }])),
         block(txt('atlasAdmin.PAGES.sicil.1'), txt('atlasAdmin.PAGES.sicil.1.2', { a: s.sicil.acik.length, b: FEAT_IDS.length, c: scoreOf(s), d: titleOf(s) }),

@@ -442,7 +442,9 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Yalnızca isteğe bağlıdır.** Geçiş reklamı, banner ve kendiliğinden açılan pencere yoktur ve eklenmez: `watchAd` yalnızca bir düğmenin `run`'ından çağrılır. Hiç basmayan oyuncunun altını, Kırığı ve savaşı aynıdır; `tests/v2.profil.test.mjs` bunu ölçer.
 - **Gerçek reklam ağı bağlı değildir.** `shell/ad-screen.js` → `previewAd` dört saniyelik Test Modu penceresidir. Ağ gelince yalnızca `main.js`'in `createLobby`'ye verdiği `playAd` değişir; o gün `privacy.html`, `terms.html` ve CSP de aynı PR'da güncellenir.
-- **Beş ödül:** zafer kartında altının %35'i ve ilk kez yenilen büyük bosstan 1 Kırık; yenilgi kartında **İkinci Şans** (perde denemesi başına bir); görev yenileme (günde 2); Günlük Ocak Desteği, ulaşılan perdenin altınının %12'si (günde 2); Kırık Kıvılcımı, ilk kitapta 1, ikincisinde 2 (günde 1).
+- **Yedi ödül:** zafer kartında altının %35'i ve ilk kez yenilen büyük bosstan 1 Kırık; yenilgi kartında **İkinci Şans** (perde denemesi başına bir); görev yenileme (günde 2); Günlük Ocak Desteği, ulaşılan perdenin altınının %12'si (günde 2); Kırık Kıvılcımı, ilk kitapta 1, ikincisinde 2 (günde 1); Mağaza'nın iki **günlük zinciri**.
+- **Günlük zincirler** (Mağaza'nın ilk rafı) günde bir kez, peş peşe izlenir: Altın Zinciri 10 adım, Kırık Zinciri 3 adım. Altında her adım öncekinin 1,2 katıdır, 5. ve 10. adım 2 katına sıçrar; on adımın toplamı ulaşılan perdenin altınıdır (`core/ads.js` → `chainPrizes`). Kırık Zinciri ilk kitapta 1+1+2, ikincisinde 1+2+3 verir ve Ayna'nın günlük payından düşmez.
+  Adım sayısı günlük haktır (`reklam.sayac`): çıkıp dönen aynı gün kaldığı adımdan sürer, yalnızca `day.js`'in yeni günü sıfırlar. *Reklamları Kaldır* sahibi kalanın hepsini tek dokunuşta toplar.
 - **İkinci Şans savaşı kaldığı yerden sürdürür** (`battle.js` → `revive`): aynı oda, rakiplerin kalan canı, boss'un fazı ve dalga yerindedir; kahraman %50 canla kalkar ve 1,8 sn dokunulmazdır. Havadaki mermi ve tehlike silinir. Savaş kapanıp yeniden açılırsa koşu yarım canla bölümün başındadır.
 - **İkinci şansın kapalı olduğu yerler:** Ayna Düellosu, 500. bölüm, Sonsuz Çember ve antrenman (`chanceOpen`). Orada düğme hiç yoktur.
 - **Erken kapanan reklam ödül vermez;** ödül reklam bittiği andaki kayda işlenir. *Reklamları Kaldır* veya Kurucu hesabı beklemeden alır, günlük haklar aynı kalır.
@@ -561,7 +563,7 @@ kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitirici, kacis, siyrilma, pasif, ayna, sure, acik: [kazanılan başarımlar], cerceve }   sayaçların anlamı record.js'te
-reklam     { gun, an, sayac: { gorev, ocak, kivilcim }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
+reklam     { gun, an, sayac: { gorev, ocak, kivilcim, altinZinciri, kirikZinciri }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
 sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can, an }; an: yarıda kalan dalganın kopyası veya null (moment.js); tas: Mühür Taşı, koşunun can'sız ve an'sız kopyası

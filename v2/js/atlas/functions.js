@@ -433,6 +433,9 @@ const DEFTER = Object.freeze({
     'ads.boostShard': 'İlk kez yenilen büyük bossun ek Kırığı.',
     'ads.forgeAid': 'Ocak Desteği\'nin altını: ulaştığın perdenin küçük bir payı.',
     'ads.sparkShards': 'Kıvılcımın vereceği Kırık: ilk kitapta bir, ikincisinde iki.',
+    'ads.chainPrizes': 'Günlük zincirin her adımında verilecek altını veya Kırığı sırayla sayar.',
+    'ads.neat': 'Küçük altını tam sayıya, büyüğünü beşin katına yuvarlar.',
+    'ads.chainNext': 'Zincirde sıradaki basışın karşılığı: bir adım, beklemeden alana kalanın tamamı.',
     'ads.chanceOpen': 'İkinci şans burada verilir mi? Düelloda, Çember\'de ve 500\'de hayır.',
     'ads.spend': 'Günlük haktan bir tane düşer; hak yoksa durdurur.',
     'ads.claimBoost': 'Zafer ödülünü altına ve Kırığa ekler.',
@@ -440,6 +443,7 @@ const DEFTER = Object.freeze({
     'ads.freshChance': 'Perdeye baştan girince ikinci şansı geri verir.',
     'ads.claimAid': 'Ocak Desteği\'ni öder ve hakkını düşer.',
     'ads.claimSpark': 'Kırık Kıvılcımı\'nı öder ve hakkını düşer.',
+    'ads.claimChain': 'Zincirin sıradaki adımını öder ve ilerletir.',
     'ads.claimSwap': 'Görev gerçekten değiştiyse yenileme hakkını düşer.'
   } },
   'core/sources.js': { ad: 'Kaynaklar', ico: 'arti', ne: 'Hangi paranın nereden, şu an ne kadar geldiğini sayar. Sayıları sahibi olan kurallardan okur.', islev: {
@@ -452,7 +456,8 @@ const DEFTER = Object.freeze({
     'sources.kivilcim': 'Kırık kıvılcımının verdiği ve bugün kalan hakkı.',
     'sources.dalga': 'Sıradaki dalganın vereceği Hiçlik Özü.',
     'sources.esik': 'Sıradaki eşik dalgası ve vereceği Kül Mührü.',
-    'sources.sourcesOf': 'Bir paranın bütün kaynaklarını, şu anki sayılarıyla sıralar.'
+    'sources.sourcesOf': 'Bir paranın bütün kaynaklarını, şu anki sayılarıyla sıralar.',
+    'sources.chain': 'Günlük zincirin sıradaki adımını ve kalanını okur.'
   } },
   'core/daily.js': { ad: 'Günlük Görevler', ico: 'gorev', ne: 'Günün üç görevi, sayaçları ve perdeyle büyüyen ödülü.', islev: {
     'daily.road': 'Haber yoldaki bir odadan mı? Düello ve antrenman sayılmaz.',
@@ -1528,6 +1533,8 @@ const DEFTER = Object.freeze({
     'ads-room.aid.run': 'Ocak Desteği altınını verir.',
     'ads-room.spark': 'Günlük Kırık Kıvılcımı düğmesini hazırlar.',
     'ads-room.spark.run': 'Kıvılcımın Kırığını verir.',
+    'ads-room.chain': 'Mağaza\'nın günlük zincirini adımları ve düğmesiyle hazırlar.',
+    'ads-room.chain.run': 'Reklam bitince sıradaki adımın ödülünü verir.',
     'ads-room.swap': 'Bitmemiş görevin yenileme düğmesini hazırlar.',
     'ads-room.swap.run': 'Görevi başkasıyla değiştirir.',
     'ads-room.verb': 'Düğme "İzle" mi desin, "Al" mı? Reklamları kaldırmış oyuncu izlemeden alır.'
@@ -1851,6 +1858,7 @@ const DEFTER = Object.freeze({
     'market.createMarket': 'Mağaza ile Online düğmesini menüye bağlar.',
     'market.open': 'Mağaza sayfasını açar.',
     'market.show': 'Rafı ve "Şu An Etkin Değil" rozetini yazar.',
+    'market.waiting': 'Bugün toplanacak zincir adımı kaldı mı?',
     'market.online': 'Online düğmesini kayda göre kilitli veya "Yakında" yapar.',
     'market.createMarket.online.run': 'Kilitliyken kısa mesaj, açıkken bilgi penceresi gösterir.',
     'market.slot': 'Örnek dizilim yuvasının kostümü ve izi.',
@@ -2120,6 +2128,7 @@ const DEFTER = Object.freeze({
   'shell/store-screen.js': { ad: 'Mağaza ekranı', ico: 'magaza', ne: 'Canlı önizleme sahnesi, dört raf ve sönük satın alma düğmeleri.', islev: {
     'store-screen.showStore': 'Mağaza sayfasını kurar.',
     'store-screen.show': 'Rozeti ve kartları çizer.',
+    'store-screen.chain': 'Zincirin kartı: dolan adımlar, sıçrayan adımlar ve tek düğme.',
     'store-screen.ware': 'Tek özellik kartı: simgesi, sözü, örnekleri ve sönük düğmesi.',
     'store-screen.reveal': 'Önizleme sahnesi yukarıda kaldıysa görünür yapar.',
     'store-screen.onclick': 'Karta dokununca da önizlemeyi açar.'

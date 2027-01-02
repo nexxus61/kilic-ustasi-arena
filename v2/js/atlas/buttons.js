@@ -19,7 +19,7 @@ import { TASKS, collectDaily, rollDaily } from '../core/daily.js';
 import { SHELVES, buyPiece, garbOf, titleOf, wearGarb, wearPiece } from '../core/showcase.js';
 import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 import { SHOP, SOON, onlineOpen } from '../core/goods.js';
-import { ADS, claimAid, claimBoost, claimSpark, resetAds } from '../core/ads.js';
+import { ADS, claimAid, claimBoost, claimChain, claimSpark, resetAds } from '../core/ads.js';
 import { FEATS } from '../core/feats.js';
 import { breakStone, buyPower, clearWave, openRun, sealStone } from '../core/endless.js';
 import { formatBig } from '../core/big.js';
@@ -191,7 +191,8 @@ export const SCREENS = live(() => Object.freeze([
     id: 'magaza', ad: txt('motor.buttons.13.ad'), ico: 'magaza', dugme: [
       { id: 'm-bak', ad: txt('motor.buttons.dugme.0.ad.12'), ico: 'oyna', tur: 'btn', yer: 0, ne: txt('motor.buttons.dugme.0.ne.13'), zincir: 'market.open store-screen.showStore market.place market.dress fitting.roomLook market.show store-screen.show store-screen.ware | market.show market.preview fitting.wear store-screen.reveal', dene: () => ({ ad: txt('motor.buttons.0.dene.ad.10'), once: txt('motor.buttons.0.dene.once.6'), sonra: SHOP[1].liste[0].ad }) },
       { id: 'm-al', ad: txt('motor.buttons.dugme.1.ad.14'), ico: 'kilit', tur: 'btn', yer: 1, ne: txt('motor.buttons.dugme.1.ne.14'), zincir: 'market.open market.show store-screen.show store-screen.ware | market.show market.show.run ui.tell', dene: go(txt('motor.buttons.dugme.1.dene.10'), SOON) },
-      { id: 'm-raf', ad: txt('motor.buttons.dugme.2.ad.12'), ico: 'kostum', tur: 'seg', yer: 2, ne: txt('motor.buttons.dugme.2.ne.12'), zincir: 'market.open market.show store-screen.show ui.pickable', dene: () => ({ ad: txt('motor.buttons.2.dene.ad.11'), once: SHOP[0].ad, sonra: SHOP[2].ad }) }
+      { id: 'm-raf', ad: txt('motor.buttons.dugme.2.ad.12'), ico: 'kostum', tur: 'seg', yer: 2, ne: txt('motor.buttons.dugme.2.ne.12'), zincir: 'market.open market.show store-screen.show ui.pickable', dene: () => ({ ad: txt('motor.buttons.2.dene.ad.11'), once: SHOP[0].ad, sonra: SHOP[2].ad }) },
+      { id: 'm-zincir', ad: txt('motor.buttons.zincir.ad'), ico: 'oyna', tur: 'ad', yer: 3, ne: txt('motor.buttons.zincir.ne'), zincir: 'market.open market.show ads-room.chain ads.chainPrizes | market.show store-screen.show store-screen.chain ad-screen.adButton | ads-room.chain ads.chainNext | ads-room.chain.run ads-room.earnBy ads.watchAd | ads-room.chain.run ads.claimChain ads.spend | main.persist', dene(s) { const c = copy(s); resetAds(c); const once = c.altin; claimChain(c, 'altinZinciri'); return { ad: txt('motor.buttons.zincir.dene'), once, sonra: c.altin }; } }
     ]
   },
   {

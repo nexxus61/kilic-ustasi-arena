@@ -17,6 +17,9 @@ export const CALLS = Object.freeze({
     'ads.boostShard': 'record.isGrand',
     'ads.forgeAid': 'ads.five road.actGold road.lastAct',
     'ads.sparkShards': '',
+    'ads.neat': 'ads.five',
+    'ads.chainPrizes': 'ads.neat road.actGold road.lastAct',
+    'ads.chainNext': 'ads.chainPrizes ads.adFree',
     'ads.chanceOpen': 'road.actOf',
     'ads.spend': 'ads.adLeft',
     'ads.claimBoost': 'ads.boostGold ads.boostShard unlock.earn',
@@ -24,6 +27,7 @@ export const CALLS = Object.freeze({
     'ads.freshChance': '',
     'ads.claimAid': 'ads.spend ads.forgeAid unlock.earn',
     'ads.claimSpark': 'ads.spend ads.sparkShards',
+    'ads.claimChain': 'ads.chainNext ads.adFree ads.adLeft ads.spend unlock.earn',
     'ads.claimSwap': 'ads.adLeft ads.spend'
   },
   'core/awaken.js': {
@@ -673,6 +677,7 @@ export const CALLS = Object.freeze({
   'core/sources.js': {
     'sources.nextBoss': '',
     'sources.nextWave': '',
+    'sources.chain': 'ads.adLeft ads.chainNext ads.adFree',
     'sources.perde': 'road.lastAct road.actGold',
     'sources.gorev': 'daily.taskGold daily.bonusGold',
     'sources.ocak': 'ads.forgeAid ads.adLeft ads.adFree',
@@ -1479,6 +1484,8 @@ export const CALLS = Object.freeze({
     'ads-room.aid.run': 'ads-room.earnBy ads.claimAid ui.toast i18n.txt ads-room.tr audio.play',
     'ads-room.spark': 'ads-room.roll i18n.txt ads.sparkShards ads-room.verb ads-room.daily',
     'ads-room.spark.run': 'ads-room.earnBy ads.claimSpark ui.toast i18n.txt audio.play',
+    'ads-room.chain': 'ads-room.roll ads.adLeft i18n.txt ads-room.tr ads.chainNext ads.chainPrizes ads.adFree ads-room.verb',
+    'ads-room.chain.run': 'ads-room.earnBy ads.claimChain ui.toast i18n.txt ads-room.tr audio.play',
     'ads-room.swap': 'ads-room.roll daily.taskDone ads.adLeft i18n.txt ads-room.verb ads-room.daily',
     'ads-room.swap.run': 'ads-room.earnBy i18n.txt ads.claimSwap daily.swapTask ui.toast daily.taskText audio.play'
   },
@@ -1755,11 +1762,12 @@ export const CALLS = Object.freeze({
     'market.choices': '',
     'market.choices.run': 'fitting.wear market.show',
     'market.preview': 'fitting.wear market.show store-screen.reveal',
-    'market.show': 'i18n.txt market.slot showcase.titleOf market.choices market.preview store-screen.show',
+    'market.show': 'i18n.txt market.slot showcase.titleOf market.choices market.preview store-screen.show ads-room.chain',
     'market.show.run': 'ui.tell',
     'market.online': 'goods.onlineOpen i18n.txt',
     'market.createMarket.online.run': 'ui.tell i18n.txt ui.toast',
-    'market.door': 'i18n.txt market.open'
+    'market.waiting': 'ads.adLeft',
+    'market.door': 'i18n.txt market.waiting market.open'
   },
   'practice.js': {
     'practice.calm': '',
@@ -2255,7 +2263,8 @@ export const CALLS = Object.freeze({
   'shell/store-screen.js': {
     'store-screen.showStore': 'ui.el i18n.txt ui.stageBox ui.page',
     'store-screen.reveal': '',
-    'store-screen.show': 'ui.el icons.icon ui.swap ui.line ui.pickable ui.button i18n.txt store-screen.ware',
+    'store-screen.show': 'ui.corner ui.stock ui.coin ui.shard ui.swap ui.el ui.line ui.pickable ui.button i18n.txt store-screen.chain icons.icon store-screen.ware',
+    'store-screen.chain': 'ui.el icons.icon i18n.txt ad-screen.adButton',
     'store-screen.ware': 'ui.keyed ui.button i18n.txt ui.el icons.icon ui.line',
     'store-screen.onclick': ''
   },

@@ -2,7 +2,7 @@
  * ads-room.js — Ödüllü düğmelerin aklı: kuralı core/ads.js'ten okur, reklamı gösterir, ödülü kayda işler. Hiçbir şeyi kendiliğinden açmaz:
  * her reklam bir düğmenin run'ından başlar. Reklam ağı dışarıdan gelen play işlevidir (main.js).
  * ==========================================================================*/
-import { ADS, adFree, adLeft, boostGold, boostShard, chanceOpen, claimAid, claimBoost, claimChance, claimSpark, claimSwap, forgeAid, rollAds, sparkShards, watchAd } from './core/ads.js';
+import { ADS, adFree, adLeft, boostGold, boostShard, chainNext, chainPrizes, chanceOpen, claimAid, claimBoost, claimChain, claimChance, claimSpark, claimSwap, forgeAid, rollAds, sparkShards, watchAd } from './core/ads.js';
 import { swapTask, taskDone, taskText } from './core/daily.js';
 import { toast } from './shell/ui.js';
 import { locale, txt } from './core/i18n.js';
@@ -36,6 +36,15 @@ export function createAds({ getSave, persist, audio, today, play, log = () => {}
     },
     aid(then) { roll(); const s = getSave(), words = txt('adsRoom.createAds.aid.words', { a: tr(forgeAid(s)) }); return { k: 'ocak', text: txt('adsRoom.createAds.aid.text', { a: verb(s) }), note: `+${words}`, ...daily(s, 'ocak'), async run() { const n = await earnBy('ocak', words, claimAid); if (n) { audio.play('altin'); toast(txt('adsRoom.createAds.aid.run', { a: tr(n) })); then(); } return n; } }; },
     spark(then) { roll(); const s = getSave(), words = txt('adsRoom.createAds.spark.words', { a: sparkShards(s) }); return { k: 'kivilcim', text: txt('adsRoom.createAds.spark.text', { a: verb(s) }), note: `+${words}`, ...daily(s, 'kivilcim'), async run() { const n = await earnBy('kivilcim', words, claimSpark); if (n) { audio.play('kritik'); toast(txt('adsRoom.createAds.spark.run', { n })); then(); } return n; } }; },
+    /* Mağaza'nın günlük zinciri: her basış bir adım; yarım kalan, aynı gün kaldığı adımdan sürer. steps: her adımın ödülü ve hâli ('al', 'sira', '') */
+    chain(id, then) {
+      roll(); const s = getSave(), { gunde, durak } = ADS[id], left = adLeft(s, id), at = gunde - left, gold = id === 'altinZinciri', words = txt(gold ? 'adsRoom.createAds.aid.words' : 'adsRoom.createAds.spark.words', { a: tr(chainNext(s, id)) });
+      return {
+        k: id, para: gold ? 'altin' : 'kirik', ad: ADS[id].ad, at, of: gunde, steps: chainPrizes(s, id).map((n, i) => ({ no: i + 1, kac: tr(n), big: durak.includes(i + 1), is: i < at ? 'al' : i === at ? 'sira' : '' })), off: !left,
+        text: !left ? txt('adsRoom.createAds.chain.text') : adFree(s) ? txt('adsRoom.createAds.chain.text.2') : txt('adsRoom.createAds.chain.text.3', { a: verb(s), b: at + 1 }), note: left ? `+${words}` : txt('purse.yarin'),
+        async run() { const n = await earnBy(id, words, x => claimChain(x, id)); if (n) { audio.play(gold ? 'altin' : 'kritik'); toast(txt(gold ? 'adsRoom.createAds.aid.run' : 'adsRoom.createAds.spark.run', { a: tr(n), n })); then(); } return n; }
+      };
+    },
     /* Görevin yanındaki yenileme. Biten görevde ve hakkı bitince yoktur. */
     swap(i, then) {
       roll(); const s = getSave(); if (taskDone(s, i) || adLeft(s, 'gorev') <= 0) return null;

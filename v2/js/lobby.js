@@ -62,7 +62,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const ads = createAds({ getSave, persist, audio, today, play: playAd, log });
   const shop = createWorkshop({ ads, mark, getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const vitrine = createShowroom({ getSave, persist, audio, quality, visit, onward, onBack: open });
-  const market = createMarket({ visit, onBack: open, getSave, quality });
+  const market = createMarket({ visit, onBack: open, getSave, quality, ads });
   const profile = createProfileRoom({ getSave, persist, audio, quality, visit, onBack: open });
   const closet = createWardrobe({ mark, getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });

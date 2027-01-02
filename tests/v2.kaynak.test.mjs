@@ -9,7 +9,7 @@ import { SOURCES, sourcesOf } from '../v2/js/core/sources.js';
 import { freshSave } from '../v2/js/core/save.js';
 import { chooseEnding, chooseHero } from '../v2/js/core/story.js';
 import { ACT, goldAt } from '../v2/js/core/road.js';
-import { claimAid, claimSpark } from '../v2/js/core/ads.js';
+import { ADS, adLeft, claimAid, claimChain, claimSpark } from '../v2/js/core/ads.js';
 import { bonusGold, taskGold } from '../v2/js/core/daily.js';
 import { dailyLeft, tierOpen, winDuel } from '../v2/js/core/duel.js';
 import { shardsOf } from '../v2/js/core/embers.js';
@@ -43,8 +43,11 @@ test('Sonsuz Çember: sıradaki dalganın özü ve sıradaki eşiğin mührü, d
   const s = at(1000); chooseEnding(s, 'affet'); openRun(s);
   for (let n = 1; n <= 60; n++) { const { dalga } = of(s, 'oz'), { esik } = of(s, 'kul'); assert.equal(dalga.yer, n); const won = clearWave(s, n); assert.equal(won.oz, dalga.kac, `dalga ${n}`); if (n === esik.yer) assert.equal(won.kul, esik.kac); else assert.ok(!won.kul && esik.yer > n); }
 });
-test('Reklamları Kaldır sahibine beklemeden verilir; Mağaza zincirleri açılana kadar yakında der', () => {
-  const s = at(300); s.reklam.kaldir = true; assert.ok(of(s, 'altin').ocak.hazir && of(s, 'kirik').kivilcim.hazir); assert.ok(of(s, 'altin').altinZinciri.yakinda && of(s, 'kirik').kirikZinciri.yakinda);
+test('Mağaza zincirleri: yazan sıradaki adımın karşılığıdır; Reklamları Kaldır sahibine kalanın tamamı beklemeden yazılır', () => {
+  const s = at(300); s.reklam.kaldir = true; assert.ok(of(s, 'altin').ocak.hazir && of(s, 'kirik').kivilcim.hazir);
+  for (const n of LEVELS) for (const free of [false, true]) for (const [para, id] of [['altin', 'altinZinciri'], ['kirik', 'kirikZinciri']]) {
+    const x = at(n); x.reklam.kaldir = free; let turns = 0; while (adLeft(x, id)) { const step = of(x, para)[id], was = x[para]; assert.equal(step.hazir, free); claimChain(x, id); assert.equal(x[para] - was, step.kac, `${n} ${id}`); turns++; } assert.equal(turns, free ? 1 : ADS[id].gunde); assert.ok(of(x, para)[id].bitti);
+  }
 });
 
 /* ==================== PENCERE ==================== */

@@ -1,9 +1,10 @@
 /* ============================================================================
- * market.js — Mağaza sayfası ve ana menüdeki Online düğmesi. İkisi de şimdilik etkin değildir: satın alma ve Online yalnızca bilgi verir.
- * Canlı Önizle çalışır: seçilen görünüş kahramanın üstünde, sığınakta veya savaşın içinde gösterilir. Ödeme, ağ ve kayıt yazımı yoktur; prova bellektedir (fitting.js).
+ * market.js — Mağaza sayfası ve ana menüdeki Online düğmesi. Satın alma ve Online şimdilik etkin değildir, yalnızca bilgi verir; günlük reklam zincirleri açıktır (ads-room.js verir).
+ * Canlı Önizle çalışır: seçilen görünüş kahramanın üstünde, sığınakta veya savaşın içinde gösterilir. Ödeme ve ağ yoktur, sayfanın kendisi kayda yazmaz; prova bellektedir (fitting.js).
  * ==========================================================================*/
 import { CLOSED, FRAMES, ONLINE_AT, SHOP, SOON, onlineOpen } from './core/goods.js';
 import { COSTUMES } from './core/costumes.js';
+import { adLeft } from './core/ads.js';
 import { gearOf } from './core/gear.js';
 import { bladeOf } from './core/story.js';
 import { styleOf, titleOf } from './core/showcase.js';
@@ -17,9 +18,9 @@ import { live, txt } from './core/i18n.js';
 /* Paketin içindeki seçenekler: son vuruşun üç ışığı, dizilimin üç yuvası */
 const FINALES = live(() => [[txt('market.0.0'), { parilti: 'kintsugi' }], [txt('market.1.0'), { parilti: 'kiragiPatlama' }], [txt('market.2.0'), { parilti: 'kulCicegi' }]]);
 const SLOTS = live(() => [[txt('market.0.0.2'), 'kizil', 'gumus'], [txt('market.1.0.2'), 'gece', 'firtina'], [txt('market.2.0.2'), 'sur', 'gunes']]);
-const INFO = () => txt('market.INFO');
+const INFO = () => txt('market.INFO'), CHAINS = Object.freeze(['altinZinciri', 'kirikZinciri']);
 
-export function createMarket({ visit, onBack, getSave = null, quality = null }) {
+export function createMarket({ visit, onBack, getSave = null, quality = null, ads = null }) {
   function open() {
     let shelf = SHOP[0].id, seen = null, option = 0; const screen = showStore({ onBack }), live = getSave && quality;
     const slot = () => { const [, tarz, iz] = SLOTS[option]; return { tarz, iz }; }, dress = () => (!seen ? {} : seen.dene.yuva ? slot() : seen.dene.vurus ? { ...FINALES[option][1], vurus: 'hep' } : seen.dene);
@@ -36,8 +37,8 @@ export function createMarket({ visit, onBack, getSave = null, quality = null }) 
     function show() {
       const s = getSave?.(), now = SHOP.find(x => x.id === shelf), frame = seen?.dene.cerceve || '';
       screen.show({
-        badge: CLOSED(), note: txt('market.open.show.note'), soon: SOON(), title: now.ad, about: now.ne,
-        watch: { ad: seen ? seen.ad : txt('market.show.watch.ad'), ne: !seen ? txt('market.show.watch.ne') : seen.dene.yuva ? txt('market.show.watch.ne.2', { a: COSTUMES[slot().tarz].ad }) : frame ? txt('market.show.watch.ne.3', { a: FRAMES[frame].ad, b: seen.dene.unvan ? txt('market.show.watch.ne.4', { a: seen.dene.unvan }) : '' }) : txt('market.show.watch.ne.5'), frame, unvan: frame && s ? seen.dene.unvan || titleOf(s) : '', choices: choices() },
+        purse: s && { altin: s.altin, kirik: s.kirik }, chains: ads && shelf === SHOP[0].id ? CHAINS.map(id => ads.chain(id, show)) : [], badge: CLOSED(), note: txt('market.open.show.note'), soon: SOON(), title: now.ad, about: now.ne,
+        watch: { idle: !seen, ad: seen ? seen.ad : txt('market.show.watch.ad'), ne: !seen ? txt('market.show.watch.ne') : seen.dene.yuva ? txt('market.show.watch.ne.2', { a: COSTUMES[slot().tarz].ad }) : frame ? txt('market.show.watch.ne.3', { a: FRAMES[frame].ad, b: seen.dene.unvan ? txt('market.show.watch.ne.4', { a: seen.dene.unvan }) : '' }) : txt('market.show.watch.ne.5'), frame, unvan: frame && s ? seen.dene.unvan || titleOf(s) : '', choices: choices() },
         tabs: SHOP.map(x => ({ id: x.id, ad: x.ad, on: x.id === shelf, run() { shelf = x.id; show(); } })),
         items: now.liste.map(x => ({ ...x, on: seen === x, run: () => tell(x.ad, INFO(), { ico: x.ico, badge: SOON() }), look: x.dene ? () => preview(x) : null }))
       });
@@ -49,5 +50,7 @@ export function createMarket({ visit, onBack, getSave = null, quality = null }) 
       ? { shut: false, text: txt('market.createMarket.online.text'), note: SOON(), run: () => tell(txt('market.createMarket.online.run'), txt('market.createMarket.online.run.2'), { ico: 'cevrim', badge: SOON() }) }
       : { shut: true, text: txt('market.createMarket.online.text.2'), note: txt('market.createMarket.online.note', { ONLINE_AT }), run: () => toast(txt('market.createMarket.online.run.3', { ONLINE_AT, b: save.enBolum, ONLINE_AT2: ONLINE_AT })) };
   }
-  return { open, online, door: () => ({ text: txt('market.createMarket.door.text'), note: SOON(), run: open }) };
+  /* Bugünün zinciri duruyorsa düğme onu söyler; bitince geriye yalnızca satış kalır, o da yakındadır. */
+  const waiting = () => !!getSave && CHAINS.some(id => adLeft(getSave(), id) > 0);
+  return { open, online, door: () => ({ text: txt('market.createMarket.door.text'), note: waiting() ? txt('market.createMarket.door.note') : SOON(), run: open }) };
 }
