@@ -696,11 +696,14 @@ export const CALLS = Object.freeze({
   },
   'core/timeline.js': {
     'timeline.canSkip': '',
+    'timeline.paceOf': '',
     'timeline.createTimeline': 'timeline.go',
     'timeline.go': 'timeline.finish',
     'timeline.finish': '',
     'timeline.tick': 'timeline.go',
     'timeline.tap': 'timeline.go',
+    'timeline.ready': '',
+    'timeline.veil': '',
     'timeline.skip': 'timeline.finish'
   },
   'core/traits.js': {
@@ -1471,10 +1474,10 @@ export const CALLS = Object.freeze({
   },
   'director.js': {
     'director.createDirector': 'director.play director.stop',
-    'director.play': 'director.stop bosses.chiefAt lines.scriptOf story.isHero emblem.emblemArt timeline.canSkip stage-screen.showStage director.skip stage.createStage stage.castOf gear.gearOf refuge.refugeOf practice.calm timeline.createTimeline director.onBeat director.onEnd director.close director.frame',
+    'director.play': 'director.stop bosses.chiefAt lines.scriptOf timeline.paceOf story.isHero emblem.emblemArt timeline.canSkip stage-screen.showStage director.skip stage.createStage stage.castOf gear.gearOf refuge.refugeOf practice.calm timeline.createTimeline director.onBeat director.onEnd director.close director.frame',
     'director.onBeat': 'lines.trackOf stage-screen.say music.play music.stop audio.play',
     'director.onEnd': 'director.close stage-screen.choose',
-    'director.frame': 'quality.pixelRatio',
+    'director.frame': 'stage-screen.veil quality.pixelRatio',
     'director.skip': 'director.close',
     'director.close': 'audio.fade music.stop stage-screen.close',
     'director.stop': '',
@@ -2161,10 +2164,11 @@ export const CALLS = Object.freeze({
     'speech.show': 'speech.hide emblem.emblem ui.el'
   },
   'shell/stage-screen.js': {
-    'stage-screen.showStage': 'ui.el ui.keyed ui.button i18n.txt',
+    'stage-screen.showStage': 'ui.el i18n.txt ui.keyed ui.button',
     'stage-screen.say': 'ui.el ui.line',
+    'stage-screen.veil': '',
     'stage-screen.choose': 'ui.line ui.el ui.keyed ui.button',
-    'stage-screen.close': ''
+    'stage-screen.close': 'ui.el'
   },
   'shell/store-screen.js': {
     'store-screen.showStore': 'ui.el i18n.txt ui.stageBox ui.page',

@@ -127,6 +127,10 @@ html:has(.ask[open]), html:has(.ask[open]) .page::before { background: #050407; 
 .scenario .caption { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 6px; padding: 64px calc(22px + var(--pr)) calc(26px + var(--pb)) calc(22px + var(--pl)); text-align: center; background: linear-gradient(180deg, transparent, rgba(5, 2, 8, .82) 46%, rgba(5, 2, 8, .94)); min-height: 9.4em; align-content: start; }
 .scenario .caption[hidden] { display: none; } .scenario .voice { font: 700 20px/1.1 var(--title); color: #ffb070; overflow-wrap: anywhere; } .scenario[data-kim="ortak"] .voice { color: #b9cdf2; } .scenario[data-kim="boss"] .voice { color: #e3c987; }
 .scenario .caption .words { max-width: 34em; text-shadow: 0 1px 0 #000; }
+/* Kararma sözün de üstündedir, "Atla" düğmesinin altındadır. */
+.scenario .veil { position: absolute; inset: 0; background: #060409; opacity: 1; pointer-events: none; }
+.nightfall { position: fixed; inset: 0; z-index: 20; background: #060409; pointer-events: none; animation: nightfall .45s ease-in forwards; } @keyframes nightfall { to { opacity: 0; } }
+.scenario .nudge { position: absolute; right: calc(16px + var(--pr)); bottom: calc(10px + var(--pb)); font-size: 13px; color: #a8998d; opacity: 0; transition: opacity .3s; pointer-events: none; } .scenario .nudge.on { opacity: .9; }
 .scenario .leap { position: absolute; z-index: 2; top: calc(12px + var(--pt)); right: calc(12px + var(--pr)); width: auto; min-width: 88px; }
 .scenario .plaque { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: calc(16px + var(--pt)) calc(16px + var(--pr)) calc(16px + var(--pb)) calc(16px + var(--pl)); pointer-events: none; } .scenario .plaque:empty { display: none; }
 .scenario .title h2 { font-size: clamp(26px, 7.4vw, 52px); line-height: 1.12; color: #f3e3c4; letter-spacing: .04em; text-wrap: balance; animation: rise 1.4s ease-out both; } .scenario .title .words { color: #cbb9a6; animation: dawn 1.2s .9s ease-out both; }
@@ -140,7 +144,7 @@ html:has(.ask[open]), html:has(.ask[open]) .page::before { background: #050407; 
 @media (min-width: 900px) { .fates { grid-template-columns: repeat(4, 1fr); width: min(1080px, 100%); } }
 @media (max-height: 480px) { .scenario .caption { padding-top: 34px; padding-bottom: calc(12px + var(--pb)); min-height: 6.4em; } .scenario .plaque { gap: 8px; } .scenario .label { top: 24%; right: 60%; text-align: right; } .fates { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 8px; } .fate { padding: 9px 8px; } .fate b { font-size: 16px; } .fate i, .fate small { font-size: 13px; } }
 @media (max-width: 359px) { .fate { padding: 10px 8px; } .fate b { font-size: 16.5px; } .fate i, .fate small { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .scenario, .scenario * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .scenario, .scenario * { animation: none !important; } .nightfall { display: none; } }
 
 /* ==================== FISILTI ==================== */
 .murmur { color: #b9aa9c; font-size: 14.5px; line-height: 1.4; font-style: italic; text-align: center; text-wrap: balance; } .bar + .murmur { margin: -4px auto 12px; max-width: 60ch; }

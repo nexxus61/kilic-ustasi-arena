@@ -285,11 +285,14 @@ const DEFTER = Object.freeze({
   'core/timeline.js': { ad: 'Sahnenin saati', ico: 'dongu', ne: 'Adım süresi dolunca kendiliğinden, dokununca hemen ilerler.', islev: {
     'timeline.canSkip': 'Bu izleyişte "Atla" var mı? İlk izleyişte yoktur.',
     'timeline.createTimeline': 'Sahnenin zaman çizelgesini kurar.',
+    'timeline.paceOf': 'Karenin ekranda kalacağı süreyi sözün uzunluğundan bulur.',
     'timeline.go': 'Sıradaki adıma geçer; adım kalmadıysa sahneyi bitirir.',
     'timeline.finish': 'Sahnenin bittiğini bir kez haber verir.',
     'timeline.tick': 'Geçen süreyi işler; artan süre sonraki adıma kalır.',
     'timeline.tap': 'Dokunuşla sonraki adıma geçer.',
-    'timeline.skip': 'Sahneyi atlar; "Atla" yoksa hiçbir şey yapmaz.'
+    'timeline.skip': 'Sahneyi atlar; "Atla" yoksa hiçbir şey yapmaz.',
+    'timeline.veil': 'Ekranın o anki karanlığını 0 ile 1 arasında verir.',
+    'timeline.ready': 'Dokunuş şimdi sayılır mı?'
   } },
   'core/traits.js': { ad: 'Nitelikler', ico: 'kafa', ne: 'İlk çağdan sonra bazı rakiplerin huyu: ne zaman, kimde ve ne yapar.', islev: {
     'traits.isTrait': 'Böyle bir nitelik var mı?',
@@ -2208,6 +2211,7 @@ const DEFTER = Object.freeze({
     'stage-screen.showStage': 'Katmanı savaşın veya sığınağın üstünde açar.',
     'stage-screen.say': 'Adımın sözünü, başlığını veya etiketini yazar.',
     'stage-screen.choose': 'Dört kalıcı mührü ve uyarısını gösterir.',
+    'stage-screen.veil': 'Kararmayı ve "devam için dokun" yazısını işler.',
     'stage-screen.close': 'Katmanı kaldırır, alttaki ekranı geri verir.'
   } },
   'shell/store.js': { ad: 'Kayıt deposu', ico: 'tamam', ne: 'Cihaza yazan tek yer. Yalnızca kua2_ adlarını kullanır.', islev: {

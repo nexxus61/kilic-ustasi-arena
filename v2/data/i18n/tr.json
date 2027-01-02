@@ -1478,6 +1478,7 @@
   "sideScreens.showSettings.save": "Son kayıt: {a}",
   "sideScreens.showSettings.save.2": "Henüz kayıt yok.",
   "stageScreen.showStage.box": "Atla",
+  "stageScreen.showStage.nudge": "Devam için dokun",
   "storeScreen.showStore.canvas.arialabel": "Seçtiğin görünüşün canlı hâli",
   "storeScreen.showStore.slot": "Mağaza",
   "storeScreen.showStore.show.arialabel": "Raf",

@@ -112,7 +112,8 @@ Büyük sahnelerin adımları, süreleri ve sözleri `data/story/scenes.json`'da
 | `faz1000` | `esik`: can %50'ye inince | 1000 | `scene_1000_phase2` |
 | `final1000` | `temiz` | 1000 | `scene_1000_choice`, seçilince o yolun kapanışı |
 
-- **Akış** (`core/timeline.js`). Adım süresi dolunca kendiliğinden, dokununca (veya Enter, boşluk) hemen ilerler. Sahnenin ilk yarım saniyesinde dokunuş sayılmaz: savaştan taşan basış ilk sözü yutmasın.
+- **Akış** (`core/timeline.js`). Adım süresi dolunca kendiliğinden, dokununca (veya Enter, boşluk) ilerler. Tempo `PACE`'tedir: hiçbir kare 2,2 sn'den kısa durmaz ve söz okunacak kadar (1,4 sn + 18 harfe 1 sn) ekranda kalır; dosyadaki süre yalnızca alt sınırdır. Her karenin ilk 0,8 sn'sinde dokunuş sayılmaz: savaştan taşan ya da çift basış söz yutmasın. Sonra sağ altta "Devam için dokun" belirir.
+- **Geçiş.** Kareler birbirine 0,4 sn kararıp 0,4 sn açılarak bağlanır, dokunuş da kareyi kesmez, karartmayı başlatır. Zifirde başlayan iki kılıç kesiği (`blackout_…`) açılmayı beklemez: çizgi sesiyle aynı anda görünür. Karar sorulan son kare kararmaz. Süreler geçen gerçek zamandan sayılır; 60 ve 120 Hz ekranda sahne aynı sürer.
 - **"Atla"** yalnızca yeniden izlerken (`isReplay`) ve Admin önizlemesinde (`isAdminPreview`) vardır. İlk izleyişte düğme hiç kurulmaz; Esc ve geri tuşu da sahneyi kapatmaz. Karar bekleyen sahnede "Atla" yalnızca sözleri geçer, kararı sorar.
 - **Boss eşiği.** 750'nin %30'u ve 1000'in %50'si sahneye giderken savaş duraklatılamaz: menüye çıkan oyuncu kaçış sahnesini bir daha göremezdi.
 - **Yarıda kesilen sahne** (`director.stop`, "Atla") çalan uzun seslerini de çeyrek saniyede söndürür (`audio.fade`); sesleri sığınağa taşmaz.

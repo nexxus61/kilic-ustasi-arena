@@ -1478,6 +1478,7 @@
   "sideScreens.showSettings.save": "Last save: {a}",
   "sideScreens.showSettings.save.2": "No save yet.",
   "stageScreen.showStage.box": "Skip",
+  "stageScreen.showStage.nudge": "Tap to continue",
   "storeScreen.showStore.canvas.arialabel": "Your chosen look, live",
   "storeScreen.showStore.slot": "Store",
   "storeScreen.showStore.show.arialabel": "Shelf",

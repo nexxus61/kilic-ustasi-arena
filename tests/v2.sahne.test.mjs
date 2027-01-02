@@ -6,7 +6,7 @@ import './v2.turkce.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { canSkip, createTimeline } from '../v2/js/core/timeline.js';
+import { PACE, canSkip, createTimeline, paceOf } from '../v2/js/core/timeline.js';
 import { freshSave, clearRoom, openSave } from '../v2/js/core/save.js';
 import { ENDINGS, SCENES, THRONE, chooseEnding, dueScene, lobbyOf, oathState, seeScene } from '../v2/js/core/story.js';
 import { testSave } from '../v2/js/core/testbed.js';
@@ -37,9 +37,26 @@ test('çizelge: kare hızı ne olursa olsun sahne aynı sürede biter; uzun bir 
 test('Atla: ilk izleyişte yoktur, yeniden izlerken ve Admin önizlemesinde vardır; savaştan taşan basış ilk sözü yutmaz', () => {
   assert.deepEqual([canSkip(), canSkip({ isReplay: false, isAdminPreview: false }), canSkip({ isReplay: true }), canSkip({ isAdminPreview: true })], [false, false, true, true]);
   assert.deepEqual(PACK.meta.engineRules.skipButton, { firstPlay: false, replayFromArchive: true, adminPreview: true });
-  const first = reel([1, 1], { skippable: false, grace: 0.5 }); first.line.start(); assert.equal(first.line.skip(), false); assert.equal(first.line.tap(), false); first.line.tick(0.6); assert.ok(first.line.tap()); assert.deepEqual(first.log, [0, 1]);
+  const first = reel([1, 1], { skippable: false, lock: 0.5 }); first.line.start(); assert.equal(first.line.skip(), false); assert.equal(first.line.tap(), false); first.line.tick(0.6); assert.ok(first.line.tap()); assert.deepEqual(first.log, [0, 1]); assert.equal(first.line.tap(), false, 'kilit her karede yeniden başlar: çift dokunuş iki söz yutmaz');
   const again = reel([1, 1], { skippable: true }); again.line.start(); assert.ok(again.line.skip()); assert.deepEqual(again.log, [0, 'atlandı']);
   assert.match(read('js/shell/stage-screen.js'), /skippable && keyed\(button\(txt\('stageScreen\.showStage\.box'\)/, 'düğme ilk izleyişte DOM\'da hiç yoktur');
+});
+
+test('tempo: her kare en az 2,2 sn durur ve sözü okunacak kadar kalır; dokunan da her kareyi en az kilit + kararma kadar görür', () => {
+  const ids = [...Object.keys(SCENES).filter(isStaged), ...Object.keys(ENDINGS).map(id => `son-${id}`)];
+  for (const hero of ['alaz', 'sera']) for (const id of ids) for (const b of scriptOf(at(760, hero), id).beats) { const s = paceOf(b); assert.ok(s >= 2.2 && s >= b.duration, `${id} ${b.visual}: ${s}`); if (b.text) assert.ok(b.text.length / (s - 2 * PACE.fade) <= 21, `${id}: "${b.text}" ${s} sn'de okunmaz`); }
+  const shots = scriptOf(at(600), 'ihanet500').beats.map(b => ({ duration: paceOf(b) })); assert.ok(PACE.lock >= 0.8 && PACE.fade > 0);
+  for (const hz of [30, 60, 120, 144]) { // her karede basan sabırsız oyuncu: ekran hızı kareleri çabuklaştırmaz
+    let n = 0, t = 0, mark = 0; const stays = [], line = createTimeline(shots, { lock: PACE.lock, fade: PACE.fade, onBeat: i => { if (i) stays.push(t - mark); mark = t; } }); line.start(); while (!line.done() && n++ < 1e5) { t += 1 / hz; line.tick(1 / hz); line.tap(); }
+    assert.equal(stays.length, shots.length - 1); for (const s of stays) assert.ok(s >= PACE.lock + PACE.fade - 1 / hz - 1e-6 && s < 1.3, `${hz} Hz: ${s}`);
+  }
+});
+test('geçiş: kare kararıp açılarak değişir, dokunuş da kararmayı başlatır; zifirde başlayan kesik açılmayı beklemez, karar karesi kararmaz', () => {
+  const { log, line } = reel([3, 3, 3], { lock: 0.8, fade: 0.4 }); line.start(); assert.equal(line.veil(), 1); line.tick(0.2); assert.ok(Math.abs(line.veil() - 0.5) < 1e-9); line.tick(0.4); assert.equal(line.veil(), 0); assert.equal(line.ready(), false); line.tick(0.3); assert.ok(line.ready());
+  assert.ok(line.tap()); assert.deepEqual(log, [0], 'dokunuş kareyi kesmez'); assert.equal(line.ready(), false); line.tick(0.2); assert.ok(Math.abs(line.veil() - 0.5) < 1e-9); line.tap(); line.tick(0.2 + 1e-9); assert.deepEqual(log, [0, 1]); assert.ok(line.veil() > 0.99, 'yeni kare karanlıktan açılır');
+  let worst = 0, last = line.veil(); for (let i = 0; i < 600 && !line.done(); i++) { line.tick(0.01); if (!line.done()) { worst = Math.max(worst, Math.abs(line.veil() - last)); last = line.veil(); } } assert.ok(worst < 0.06, `kararma sıçradı: ${worst}`);
+  const cut = createTimeline([{ duration: 3, sharp: true }], { fade: 0.4 }); cut.start(); assert.equal(cut.veil(), 0); const verdict = reel([2], { fade: 0.4, stay: true, lock: 0.8 }); verdict.line.start(); verdict.line.tick(1.9); assert.equal(verdict.line.veil(), 0); assert.ok(verdict.line.tap()); assert.deepEqual(verdict.log, [0, 'bitti']);
+  const src = read('js/director.js'); assert.match(src, /line\.tick\(dt\)/); assert.match(src, /\(ms - last\) \/ 1000/, 'süre kare sayısından değil saatten gelir'); assert.deepEqual(BEATS.filter(b => /blackout/.test(b.visual)).length, 2);
 });
 
 /* ==================== METİN, GÖRÜNTÜ, SES ==================== */
