@@ -21,7 +21,7 @@ import { learn } from './dna.js';
 import { cleanEmbers, freshEmbers } from './embers.js';
 import { cleanEndless, freshEndless } from './endless.js';
 import { cleanRecord, freshRecord } from './record.js';
-import { cleanFeats } from './feats.js';
+import { cleanBadges, cleanFeats } from './feats.js';
 import { cleanAds, freshAds } from './ads.js';
 import { cleanGoods, freshGoods, setFrame } from './goods.js';
 import { HAZARD_IDS } from './hazards.js';
@@ -110,7 +110,7 @@ export function openSave(raw, now = 0) {
   if (raw.v >= 8) cleanEmbers(save, raw.kirilim);
   if (raw.v >= 9) cleanAwake(save, raw); // kitaba, kostüme, rüne ve ultiye bakar: en son
   if (raw.v >= 12) cleanEndless(save, raw.sonsuz); // final seçimine bakar
-  const sicil = raw.v >= 13 && isObject(raw.sicil) ? raw.sicil : null; if (raw.v >= 3) { cleanRecord(save, sicil); cleanFeats(save, sicil); setFrame(save, sicil?.cerceve); } // başarımlar yukarıdakilerin hepsinden okunur
+  const sicil = raw.v >= 13 && isObject(raw.sicil) ? raw.sicil : null; if (raw.v >= 3) { cleanRecord(save, sicil); cleanFeats(save, sicil); cleanBadges(save, sicil?.rozet); setFrame(save, sicil?.cerceve); } // başarımlar yukarıdakilerin hepsinden okunur
   if (raw.v >= 13) cleanAds(save, raw.reklam);
   if (raw.v >= 6) cleanLook(save, isObject(raw.kostum) ? raw.kostum.gorunum : null, raw.v < 14 && raw.vitrin?.giysi === true);
   if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere, başarımlara ve final seçimine bakar

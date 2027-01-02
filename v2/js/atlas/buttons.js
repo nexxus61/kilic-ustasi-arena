@@ -21,7 +21,8 @@ import { lookName, pinLook, sealGarb, visibleLook, wearOutfit } from '../core/ou
 import { COSTUMES, raiseCostume, wearCostume } from '../core/costumes.js';
 import { SHOP, SOON, onlineOpen } from '../core/goods.js';
 import { ADS, claimAid, claimBoost, claimChain, claimSpark, resetAds } from '../core/ads.js';
-import { FEATS, setFeat } from '../core/feats.js';
+import { FEATS, fillBadges, setFeat } from '../core/feats.js';
+import { buildPlayerProfile } from '../core/profile.js';
 import { breakStone, buyPower, clearWave, openRun, sealStone } from '../core/endless.js';
 import { formatBig } from '../core/big.js';
 import { live, percent, txt } from './words.js';
@@ -186,9 +187,11 @@ export const SCREENS = live(() => Object.freeze([
   },
   {
     id: 'profil', ad: txt('motor.buttons.12.ad'), ico: 'unvan', dugme: [
-      { id: 'p-unvan', ad: txt('motor.buttons.dugme.0.ad.11'), ico: 'unvan', tur: 'seg', yer: 0, ne: txt('motor.buttons.dugme.0.ne.12'), zincir: 'profile-room.open profile-room.show profile-room.titles profile-screen.show profile-screen.picker | profile-room.titles.run showcase.wearPiece profile-room.choose profile-room.show | main.persist', dene(s) { const c = bare(s), once = titleOf(c); c.sicil.acik = ['devLekesiz']; wearPiece(c, 'unvan', FEATS.devLekesiz.unvan[0]); return { ad: txt('motor.buttons.0.dene.ad.9'), once, sonra: titleOf(c) }; } },
+      { id: 'p-rozet', ad: txt('motor.buttons.rozet.ad'), ico: 'usta', tur: 'seg', yer: 0, ne: txt('motor.buttons.rozet.ne'), zincir: 'profile-room.open profile-room.show profile-room.turn | profile-room.show profile-room.rozet profile-room.medal feats.badgeRank | profile-room.show profile-screen.show profile-screen.desk profile-screen.socket | profile-room.rozet profile-room.put feats.setBadge feats.hasFeat | profile-room.put profile-room.choose | main.persist', dene(s) { const c = bare(s), read = () => String(buildPlayerProfile(c).rozet.filter(Boolean).length), once = read(); for (const id of ['cukur', 'dev10']) setFeat(c, id, true); fillBadges(c); return { ad: txt('motor.buttons.rozet.dene'), once, sonra: read() }; } },
+      { id: 'p-unvan', ad: txt('motor.buttons.dugme.0.ad.11'), ico: 'unvan', tur: 'seg', yer: 0, ne: txt('motor.buttons.dugme.0.ne.12'), zincir: 'profile-room.open profile-room.show profile-room.turn | profile-room.show profile-room.unvan showroom.gradeOf | profile-room.show profile-screen.show profile-screen.desk profile-screen.choice | profile-room.unvan.run showcase.wearPiece | profile-room.unvan.run profile-room.choose | main.persist', dene(s) { const c = bare(s), once = titleOf(c); c.sicil.acik = ['devLekesiz']; wearPiece(c, 'unvan', FEATS.devLekesiz.unvan[0]); return { ad: txt('motor.buttons.0.dene.ad.9'), once, sonra: titleOf(c) }; } },
       { id: 'p-karne', ad: txt('motor.buttons.dugme.1.ad.13'), ico: 'hedef', tur: 'seg', yer: 1, ne: txt('motor.buttons.dugme.1.ne.13'), zincir: 'profile-room.createProfileRoom wrist.readWrist wrist.styleOfWrist profile-room.open profile-room.show | profile-screen.show profile-screen.karne radar.radar', dene: go(txt('motor.buttons.dugme.1.dene.8'), txt('motor.buttons.dugme.1.dene.9')) },
-      { id: 'p-basarim', ad: txt('motor.buttons.dugme.2.ad.11'), ico: 'usta', tur: 'seg', yer: 1, ne: txt('motor.buttons.dugme.2.ne.11'), zincir: 'profile-room.open profile-room.show profile-room.basarim feats.featView feats.featShown | profile-screen.show profile-screen.basarim profile-screen.feat', dene: go(txt('motor.buttons.dugme.2.dene.3'), txt('motor.buttons.dugme.2.dene.4')) }
+      { id: 'p-basarim', ad: txt('motor.buttons.dugme.2.ad.11'), ico: 'usta', tur: 'seg', yer: 1, ne: txt('motor.buttons.dugme.2.ne.11'), zincir: 'profile-room.open profile-room.show profile-room.basarim feats.featView feats.featShown | profile-screen.show profile-screen.basarim profile-screen.feat', dene: go(txt('motor.buttons.dugme.2.dene.3'), txt('motor.buttons.dugme.2.dene.4')) },
+      { id: 'p-rakip', ad: txt('profileScreen.showProfile.view'), ico: 'cevrim', tur: 'btn', yer: 2, ne: txt('motor.buttons.rakip.ne'), zincir: 'profile-room.open profile-room.view profile-room.show profile.rivalCard profile.exportOnlineProfilePayload profile.buildPlayerProfile | profile.rivalCard profile.cardOf profile.badge | profile-room.show profile-room.duelCard | profile-room.show profile-screen.show profile-screen.tile', dene: go(txt('motor.buttons.rakip.dene'), txt('motor.buttons.rakip.dene.2')) }
     ]
   },
   {

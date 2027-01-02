@@ -57,7 +57,7 @@ js/showroom.js Vitrin sayfası
 js/purse.js   kesedeki + düğmesi: paranın kaynaklarını listeler, seçilen ekranı açar
 js/market.js  Mağaza sayfası (dört raf, Canlı Önizle) ve ana menüdeki Online düğmesi; satın alma yalnızca bilgi verir
 js/fitting.js Mağaza provası: denenen görünüşü sığınağa ve savaşa giydirir. Yalnızca bellektedir
-js/profile-room.js Oyuncu Profili: kart, Bilek Karnesi, başarımlar; unvan ve çerçeve seçimi
+js/profile-room.js Oyuncu Profili: kimlik kartı ve düzenlemesi, rakip gözü, istatistikler, Bilek Karnesi, başarımlar
 js/ads-room.js ödüllü düğmeler: kuralı çekirdekten okur, reklamı gösterir, ödülü kayda işler
 js/settings.js Ayarlar sayfası: ses ve his, grafik, kayıt, sorun giderme
 js/lines.js   hikâye paketinin tek okuyucusu: hangi söz, kime, ne zaman
@@ -442,7 +442,10 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Oyuncu Profili, Bilek Karnesi ve başarımlar
 
-- **Profil** ana menünün sol üstündeki karakter rozetinden açılır. Kartı `profile.js` → `buildPlayerProfile` kurar; Online açılınca gidecek sade paket `exportOnlineProfilePayload`'dır. Pakette altın, Kırık, ayar ve cihaz bilgisi yoktur; şu an hiçbir yere gönderilmez.
+- **Profil** ana menünün sol üstündeki karakter rozetinden açılır. Sayıları `profile.js` → `buildPlayerProfile` toplar; Online açılınca gidecek sade paket `exportOnlineProfilePayload`'dır. Pakette altın, Kırık, ayar ve cihaz bilgisi yoktur; şu an hiçbir yere gönderilmez.
+- **Kimlik kartı** tek karttır: çerçeveli sahnede görünüş, kılıç izi, parıltı ve amblem; altında ad, unvan ve dört rozet. **Kartı Düzenle** masası rozet, unvan, çerçeve ve görünüşü aynı sayfada değiştirir; kilitli olan nedenini yazar. Görünüşü `outfits.js` → `pinLook` sabitler, güç kostümüne dokunmaz.
+- **Rozet** kazanılmış başarımdır, `sicil.rozet`'te dört yuvadır (`feats.js` → `setBadge`, `fillBadges`). Güç vermez; madeni (tunç, gümüş, altın, tutulma) başarımın puanındandır. Başarımı düşen rozetin yuvası boşalır.
+- **Rakip Gözüyle** `rivalCard`'tır: kart yalnızca Online paketinden kurulur (`cardOf`), sahnedeki kahraman da. Pakette olmayan bir sayı rakip kartına yazılamaz. Tanınmayan kimlik sade hâline düşer.
 - **Görünürlük tek yerden sorulur:** `getVisibleProgressionCap`. 500 geçilmeden tavan `X / 500`'dür, İkinci Kitap, Anı Kırığı, final rozeti ve Sonsuz Çember satırları pakette bile bulunmaz.
 - **Bilek Karnesi** (`wrist.js`) sekiz alışkanlığı radar ve çubukla gösterir. Tarz, alışkanlığın 0,5'ten değil sıradan bir oyuncudan ne kadar saptığına bakar; belirgin bir eğilim yoksa *Dengeli Düellocu*'dur. İlk beş oda kalibrasyondur. Yalnızca okur, güç vermez.
 - **Sicil** (`record.js`) oda, yenilgi, düello ve dalga kapanınca savaşın kendi sayaçlarından toplanır. Savaş döngüsünde yeni iş yoktur.
@@ -576,7 +579,7 @@ kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 },   0
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 magaza     [Mağaza'dan alınan ürünlerin kimliği]   ödeme bağlanana dek yalnızca Admin yazar; sıfırlamada korunur
-sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitirici, kacis, siyrilma, pasif, ayna, sure, acik: [kazanılan başarımlar], cerceve }   sayaçların anlamı record.js'te
+sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitirici, kacis, siyrilma, pasif, ayna, sure, acik: [kazanılan başarımlar], cerceve, rozet: [4 başarım, boş yuva ''] }   sayaçların anlamı record.js'te
 reklam     { gun, an, sayac: { gorev, ocak, kivilcim, altinZinciri, kirikZinciri }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
@@ -591,7 +594,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
 - Şema 13'te Çember'in yarıda kalan ânı yoktu: dalga baştan başlar, başka bir şey değişmez.
-- Şema 13'te `magaza` da yoktu: boş liste gelir. `kostum.gorunum` da yoktu: boş gelir; o kayıtta Son Mühür zırhı giyilmişse (`vitrin.giysi`) sabitlenmiş görünüş olarak taşınır.
+- Şema 13'te `magaza` da yoktu: boş liste gelir. `sicil.rozet` boş gelir. `kostum.gorunum` da yoktu: boş gelir; o kayıtta Son Mühür zırhı giyilmişse (`vitrin.giysi`) sabitlenmiş görünüş olarak taşınır.
 - Şema 12'de sicil, reklam hakları ve yeni dört alışkanlık yoktu: her şey aynen taşınır. Zafer, büyük boss ve Ayna sayaçları yoldan bilinen kadarıyla dolar, hak edilmiş başarımlar sessizce açılır; ölçülmemiş hünerler sıfırdan, yeni alışkanlıklar nötrden başlar. Eski dört alışkanlık ve örnek sayısı korunur.
 - Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.

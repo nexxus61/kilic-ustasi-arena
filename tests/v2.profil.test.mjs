@@ -11,9 +11,9 @@ import { HABITS, HABIT_KEYS, freshDna, habitsOf, learn, percentOf } from '../v2/
 import { LOVER, loverOf } from '../v2/js/core/lover.js';
 import { chiefAt } from '../v2/js/core/bosses.js';
 import { CALIBRATE, STYLES, leading, readWrist, styleOfWrist } from '../v2/js/core/wrist.js';
-import { FEATS, FEAT_IDS, FEAT_TITLES, GROUPS, MASK, earnFeats, featShown, featView, groupShown, scoreOf, setFeat } from '../v2/js/core/feats.js';
-import { freshRecord, recordDuel, recordLoss, recordRoom, recordWave, reopenRoom, winRate } from '../v2/js/core/record.js';
-import { PROFILE_VERSION, buildPlayerProfile, exportOnlineProfilePayload } from '../v2/js/core/profile.js';
+import { FEATS, FEAT_IDS, FEAT_TITLES, GROUPS, MASK, badgeRank, bestBadges, earnFeats, featShown, featView, fillBadges, groupShown, scoreOf, setBadge, setFeat } from '../v2/js/core/feats.js';
+import { BADGES, freshRecord, recordDuel, recordLoss, recordRoom, recordWave, reopenRoom, winRate } from '../v2/js/core/record.js';
+import { PROFILE_VERSION, buildPlayerProfile, cardOf, exportOnlineProfilePayload, rivalCard } from '../v2/js/core/profile.js';
 import { ADS, adFree, adLeft, boostGold, chainPrizes, chanceOpen, claimAid, claimBoost, claimChain, claimChance, claimSpark, claimSwap, forgeAid, freshAds, rollAds, sparkShards, watchAd } from '../v2/js/core/ads.js';
 import { clockOf } from '../v2/js/core/day.js';
 import { rollDaily, swapTask, taskDone } from '../v2/js/core/daily.js';
@@ -127,9 +127,33 @@ test('profil: tavan 500 → 1000 diye açılır; İkinci Kitap, final ve Çember
 });
 test('Online paketi: şeması sabittir, düz veridir; altın, Kırık, ayar ve cihaz bilgisi taşımaz, hiçbir yere gönderilmez', () => {
   const pay = exportOnlineProfilePayload(late()); assert.equal(pay.v, PROFILE_VERSION); assert.deepEqual(copy(pay), pay, 'JSON\'a kayıpsız çevrilir');
-  assert.deepEqual(Object.keys(pay), ['v', 'hazir', 'oyuncu', 'ilerleme', 'savas', 'dna', 'final', 'sonsuz']); assert.deepEqual(Object.keys(pay.oyuncu), ['ad', 'kahraman', 'kostum', 'unvan', 'cerceve', 'muhur']); assert.deepEqual(Object.keys(pay.ilerleme), ['bolum', 'kitap', 'ocak', 'ani', 'basarimPuani']); assert.deepEqual(Object.keys(pay.savas), ['zafer', 'yenilgi', 'oran', 'buyukBoss', 'lekesiz', 'enSeri', 'ayna', 'sure']);
+  assert.deepEqual(Object.keys(pay), ['v', 'hazir', 'oyuncu', 'ilerleme', 'savas', 'dna', 'final', 'sonsuz']); assert.deepEqual(Object.keys(pay.oyuncu), ['ad', 'kahraman', 'kostum', 'gorunum', 'iz', 'parilti', 'amblem', 'unvan', 'cerceve', 'muhur', 'rozet']); assert.deepEqual(Object.keys(pay.ilerleme), ['bolum', 'kitap', 'ocak', 'ani', 'basarimPuani']); assert.deepEqual(Object.keys(pay.savas), ['zafer', 'yenilgi', 'oran', 'buyukBoss', 'lekesiz', 'enSeri', 'ayna', 'sure']);
   assert.deepEqual(Object.keys(pay.dna), ['ornek', 'tarz', ...HABIT_KEYS]); assert.equal(pay.final, 'affet'); assert.deepEqual(Object.keys(pay.sonsuz), ['dalga', 'boss', 'tassiz']); assert.doesNotMatch(JSON.stringify(pay), /altin|kirik"|basladi|reklam|demirci|damga"/); assert.deepEqual([exportOnlineProfilePayload(at(300)).final, exportOnlineProfilePayload(at(300)).sonsuz], [null, null]);
   for (const f of readdirSync(new URL('../v2/js/', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js') && !f.startsWith('atlas'))) if (f.replaceAll('\\', '/') !== 'core/profile.js') assert.ok(!read(f).includes('exportOnlineProfilePayload'), `${f}: paket henüz hiçbir yere gitmez`);
+});
+
+/* ==================== ROZETLER VE RAKİP KARTI ==================== */
+const earned = (...ids) => { const s = at(150); s.sicil.acik = []; for (const id of ids) setFeat(s, id, true); return s; };
+test('rozet: yalnızca kazanılmış başarım konur, dolu yuvayla yer değişir, aynı rozet iki yuvada durmaz; güç vermez', () => {
+  const s = earned('ilkKapi', 'dev10', 'ayna25', 'seri25', 'cukur'), kit = JSON.stringify(plainOf(s)); assert.deepEqual(s.sicil.rozet, Array(BADGES).fill('')); assert.equal(BADGES, 4);
+  assert.ok(setBadge(s, 0, 'dev10') && setBadge(s, 2, 'ayna25')); assert.deepEqual(s.sicil.rozet, ['dev10', '', 'ayna25', '']); assert.ok(setBadge(s, 2, 'dev10')); assert.deepEqual(s.sicil.rozet, ['ayna25', '', 'dev10', ''], 'yer değişir');
+  for (const [slot, id] of [[0, 'ayna25'], [1, 'ayna1'], [1, 'yokBoyle'], [4, 'seri25'], [-1, 'seri25'], [1, '']]) assert.equal(setBadge(s, slot, id), false, `${slot} ${id}`); assert.ok(setBadge(s, 0, '')); assert.deepEqual(s.sicil.rozet, ['', '', 'dev10', '']); assert.equal(JSON.stringify(plainOf(s)), kit);
+  assert.ok(fillBadges(s)); const order = s.sicil.rozet.map(id => FEATS[id].puan); assert.deepEqual(order, [...order].sort((a, b) => b - a)); assert.deepEqual(s.sicil.rozet, bestBadges(s)); assert.equal(fillBadges(s), false, 'değişmeyen dizilim kaydedilmez'); setFeat(s, 'dev10', false); assert.ok(!s.sicil.rozet.includes('dev10'), 'geri alınan başarımın rozeti düşer');
+  const ranks = FEAT_IDS.map(badgeRank); assert.deepEqual([...new Set(ranks)].sort(), [0, 1, 2, 3]); for (const a of FEAT_IDS) for (const b of FEAT_IDS) if (FEATS[a].puan > FEATS[b].puan) assert.ok(badgeRank(a) >= badgeRank(b));
+});
+test('rozet: kayıttan aynen döner; uydurma, yinelenen ve kazanılmamış olanın yuvası boşalır, alanı olmayan eski kayıt boş gelir', () => {
+  const s = at(150); earnFeats(s); fillBadges(s); const was = [...s.sicil.rozet], back = openSave(copy(s)); assert.equal(back.durum, 'tamam'); assert.deepEqual(back.save.sicil.rozet, was); assert.ok(was[0] && was[1]);
+  const raw = copy(s); raw.sicil.rozet = [was[1], was[1], 'dalga100', 7, was[0]]; assert.deepEqual(openSave(raw).save.sicil.rozet, [was[1], '', '', '']); for (const bad of [null, 'x', {}, undefined]) { const r = copy(s); r.sicil.rozet = bad; assert.deepEqual(openSave(r).save.sicil.rozet, ['', '', '', '']); }
+  const old = copy(s); old.v = 13; delete old.sicil.rozet; const now = openSave(old).save; assert.deepEqual(now.sicil.rozet, ['', '', '', '']); assert.deepEqual(now.sicil.acik, s.sicil.acik); assert.deepEqual(resetSave(s, 2).sicil.rozet, ['', '', '', '']);
+});
+test('rakip kartı: yalnızca Online paketinden kurulur; güç ve cüzdan sayısı taşımaz, aşaması gelmeyeni söylemez', () => {
+  const s = late(); earnFeats(s); fillBadges(s); wearPiece(s, 'unvan', 'yolacan'); const c = rivalCard(s), p = buildPlayerProfile(s); assert.deepEqual(c, cardOf(copy(exportOnlineProfilePayload(s))), 'ağdan gelen paketle aynı kart');
+  assert.deepEqual([c.ad, c.unvan, c.cerceve, c.gorunum, c.final, c.rozet], [p.ad, p.unvan, p.cerceve, p.gorunum.id, p.final, p.rozet.filter(Boolean)]); assert.equal(c.bolum, 1000); assert.equal(c.rozet.length, 4); assert.doesNotMatch(JSON.stringify(Object.keys(c)), /altin|kirik|ocak|guc|demirci|sure/);
+  const e = at(121); earnFeats(e); fillBadges(e); const early = rivalCard(e); assert.deepEqual([early.final, early.dalga], [null, 0]); assert.doesNotMatch(JSON.stringify(early), /1000|Kitap|Yasak|Sonsuz/); assert.equal(early.tarz, null, 'kalibrasyon bitmeden tarz yok');
+});
+test('rakip kartı: daha yeni sürümden gelen tanınmaz kimlik sade hâline düşer, kartı bozmaz', () => {
+  const pay = copy(exportOnlineProfilePayload(late())), yeni = { kostum: 'yeniA', gorunum: 'yeniB', iz: 'yeniC', parilti: '__proto__', amblem: 'constructor', unvan: 'yeniD', cerceve: 'yeniE', rozet: ['yeniF', 'dev10', 'ayna1', 'ayna25', 'seri25', 'cukur'] }, c = cardOf({ ...pay, final: 'yeniG', dna: { ...pay.dna, tarz: 'yeniH' }, oyuncu: { ...pay.oyuncu, ...yeni } });
+  assert.deepEqual([c.kostum, c.gorunum, c.iz, c.parilti, c.amblem, c.unvan.id, c.cerceve.id, c.final, c.tarz], ['kizil', 'kizil', 'gumus', 'sade', 'kilic', 'cirak', 'sade', null, null]); assert.deepEqual(c.rozet.map(x => x.id), ['dev10', 'ayna1', 'ayna25', 'seri25']);
 });
 
 /* ==================== ÖDÜLLÜ REKLAM ==================== */
