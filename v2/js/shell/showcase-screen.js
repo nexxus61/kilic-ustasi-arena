@@ -2,7 +2,7 @@
  * showcase-screen.js — Vitrin: üstte seçilen görünüşün canlı hâli, altında dört raf ve seçilenin durumu.
  * Senin olana dokunmak takar, olmayana dokunmak yalnızca gösterir. Yalnızca DOM kurar; metinleri showroom.js verir.
  * ==========================================================================*/
-import { battle, button, coin, el, line, page, pickable, stageBox, swap } from './ui.js';
+import { battle, button, coin, corner, el, line, page, pickable, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { deal, leadOf } from './rune-screen.js';
 import { txt } from '../core/i18n.js';
@@ -17,7 +17,7 @@ export function showShowcase({ onBack }) {
     canvas, flip: stage.flip,
     /* v: { gold, fight: { text, run }, watch: { ad, ne }, founder, tabs: [{ id, ad, on, run }], title, note, items: [{ id, face, ad, need, text, price, worn, shut, on, run }], pick: { ad, why, text, price, off, done, run }, seal: Son Mühür rafı { title, items: [{ id, on, seen, ad, yol, badge, text, run, use }] }, seçimden önce null } */
     show(v) {
-      purse.replaceChildren(coin(v.gold)); tag.replaceChildren(icon('vitrin', 'ico charm'), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
+      corner(purse, [stock('altin', coin(v.gold))]); tag.replaceChildren(icon('vitrin', 'ico charm'), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       const lead = leadOf([v.pick]); swap(go, battle(v.fight, lead !== null));
       swap(main, el('div', { className: 'segs tabs four', role: 'group', 'aria-label': txt('showcaseScreen.showShowcase.show.arialabel') }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `raf-${t.id}`))),
         el('section', { className: 'card' }, el('h2', { textContent: v.title }), v.founder && founder(), line(v.note), el('div', { className: 'melds', role: 'group', 'aria-label': v.title }, ...v.items.map(piece)),

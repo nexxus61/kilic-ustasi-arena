@@ -23,6 +23,7 @@ export function createAds({ getSave, persist, audio, today, play, log = () => {}
   }
   const daily = (s, id) => { const n = adLeft(s, id); return { off: n <= 0, left: `${n} / ${ADS[id].gunde}` }; };
   return {
+    roll,
     /* Zafer kartı: perdenin altınına ek. Bir zaferde bir kez; ikinci basış bir şey vermez. first: bu büyük boss ilk kez mi yenildi */
     victory(paid, n, first) {
       const s = getSave(), gold = boostGold(paid), shard = boostShard(n, first); let used = false; if (!gold) return null; const words = txt('adsRoom.createAds.victory.words', { a: tr(gold), b: shard ? txt('adsRoom.createAds.victory.words.2', { shard }) : '' });

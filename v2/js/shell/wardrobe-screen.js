@@ -2,7 +2,7 @@
  * wardrobe-screen.js — Kostümler: üstte seçilen kostüm kendi hamlesini yapar, altında altı kostüm ve seçilenin basamakları.
  * Senin olana dokunmak giydirir, olmayana dokunmak yalnızca gösterir. Yalnızca DOM kurar; metinleri wardrobe.js verir.
  * ==========================================================================*/
-import { battle, button, coin, corner, el, hint, line, page, pickable, shard, stageBox, swap } from './ui.js';
+import { battle, button, coin, corner, el, hint, line, page, pickable, shard, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { bar, deal, leadOf, stepRow } from './rune-screen.js';
 import { txt } from '../core/i18n.js';
@@ -15,7 +15,7 @@ export function showWardrobe({ onBack }) {
     /* v: { shards, rules, voice, fight: { text, run }, watch: { ad, ne }, note, items: [{ id, face, ad, tarz, text, price, worn, on, run }],
      *      pick: { ad, ne, steps, gain, why, text, price, shard, off, done, run }, wake: null | basamak (rune-screen.js) } */
     show(v) {
-      corner(slot, [shard(v.shards), v.wake && coin(v.gold)], hint(txt('wardrobeScreen.showWardrobe.purse'), v.rules, v.voice)); tag.replaceChildren(icon('kostum', 'ico charm'), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
+      corner(slot, [stock('kirik', shard(v.shards)), v.wake && stock('altin', coin(v.gold))], hint(txt('wardrobeScreen.showWardrobe.purse'), v.rules, v.voice)); tag.replaceChildren(icon('kostum', 'ico charm'), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       const lead = leadOf([v.pick, v.wake]); swap(go, battle(v.fight, lead !== null));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: txt('wardrobeScreen.showWardrobe.show.textContent') }), v.note && line(v.note), el('div', { className: 'melds', role: 'group', 'aria-label': txt('wardrobeScreen.showWardrobe.show.arialabel') }, ...v.items.map(robe))),
         el('section', { className: 'card' }, el('h2', { textContent: v.pick.ad }), line(v.pick.ne), bar(v.pick.steps),

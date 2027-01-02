@@ -2,20 +2,20 @@
  * mastery-screen.js — Ustalık: üstte kuralın canlı gösterimi, altında VUR, ATIL ve DÖN sekmeleri.
  * Kilitli kurala dokunmak seçmez, yalnızca gösterir: puanını vermeden önce ne alacağını görürsün.
  * ==========================================================================*/
-import { battle, button, el, hint, keyed, line, off, page, pickable, stageBox, swap } from './ui.js';
+import { battle, button, corner, el, hint, keyed, line, off, page, pickable, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { txt } from '../core/i18n.js';
 
 export function showMastery({ onBack }) {
   const canvas = el('canvas', { className: 'dojo', role: 'img', 'aria-label': txt('masteryScreen.showMastery.canvas.arialabel') }), tag = el('b', { className: 'pass' }), stage = stageBox(canvas, tag), name = el('h3'), about = line(''), go = el('div', { className: 'go' }), main = el('div', { className: 'branch' });
-  const slot = page('mastery brief', txt('masteryScreen.showMastery.slot'), onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, name, about), go), main);
+  const slot = page('mastery brief deep', txt('masteryScreen.showMastery.slot'), onBack, el('div', { className: 'side' }, el('section', { className: 'card watch' }, stage, name, about), go), main);
   return {
     canvas, flip: stage.flip,
     pass(text, on) { tag.textContent = text; tag.classList.toggle('on', on); },
     /* v: { points, note, rules, voice, fight: { text, run }, refund: { text, run } | null, watch: { ad, ne }, tabs: [{ id, ico, ad, points, max, on, wait, run }],
      *      branch: { id, ad, points, max, gates, olcu, now, next, buy: { text, off, run }, tiers: [{ open, text, wait, list: [{ id, ad, ne, on, watched, run }] }] } } */
     show(v) {
-      slot.replaceChildren(el('b', { className: `points num${v.points ? ' hot' : ''}`, textContent: txt('masteryScreen.showMastery.show.textContent', { a: v.points }) }), hint(txt('masteryScreen.showMastery.slot'), v.rules, v.voice));
+      corner(slot, [stock('puan', el('b', { className: `points num${v.points ? ' hot' : ''}`, textContent: txt('masteryScreen.showMastery.show.textContent', { a: v.points }) }))], hint(txt('masteryScreen.showMastery.slot'), v.rules, v.voice));
       name.textContent = v.watch.ad; about.textContent = v.watch.ne;
       swap(go, battle(v.fight, !v.branch.buy.off));
       const b = v.branch, track = el('div', { className: 'track wide', 'aria-hidden': 'true' }, ...Array.from({ length: b.max }, (_, i) => el('i', { className: `${i < b.points ? 'done' : ''}${b.gates.includes(i + 1) ? ' knot' : ''}` })));

@@ -107,6 +107,10 @@ export const BOOK_EN = {
    "ad": "Mirror Duel",
    "ne": "Six tiers, nine reflections, the Mirror's strength and Shards."
   },
+  "core/sources.js": {
+   "ad": "Sources",
+   "ne": "Counts where each currency comes from and how much it gives right now. Reads the numbers from the rules that own them."
+  },
   "core/ads.js": {
    "ad": "Rules of rewarded ads",
    "ne": "The reward and daily limit of optional ads, and the places where they are closed. Never opens an ad on its own."
@@ -430,6 +434,10 @@ export const BOOK_EN = {
   "endless-room.js": {
    "ad": "The Endless Circle's mind",
    "ne": "Its page, its run, the time between waves and the Seal Stone."
+  },
+  "purse.js": {
+   "ad": "Purse",
+   "ne": "What is behind the + button: lists the sources and opens the screen of the chosen one."
   },
   "quests.js": {
    "ad": "Quest book",
@@ -2380,6 +2388,7 @@ export const BOOK_EN = {
   "duel-screen.show": "Renews the tiers and the Shards.",
   "duel-screen.tier": "The row of a single tier: its reward, words and state.",
   "endless-screen.purseOf": "The counter of Void Essence and Ash Seals.",
+  "endless-screen.pair": "Builds the two badges for Void Essence and Ash Seals.",
   "endless-screen.chip": "The counter of a single currency.",
   "endless-screen.power": "The button of a power: its level, what it gives and its price.",
   "endless-screen.powers": "The list of the five powers.",
@@ -2472,6 +2481,10 @@ export const BOOK_EN = {
   "ui.page": "The pattern of the pages beneath the menu: back button, name and body.",
   "ui.murmur": "Writes the page's whisper under its title.",
   "ui.corner": "Places the currencies and the ? button beside the title.",
+  "ui.onEarn": "Sets what opens when the + in the purse is pressed.",
+  "ui.stock": "Makes a currency in the purse pressable, with its + sign.",
+  "ui.beckon": "Brings the button to press into view on the new page and makes it glow.",
+  "ui.routes": "Shows the sources of a currency as rows you can press.",
   "ui.stageBox": "The frame of the live scene and the show button in its corner.",
   "ui.vista": "The live scene standing at the top of the page.",
   "ui.loadStyle": "Downloads a page's style file the first time it opens.",
@@ -2632,6 +2645,22 @@ export const BOOK_EN = {
   "circle.soft": "Paints a soft spot of light once.",
   "circle.createSeal": "Builds the stage of the seal on the page.",
   "circle.backdrop": "Paints the still backdrop of the stage.",
-  "circle.draw": "Draws the seal, the base and the stone in one frame."
+  "circle.draw": "Draws the seal, the base and the stone in one frame.",
+  "sources.nextBoss": "Finds the next act boss on the road that gives this currency.",
+  "sources.nextWave": "Which wave comes next in the Circle?",
+  "sources.perde": "The gold of the act you reached, halved if it is already cleared.",
+  "sources.gorev": "Adds up the gold not yet claimed from today's quests.",
+  "sources.ocak": "The gold of the forge support and its uses left today.",
+  "sources.ayna": "The Shards still to be won from duels today and the prize of the new tier.",
+  "sources.kivilcim": "What the shard spark gives and its uses left today.",
+  "sources.dalga": "The Void Essence the next wave will give.",
+  "sources.esik": "The next threshold wave and the Ash Seals it gives.",
+  "sources.sourcesOf": "Lists every source of a currency with its current numbers.",
+  "duel-room.turn": "Renews the daily Shard share if the day has changed.",
+  "purse.num": "Writes a number for the language and shortens very large ones.",
+  "purse.createPurse": "Connects the purse to the save and to the doors of the screens.",
+  "purse.says": "Writes the one-line text of a source: what it gives, or why it is used up.",
+  "purse.rows": "Prepares the rows of the window: icon, name, gain and badge.",
+  "purse.open": "Turns the daily limits, opens the window and leads to the chosen screen."
  }
 };

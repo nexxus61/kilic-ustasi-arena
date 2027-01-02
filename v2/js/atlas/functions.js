@@ -442,6 +442,18 @@ const DEFTER = Object.freeze({
     'ads.claimSpark': 'Kırık Kıvılcımı\'nı öder ve hakkını düşer.',
     'ads.claimSwap': 'Görev gerçekten değiştiyse yenileme hakkını düşer.'
   } },
+  'core/sources.js': { ad: 'Kaynaklar', ico: 'arti', ne: 'Hangi paranın nereden, şu an ne kadar geldiğini sayar. Sayıları sahibi olan kurallardan okur.', islev: {
+    'sources.nextBoss': 'Yolda bu parayı verecek sıradaki perde bossunu bulur.',
+    'sources.nextWave': 'Çember\'de sıradaki dalga kaçıncı?',
+    'sources.perde': 'Ulaştığın perdenin altını; geçilmişse yarısı.',
+    'sources.gorev': 'Bugünkü görevlerden alınmamış altını toplar.',
+    'sources.ocak': 'Ocak desteğinin altını ve bugün kalan hakkı.',
+    'sources.ayna': 'Bugün düellodan kazanılabilecek Kırık ve yeni kademenin ödülü.',
+    'sources.kivilcim': 'Kırık kıvılcımının verdiği ve bugün kalan hakkı.',
+    'sources.dalga': 'Sıradaki dalganın vereceği Hiçlik Özü.',
+    'sources.esik': 'Sıradaki eşik dalgası ve vereceği Kül Mührü.',
+    'sources.sourcesOf': 'Bir paranın bütün kaynaklarını, şu anki sayılarıyla sıralar.'
+  } },
   'core/daily.js': { ad: 'Günlük Görevler', ico: 'gorev', ne: 'Günün üç görevi, sayaçları ve perdeyle büyüyen ödülü.', islev: {
     'daily.road': 'Haber yoldaki bir odadan mı? Düello ve antrenman sayılmaz.',
     'daily.hit': 'Bu hamlenin isabetlerini sayan ölçü.',
@@ -1754,6 +1766,7 @@ const DEFTER = Object.freeze({
     'director.tune': 'Girilen odanın müziğini açar, yaklaşanınkini indirir.'
   } },
   'duel-room.js': { ad: 'Düello odası', ico: 'ayna', ne: 'Ayna Düellosu sayfasının aklı ve düellonun sonucu.', islev: {
+    'duel-room.turn': 'Gün değiştiyse günlük Kırık payını yeniler.',
     'duel-room.today': 'Cihazın takvim günü. Saate yalnızca burası bakar.',
     'duel-room.USES': 'Kırık bugün nerelerde harcanır? İkinci Kitap yeni yerler ekler.',
     'duel-room.createDuelRoom': 'Düello sayfasını kurar ve lobiye bağlar.',
@@ -1809,6 +1822,13 @@ const DEFTER = Object.freeze({
     'quests.show': 'Görevlerin ilerlemesini ve ödülünü yazar.',
     'quests.strip': 'Ana menüdeki görev şeridini hazırlar.',
     'quests.join': 'Başlayan savaşı görevlere bağlar, biteni bildirir.'
+  } },
+  'purse.js': { ad: 'Kese', ico: 'arti', ne: 'Kesedeki + düğmesinin ardı: kaynakları listeler, seçilenin ekranını açar.', islev: {
+    'purse.num': 'Sayıyı dile göre yazar, çok büyüğünü kısaltır.',
+    'purse.createPurse': 'Keseyi kayda ve ekranların kapılarına bağlar.',
+    'purse.says': 'Kaynağın tek satırlık sözünü yazar: ne verir, biten neden bitti?',
+    'purse.rows': 'Penceredeki satırları hazırlar: simge, ad, kazanç ve rozet.',
+    'purse.open': 'Günlük hakları çevirir, pencereyi açar, seçilen ekrana götürür.'
   } },
   'refuge.js': { ad: 'Sığınak', ico: 'kor', ne: 'Kaydı canlı sahneye bağlar: ana menüde ve her sekmede.', islev: {
     'refuge.refugeOf': 'Kayıttan sahneyi çıkarır: hâl, yer, giysi, kılıç, örsün başındaki.',
@@ -2055,6 +2075,7 @@ const DEFTER = Object.freeze({
   } },
   'shell/endless-screen.js': { ad: 'Sonsuz Çember ekranı', ico: 'dongu', ne: 'Çember\'in sayfası ve dalga arasındaki pencere.', islev: {
     'endless-screen.purseOf': 'Hiçlik Özü ve Kül Mührü göstergesi.',
+    'endless-screen.pair': 'Hiçlik Özü ile Kül Mührü\'nün iki rozetini kurar.',
     'endless-screen.chip': 'Tek bir para göstergesi.',
     'endless-screen.power': 'Bir gücün düğmesi: seviyesi, vereceği ve bedeli.',
     'endless-screen.powers': 'Beş gücün listesi.',
@@ -2171,6 +2192,10 @@ const DEFTER = Object.freeze({
     'ui.page': 'Alt sayfaların kalıbı: geri düğmesi, ad ve gövde.',
     'ui.murmur': 'Başlığın altına sayfanın fısıltısını yazar.',
     'ui.corner': 'Başlığın sağına paraları ve ? düğmesini koyar.',
+    'ui.onEarn': 'Kesedeki + düğmesine basılınca ne açılacağını bildirir.',
+    'ui.stock': 'Kesedeki parayı + ile birlikte basılır kılar.',
+    'ui.beckon': 'Gidilen sayfada basılacak düğmeyi ekrana getirir ve parlatır.',
+    'ui.routes': 'Bir paranın kaynaklarını basılır satırlar olarak gösterir.',
     'ui.stageBox': 'Canlı sahnenin çerçevesi ve köşesindeki gösterim düğmesi.',
     'ui.vista': 'Sayfanın üstünde duran canlı sahne.',
     'ui.loadStyle': 'Bir sayfanın biçim dosyasını ilk açılışta indirir.',

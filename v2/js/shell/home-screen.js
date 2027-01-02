@@ -2,7 +2,7 @@
  * home-screen.js — Ana menü: sığınağın kendisi. Ortada ocak ve orada duranlar, altında yolun neresinde olduğun, büyük savaş
  * düğmesi ve kapılar. Yalnızca DOM kurar; metinleri lobby.js verir.
  * ==========================================================================*/
-import { app, button, coin, el, keyed, shard, swap, tool } from './ui.js';
+import { app, button, coin, el, keyed, shard, stock, swap, tool } from './ui.js';
 import { icon } from './icons.js';
 import { logo } from './screens.js';
 import { founder } from './showcase-screen.js';
@@ -34,7 +34,7 @@ export function showHome({ loops, onLoops, onGuide, onSound, onSettings, onProfi
     sound(on) { sound.replaceChildren(icon(on ? 'ses' : 'sessiz')); sound.setAttribute('aria-pressed', on); sound.classList.toggle('mute', !on); },
     /* v: { face: karakterin resmi, frame: çerçevesi, gold, shards, title, founder, act, range, rooms, quests, notice, onRoad, main: { k, ico, text, note, run, ring: kenarında ışık dönsün mü }, second: küçük ikincil düğme { text, run } veya null, doors: [{ k, ico, ad, note, badge, run }], shop: { text, note, run }, online: { shut, text, note, run } } */
     show(v) {
-      purse.replaceChildren(...[coin(v.gold), v.shards > 0 && shard(v.shards)].filter(Boolean)); // Kırık, ilk kazanılınca görünür
+      purse.replaceChildren(...[stock('altin', coin(v.gold)), v.shards > 0 && stock('kirik', shard(v.shards))].filter(Boolean)); // Kırık, ilk kazanılınca görünür
       badge.replaceChildren(v.face); badge.dataset.frame = v.frame;
       rank.replaceChildren(...[v.founder && founder(), !(v.founder && v.title === 'Kurucu') && el('span', { textContent: v.title })].filter(Boolean)); // rozet zaten Kurucu diyorsa ikinci kez yazılmaz
       swap(camp,

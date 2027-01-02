@@ -6,7 +6,7 @@
 .dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(12, 9, 16, .82), rgba(12, 9, 16, .3) 16%, transparent 26%, transparent 56%, rgba(12, 9, 16, .8) 80%, rgba(12, 9, 16, .94)); }
 .home > .tools, .home > .crest, .home > .camp { position: relative; }
 .tools { width: 100%; max-width: 960px; display: flex; align-items: center; gap: 8px; }
-.home .purse { margin-right: auto; min-width: 0; padding: 6px 2px; display: flex; flex-wrap: wrap; gap: 3px 12px; } .home .purse .coin { margin: 0; }
+.home .purse { margin-right: auto; min-width: 0; padding: 6px 2px; display: flex; flex-wrap: wrap; gap: 6px 14px; } .home .purse .coin { margin: 0; }
 .tool.mute { color: var(--dim); }
 .crest { margin-top: clamp(8px, 2.6vh, 34px); display: grid; justify-items: center; gap: 7px; text-align: center; }
 .crest .logo { font-size: clamp(30px, 9vw, 46px); opacity: .92; }
@@ -62,8 +62,8 @@
 @media (orientation: landscape) and (max-height: 600px) {
   .home { grid-template: auto 1fr / minmax(0, 1fr) minmax(300px, 50%); gap: 0 20px; align-content: stretch; }
   .dusk { background: linear-gradient(90deg, transparent 44%, rgba(12, 9, 16, .86) 62%), linear-gradient(rgba(12, 9, 16, .7), transparent 30%); }
-  .tools { grid-area: 1 / 2; } .home .purse { margin-left: 2px; }
-  .crest { grid-area: 1 / 1 / 3 / 2; justify-self: start; align-self: start; justify-items: start; margin: 0; text-align: left; } .crest .logo { font-size: clamp(28px, 4.6vw, 40px); }
+  .tools { grid-area: 1 / 1 / 2 / 3; } .home .purse { order: -1; } /* kese solda, düğmeler sağda: altı haneli altın düğmelerin altında kalmaz */
+  .crest { grid-area: 2 / 1; justify-self: start; align-self: start; justify-items: start; margin: 0; text-align: left; } .crest .logo { font-size: clamp(28px, 4.6vw, 40px); }
   .home { padding-top: calc(8px + var(--pt)); padding-bottom: calc(8px + var(--pb)); } .notice { font-size: 12.5px; line-height: 1.2; } .camp { grid-area: 2 / 2; align-self: end; max-width: none; gap: 6px; } .enter { min-height: 52px; padding: 4px 16px 6px; } .enter b { font-size: 23px; } .where { padding: 7px 14px 8px; gap: 4px 10px; } .quest-strip, .take { min-height: 44px; }
   .wings { gap: 6px; } .wing { min-height: 44px; padding: 4px 8px 5px; } .wing > .ico { width: 20px; height: 20px; } .wing b { font-size: 16px; } .wing small, .wing small.soon { font-size: 12px; } .wing > span { gap: 1px; }
   .doors { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; } .door { grid-column: span 2; min-height: 50px; padding: 5px 1px; gap: 5px; font-size: 13.5px; } .door:nth-child(6):nth-last-child(4) { grid-column: 2 / span 2; } .door:last-child:nth-child(3n + 1) { grid-column: span 2; } .door .ico { width: 20px; height: 20px; }
@@ -87,6 +87,7 @@
 }
 @media (max-width: 359px), (orientation: landscape) and (max-width: 640px) { .tools { gap: 5px; } .home .purse .coin { font-size: 14.5px; gap: 4px; } .home .purse .coin i { width: 11px; height: 11px; border-width: 1.5px; } .home .purse .shard i { height: 13px; border: 0; } } /* sekiz haneli kese dört düğmenin yanına sığsın */
 @media (max-width: 359px) { .doors { gap: 6px; } .door { font-size: 13.5px; } .settings .segs { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 359px), (orientation: landscape) and (max-width: 640px) { .slot .purse { gap: 6px 9px; } .deep .slot .purse { gap: 6px 12px; } .stock { gap: 5px; } .stock .coin { font-size: 17px; gap: 5px; } .stock .more { width: 18px; height: 18px; } }
 @media (max-width: 700px) and (orientation: landscape) { .doors { gap: 5px; } .door { font-size: 12.5px; } }
 
 /* ==================== SAYFA ==================== */
@@ -184,6 +185,7 @@ header.bar h1 { flex: 1; min-width: 0; font-size: clamp(22px, 7vw, 30px); } .slo
 .slot-pick small, .gem small { font: 400 12.5px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--dim); }
 :is(.slot-pick, .gem, .meld, .seal-pick).on { --fill: #3a2b41; --edge: var(--gold); --w: 2.5px; color: var(--text); } :is(.slot-pick, .gem).shut { --fill: #1b1521; --edge: #372c3b; color: #a39486; } .slot-pick.shut b { font-size: 14px; }
 .gems { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .gem { min-height: 84px; } .gem .rune { width: 28px; height: 28px; } .seg.gem { padding-inline: 1px; } .gem :is(b, span) { font-size: clamp(11.5px, 3.4vw, 14.5px); line-height: 1.1; } .gem .coin { font-size: 15px; gap: 4px; } .gem .coin i { width: 11px; height: 11px; border-width: 1.5px; } .gem .lock { width: 14px; height: 14px; } .gem.shut .rune { opacity: .45; } .gem.worn small { color: var(--ok); font-weight: 700; }
+@media (orientation: landscape) and (max-width: 640px) { header.bar h1 { font-size: 20px; } .stock .coin { font-size: 15.5px; } .gems { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gem { min-height: 64px; } }
 .runes .deal small { display: block; color: var(--dim); font-size: 13.5px; line-height: 1.3; } .runes .deal .gain b { font: 700 18px/1.2 var(--title); }
 .melds { display: grid; gap: 6px; } .meld { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 1px 10px; min-height: 54px; padding: 8px 12px 9px 10px; text-align: left; color: var(--dim); } .meld b { font-size: 17px; } .meld small { grid-column: 2; font: 400 13.5px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .duo { grid-row: 1 / span 2; display: flex; } .duo .rune { width: 25px; height: 25px; } .meld:not(.live) .duo { opacity: .5; } .meld.live { --edge: var(--trim); color: var(--text); } .meld.live b { color: var(--gold-hi); } .meld.live.on { --edge: var(--gold); }
@@ -309,9 +311,9 @@ span.gem { width: 58px; height: 58px; display: grid; place-items: center; color:
 @keyframes smoulder { 50% { opacity: .62; } }
 .face-badge[data-frame="tutulma"] { --edge: linear-gradient(135deg, #fff0b8, #b77d1c 40%, #2a1c08 55%, #f5c451); --w: 2.5px; } .face-badge[data-frame="kor"] { --edge: linear-gradient(0deg, #ffd07a, #ff7a2c, #7d1f10); --w: 2.5px; } .face-badge[data-frame="buz"] { --edge: linear-gradient(135deg, #fff, #8fd0f0, #35628a); --w: 2.5px; } .face-badge[data-frame="kintsugi"] { --edge: linear-gradient(60deg, #231c28 30%, #ffd98a 34%, #231c28 40%, #ffe9a8 62%, #231c28 68%); --w: 2.5px; }
 @media (prefers-reduced-motion: reduce) { .stage[data-frame]::after { animation: none; } }
-/* Rozet, kese ve dört düğme: telefonda düğmeler sıkışır; en dar ekranda kese kendi satırına iner. */
+/* Rozet, kese ve dört düğme: dikey telefonda kese kendi satırına iner. */
 @media (max-width: 429px) { .home .tools { gap: 6px; } .home .tools .tool { width: 44px; height: 44px; } .home .purse .coin { font-size: 16px; gap: 5px; } }
-@media (max-width: 389px) { .home .tools { flex-wrap: wrap; } .home .face-badge { margin-right: auto; } .home .purse { order: 9; width: 100%; margin: 0; padding: 0 2px; justify-content: center; } }
+@media (max-width: 479px) and (orientation: portrait) { .home .tools { flex-wrap: wrap; } .home .face-badge { margin-right: auto; } .home .purse { order: 9; width: 100%; margin: 0; padding: 2px; justify-content: center; } }
 
 /* ==================== ÖDÜLLÜ DÜĞME ==================== */
 .ad-btn { --edge: #5b7a6a; --fill: linear-gradient(#243530, #1b2725); justify-content: flex-start; text-align: left; padding-inline: 14px; } .ad-btn > span { flex: 1; min-width: 0; display: grid; gap: 2px; } .ad-btn b { font-size: 17px; line-height: 1.1; } .ad-btn small { color: #bfe3cd; } .ad-btn i { font-style: normal; font-size: 14px; color: var(--dim); } .ad-btn .ico { color: var(--ok); }

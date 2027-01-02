@@ -2,7 +2,7 @@
  * duel-screen.js — Ayna Düellosu: üstte Ayna'nın canlı gösterimi, altında kademeler ve ödülleri. Kademeye dokunmak seçer,
  * büyük düğme düelloyu başlatır. Yalnızca DOM kurar; metinleri duel-room.js verir.
  * ==========================================================================*/
-import { button, el, keyed, line, off, page, pickable, shard, stageBox, swap } from './ui.js';
+import { button, corner, el, keyed, line, off, page, pickable, shard, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { txt } from '../core/i18n.js';
 
@@ -13,7 +13,7 @@ export function showDuel({ onBack }) {
     canvas, flip: stage.flip,
     /* v: { shards, about, go: { text, off, run }, tiers: [{ id, no, ad, ne, state, text, prize, on, run }], notes: [metin] } • state: 'gecti' | 'acik' | 'kilit' */
     show(v) {
-      purse.replaceChildren(shard(v.shards)); about.textContent = v.about;
+      corner(purse, [stock('kirik', shard(v.shards))]); about.textContent = v.about;
       swap(go, keyed(off(button(v.go.text, v.go.run, 'btn primary', v.go.off ? 'kilit' : 'kilic'), v.go.off), 'savas'));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: txt('duelScreen.showDuel.show.textContent') }), el('div', { className: 'tiers', role: 'group', 'aria-label': txt('duelScreen.showDuel.show.arialabel') }, ...v.tiers.map(tier))),
         el('section', { className: 'card' }, el('h2', { textContent: txt('duelScreen.showDuel.show.textContent.2') }), ...v.notes.map(n => line(n))));

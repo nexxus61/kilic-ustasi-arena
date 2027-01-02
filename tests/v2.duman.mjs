@@ -279,8 +279,25 @@ async function layout() {
   console.log('ok: Mağaza iPad yatayda ve telefonda dikey akar; gizlenip açılınca ve dönünce bozulmaz');
 }
 
+/* Kesedeki +: her sayfada, telefonda dik ve yan, iPad'de basılır; penceresi taşmaz ve her satırı kendi ekranını açar. */
+const EARNS = { telefon: { width: 390, height: 844 }, yatay: { width: 844, height: 390 }, ipad: { width: 1180, height: 820 } };
+const WAYS = [['altin', 'perde', '.road'], ['altin', 'gorev', '.duel'], ['altin', 'ocak', '.duel'], ['altin', 'altinZinciri', '.store'], ['kirik', 'ayna', '.duel'], ['kirik', 'kivilcim', '.forge'], ['kirik', 'kirikZinciri', '.store']];
+async function purses() {
+  const make = n => { const s = fresh('alaz', 'Işıl'); s.enBolum = n; s.altin = 1900000; s.kirik = 900; advanceStory(s); if (n === 1000) { chooseEnding(s, 'muhurle'); s.hikaye.finalSecimi = 'muhurle'; } for (const id of Object.keys(SCENES)) seeScene(s, id); s.hikaye.acilanAnilar = Object.keys(MEMORIES); return s; };
+  await Promise.all(Object.entries(EARNS).map(async ([name, size]) => {
+    const run = await open(make(700), '.camp .btn.primary', name === 'yatay' ? 'en-GB' : 'tr-TR', size), { page } = run, h = hand(page), home = async () => { if (!await page.locator('.camp').count()) await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
+    for (const id of ['', 'bolumler', 'demirci', 'ustalik', 'runler', 'tilsimlar', 'kostumler', 'ayna', 'vitrin']) {
+      if (id) { await h.k(id).click(); await page.waitForSelector('.page'); } const list = await page.locator('.stock').evaluateAll(l => l.map(b => ({ k: b.dataset.k, big: b.getBoundingClientRect().height >= 44 }))); assert.ok(list.length && list.every(b => b.big), `${id} ${name}: ${JSON.stringify(list)}`); assert.deepEqual(await spills(page), [], `${id} ${name}`);
+      for (const { k } of list) { await h.k(k).click(); await page.waitForSelector('.ask .route'); assert.deepEqual(await spills(page), [], `${id}/${k} ${name}`); await page.keyboard.press('Escape'); await page.waitForSelector('.ask', { state: 'detached' }); } await home();
+    }
+    for (const [para, yol, sayfa] of WAYS) { await h.k(`kazan-${para}`).click(); await h.k(`yol-${yol}`).click(); await page.waitForSelector(`.page${sayfa}`); await home(); } await run.close(`kese ${name}`);
+    const ring = await open(make(1000), '.camp .btn.primary', 'tr-TR', size), r = hand(ring.page); await r.k('sonsuz').click(); for (const para of ['oz', 'kul']) { await r.k(`kazan-${para}`).click(); await ring.page.locator('.ask .route').click(); await ring.page.waitForSelector('.endless [data-k=savas].beckon'); } assert.deepEqual(await spills(ring.page), [], `cember ${name}`); await ring.close(`kese ${name} çember`);
+  }));
+  console.log('ok: kesedeki her + kaynaklarını gösterdi, her satır kendi ekranını açtı');
+}
+
 try {
   const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
   /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
-  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record }); await run({ dil: tongue, sans: secondChance, duzen: layout }); await run({ tasma: fits });
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record }); await run({ dil: tongue, sans: secondChance, duzen: layout, kese: purses }); await run({ tasma: fits });
 } finally { await browser.close(); server.close(); }

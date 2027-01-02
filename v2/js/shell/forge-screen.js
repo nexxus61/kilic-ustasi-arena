@@ -2,7 +2,7 @@
  * forge-screen.js — Demirci ve Yasak Ocak: örsün başındaki canlı sahne (telefonda üstte kalır, çekiç düğmeye bastıkça iner), beş parça, takımın sayıları ve ağırlık.
  * Parçanın her biri tek satırdır; damgası ve kırılımları dokununca açılır. Hepsi buradan dövülür, altın düğme yalnızca açık olanındır.
  * ==========================================================================*/
-import { battle, button, coin, corner, el, ember, hint, keyed, line, off, page, pickable, shard, swap } from './ui.js';
+import { battle, button, coin, corner, el, ember, hint, keyed, line, off, page, pickable, shard, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { adButton } from './ad-screen.js';
 import { txt } from '../core/i18n.js';
@@ -16,7 +16,7 @@ export function showForge({ title, onBack }) {
      *      lead: altın düğme ('dov' | 'kir' | 'savas'), parts: [{ id, ico, ad, on: açık mı, wait: seçim bekliyor, look, olcu, level, max, from (şeridin başladığı seviye), cap, now, next, price, shards, blocked, why, run, stamps: { open, text, list: [{ id, ad, ne, on, run }] },
      *      ember: null | { tier, max, cost: { oz, altin, kirik } | null, blocked, why, next, run, list: [{ id, ad, ne, on, off, run }] } }] } */
     show(v) {
-      corner(slot, [v.embers !== null && ember(v.embers), v.embers !== null && shard(v.shards), coin(v.gold)], hint(title, v.rules, v.voice));
+      corner(slot, [v.embers !== null && stock('catlak', ember(v.embers)), v.embers !== null && stock('kirik', shard(v.shards)), stock('altin', coin(v.gold))], hint(title, v.rules, v.voice));
       stats.replaceChildren(...v.stats.map(([k, x]) => el('div', {}, el('dt', { textContent: k }), el('dd', { className: 'num', textContent: x }))));
       swap(weight, el('h3', { textContent: txt('forgeScreen.showForge.show.textContent') }), el('div', { className: 'segs', role: 'group', 'aria-label': txt('forgeScreen.showForge.show.arialabel') }, ...v.weights.map(w => pickable(button(w.ad, w.run, 'seg'), w.on, `agirlik-${w.id}`))), line(v.weights.find(w => w.on).ne));
       swap(go, battle(v.fight, v.lead !== 'savas'));

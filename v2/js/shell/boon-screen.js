@@ -2,7 +2,7 @@
  * boon-screen.js — Tılsım ve Ulti: üstte seçilenin canlı gösterimi, altında iki sekme. Senin olana dokunmak takar,
  * senin olmayana dokunmak yalnızca gösterir.
  * ==========================================================================*/
-import { battle, button, coin, corner, el, hint, page, pickable, shard, stageBox, swap } from './ui.js';
+import { battle, button, coin, corner, el, hint, page, pickable, shard, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { emblem } from './emblem.js';
 import { deal, leadOf, socket, stepRow } from './rune-screen.js';
@@ -18,7 +18,7 @@ export function showBoons({ onBack }) {
     /* v: { gold, rules, voice, shards (yoksa null), fight: { text, run }, watch: { ico, ad, ne }, tabs: [{ id, ad, on, run }], title, slots: [yuva] veya null,
      *      items: [{ id, ad, ne, text, price, lock, worn, on, run }], pick: { ad, ne, text, price, off, quiet, why, run }, ranks: [{ k, ad, steps, ne, text, price, shard, off, why, run }], oath: { emblem, yemin, ad, soz } veya null } */
     show(v) {
-      corner(slot, [v.shards !== null && shard(v.shards), coin(v.gold)], hint(v.title, v.rules, v.voice)); tag.replaceChildren(charm(v.watch.ico), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
+      corner(slot, [v.shards !== null && stock('kirik', shard(v.shards)), stock('altin', coin(v.gold))], hint(v.title, v.rules, v.voice)); tag.replaceChildren(charm(v.watch.ico), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       const lead = leadOf([v.pick, ...v.ranks]); swap(go, battle(v.fight, lead !== null));
       swap(main, el('div', { className: 'segs tabs', role: 'group', 'aria-label': txt('boonScreen.showBoons.show.arialabel') }, ...v.tabs.map(t => pickable(button(t.ad, t.run, 'seg'), t.on, `sekme-${t.id}`))),
         el('section', { className: 'card' }, v.slots && el('div', { className: 'segs slots two', role: 'group', 'aria-label': txt('boonScreen.showBoons.show.arialabel.2') }, ...v.slots.map(s => socket(s, charm))), v.oath && el('div', { className: 'vow' }, emblem(v.oath.emblem), el('p', {}, el('b', { textContent: `${v.oath.yemin}: ${v.oath.ad}` }), el('span', { textContent: v.oath.soz }))),

@@ -54,6 +54,7 @@ js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası, Mühür Taş
 js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
+js/purse.js   kesedeki + düğmesi: paranın kaynaklarını listeler, seçilen ekranı açar
 js/market.js  Mağaza sayfası (dört raf, Canlı Önizle) ve ana menüdeki Online düğmesi; satın alma yalnızca bilgi verir
 js/fitting.js Mağaza provası: denenen görünüşü sığınağa ve savaşa giydirir. Yalnızca bellektedir
 js/profile-room.js Oyuncu Profili: kart, Bilek Karnesi, başarımlar; unvan ve çerçeve seçimi
@@ -112,6 +113,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/showcase.js` | Vitrin: raflar, bedel ve eşikler. Hiçbir savaş dosyası onu okumaz |
 | `core/goods.js` | Mağaza'nın dört rafı, sığınak temaları, profil çerçeveleri ve Online'ın kilidi (`onlineOpen`). Bedel ve güç alanı taşımaz |
 | `core/ads.js` | Ödüllü reklamın kuralları: ödüller, günlük haklar, kapalı olduğu yerler |
+| `core/sources.js` | Kaynakların haritası: hangi para nereden, şu an ne kadar gelir. Yalnızca okur |
 | `core/record.js` | Sicil: bütün savaşlardan kalan sayaçlar |
 | `core/feats.js` | Başarımlar, kazandırdıkları unvanlar ve görünmeyenlerin maskesi |
 | `core/wrist.js` | Bilek Karnesi: alışkanlıklardan oyun tarzı ve Sırça'nın yorumu |
@@ -496,6 +498,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Hikâye anları** (`scenes.js`): menüden önce, boss odasından önce, bossun canı eşiğe inince ve zaferden sonra. Sahne açılmadan altın ve ilerleme çoktan yazılmıştır; sahneye giden savaşta kontroller kilitlidir (`fight.js` → `cut`).
 - **Kısa etki, tam kural.** Damga, kırılım, ustalık kuralı, tepkime, tılsım, ulti, kostüm ve uyanışın iki metni vardır: `ne` bir satırlık etkidir (`Kritik → 3 sn kanama`), `tam` kuralın kendisidir. Ekranda `ne` yazar; `tam` başlığın yanındaki `?` düğmesindedir (`ui.js` → `hint`, `explain`). Kural değişince ikisi birlikte değişir. `v2.cephanelik.test.mjs` her `tam` metnin o pencerede bulunduğunu denetler. "Güç" sözü ortak ölçüdür (`base`), pencere bunu da söyler.
 - **Tek altın düğme.** Sayfada altın dolgu yalnızca bir düğmededir: o an yapılabilen ilk iş (`rune-screen.js` → `leadOf`), yoksa savaş düğmesi (`ui.js` → `battle`). Seçili olan altın çerçeve taşır, dolgu taşımaz. Aynı test her kayıtta, her basıştan sonra sayar.
+- **Kesedeki +.** Başlıktaki her para basılır (`ui.js` → `stock`): altın, Kırık, Çatlak Özü, ustalık puanı, Hiçlik Özü, Kül Mührü. Pencere kaynakları ve o anki kazancı yazar (`core/sources.js` → `sourcesOf`), satır o ekranı açar ve basılacak düğmeyi parlatır (`beckon`). Sayılar sahibi olan kuraldan okunur; `v2.kaynak.test.mjs` yazanın gerçekten geldiğini denetler. Yeni kazanç yolu oraya da eklenir. Ayrı bir para mağazası yoktur; savaşta ve dalga arasında + yoktur.
 - **Yasak Ocak'ın satırları.** Beş parça birer satırdır ve satırından dövülür; şerit, damga ve kırılım yalnızca açık parçada durur. Açılışta seçim bekleyen parça açıktır.
 - **Dar ekran.** `deep` sayfada paralar başlığın altındaki satıra iner (`--bar` yapışkan sahnenin yerini taşır), `brief` sayfada fısıltı `?` penceresine geçer.
 - **Sayfalar.** Hepsi `ui.js` → `page` ile kurulur: solda geri düğmesi, sağda o sayfanın parası (`corner`). Esc ve telefonun geri tuşu aynı yolu izler: soru → sayfa → menü; savaşta önce duraklatır.

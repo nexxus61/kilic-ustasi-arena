@@ -38,7 +38,7 @@ export function createQuests({ getSave, persist, audio, quality, visit, onBack, 
     }
   }
   return {
-    open,
+    open, turn,
     /* Ana menünün şeridi. refresh(): ödül toplanınca menü yeniden çizilir */
     strip(refresh) { turn(); const list = tasks(); return questStrip({ tasks: list, title: dailyName(getSave()), text: txt('quests.createQuests.strip.text', { a: list.filter(t => t.done).length }), gold: readyGold(getSave()), open, collect: () => collect(refresh) }); },
     /* Yeni başlayan savaşa bağlanır. */

@@ -670,6 +670,18 @@ export const CALLS = Object.freeze({
     'showcase.titleOf': '',
     'showcase.cleanShowcase': 'showcase.freshShowcase showcase.wearGarb showcase.wearPiece'
   },
+  'core/sources.js': {
+    'sources.nextBoss': '',
+    'sources.nextWave': '',
+    'sources.perde': 'road.lastAct road.actGold',
+    'sources.gorev': 'daily.taskGold daily.bonusGold',
+    'sources.ocak': 'ads.forgeAid ads.adLeft ads.adFree',
+    'sources.ayna': 'duel.dailyLeft duel.tierOpen duel.shardsFor',
+    'sources.kivilcim': 'ads.sparkShards ads.adLeft ads.adFree',
+    'sources.dalga': 'sources.nextWave endless.ozOf',
+    'sources.esik': 'sources.nextWave endless.sealsOf',
+    'sources.sourcesOf': 'sources.perde sources.gorev sources.ocak sources.ayna sources.kivilcim sources.dalga sources.esik'
+  },
   'core/status.js': {
     'status.afflict': '',
     'status.wear': 'combat.alive combat.wound combat.kill'
@@ -1454,7 +1466,7 @@ export const CALLS = Object.freeze({
   },
   'ads-room.js': {
     'ads-room.tr': 'i18n.locale',
-    'ads-room.createAds': '',
+    'ads-room.createAds': 'ads-room.roll',
     'ads-room.verb': 'ads.adFree i18n.txt',
     'ads-room.roll': 'ads.rollAds',
     'ads-room.earnBy': 'ads.watchAd i18n.txt ui.toast ads-room.roll',
@@ -1530,11 +1542,12 @@ export const CALLS = Object.freeze({
   'duel-room.js': {
     'duel-room.today': 'day.clockOf',
     'duel-room.USES': 'awaken.awakeOpen i18n.txt',
-    'duel-room.createDuelRoom': 'duel-room.open duel-room.today duel.tierOpen',
+    'duel-room.createDuelRoom': 'duel-room.open duel-room.today duel-room.turn duel.tierOpen',
     'duel-room.next': 'duel.tierOpen',
     'duel-room.shown': 'story.getVisibleProgressionCap duel.tierCount duel.tierOpensAt',
     'duel-room.why': 'duel.tierOpensAt i18n.txt duel.tierOf',
-    'duel-room.open': 'duel-room.next duel-screen.showDuel duel.rollDuel duel-room.today refuge.runTab duel-room.show ui.murmur lines.whisperOf',
+    'duel-room.turn': 'duel.rollDuel duel-room.today',
+    'duel-room.open': 'duel-room.next duel-screen.showDuel duel-room.turn refuge.runTab duel-room.show ui.murmur lines.whisperOf',
     'duel-room.demo': 'practice.runMeeting gear.plainOf',
     'duel-room.show': 'duel.tierOpen duel.tierOf i18n.txt duel-room.why duel-room.play duel-room.shown duel.shardsFor duel-room.USES duel.dailyCap duel.dailyLeft duel-screen.show',
     'duel-room.play': 'i18n.txt duel.tierOf',
@@ -1643,7 +1656,7 @@ export const CALLS = Object.freeze({
   },
   'lobby.js': {
     'lobby.known': '',
-    'lobby.createLobby': 'lobby.known ads-room.createAds duel-room.today workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal showroom.createShowroom market.createMarket profile-room.createProfileRoom wardrobe.createWardrobe duel-room.createDuelRoom lobby.geared endless-room.createEndlessRoom quests.createQuests loops.createLoops scenes.createScenes forge.kitOf gear.fighterOf lobby.oathCall lobby.onKey lobby.homeward lobby.quit lobby.playRoad road.actOf profile-room.open market.open',
+    'lobby.createLobby': 'lobby.known ads-room.createAds duel-room.today workshop.createWorkshop lobby.visit lobby.onward lobby.open arsenal.createArsenal showroom.createShowroom market.createMarket profile-room.createProfileRoom wardrobe.createWardrobe duel-room.createDuelRoom lobby.geared endless-room.createEndlessRoom quests.createQuests purse.createPurse lobby.openRoad ui.onEarn loops.createLoops scenes.createScenes forge.kitOf gear.fighterOf lobby.oathCall lobby.onKey lobby.homeward lobby.quit lobby.playRoad road.actOf quests.turn ads-room.roll duel-room.turn quests.open market.open duel-room.open workshop.openForge profile-room.open',
     'lobby.face': 'practice.portrait bosses.chiefAt',
     'lobby.shut': '',
     'lobby.visit': 'lobby.open lobby.shut ambience.refugeSound story.lobbyOf',
@@ -1683,7 +1696,7 @@ export const CALLS = Object.freeze({
     'lobby.back': 'ui.asking',
     'lobby.refresh': 'lobby.homeward',
     'lobby.say': '',
-    'lobby.stop': 'lobby.onKey lobby.shut'
+    'lobby.stop': 'ui.onEarn lobby.onKey lobby.shut'
   },
   'loops.js': {
     'loops.createLoops': 'loops.open',
@@ -1814,9 +1827,16 @@ export const CALLS = Object.freeze({
     'profile-room.kart': 'i18n.txt profile-room.tr profile-room.span i18n.percent big.formatBig',
     'profile-room.basarim': 'i18n.txt profile-room.tr feats.featView feats.groupShown'
   },
+  'purse.js': {
+    'purse.num': 'i18n.locale big.formatBig',
+    'purse.createPurse': 'purse.open purse.rows',
+    'purse.says': 'purse.num i18n.txt',
+    'purse.rows': 'sources.sourcesOf purse.says i18n.txt',
+    'purse.open': 'ui.routes i18n.txt purse.rows ui.beckon'
+  },
   'quests.js': {
     'quests.tr': 'i18n.locale',
-    'quests.createQuests': 'quests.open',
+    'quests.createQuests': 'quests.open quests.turn',
     'quests.turn': 'daily.rollDaily i18n.txt ui.toast quests.tr',
     'quests.tasks': 'daily.taskText daily.taskDone daily.taskGold',
     'quests.collect': 'daily.collectDaily ui.toast i18n.txt quests.tr audio.play',
@@ -1985,12 +2005,12 @@ export const CALLS = Object.freeze({
   'shell/boon-screen.js': {
     'boon-screen.charm': 'icons.icon',
     'boon-screen.showBoons': 'ui.el i18n.txt ui.stageBox ui.page',
-    'boon-screen.show': 'ui.corner ui.shard ui.coin ui.hint boon-screen.charm ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button rune-screen.socket emblem.emblem boon-screen.boon rune-screen.deal rune-screen.stepRow',
+    'boon-screen.show': 'ui.corner ui.stock ui.shard ui.coin ui.hint boon-screen.charm ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button rune-screen.socket emblem.emblem boon-screen.boon rune-screen.deal rune-screen.stepRow',
     'boon-screen.boon': 'ui.pickable ui.button boon-screen.charm ui.el icons.icon ui.coin'
   },
   'shell/duel-screen.js': {
     'duel-screen.showDuel': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'duel-screen.show': 'ui.shard ui.swap ui.keyed ui.off ui.button ui.el i18n.txt duel-screen.tier ui.line',
+    'duel-screen.show': 'ui.corner ui.stock ui.shard ui.swap ui.keyed ui.off ui.button ui.el i18n.txt duel-screen.tier ui.line',
     'duel-screen.tier': 'ui.pickable ui.button ui.el icons.icon ui.shard i18n.txt'
   },
   'shell/emblem.js': {
@@ -1999,14 +2019,15 @@ export const CALLS = Object.freeze({
     'emblem.emblemArt': 'emblem.srcOf'
   },
   'shell/endless-screen.js': {
-    'endless-screen.purseOf': 'ui.el endless-screen.chip i18n.txt',
+    'endless-screen.pair': 'endless-screen.chip i18n.txt',
+    'endless-screen.purseOf': 'ui.el endless-screen.pair',
     'endless-screen.chip': 'ui.el icons.icon',
     'endless-screen.power': 'ui.keyed ui.off ui.el icons.icon i18n.txt',
     'endless-screen.powers': 'ui.el i18n.txt endless-screen.power',
     'endless-screen.stone': 'ui.el icons.icon ui.line ui.keyed ui.off ui.button',
     'endless-screen.medals': 'ui.el i18n.txt icons.icon',
     'endless-screen.showEndless': 'ui.vista i18n.txt ui.el ui.page',
-    'endless-screen.showEndless.show': 'ui.el icons.icon ui.corner endless-screen.purseOf ui.hint i18n.txt ui.swap ui.keyed endless-screen.medals endless-screen.stone ui.line endless-screen.powers',
+    'endless-screen.showEndless.show': 'ui.el icons.icon endless-screen.pair ui.corner ui.stock ui.hint i18n.txt ui.swap ui.keyed endless-screen.medals endless-screen.stone ui.line endless-screen.powers',
     'endless-screen.showBreak': 'ui.el endless-screen.showBreak.show ui.line ui.keyed ui.button i18n.txt',
     'endless-screen.showBreak.show': 'ui.swap endless-screen.purseOf endless-screen.powers endless-screen.stone'
   },
@@ -2048,7 +2069,7 @@ export const CALLS = Object.freeze({
   },
   'shell/forge-screen.js': {
     'forge-screen.showForge': 'ui.el i18n.txt ui.page',
-    'forge-screen.show': 'ui.corner ui.ember ui.shard ui.coin ui.hint ui.el ui.swap i18n.txt ui.pickable ui.button ui.line ui.battle forge-screen.part ad-screen.adButton ui.keyed',
+    'forge-screen.show': 'ui.corner ui.stock ui.ember ui.shard ui.coin ui.hint ui.el ui.swap i18n.txt ui.pickable ui.button ui.line ui.battle forge-screen.part ad-screen.adButton ui.keyed',
     'forge-screen.pay': 'ui.keyed ui.off ui.el',
     'forge-screen.part': 'forge-screen.pay ui.el i18n.txt ui.coin ui.shard icons.icon ui.pickable forge-screen.inside',
     'forge-screen.inside': 'ui.line ui.el i18n.txt forge-screen.pair forge-screen.fracture',
@@ -2068,7 +2089,7 @@ export const CALLS = Object.freeze({
     'home-screen.refuge': '',
     'home-screen.inset': '',
     'home-screen.sound': 'icons.icon',
-    'home-screen.show': 'ui.coin ui.shard showcase-screen.founder ui.el ui.swap ui.keyed home-screen.steps icons.icon ui.button home-screen.gate i18n.txt'
+    'home-screen.show': 'ui.stock ui.coin ui.shard showcase-screen.founder ui.el ui.swap ui.keyed home-screen.steps icons.icon ui.button home-screen.gate i18n.txt'
   },
   'shell/icons.js': {
     'icons.icon': ''
@@ -2097,7 +2118,7 @@ export const CALLS = Object.freeze({
   'shell/mastery-screen.js': {
     'mastery-screen.showMastery': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
     'mastery-screen.pass': '',
-    'mastery-screen.show': 'ui.el i18n.txt ui.hint ui.swap ui.battle ui.pickable ui.button ui.keyed ui.off ui.line icons.icon'
+    'mastery-screen.show': 'ui.corner ui.stock ui.el i18n.txt ui.hint ui.swap ui.battle ui.pickable ui.button ui.keyed ui.off ui.line icons.icon'
   },
   'shell/music.js': {
     'music.createMusic': 'music.prepare music.stop',
@@ -2139,7 +2160,7 @@ export const CALLS = Object.freeze({
     'quest-screen.marks': 'ui.el icons.icon',
     'quest-screen.questStrip': 'ui.keyed ui.el icons.icon quest-screen.marks quest-screen.claim i18n.txt',
     'quest-screen.showQuests': 'ui.vista i18n.txt ui.el ui.page',
-    'quest-screen.show': 'ui.coin ui.swap ui.el quest-screen.marks ui.line ui.keyed ui.off quest-screen.claim i18n.txt quest-screen.quest ad-screen.adButton',
+    'quest-screen.show': 'ui.corner ui.stock ui.coin ui.swap ui.el quest-screen.marks ui.line ui.keyed ui.off quest-screen.claim i18n.txt quest-screen.quest ad-screen.adButton',
     'quest-screen.quest': 'ui.el icons.icon i18n.txt ui.coin ad-screen.adButton'
   },
   'shell/radar.js': {
@@ -2150,14 +2171,14 @@ export const CALLS = Object.freeze({
   },
   'shell/road-screen.js': {
     'road-screen.showRoad': 'ui.vista i18n.txt ui.el ui.page',
-    'road-screen.show': 'ui.coin ui.swap road-screen.turn i18n.txt ui.el ui.keyed ui.off icons.icon home-screen.steps road-screen.detail',
+    'road-screen.show': 'ui.corner ui.stock ui.coin ui.swap road-screen.turn i18n.txt ui.el ui.keyed ui.off icons.icon home-screen.steps road-screen.detail',
     'road-screen.turn': 'ui.keyed ui.off ui.el icons.icon',
     'road-screen.detail': 'ui.el ui.coin icons.icon ui.keyed ui.button'
   },
   'shell/rune-screen.js': {
     'rune-screen.rune': 'icons.icon',
     'rune-screen.showRunes': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'rune-screen.show': 'ui.corner ui.shard ui.coin ui.hint i18n.txt rune-screen.rune ui.el rune-screen.leadOf ui.swap ui.battle rune-screen.socket rune-screen.gem rune-screen.deal ui.line rune-screen.stepRow rune-screen.meld ui.keyed ui.button',
+    'rune-screen.show': 'ui.corner ui.stock ui.shard ui.coin ui.hint i18n.txt rune-screen.rune ui.el rune-screen.leadOf ui.swap ui.battle rune-screen.socket rune-screen.gem rune-screen.deal ui.line rune-screen.stepRow rune-screen.meld ui.keyed ui.button',
     'rune-screen.socket': 'rune-screen.rune ui.pickable ui.button icons.icon ui.el',
     'rune-screen.gem': 'ui.pickable ui.button rune-screen.rune ui.el icons.icon ui.coin',
     'rune-screen.bar': 'ui.el i18n.txt',
@@ -2196,7 +2217,7 @@ export const CALLS = Object.freeze({
   'shell/showcase-screen.js': {
     'showcase-screen.founder': 'ui.el icons.icon i18n.txt',
     'showcase-screen.showShowcase': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'showcase-screen.show': 'ui.coin icons.icon ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button showcase-screen.founder ui.line showcase-screen.piece rune-screen.deal showcase-screen.sealed',
+    'showcase-screen.show': 'ui.corner ui.stock ui.coin icons.icon ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button showcase-screen.founder ui.line showcase-screen.piece rune-screen.deal showcase-screen.sealed',
     'showcase-screen.piece': 'ui.pickable ui.button icons.icon ui.el ui.coin',
     'showcase-screen.sealed': 'ui.pickable ui.button ui.el icons.icon'
   },
@@ -2292,6 +2313,9 @@ export const CALLS = Object.freeze({
     'ui.switcher': 'ui.el',
     'ui.tongues': 'ui.el i18n.txt ui.button ui.pickable',
     'ui.page': 'ui.el ui.keyed ui.tool i18n.txt',
+    'ui.onEarn': '',
+    'ui.stock': 'ui.keyed ui.el i18n.txt icons.icon',
+    'ui.beckon': '',
     'ui.corner': 'ui.el',
     'ui.murmur': 'ui.line',
     'ui.stageBox': 'ui.keyed ui.el icons.icon i18n.txt',
@@ -2303,6 +2327,7 @@ export const CALLS = Object.freeze({
     'ui.ask': 'ui.windowed ui.popup ui.el ui.line i18n.txt',
     'ui.tell': 'ui.windowed ui.popup ui.el icons.icon ui.line i18n.txt',
     'ui.explain': 'ui.windowed ui.popup ui.el ui.line i18n.txt',
+    'ui.routes': 'ui.windowed ui.popup ui.el ui.keyed icons.icon i18n.txt',
     'ui.hint': 'ui.keyed ui.tool i18n.txt ui.explain',
     'ui.battle': 'ui.keyed ui.button',
     'ui.asking': ''
@@ -2312,7 +2337,7 @@ export const CALLS = Object.freeze({
   },
   'shell/wardrobe-screen.js': {
     'wardrobe-screen.showWardrobe': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'wardrobe-screen.show': 'ui.corner ui.shard ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.line wardrobe-screen.robe rune-screen.bar rune-screen.deal rune-screen.stepRow',
+    'wardrobe-screen.show': 'ui.corner ui.stock ui.shard ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.line wardrobe-screen.robe rune-screen.bar rune-screen.deal rune-screen.stepRow',
     'wardrobe-screen.robe': 'ui.pickable ui.button ui.el ui.shard'
   }
 });

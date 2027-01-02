@@ -1,7 +1,7 @@
 /* ============================================================================
  * road-screen.js — Bölümler: bir çağın on perdesi. Yandaki çağa oklarla geçilir. Dokunulan perdenin ayrıntısı altında (geniş ekranda yanında) açılır.
  * ==========================================================================*/
-import { button, coin, el, keyed, off, page, swap, vista } from './ui.js';
+import { button, coin, corner, el, keyed, off, page, stock, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 import { steps } from './home-screen.js';
 import { txt } from '../core/i18n.js';
@@ -14,7 +14,7 @@ export function showRoad({ onBack }) {
     /* v: { gold, picked, total: { at, of, text } (yolun görünen tavanı), age: { no, ad, range, back, next } (geçilecek çağ yoksa null), acts: [{ n, state: 'gecti' | 'acik' | 'kilit', range, text, rooms, run }],
      *      detail: { title, gold, goldNote, lines: [{ face, title, text }], main: { text, run }, extra: { text, run } | null } } */
     show(v) {
-      purse.replaceChildren(coin(v.gold));
+      corner(purse, [stock('altin', coin(v.gold))]);
       const turn = (k, label, run) => keyed(off(el('button', { type: 'button', className: `tool turn ${k}`, 'aria-label': label, onclick: run }, icon('geri')), !run), k);
       swap(bar, turn('once', txt('roadScreen.showRoad.show'), v.age.back), el('p', {}, el('b', { textContent: v.age.ad }), el('small', { className: 'val', textContent: txt('roadScreen.showRoad.show.textContent', { a: v.age.no, b: v.age.range }) })), turn('sonra', txt('roadScreen.showRoad.show.2'), v.age.next));
       const fill = el('i'); fill.style.width = `${v.total.at / v.total.of * 100}%`; swap(far, el('div', { className: 'fillbar' }, fill), el('b', { className: 'num', textContent: v.total.text })); far.setAttribute('role', 'img'); far.setAttribute('aria-label', txt('roadScreen.showRoad.show.3', { a: v.total.of, b: v.total.at }));

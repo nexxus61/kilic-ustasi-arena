@@ -7,7 +7,7 @@ import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './cor
 import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
-import { ask, asking, murmur, toast } from './shell/ui.js';
+import { ask, asking, murmur, onEarn, toast } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
@@ -25,6 +25,7 @@ import { createShowroom } from './showroom.js';
 import { createMarket } from './market.js';
 import { createAds } from './ads-room.js';
 import { createProfileRoom } from './profile-room.js';
+import { createPurse } from './purse.js';
 import { kitLook, worn } from './fitting.js';
 import { freshChance } from './core/ads.js';
 import { isGrand, recordLoss, recordRoom, reopenRoom } from './core/record.js';
@@ -67,6 +68,8 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
   const circle = createEndlessRoom({ geared, getSave, persist, quality, audio, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: circle.open }); return fight; }, onBack: open, log }); // görev, altın ve DNA bağlanmaz: Çember yola hiçbir şey yazmaz
   const quests = createQuests({ getSave, persist, audio, quality, visit, onBack: open, today: mirror.today, ads, log });
+
+  const purse = createPurse({ getSave, turn() { quests.turn(); ads.roll(); mirror.turn(); }, go: { yol: openRoad, gorev: quests.open, magaza: market.open, ayna: () => mirror.open(), ocak: shop.openForge, cember: circle.open } }); onEarn(purse.open);
 
   const past = createLoops({ getSave, quality, visit, onBack: open, probe, replay: id => tales.replay(id) });
   const tales = createScenes({ getSave, persist, audio, director, visit, quality, onLanguage, log });
@@ -264,6 +267,6 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     /* Sığınakta konuşma balonu; menü açık değilse false */
     say(lines) { if (!view?.say) return false; view.say(lines); return true; },
     busy: tales.active, quiet: () => tales.active() || !!fight?.quiet(), profile: at => profile.open(at), market: market.open,
-    stop() { window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
+    stop() { onEarn(null); window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
   };
 }

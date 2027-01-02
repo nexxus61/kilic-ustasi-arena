@@ -2,7 +2,7 @@
  * rune-screen.js — Rünler: üstte tepkimenin canlı gösterimi, altında üç yuva, beş element ve on tepkimenin rehberi.
  * Önce yuva, sonra element seçilir. Senin olmayana dokunmak almaz, yalnızca gösterir.
  * ==========================================================================*/
-import { battle, button, coin, corner, el, hint, keyed, line, off, page, pickable, shard, stageBox, swap } from './ui.js';
+import { battle, button, coin, corner, el, hint, keyed, line, off, page, pickable, shard, stageBox, stock, swap } from './ui.js';
 import { icon } from './icons.js';
 import { txt } from '../core/i18n.js';
 
@@ -17,7 +17,7 @@ export function showRunes({ onBack }) {
     /* v: { gold, rules, voice, fight: { text, run }, watch: { ad, ne, of }, slots: [{ id, el, ad, text, open, on, run }], elements: [{ id, ad, text, price, lock, worn, on, run }],
      *      pick: { ad, ne, text, price, off, quiet, why, run }, reactions: [{ id, ad, ne, of, live, on, run }], traps: [{ face, ad, el, elAd, live }], wake: null | basamak (stepRow) } */
     show(v) {
-      corner(slot, [v.wake && shard(v.shards), coin(v.gold)], hint(txt('runeScreen.showRunes.purse'), v.rules, v.voice)); tag.replaceChildren(...v.watch.of.map(id => rune(id)), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
+      corner(slot, [v.wake && stock('kirik', shard(v.shards)), stock('altin', coin(v.gold))], hint(txt('runeScreen.showRunes.purse'), v.rules, v.voice)); tag.replaceChildren(...v.watch.of.map(id => rune(id)), el('span', { textContent: v.watch.ad })); about.textContent = v.watch.ne;
       const lead = leadOf([v.pick, v.wake]), mine = v.reactions.filter(r => r.live), list = every ? [...mine, ...v.reactions.filter(r => !r.live)] : mine;
       swap(go, battle(v.fight, lead !== null));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: txt('runeScreen.showRunes.show.textContent') }), el('div', { className: 'segs slots', role: 'group', 'aria-label': txt('runeScreen.showRunes.show.arialabel') }, ...v.slots.map(s => socket(s))),
