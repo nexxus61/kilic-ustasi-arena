@@ -25,11 +25,14 @@ const ROBES = {
   ortulu: { cape: '#2a2130', lining: '#170f1b', body: '#2c2733', trim: '#c08a3c', metal: '#514a5e', leather: '#2b2229', cloth: '#231d28', boot: '#2f2833', glow: '#ff4f5e', core: '#ffe2d4', rim: '#ff9a8a' },
   tacli: { cape: '#1b1426', lining: '#0e0915', body: '#1f1829', trim: '#d2a044', metal: '#352b45', leather: '#2a1f26', cloth: '#1d1626', boot: '#2f263c', glow: '#ff5a4c', core: '#ffe9c4', rim: '#ff9c7a' }
 };
-/* Mağaza'nın denenebilen setleri: yalnızca görünüş */
+/* Kozmetik kostümler: üçü Mağaza'nın, üçü başarımın (core/outfits.js) */
 Object.assign(ROBES, {
   kulGocebesi: { cape: '#8d8378', lining: '#4d4640', body: '#5d554e', trim: '#d8c6a4', metal: '#857a6c', leather: '#4a3b30', cloth: '#494340', boot: '#3b332e', glow: '#ffb27a', core: '#fff0dc', rim: '#e6d8c2' },
   sarayMuhafizi: { cape: '#2a1638', lining: '#170b20', body: '#232030', trim: '#c8963c', metal: '#4b4760', leather: '#2c2433', cloth: '#211d2c', boot: '#2f2a3e', glow: '#ffcf6a', core: '#fff3cf', rim: '#d9b878' },
-  ayDuellocusu: { cape: '#22356a', lining: '#aebfe0', body: '#1d2a50', trim: '#dfe9fa', metal: '#a9bbdc', leather: '#2b3a66', cloth: '#1b2546', boot: '#26345c', glow: '#a8d4ff', core: '#ffffff', rim: '#dcebff' }
+  ayDuellocusu: { cape: '#22356a', lining: '#aebfe0', body: '#1d2a50', trim: '#dfe9fa', metal: '#a9bbdc', leather: '#2b3a66', cloth: '#1b2546', boot: '#26345c', glow: '#a8d4ff', core: '#ffffff', rim: '#dcebff' },
+  akYemin: { cape: '#f3f0ea', lining: '#d2a24c', body: '#c6cdd8', trim: '#e2ad45', metal: '#edf1f6', leather: '#8b6b46', cloth: '#9aa3b2', boot: '#7d8594', glow: '#ffe6a0', core: '#ffffff', rim: '#fff4d6' },
+  sircaZirh: { cape: '#1f4a57', lining: '#0f2730', body: '#1b323c', trim: '#c4f0f6', metal: '#86bccb', leather: '#23424d', cloth: '#1a2f38', boot: '#2b4c59', glow: '#a6f0ff', core: '#ffffff', rim: '#dcfaff' },
+  devAvcisi: { cape: '#43352a', lining: '#271d16', body: '#54433a', trim: '#ded3ba', metal: '#8b8478', leather: '#74402a', cloth: '#3c3129', boot: '#33271f', glow: '#ffb35c', core: '#fff0d0', rim: '#f0d8ae' }
 });
 ROBES.yuz = ROBES.ortulu; ROBES.yenik = ROBES.tacli;
 const FACED = new Set(['ortulu', 'tacli', 'yuz', 'yenik']);

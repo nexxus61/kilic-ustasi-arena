@@ -18,7 +18,7 @@ import { mindAt } from '../core/mirror.js';
 import { MARKS, TRAITS } from '../core/traits.js';
 import { PRIZE, bonusGold, taskGold } from '../core/daily.js';
 import { COSTUMES, GUISE, STEPS, costumePower } from '../core/costumes.js';
-import { SHELVES } from '../core/showcase.js';
+import { PERK_TOP, SHELVES, perkWords, perked, perksOf } from '../core/showcase.js';
 import { COST, EMBER_PARTS, EXTRA, GATE, TIERS as CRACKS, shardsOf } from '../core/embers.js';
 import { createBattle } from '../core/battle.js';
 import { createEnemy } from '../core/enemies.js';
@@ -428,11 +428,11 @@ export const MACHINES = live(() => Object.freeze([
     }
   },
   {
-    id: 'vitrin', grup: 'sen', ico: 'vitrin', ad: txt('motor.machines.37.ad'), ne: txt('motor.machines.37.ne'), islev: ['showcase.styleOf', 'gear.gearOf', 'styles.traceOf', 'effects.glitter'],
-    ayar: [piece('iz'), piece('parilti'), piece('amblem'), level('namlu')], bas: s => ({ iz: s.vitrin.secili.iz, parilti: s.vitrin.secili.parilti, amblem: s.vitrin.secili.amblem, ...fromSave(s, 'namlu') }),
+    id: 'vitrin', grup: 'sen', ico: 'vitrin', ad: txt('motor.machines.37.ad'), ne: txt('motor.machines.37.ne'), islev: ['showcase.perksOf', 'showcase.perked', 'showcase.styleOf', 'gear.gearOf'],
+    ayar: [piece('iz'), piece('parilti'), piece('amblem'), piece('unvan'), level('namlu')], bas: s => ({ ...s.vitrin.secili, ...fromSave(s, 'namlu') }),
     hesap(v) {
-      const kit = gearOf(v), zincir = [ilk(txt('motor.machines.hesap.zincir.0.39'), kit.swing[2].dmg), ...['iz', 'parilti', 'amblem'].map(k => carp(SHELVES[k].liste[v[k]].ad, 1))], x = total(zincir);
-      return { zincir, birim: txt('motor.birim.hasar'), yani: txt('motor.machines.37.hesap.yani'), motor: { ad: txt('motor.machines.hesap.motor.ad.39'), beklenen: x, olculen: lab.measureStyle(kit, v), pay: 0.01 }, cizim: { tip: 'sira', ad: txt('motor.machines.hesap.cizim.ad.21'), kutu: Object.entries(SHELVES.iz.liste).map(([id, p]) => ({ ad: p.ad, x: lab.measureStyle(kit, { iz: id }), on: id === v.iz })) } };
+      const kit = gearOf(v), perks = (o = {}) => perksOf({ vitrin: { secili: { ...v, ...o } } }), { ham, etki } = perks(), zincir = [ilk(txt('motor.machines.hesap.zincir.0.39'), kit.swing[2].dmg), carp(txt('motor.machines.37.zincir.1'), 1 + etki.hasar / 100)], x = total(zincir);
+      return { zincir, birim: txt('motor.birim.hasar'), yani: txt('motor.machines.37.hesap.yani', { a: ham.hasar, b: PERK_TOP.hasar, c: etki.hasar, d: perkWords(etki).join(', ') || '—' }), motor: { ad: txt('motor.machines.hesap.motor.ad.39'), beklenen: x, olculen: lab.measureStyle(perked(kit, etki), v), pay: 0.01 }, cizim: { tip: 'sira', ad: txt('motor.machines.hesap.cizim.ad.21'), kutu: Object.entries(SHELVES.iz.liste).map(([id, p]) => ({ ad: p.ad, x: lab.measureStyle(perked(kit, perks({ iz: id }).etki), { iz: id }), on: id === v.iz })) } };
     }
   }
 ]));

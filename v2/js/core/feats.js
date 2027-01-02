@@ -4,6 +4,7 @@
  * ==========================================================================*/
 import { COSTUMES } from './costumes.js';
 import { CORE, MAX_LEVEL } from './forge.js';
+import { BADGES } from './record.js';
 import { ENDINGS, SHARDS, getVisibleProgressionCap } from './story.js';
 import { txt } from './i18n.js';
 
@@ -91,6 +92,19 @@ const reached = (save, id) => { const { kitap = 1, olc } = FEATS[id]; if (stageO
 /* Koşulu dolanları açar; bir kez kazanılan geri alınmaz. Dönen: şimdi açılanların kimlikleri */
 export function earnFeats(save) { const fresh = FEAT_IDS.filter(id => !hasFeat(save, id) && reached(save, id)); if (fresh.length) save.sicil.acik = FEAT_IDS.filter(id => hasFeat(save, id) || fresh.includes(id)); return fresh; }
 /* Admin'in aç-kapası. Koşulu dolmuş olan, kapatılsa da sıradaki kayıtta yeniden açılır. */
-export function setFeat(save, id, on) { if (!Object.hasOwn(FEATS, id)) return false; save.sicil.acik = FEAT_IDS.filter(x => (x === id ? on : hasFeat(save, x))); return true; }
+export function setFeat(save, id, on) { if (!Object.hasOwn(FEATS, id)) return false; save.sicil.acik = FEAT_IDS.filter(x => (x === id ? on : hasFeat(save, x))); cleanBadges(save, save.sicil.rozet); return true; }
+
+/* ==================== ÖNE ÇIKAN ROZETLER ==================== */
+/* Rozet, kazanılmış başarımdır; yalnızca kartta görünür, güç vermez. Dolu yuvaya konan rozet başka yuvadaysa ikisi yer değiştirir. id '': yuvayı boşaltır */
+export function setBadge(save, slot, id) {
+  const r = save.sicil.rozet; if (!(slot in r) || (id && !hasFeat(save, id))) return false; if (r[slot] === id) return false; const from = id ? r.indexOf(id) : -1; if (from >= 0) r[from] = r[slot]; r[slot] = id; return true;
+}
+/* En çok puan verenler, büyükten küçüğe */
+export const bestBadges = save => [...save.sicil.acik].sort((a, b) => FEATS[b].puan - FEATS[a].puan).slice(0, BADGES);
+export function fillBadges(save) { const best = bestBadges(save), r = save.sicil.rozet, next = r.map((_, i) => best[i] || ''); if (next.every((id, i) => id === r[i])) return false; save.sicil.rozet = next; return true; }
+/* Rozetin madeni puanındandır: 0 tunç • 1 gümüş • 2 altın • 3 tutulma */
+export const badgeRank = id => { const { puan } = FEATS[id]; return puan >= 45 ? 3 : puan >= 30 ? 2 : puan >= 20 ? 1 : 0; };
+/* Onarım: kazanılmamış ve yinelenen rozet yuvasını boşaltır, yeri değişmez. */
+export function cleanBadges(save, raw) { const seen = new Set(); save.sicil.rozet = Array.from({ length: BADGES }, (_, i) => { const id = Array.isArray(raw) ? raw[i] : ''; if (typeof id !== 'string' || !hasFeat(save, id) || seen.has(id)) return ''; seen.add(id); return id; }); }
 /* Onarım: tanınmayan ve bu kayıtta aşaması gelmemiş başarım düşer. Sicili yeni kurulan kayda hak ettikleri sessizce verilir. */
 export function cleanFeats(save, raw) { const list = raw?.acik; if (Array.isArray(list)) save.sicil.acik = FEAT_IDS.filter(id => list.includes(id) && stageOf(save) >= (FEATS[id].kitap || 1)); else if (!raw) earnFeats(save); }

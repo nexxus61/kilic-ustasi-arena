@@ -94,6 +94,12 @@ test('dar düzen: Motor Odası\'nın biçimi açılışta inmez; on kapılı men
   assert.doesNotMatch(menu, /\.door:nth-child\(6\) \{/); const wide = menu.match(/\.doors \{ grid-template-columns: repeat\(10,/g).length; assert.equal(wide, 3); assert.equal(menu.match(/\.door:nth-child\(6\):nth-last-child\(4\) \{ grid-column: 2 \/ span 2; \}/g).length, wide, 'dokuz kapıda ikinci sıra ortalanır'); assert.match(menu, /\.road \.act-detail \{[^}]*top: calc\(84px \+ var\(--pt\)\)/);
   for (const f of ['shell', 'menu', 'fight', 'atlas', 'admin']) for (const m of read(`css/${f}.css`).matchAll(/([^{}]*)\{([^{}]*)\}/g)) if (/\.(btn|seg|tool|take|quest-strip|door|where|act-row|trial|nudge)(?![\w-])[^ ]*$/.test(m[1].trim())) for (const [, n] of m[2].matchAll(/min-height: (\d+)px/g)) assert.ok(+n >= 44, `${f}: ${m[1].trim()} ${n}`);
 });
+/* Sonradan inen biçim dosyası sayfada kalır: kökü dışına taşan tek kural oyunun aynı adlı parçasını bozar. Mağaza'nın rafı böyle dikey şeritlere bölünmüştü. */
+test('sonradan inen biçimler kendi köklerinin dışına taşmaz; Mağaza\'nın sağ sütunu her zaman dikey akar', () => {
+  const bare = f => read(`css/${f}.css`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  for (const [f, root] of [['atlas', /^(:where\(\.room\) |\.room(?![\w-]))/], ['admin', /\.adm(?![\w])/]]) for (const [, head] of bare(f).matchAll(/([^{}]+)\{(?=[^{}]*\})/g)) for (const one of head.split(/,(?![^()]*\))/)) assert.match(one.trim(), root, `${f}.css: ${one.trim()}`);
+  const menu = read('css/menu.css'); assert.match(menu, /\.store \.shelf \{ display: flex; flex-direction: column;[^}]*min-width: 0; \}/); assert.match(menu, /\.store \.shelf > \* \{[^}]*width: 100%; \} \.store \.shelf > \.tabs \{ flex-shrink: 0; \}/); assert.doesNotMatch(menu, /(^|\} )\.shelf[ .{]/m);
+});
 test('ilk perde her odada en çok bir yeni rakip tanıtır: iki kart arka arkaya gelmez', () => {
   const met = new Set();
   for (const room of actPlan(1).rooms) {
@@ -117,6 +123,10 @@ test('kullanılan her ikon çizilidir; Demirci parçalarının ikonu vardır', a
   for (const f of scripts) for (const m of read(f).matchAll(/\bicon\('(\w+)'|\btool\('(\w+)'|\bico: '(\w+)'|'btn[^']*', '(\w+)'/g)) used.add(m[1] || m[2] || m[3] || m[4]);
   used.delete('altin'); // altın bir öğedir, ikon değil
   for (const name of used) assert.ok(ICON_NAMES.includes(name), name);
+});
+test('sayfa açıkken altındaki katman sızmaz: zemini bütün ekranı örter, görünmeyen bildirim çizilmez', () => {
+  const menu = read('css/menu.css'), shell = read('css/shell.css'); assert.match(menu, /\.page \{ position: relative; isolation: isolate; min-height: 100vh;/); assert.match(menu, /\.page::before \{ content: ""; position: fixed; inset: -120px; z-index: -1; background: var\(--bg\)/);
+  assert.match(shell, /#toast \{[^}]*visibility: hidden/); assert.match(shell, /#toast\.show \{[^}]*visibility: visible/); assert.match(shell, /#band \{[^}]*visibility: hidden/);
 });
 test('arayüzde geliştirici dili, emoji ve satır içi stil yoktur', () => {
   for (const f of scripts.filter(f => !/config|gate|store|traces/.test(f))) {

@@ -14,7 +14,8 @@ export function createEnemy(w, role, x, y, gold = 0, cfg = ROLES[role], trait = 
   const hp = cfg.hp * w.growth.hp, poise = cfg.poise * w.growth.poise, e = {
     id: ++w.ids, role, cfg, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: cfg.r, hp, hpMax: hp, poise, poiseMax: poise,
     state: 'spawn', t: 0, time: cfg.boss ? SPAWN.boss : SPAWN.time, face: Math.atan2(w.hero.y - y, w.hero.x - x), rest: 0.5 + w.random() * 0.8, side: w.random() < 0.5 ? -1 : 1, sideT: 1 + w.random() * 2,
-    shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, calm: 0, flash: 0, shown: 0, broken: false, walked: 0, hopRest: 0, quick: 1,
+    shape: null, lead: false, locked: false, done: false, mark: 0, blow: 0, struck: -1, iced: -99, calm: 0, flash: 0, shown: 0, broken: false, walked: 0, hopRest: 0, quick: 1,
+    /* iced: son donduğu an (awaken.js) */
     tags: {}, sign: '', soft: 1, force: 1, frail: 1, haste: 1, // hâller (status.js): süreleri, son rün izi ve çarpanları
     trait: '', ward: false, mad: false, grudge: 0, tempo: 1, beatT: 0, // nitelik (traits.js) ve davul
     gold, bleed: 0, bleedBy: 0, gumus: 0, gumusBy: 0, flung: 0, floor: 0, iron: 0, faz: 1, sealT: 0, move: cfg.attack || Object.values(cfg.moves)[0], last: '', run: 0, rage: false, chain: false, fromX: x, fromY: y // last, run: son hamlesi ve kaç kez üst üste • move: yaptığı saldırı, hiç boş kalmaz: ilk hamlesinden önce sersemleyen boss da toparlanır • rage, chain: yalnızca boss • flung: Savurma ile havada

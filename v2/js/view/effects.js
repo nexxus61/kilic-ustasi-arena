@@ -9,7 +9,7 @@ import { REACTIONS } from '../core/runes.js';
 import { GUISE } from '../core/costumes.js';
 import { INK } from './auras.js';
 import { GLOW } from './surges.js';
-import { sparkBy } from './styles.js';
+import { SHEEN, sparkBy, traceBy } from './styles.js';
 import { glint } from './trails.js';
 import { live, locale, txt } from '../core/i18n.js';
 
@@ -23,17 +23,25 @@ const RUNE = Object.fromEntries(Object.entries(INK).map(([id, c]) => [id, ['#fff
 
 /* Sonsuz Çember'in sayıları kısalır; yolun hasarı olduğu gibi yazılır. */
 const tag = n => (n < 1e4 ? String(Math.round(n)) : formatBig(n));
+const SHAPED = { cam: 'cam', yaprak: 'yaprak', alev: 'alev', koz: 'alev' }; // izin süsü ile tanesinin biçimi; ötekiler yıldızdır
+/* Biçimli tane: yıldız, yaprak, kırık ve alev. Döner, ama tuval döndürülmez. */
+function grainAt(g, shape, x, y, s, a) {
+  if (shape === 'yildiz') { glint(g, x, y, s * 2, a); return; } const c = Math.cos(a) * s * 1.7, n = Math.sin(a) * s * 1.7; g.beginPath();
+  if (shape === 'alev') { g.moveTo(x, y - s * 2.5); g.quadraticCurveTo(x + s * 1.5, y - s * 0.2, x, y + s * 1.2); g.quadraticCurveTo(x - s * 1.5, y - s * 0.2, x, y - s * 2.5); }
+  else if (shape === 'cam') { g.moveTo(x + c, y + n); g.lineTo(x - n * 0.7 - c * 0.5, y + c * 0.7 - n * 0.5); g.lineTo(x + n * 0.4 - c * 0.3, y - c * 0.4 - n * 0.3); }
+  else { g.moveTo(x - c, y - n); g.quadraticCurveTo(x - n * 0.8, y + c * 0.8, x + c, y + n); g.quadraticCurveTo(x + n * 0.8, y - c * 0.8, x - c, y - n); } g.fill();
+}
 const PERIL = { zincir: [DUST, '255,190,130'], sirca: [COLD, '200,240,255'], lav: [BLAZE, '255,140,60'], nabiz: [BLAZE, '255,206,120'], catlak: [RUNE.kul || SILVER, '206,176,255'], kiliclar: [ASH, '238,206,124'] };
 
 export function createEffects() {
   const bits = Array.from({ length: MAX }, () => ({ life: 0 })), rings = Array.from({ length: RINGS }, () => ({ life: 0 })), words = Array.from({ length: WORDS }, () => ({ life: 0 })), coins = Array.from({ length: COINS }, () => ({ on: false }));
   const cuts = Array.from({ length: CUTS }, () => ({ life: 0 })), stars = Array.from({ length: STARS }, () => ({ life: 0 })), haze = Array.from({ length: HAZE }, () => ({ life: 0 })), scars = Array.from({ length: SCARS }, () => ({ life: 0 }));
-  let hot = true, cn = 0, sn = 0, hn = 0, ln = 0, spark = null, last = false, fell = null, nb = 0, nr = 0, nw = 0, nc = 0, limit = MAX, dense = 1;
+  let hot = true, dust = null, grain = '', worn = '', cn = 0, sn = 0, hn = 0, ln = 0, spark = null, last = false, fell = null, nb = 0, nr = 0, nw = 0, nc = 0, limit = MAX, dense = 1;
 
-  function burst(n, x, y, { a = 0, spread = TAU, speed = 240, size = 3, life = 0.35, colors = WARM, line = false, drag = 5 }) {
+  function burst(n, x, y, { a = 0, spread = TAU, speed = 240, size = 3, life = 0.35, colors = WARM, line = false, drag = 5, shape = '' }) {
     for (let i = Math.round(n * dense); i > 0; i--) {
       const p = bits[nb = (nb + 1) % limit], d = a + (Math.random() - 0.5) * spread, v = speed * (0.35 + Math.random() * 0.9);
-      p.x = x; p.y = y; p.vx = Math.cos(d) * v; p.vy = Math.sin(d) * v; p.size = size * (0.6 + Math.random() * 0.8); p.life = p.full = life * (0.6 + Math.random() * 0.7); p.color = colors[Math.random() * colors.length | 0]; p.line = line; p.drag = drag;
+      p.x = x; p.y = y; p.vx = Math.cos(d) * v; p.vy = Math.sin(d) * v; p.size = size * (0.6 + Math.random() * 0.8); p.life = p.full = life * (0.6 + Math.random() * 0.7); p.color = colors[Math.random() * colors.length | 0]; p.line = line; p.drag = drag; p.shape = shape; p.turn = Math.random() * TAU; p.whirl = (Math.random() - 0.5) * 9;
     }
   }
   function ring(x, y, from, to, life, color, width = 5) { Object.assign(rings[nr = (nr + 1) % RINGS], { x, y, from, to, life, full: life, color, width }); }
@@ -48,7 +56,13 @@ export function createEffects() {
 
   /* Vitrin'in parıltısı: kritiğin ve kusursuz kaçınmanın üstüne saçılır. */
   function finale(e) { glitter(e, 250); ring(e.x, e.y, 30, 330, 0.7, spark[1], 10); ring(e.x, e.y, 6, 150, 0.5, '255,255,255', 4); burst(40, e.x, e.y, { speed: 520, size: 4.4, life: 1, drag: 2.4, colors: spark[0] }); }
-  function glitter(e, r) { burst(14, e.x, e.y, { speed: 300, size: 3.6, life: 0.6, colors: spark[0] }); burst(8, e.x, e.y, { speed: 430, line: true, size: 2.6, life: 0.4, colors: spark[0] }); ring(e.x, e.y, 10, r, 0.34, spark[1], 6); }
+  /* Nadirlik arttıkça: biçimli taneler, ikinci halka, çarpan yıldız ve ışın, en sonda geri kapanan halka. */
+  function glitter(e, r) {
+    const [colors, rgb, shape = '', rank = 1] = spark; burst(14, e.x, e.y, { speed: 300, size: 3.6, life: 0.6, colors }); burst(8, e.x, e.y, { speed: 430, line: true, size: 2.6, life: 0.4, colors }); ring(e.x, e.y, 10, r, 0.34, rgb, 6);
+    burst(4 + rank * 5, e.x, e.y, { speed: 190 + rank * 45, size: 4 + rank * 0.9, life: 0.6 + rank * 0.14, drag: 3, colors, shape }); if (rank > 1) ring(e.x, e.y, 4, r * 0.62, 0.44, rgb, 3);
+    if (rank > 2) { star(e.x, e.y - 8, 20 + rank * 7, colors[0], 0.24); for (let i = 0; i < rank; i++) cut(e.x, e.y - 8, i * Math.PI / rank + 0.3, r * 0.5, 3.6, colors[i % colors.length], 0.26); }
+    if (rank > 3) { ring(e.x, e.y, r * 1.15, r * 0.2, 0.55, rgb, 4); puff(4, e.x, e.y, 16, 90, colors, 0.55); burst(10, e.x, e.y, { a: -Math.PI / 2, spread: 1.5, speed: 250, size: 5.4, life: 1.15, drag: 1.8, colors, shape }); }
+  }
   const GUISED = {
     kizil(e) { for (let d = 40; d <= e.len; d += 42) { const x = e.x + Math.cos(e.a) * d, y = e.y + Math.sin(e.a) * d; burst(4, x, y, { a: e.a, spread: 0.7, speed: 420, line: true, size: 3.2, life: 0.32, colors: CRIMSON }); for (const s of [-1, 1]) burst(2, x - Math.sin(e.a) * GUISE.kizil.half * s, y + Math.cos(e.a) * GUISE.kizil.half * s, { a: e.a, spread: 0.3, speed: 380, line: true, size: 2.4, life: 0.26, colors: CRIMSON }); } },
     gece(e) { ring(e.x, e.y, 60, 26, 0.4, '127,212,255', 5); word(e.x, e.y - 68, txt('effects.createEffects.GUISED.gece'), '#7fd4ff', 18, 0.9); },
@@ -60,7 +74,7 @@ export function createEffects() {
   const ON = {
     isabet(e) {
       const mine = !QUIET.has(e.kind), pal = mine ? (hot ? BLAZE : SILVER) : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'rakip' || e.kind === 'tuzak' || e.kind === 'tehlike' ? WOUND : COLD, y = e.y - 10, big = e.crit ? 1.5 : e.heavy ? 1.25 : 1;
-      if (mine) { cut(e.x, y, e.a + Math.PI / 2 + (Math.random() - 0.5) * 0.7, 40 * big, (hot ? 6 : 3.6) * big, pal[1]); if (e.crit || e.heavy) cut(e.x, y, e.a + Math.PI / 2 + (hot ? 1.1 : -1), 34 * big, 3.4 * big, pal[0], 0.2); star(e.x, y, 15 * big, pal[0], 0.13); burst(e.heavy ? 7 : 4, e.x, y, { a: e.a, spread: 1.1, speed: e.heavy ? 560 : 430, line: true, size: 3, life: 0.26, colors: pal }); if (e.heavy) puff(4, e.x, e.y + 8, 9, 60); }
+      if (mine) { cut(e.x, y, e.a + Math.PI / 2 + (Math.random() - 0.5) * 0.7, 40 * big, (hot ? 6 : 3.6) * big, pal[1]); if (e.crit || e.heavy) cut(e.x, y, e.a + Math.PI / 2 + (hot ? 1.1 : -1), 34 * big, 3.4 * big, pal[0], 0.2); star(e.x, y, 15 * big, pal[0], 0.13); burst(e.heavy ? 7 : 4, e.x, y, { a: e.a, spread: 1.1, speed: e.heavy ? 560 : 430, line: true, size: 3, life: 0.26, colors: pal }); if (e.heavy) puff(4, e.x, e.y + 8, 9, 60); if (dust) burst(e.heavy ? 9 : 5, e.x, y, { a: e.a, spread: 2.2, speed: 270, size: 4.6, life: 0.55, drag: 3.4, colors: dust, shape: grain }); }
       burst(e.heavy ? 14 : 8, e.x, e.y, { a: e.a + Math.PI, spread: 1.5, speed: e.heavy ? 420 : 300, line: true, size: 2.6, colors: e.kind === 'rakip' || e.kind === 'tuzak' || e.kind === 'tehlike' ? WOUND : e.kind === 'koz' || e.kind === 'kirilim' ? FIRE : e.kind === 'kostum' ? COLD : mine ? pal : WARM }); if (e.heavy || e.crit) ring(e.x, e.y, 8, e.crit ? 62 : 46, 0.2, '255,232,170'); if (e.crit && spark) glitter(e, 74);
       word(e.x + (Math.random() - 0.5) * 26, e.y - 30 - Math.random() * 10, e.crit ? `${tag(e.dmg)}!` : tag(e.dmg), e.crit ? '#ffd166' : '#f3ece2', e.crit ? 24 : 15, e.crit ? 0.8 : 0.5); },
     blok(e) { star(e.x + Math.cos(e.a) * 24, e.y - 8 + Math.sin(e.a) * 24, 20, '#e8f4ff', 0.16); burst(9, e.x + Math.cos(e.a) * 24, e.y + Math.sin(e.a) * 24, { a: e.a, spread: 1.9, speed: 340, line: true, size: 2.4, colors: COLD }); ring(e.x + Math.cos(e.a) * 22, e.y + Math.sin(e.a) * 22, 4, 26, 0.16, '191,228,255', 4); },
@@ -155,7 +169,7 @@ export function createEffects() {
   return {
     setQuality(p) { limit = Math.min(MAX, p.maxParticles); dense = p.pMult; for (let i = limit; i < MAX; i++) bits[i].life = 0; nb %= limit; },
     /* hero: vuruşun rengi kahramanındır (kor altını veya ay gümüşü) */
-    wear(style, hero) { hot = hero !== 'sera'; spark = sparkBy(style?.parilti); last = spark ? style.vurus : false; },
+    wear(style, hero) { hot = hero !== 'sera'; spark = sparkBy(style?.parilti); last = spark ? style.vurus : false; if (worn === style?.iz) return; worn = style?.iz; const sheen = SHEEN[worn]; grain = SHAPED[sheen?.[0]] || 'yildiz'; dust = sheen?.[2] > 1 ? traceBy(worn).map(c => `rgb(${c})`) : null; },
     react(e) { ON[e.type]?.(e); },
     /* hx, hy: kahramanın yeri; toplanan altın oraya akar */
     step(dt, hx, hy) {
@@ -188,6 +202,7 @@ export function createEffects() {
         const k = p.life / p.full;
         g.globalAlpha = Math.min(1, k * 1.6);
         if (p.line) { g.strokeStyle = p.color; g.lineWidth = p.size; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045); g.stroke(); }
+        else if (p.shape) { g.fillStyle = p.color; grainAt(g, p.shape, p.x, p.y, p.size * (0.45 + 0.55 * k), p.turn + p.whirl * (p.full - p.life)); }
         else { const s = p.size * (0.4 + 0.6 * k); g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, s, 0, TAU); g.fill(); }
       }
       g.globalAlpha = 1;

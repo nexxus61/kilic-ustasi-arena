@@ -7,7 +7,7 @@ import { HERO } from './tuning.js';
 import { lineDistance } from './geometry.js';
 import { alive, guardUp, hitEnemy, tell } from './combat.js';
 import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { passed } from './unlock.js';
 import { locale, percent, txt } from './i18n.js';
@@ -21,15 +21,15 @@ export const GUISE = Object.freeze({
   kaftan: Object.freeze({ time: 0.35, dmg: 0.8, poise: 6, push: 0 }),
   sur: Object.freeze({ ward: 0.005, most: 0.08, r: 135, dmg: 1.6, poise: 30, push: 320 })
 });
-const sn = n => n.toLocaleString(locale()), pct = n => percent(sn(Math.round(n * 1000) / 10)), share = (ad, n) => txt('costumes.share', { ad, b: Math.round(n * 100) });
+const sn = n => n.toLocaleString(locale()), pct = n => percent(sn(Math.round(n * 1000) / 10)), share = (ad, n) => txt('costumes.share', { ad, b: txt('embers.guc', { a: percent(Math.round(n * 100)) }) });
 /* perde: bossu bu kostümü açan perde; sırayla gelirler ki her birini denemeye vakit olsun • tarz: hangi oynayışı ödüllendirir • ne: ne yaptığı • guc(k): bu güçteki sayısı */
 export const COSTUMES = Object.freeze({
-  kizil: Object.freeze({ perde: 0, get ad() { return txt('costumes.kizil.ad'); }, get tarz() { return txt('costumes.kizil.tarz'); }, get ne() { return txt('costumes.kizil.ne'); }, guc: k => share(txt('costumes.kizil.guc'), GUISE.kizil.dmg * k) }),
-  gece: Object.freeze({ perde: 2, get ad() { return txt('costumes.gece.ad'); }, get tarz() { return txt('costumes.gece.tarz'); }, get ne() { return txt('costumes.gece.ne', { a: sn(GUISE.gece.time) }); }, guc: k => share(txt('costumes.gece.guc'), GUISE.gece.dmg * k) }),
-  dag: Object.freeze({ perde: 4, get ad() { return txt('costumes.dag.ad'); }, get tarz() { return txt('costumes.dag.tarz'); }, get ne() { return txt('costumes.dag.ne', { a: pct(GUISE.dag.crush - 1) }); }, guc: k => share(txt('costumes.dag.guc'), GUISE.dag.dmg * k) }),
-  simya: Object.freeze({ perde: 6, get ad() { return txt('costumes.simya.ad'); }, get tarz() { return txt('costumes.simya.tarz'); }, get ne() { return txt('costumes.simya.ne', { a: GUISE.simya.every }); }, guc: k => share(txt('costumes.simya.guc'), GUISE.simya.dmg * k) }),
-  kaftan: Object.freeze({ perde: 8, get ad() { return txt('costumes.kaftan.ad'); }, get tarz() { return txt('costumes.kaftan.tarz'); }, get ne() { return txt('costumes.kaftan.ne', { a: sn(GUISE.kaftan.time) }); }, guc: k => share(txt('costumes.kaftan.guc'), GUISE.kaftan.dmg * k) }),
-  sur: Object.freeze({ perde: 10, get ad() { return txt('costumes.sur.ad'); }, get tarz() { return txt('costumes.sur.tarz'); }, get ne() { return txt('costumes.sur.ne', { a: pct(GUISE.sur.most) }); }, guc: k => share(txt('costumes.sur.guc'), GUISE.sur.dmg * k) })
+  kizil: Object.freeze({ perde: 0, get ad() { return txt('costumes.kizil.ad'); }, get tarz() { return txt('costumes.kizil.tarz'); }, get ne() { return txt('costumes.kizil.ne'); }, get tam() { return txt('costumes.kizil.tam'); }, guc: k => share(txt('costumes.kizil.guc'), GUISE.kizil.dmg * k) }),
+  gece: Object.freeze({ perde: 2, get ad() { return txt('costumes.gece.ad'); }, get tarz() { return txt('costumes.gece.tarz'); }, get ne() { return txt('costumes.gece.ne', { a: sn(GUISE.gece.time) }); }, get tam() { return txt('costumes.gece.tam', { a: sn(GUISE.gece.time) }); }, guc: k => share(txt('costumes.gece.guc'), GUISE.gece.dmg * k) }),
+  dag: Object.freeze({ perde: 4, get ad() { return txt('costumes.dag.ad'); }, get tarz() { return txt('costumes.dag.tarz'); }, get ne() { return txt('costumes.dag.ne', { a: pct(GUISE.dag.crush - 1) }); }, get tam() { return txt('costumes.dag.tam', { a: pct(GUISE.dag.crush - 1) }); }, guc: k => share(txt('costumes.dag.guc'), GUISE.dag.dmg * k) }),
+  simya: Object.freeze({ perde: 6, get ad() { return txt('costumes.simya.ad'); }, get tarz() { return txt('costumes.simya.tarz'); }, get ne() { return txt('costumes.simya.ne', { a: GUISE.simya.every }); }, get tam() { return txt('costumes.simya.tam', { a: GUISE.simya.every }); }, guc: k => share(txt('costumes.simya.guc'), GUISE.simya.dmg * k) }),
+  kaftan: Object.freeze({ perde: 8, get ad() { return txt('costumes.kaftan.ad'); }, get tarz() { return txt('costumes.kaftan.tarz'); }, get ne() { return txt('costumes.kaftan.ne', { a: sn(GUISE.kaftan.time) }); }, get tam() { return txt('costumes.kaftan.tam', { a: sn(GUISE.kaftan.time) }); }, guc: k => share(txt('costumes.kaftan.guc'), GUISE.kaftan.dmg * k) }),
+  sur: Object.freeze({ perde: 10, get ad() { return txt('costumes.sur.ad'); }, get tarz() { return txt('costumes.sur.tarz'); }, get ne() { return txt('costumes.sur.ne', { a: pct(GUISE.sur.most) }); }, get tam() { return txt('costumes.sur.tam', { a: pct(GUISE.sur.most) }); }, guc: k => share(txt('costumes.sur.guc'), GUISE.sur.dmg * k) })
 });
 /* Bedeller Kırık'tır. Güçleri eşit olduğu için bedelleri de eşittir; ilki baştan senindir. */
 /* price: açılış ve sonraki dört basamak • perde: basamağın açıldığı perde. Kostüm bir kez alınıp bitmez: Ayna'dan gelen Kırık yolun ilk yarısı boyunca onu büyütür. */
@@ -37,7 +37,8 @@ export const STEPS = Object.freeze({ max: 5, per: 0.3, price: Object.freeze([3, 
 export const FIRST = 'kizil';
 
 /* ==================== KAYIT ==================== */
-export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
+/* gorunum: kozmetik yuvası (outfits.js) { giyili: kozmetik kostüm, onde: güç kostümünden sonra mı giyildi, sabit: sabitlenen görünüş } */
+export const freshCostumes = () => ({ secili: FIRST, gorunum: { giyili: '', onde: false, sabit: '' }, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
 export const isCostume = id => typeof id === 'string' && Object.hasOwn(COSTUMES, id);
 export const costumePower = level => 1 + (Math.max(1, level) - 1) * STEPS.per;
 /* Sıradaki basamağı açan perde. Kostümün kendi perdesi yalnızca açılışta sorulur: eskiden açılmış kostüm senin kalır ve güçlenmeye devam eder. */
@@ -45,7 +46,7 @@ export const costumeAct = (save, id) => { const n = save.kostum.seviye[id]; retu
 /* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'yol' perdesi geçilmedi • 'kirik' yetmiyor */
 export function costumeBlocked(save, id) { const n = save.kostum.seviye[id]; return n >= STEPS.max ? 'son' : passed(save) < costumeAct(save, id) ? 'yol' : save.kirik < STEPS.price[n] ? 'kirik' : ''; }
 export function raiseCostume(save, id) { if (!isCostume(id) || costumeBlocked(save, id)) return false; save.kirik -= STEPS.price[save.kostum.seviye[id]++]; return true; }
-export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; return true; }
+export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; save.kostum.gorunum.onde = false; return true; } // son giyilen görünür; sabitlenmiş görünüş yerinde kalır
 /* Savaşa giren kostüm: { id, power } */
 export const activeCostume = save => { const { secili: id, seviye } = save.kostum; return { id, power: costumePower(seviye[id]) }; };
 
@@ -72,10 +73,10 @@ function shock(w, x, y, c) {
 const show = (w, x, y, data) => tell(w, 'kostum', x, y, { id: w.hero.kit.costume.id, ...data });
 /* Her savaş kendi sayacını tutar. hero.guise: kostümün saati (Gece'nin avı, Dağ'ın dinlenmesi) */
 const HOOKS = {
-  kizil() {
-    let last = -1; const c = GUISE.kizil;
+  kizil(w) {
+    const m = recall(w, 'kizil', { last: -1 }), c = GUISE.kizil;
     const wave = (w, n) => {
-      const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, h.step) || last === h.strike) return; last = h.strike;
+      const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, h.step) || m.last === h.strike) return; m.last = h.strike;
       const dx = Math.cos(h.aim), dy = Math.sin(h.aim), x = h.x + dx * c.len, y = h.y + dy * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
       for (const e of w.enemies) if (alive(e) && lineDistance(h.x + dx * c.from, h.y + dy * c.from, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false, h.kit.pay.bitis);
     };
@@ -92,13 +93,13 @@ const HOOKS = {
     const c = GUISE.dag;
     return { sersem(w, n) { const h = w.hero; if (h.guise > 0) return; h.guise = c.rest; show(w, n.x, n.y, { r: c.r }); shock(w, n.x, n.y, c); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
   },
-  simya() {
-    let hits = 0, next = 0; const c = GUISE.simya, bottles = Object.keys(ELEMENTS);
+  simya(w) {
+    const m = recall(w, 'simya', { hits: 0, next: 0 }), c = GUISE.simya, bottles = Object.keys(ELEMENTS);
     const pour = (w, n) => {
-      if (n.kind !== 'vur' || (hits += n.pay) < c.every - 1e-9) return;
-      hits -= c.every; if (!alive(n.foe)) return;
-      if (n.foe.sign === bottles[next]) next = (next + 1) % bottles.length; // aynı element tepkime vermez
-      const el = bottles[next]; next = (next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
+      if (n.kind !== 'vur' || (m.hits += n.pay) < c.every - 1e-9) return;
+      m.hits -= c.every; if (!alive(n.foe)) return;
+      if (n.foe.sign === bottles[m.next]) m.next = (m.next + 1) % bottles.length; // aynı element tepkime vermez
+      const el = bottles[m.next]; m.next = (m.next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
     };
     return {
       isabet(w, n) { pour(w, n); if (n.kind === 'tuzak' && !w.hero.kit.runes.some(Boolean)) imbue(w, n.foe, TRAP_RUNE[n.trap]); }, blok: pour,
@@ -120,4 +121,4 @@ const HOOKS = {
     };
   }
 };
-export function joinCostume(w) { const { costume } = w.hero.kit; if (costume) listen(w, HOOKS[costume.id]()); }
+export function joinCostume(w) { const { costume } = w.hero.kit; if (costume) listen(w, HOOKS[costume.id](w)); }

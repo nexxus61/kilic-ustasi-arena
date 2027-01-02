@@ -3,7 +3,7 @@
  * ekranı shell/stage-screen.js yürütür. Kaydı yalnızca okur (adlar, takım); hiçbir şey yazmaz, ne zaman çağrılacağını da bilmez.
  * Müzik, simge ve görüntü beklenmez: gelmeyen parça yoktur, sahne yine akar.
  * ==========================================================================*/
-import { canSkip, createTimeline } from './core/timeline.js';
+import { PACE, canSkip, createTimeline, paceOf } from './core/timeline.js';
 import { EMBLEMS, HEROES, THRONE, isHero } from './core/story.js';
 import { chiefAt } from './core/bosses.js';
 import { gearOf } from './core/gear.js';
@@ -15,8 +15,7 @@ import { showStage } from './shell/stage-screen.js';
 import { emblemArt } from './shell/emblem.js';
 import { NO_AMBIENCE } from './shell/ambience.js';
 
-const GRACE = 0.5; // sn; savaştan taşan basış ilk sözü yutmasın
-const DRONE = /^music_/, FADE = /music_fade/; // dosya çalıyorsa onun yerini tutan ses susar • müziğin söndüğü an
+const DRONE = /^music_/, FADE = /music_fade/, BLACK = /blackout/; // dosya çalıyorsa onun yerini tutan ses susar • müziğin söndüğü an • zifirde başlayan kesik: çizgi sesiyle aynı anda görünmeli
 
 /* onShift(): sahne açıldı veya kapandı; altındaki savaş tehlikesini ve yazısını kaldırır */
 export function createDirector({ audio, music, quality, ambience = NO_AMBIENCE, onShift = () => {} }) {
@@ -26,13 +25,13 @@ export function createDirector({ audio, music, quality, ambience = NO_AMBIENCE, 
    * isReplay, isAdminPreview: "Atla" var mı • hold: sahne bitince müzik sürsün (savaş devam ediyor) • choice: { cards, warning, later, onPick(yol), onLater() }; son sözden sonra sorulur, o zaman sahneyi close() kapatır
    * then(atlandı mı): bir kez, ekran kapandıktan sonra */
   function play(save, roll, { isReplay = false, isAdminPreview = false, hold = false, choice = null, then = () => {} } = {}) {
-    stop(); const masked = save.hikaye.kopru && roll[0] !== 'ihanet500' ? chiefAt(THRONE).ad : undefined, scripts = roll.map(id => scriptOf(save, id, masked)), beats = scripts.flatMap(s => s.beats.map((b, i) => ({ ...b, hook: i ? '' : s.hook })));
+    stop(); const masked = save.hikaye.kopru && roll[0] !== 'ihanet500' ? chiefAt(THRONE).ad : undefined, scripts = roll.map(id => scriptOf(save, id, masked)), beats = scripts.flatMap(s => s.beats.map((b, i) => ({ ...b, duration: paceOf(b), sharp: BLACK.test(b.visual), hook: i ? '' : s.hook })));
     const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', { es } = HEROES[who], old = roll[0] === 'ihanet500', files = { ...EMBLEMS, sen: EMBLEMS[who], es: EMBLEMS[es] }, art = id => emblemArt(files[id]); Object.keys(files).forEach(art);
     const skippable = canSkip({ isReplay, isAdminPreview }), screen = showStage({ title: scripts[0].title, skippable, onTap: () => line.tap(), onSkip: () => skip() });
     const stage = createStage(screen.canvas, { cast: castOf({ who, es, look: gearOf(save).look, kirik: !old }), art, refuge: refugeOf(save), calm: calm() });
     const cued = beats.some(b => DRONE.test(b.sfx)); // müziğin gireceği an işaretliyse sahne başında çalmaz
     let raf = 0, last = 0, asked = false, extra = 0, open = true;
-    const line = createTimeline(beats, { skippable, grace: GRACE, onBeat, onEnd });
+    const line = createTimeline(beats, { skippable, lock: PACE.lock, fade: PACE.fade, stay: !!choice, onBeat, onEnd });
 
     function onBeat(i) {
       const b = beats[i]; screen.say(b); extra = 0;
@@ -44,7 +43,7 @@ export function createDirector({ audio, music, quality, ambience = NO_AMBIENCE, 
     function onEnd(skipped) { if (choice) { asked = true; screen.choose({ ...choice, onLater() { close(); choice.onLater(); } }); } else { close(skipped); then(skipped); } }
     function frame(ms) {
       if (!open) return; raf = requestAnimationFrame(frame); const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0; last = ms; // gizlenen sekme sahneyi ileri sarmaz
-      if (!held) line.tick(dt); if (!open) return; if (asked) extra += dt;
+      if (!held) line.tick(dt); if (!open) return; if (asked) extra += dt; screen.veil(line.veil(), line.ready());
       const { clientWidth: cw, clientHeight: ch } = screen.canvas, b = beats[line.at()]; if (cw && ch) stage.draw(b.visual, Math.min(b.duration, line.time() + extra), b.duration, dt, cw, ch, quality.pixelRatio(cw, ch, window.devicePixelRatio || 1));
     }
     function skip(force) { if (asked && skippable) { close(true); then(true); } else line.skip(force); }

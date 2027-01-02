@@ -74,8 +74,8 @@ export function drape(g, soul, k, s, pal, flash, x, y, side, clock, wide = 1) {
 /* Boş duruş. Çizen dosyalar tek bir duruş nesnesini her karede yeniden doldurur.
    side, rear: baktığı yan ve sırtını dönmesi • lean: gövdenin öne eğimi (radyan) • sink: dizlerin çöküşü • push: kalçanın ileri kayması • hx, hy, ang: silahlı el ve silahın açısı
    two: öteki elin kabzadaki uzaklığı (0: serbest) • ox, oy: serbest elin yeri • up: silah gövdenin arkasında • walk, move: adım • wide: ayakların açıklığı • nod: başın eğimi • kneel: arka dizin yere inişi • wrap, wrapped: serbest kolun sargısı ve ne kadar sarılı olduğu • front: serbest kol gövdenin önünde • armed: elinde silah var
-   kol: silah gövdenin arkasında kalsa da onu tutan kol öndedir • sling(g, p): sırtta asılı silahı çizer • len: silahın görünen boyu (1 tam) */
-export const still = () => ({ side: 1, rear: false, lean: 0, sink: 0, push: 0, hx: 10, hy: -6, ang: 0.3, two: 0, ox: -8, oy: -2, up: false, walk: 0, move: 0, wide: 1, nod: 0, bob: 0, whirl: 0, pull: 0, oang: 0, flash: false, clock: 0, x: 0, y: 0, soul: null, bare: false, kneel: 0, wrap: null, wrapped: 0, front: false, armed: true, kol: false, sling: null, len: 1 });
+   kol: silah gövdenin arkasında kalsa da onu tutan kol öndedir • tool: elindeki kısa bir alettir (çekiç); kolun, omuzluğun ve gövdenin önünde çizilir • sling(g, p): sırtta asılı silahı çizer • len: silahın görünen boyu (1 tam) */
+export const still = () => ({ side: 1, rear: false, lean: 0, sink: 0, push: 0, hx: 10, hy: -6, ang: 0.3, two: 0, ox: -8, oy: -2, up: false, walk: 0, move: 0, wide: 1, nod: 0, bob: 0, whirl: 0, pull: 0, oang: 0, flash: false, clock: 0, x: 0, y: 0, soul: null, bare: false, kneel: 0, wrap: null, wrapped: 0, front: false, armed: true, kol: false, tool: false, sling: null, len: 1 });
 /* rig: { b: ölçüler, torso, head: [ön, sırt], pad, upper, fore, thigh, shin, cloth: [ön, sırt] kumaş tarifleri, front: gövdenin önünde duran kumaşın sırası }
    spare: serbest elin taşıdığı parçayı çizer; over ise gövdenin önünde • front: göğsün önünde asılı parça • b.jut: başın öne çıkması
    hold(g, arm, flash, p): silahı elin yerinde ve açısında çizer; eli boşsa null */
@@ -87,10 +87,10 @@ export function figure(g, rig, pal, p, hold, arm) {
   const cloth = lay => { if (soul) for (let k = 0; k < list.length; k++) if (list[k].lay === lay) drape(g, soul, k, list[k], pal, flash, p.x, p.y, p.side, clock, 1 + p.whirl * 0.5); };
   /* Silahlı kol: omuzdan ele; iki elliyse öteki el de kabzadadır. */
   const steel = () => { if (hold) { g.save(); g.translate(p.hx, p.hy); g.rotate(p.ang); if (cos < 0) g.scale(1, -1); if (p.len !== 1) g.scale(p.len, 1); hold(g, arm, flash, p); g.restore(); } };
-  const main = (bare = false) => {
+  const turned = cos < -0.3 || p.hy - ay > 8 && Math.abs(p.hx - ax) < 9 ? -1 : 1, main = (bare = false) => {
     if (p.two) { const ox = p.hx - cos * p.two, oy = p.hy - Math.sin(p.ang) * p.two; reach(g, rig, pal, flash, fx, fy, ox, oy, 1); }
     if (!bare) steel();
-    reach(g, rig, pal, flash, ax, ay, p.hx, p.hy, cos < -0.3 || p.hy - ay > 8 && Math.abs(p.hx - ax) < 9 ? -1 : 1); if (rig.pad) pad(g, rig, pal, flash, ax, ay, p.lean, sh > 0 ? 1 : -1);
+    reach(g, rig, pal, flash, ax, ay, p.hx, p.hy, turned); if (rig.pad) pad(g, rig, pal, flash, ax, ay, p.lean, sh > 0 ? 1 : -1);
   };
   const spare = () => { if (rig.spare && !p.bare) { g.save(); g.translate(p.ox, p.oy); g.rotate(p.oang); rig.spare(g, arm, flash, p); g.restore(); } };
   const over = (rig.over || p.front) && !rear, left = () => { if (rig.under) { spare(); reach(g, rig, pal, flash, fx, fy, p.ox, p.oy, 1); } else { reach(g, rig, pal, flash, fx, fy, p.ox, p.oy, 1); if (p.wrapped > 0) bind(g, rig, pal, p, fx, fy); spare(); } };
@@ -102,10 +102,12 @@ export function figure(g, rig, pal, p, hold, arm) {
   if (!p.two || p.up) { if (rig.pad) pad(g, rig, pal, flash, fx, fy, p.lean, sh > 0 ? -1 : 1); }
   cloth(1); if (p.sling && rear) slung();
   g.save(); g.translate(nx, ny); g.rotate(p.lean * 0.45 + p.nod); stamp(g, rig.head[face], pal, flash); g.restore(); cloth(2);
-  if (!p.up) { main(); if (p.two && rig.pad) pad(g, rig, pal, flash, fx, fy, p.lean, sh > 0 ? -1 : 1); }
-  if (ahead) main(true); if (!p.two && over) left(); g.restore();
+  if (!p.up) { main(p.tool); if (p.two && rig.pad) pad(g, rig, pal, flash, fx, fy, p.lean, sh > 0 ? -1 : 1); }
+  if (ahead) main(true); if (!p.two && over) left(); if (p.tool && !p.up) { steel(); fist(g, rig, pal, flash, ax, ay, p.hx, p.hy, turned); } g.restore();
 }
 function reach(g, rig, pal, flash, x1, y1, x2, y2, dir) { const { b } = rig, j = bend(x1, y1, x2, y2, b.arm, b.fore, dir), jx = j.x, jy = j.y; bone(g, rig.upper, pal, flash, x1, y1, jx, jy, 10, b.thick); bone(g, rig.fore, pal, flash, jx, jy, x2, y2, 10, b.thick); }
+/* Parmaklar sapın üstündedir: önkolun yalnızca eli, aletin önüne bir kez daha çizilir. */
+function fist(g, rig, pal, flash, x1, y1, x2, y2, dir) { const { b } = rig, j = bend(x1, y1, x2, y2, b.arm, b.fore, dir), jx = j.x, jy = j.y; g.save(); g.beginPath(); g.arc(x2, y2, 4.6, 0, Math.PI * 2); g.clip(); bone(g, rig.fore, pal, flash, jx, jy, x2, y2, 10, b.thick); g.restore(); }
 /* Sargı serbest kolun üstüne, bilekten omuza doğru sarılır. */
 function bind(g, rig, pal, p, x, y) { const { b } = rig, j = bend(x, y, p.ox, p.oy, b.arm, b.fore, 1), jx = j.x, jy = j.y, a = g.globalAlpha; g.globalAlpha = a * Math.min(1, p.wrapped * 1.6); bone(g, p.wrap, pal, p.flash, jx, jy, p.ox, p.oy, 10, b.thick * 1.06); if (p.wrapped > 0.5) bone(g, p.wrap, pal, p.flash, mix(jx, x, 0.5), mix(jy, y, 0.5), jx, jy, 10, b.thick); g.globalAlpha = a; }
 function pad(g, rig, pal, flash, x, y, lean, dir) { g.save(); g.translate(x, y); g.rotate(lean * 0.6); const k = rig.b.pad; g.scale(dir < 0 ? -k : k, k); stamp(g, rig.pad, pal, flash); g.restore(); }

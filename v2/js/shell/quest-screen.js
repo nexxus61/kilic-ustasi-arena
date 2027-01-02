@@ -1,7 +1,7 @@
 /* ============================================================================
  * quest-screen.js — Günlük Görevler sayfası ve ana menüdeki şeridi. Yalnızca DOM kurar; metinleri quests.js verir.
  * ==========================================================================*/
-import { button, coin, el, keyed, line, off, page, swap, vista } from './ui.js';
+import { button, coin, corner, el, keyed, line, off, page, stock, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 import { adButton } from './ad-screen.js';
 import { txt } from '../core/i18n.js';
@@ -20,7 +20,7 @@ export function showQuests({ title, onBack }) {
     canvas,
     /* v: { gold, sum: { heading, text }, take: { text, gold, off, run }, tasks: [{ id, ico, ad, ne, now, goal, done, paid, gold, swap: görev yenileme düğmesi }], aid: Ocak Desteği, bonus: { text, gold, paid }, notes: [metin] } */
     show(v) {
-      purse.replaceChildren(coin(v.gold));
+      corner(purse, [stock('altin', coin(v.gold))]);
       swap(side, box, el('section', { className: 'card' }, el('h2', { textContent: v.sum.heading }), marks(v.tasks), line(v.sum.text)),
         el('div', { className: 'go' }, keyed(off(claim(v.take.text, v.take.run, v.take.gold), v.take.off), 'topla')));
       swap(main, el('section', { className: 'card' }, el('h2', { textContent: txt('questScreen.showQuests.show.textContent') }), el('ul', { className: 'quests' }, ...v.tasks.map(quest)),

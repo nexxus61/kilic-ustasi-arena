@@ -138,9 +138,12 @@ export const LOBBIES = Object.freeze(['sicak', 'bos', ...Object.keys(ENDINGS).ma
 export const lobbyOf = ({ hikaye: s }) => (s.kopru ? 'sicak' : s.lobiDurumu);
 /* Kuşanılan kılıç: ilk kitapta dövme çelik, ikincisinde Yasak Ocak'ın obsidyeni; affedince çatlakları altınla dikilir, mühürleyince eski kılıç geri gelir. Yalnızca görünüştür. */
 export const bladeOf = ({ hikaye: s }) => (s.kitap === 1 || s.kopru ? 'celik' : { affet: 'altin', muhurle: 'muhur' }[s.finalSecimi] || 'obsidyen');
-/* Örsün başında kim var: ortak ancak ocak sıcakken döver. sargi: sağ kolu sarılı, tek elle döver • kilic: örsün üstündeki • kivilcim: 'sicak' | 'soguk' | 'altin' */
-const SMITHS = locked({ sicak: { kim: 'ortak', sargi: true, kilic: 'celik', kivilcim: 'sicak' }, bos: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' }, final_affet: { kim: 'ortak', sargi: false, kilic: 'altin', kivilcim: 'altin' }, final_infaz: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' }, final_muhurle: { kim: 'oyuncu', sargi: false, kilic: 'muhur', kivilcim: 'sicak' }, final_reddet: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' } });
-export const smithOf = state => SMITHS[state] || SMITHS.sicak;
+/* Ortak sığınakta ve ocakta yalnızca Birinci Kitap'ta görünür: 500'den sonra hiçbir yolda, sahnesi borç kalmış ya da affedilmiş olsa bile, orada değildir. */
+export const atHome = ({ hikaye: s }) => s.kitap === 1;
+/* Örsün başında kim var: 500'e kadar ortak, sonra oyuncunun kendisi. sargi: sağ kolu sarılı, tek elle döver • kilic: örsün üstündeki • kivilcim: 'sicak' | 'soguk' | 'altin' */
+const SMITHS = locked({ sicak: { kim: 'ortak', sargi: true, kilic: 'celik', kivilcim: 'sicak' }, bos: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' }, final_affet: { kim: 'oyuncu', sargi: false, kilic: 'altin', kivilcim: 'altin' }, final_infaz: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' }, final_muhurle: { kim: 'oyuncu', sargi: false, kilic: 'muhur', kivilcim: 'sicak' }, final_reddet: { kim: 'oyuncu', sargi: false, kilic: 'obsidyen', kivilcim: 'soguk' } });
+const ALONE = locked({ ...SMITHS.sicak, kim: 'oyuncu', sargi: false });
+export const smithOf = (state, home = true) => (state === 'sicak' && !home ? ALONE : SMITHS[state] || SMITHS.sicak);
 export const oathState = ({ hikaye: s }) => (s.kitap === 1 || s.kopru ? 'tam' : s.finalSecimi === 'affet' ? 'onarilmis' : 'kirik');
 
 /* Kahramansız, ama ilerlemiş kayıt: hikâyeden önceki sürümden kalmıştır, yarım taşınmaz (main.js baştan başlatır). */

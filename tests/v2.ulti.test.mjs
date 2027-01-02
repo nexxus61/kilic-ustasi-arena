@@ -28,7 +28,7 @@ const fire = w => { const i = hands(); w.hero.ult = 1; i.taps.add('ulti'); step(
 
 test('üç ulti üç ayrı iş yapar; her birinin adı, cümlesi, ikonu ve ortak hazırlığı var', () => {
   assert.equal(IDS.length, 3); assert.ok(WINDUP >= 0.35 && WINDUP <= 0.5); assert.equal(new Set(IDS.map(id => ULTIS[id].ne)).size, 3);
-  for (const id of IDS) { assert.ok(ICON_NAMES.includes(id)); assert.ok(ULTIS[id].ne.length > 40 && !('windup' in ULTIS[id]), id); } assert.equal(ULTIS.firtina.altin, 0);
+  for (const id of IDS) { assert.ok(ICON_NAMES.includes(id)); assert.ok(ULTIS[id].tam.length > 40 && !('windup' in ULTIS[id]), id); } assert.equal(ULTIS.firtina.altin, 0);
 });
 test('dolum: vurdukça dolar, kusursuz kaçınma on vuruşa bedeldir, dolunca bir kez haber verir', () => {
   const w = stage('yargi'), h = w.hero, e = foe(w, 70), i = hands(), hit = kind => { hitEnemy(w, e, { dmg: 1, poise: 0, push: 0, x: h.x, y: h.y, kind }); step(w, i); };

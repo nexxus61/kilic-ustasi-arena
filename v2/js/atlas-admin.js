@@ -22,9 +22,10 @@ import { AMBIENCES } from './shell/ambience.js';
 import { SCENE_SFX } from './shell/scene-sfx.js';
 import { ask, line, switcher, toast, keyed } from './shell/ui.js';
 import { FEATS, FEAT_IDS, GROUPS, hasFeat, scoreOf, setFeat } from './core/feats.js';
-import { ADS, adLeft, resetAds } from './core/ads.js';
+import { ADS, DAILY, adLeft, resetAds } from './core/ads.js';
 import { readWrist } from './core/wrist.js';
 import { titleOf } from './core/showcase.js';
+import { GOODS, giveGood } from './core/goods.js';
 import { keeping, setKeeping } from './fitting.js';
 import { createBanner } from './shell/speech.js';
 import { acts, block, codeBox, copyText, createAir, createDrawer, entry, fold, keys, picks, purse, rows, saveFile, slider, stepper, tale } from './shell/atlas-admin.js';
@@ -184,7 +185,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
     },
     /* Karne, başarımlar, ödüllü reklam ve Mağaza provası */
     sicil(s) {
-      const w = readWrist(s), feat = (id, on) => tweak(getSave(), x => setFeat(x, id, on)), many = on => tweak(getSave(), x => FEAT_IDS.forEach(id => setFeat(x, id, on))), band1 = id => { hide(); band.push([{ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: FEATS[id].unvan?.[1] || '' }]); }, left = ['gorev', 'ocak', 'kivilcim'];
+      const w = readWrist(s), feat = (id, on) => tweak(getSave(), x => setFeat(x, id, on)), many = on => tweak(getSave(), x => FEAT_IDS.forEach(id => setFeat(x, id, on))), band1 = id => { hide(); band.push([{ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: FEATS[id].unvan?.[1] || '' }]); }, left = DAILY;
       return [
         block(txt('atlasAdmin.PAGES.sicil.0'), w.hazir ? txt('atlasAdmin.PAGES.sicil.0.2', { a: w.ad }) : w.soz, acts('karne', [txt('atlasAdmin.sicil.0.0'), () => { hide(false); held = false; lobby.profile('karne'); }, 'primary'], [txt('atlasAdmin.sicil.0.0.2'), () => { hide(false); held = false; lobby.profile('kart'); }])),
         block(txt('atlasAdmin.PAGES.sicil.1'), txt('atlasAdmin.PAGES.sicil.1.2', { a: s.sicil.acik.length, b: FEAT_IDS.length, c: scoreOf(s), d: titleOf(s) }),
@@ -193,7 +194,7 @@ export function createAdmin({ getSave, own, testing, amend, restore, store, lobb
         block(txt('atlasAdmin.PAGES.sicil.2'), txt('atlasAdmin.PAGES.sicil.2.2'), acts('bant', [txt('atlasAdmin.sicil.2.0'), () => band1('lekesiz1'), 'primary'], [txt('atlasAdmin.sicil.2.0.2'), () => band1(FEAT_IDS.find(id => FEATS[id].unvan))], [txt('atlasAdmin.sicil.2.0.3'), () => { hide(); band.push(FEAT_IDS.slice(0, 3).map(id => ({ ad: FEATS[id].ad, puan: FEATS[id].puan, unvan: '' }))); }])),
         block(txt('atlasAdmin.PAGES.sicil.3'), txt('atlasAdmin.PAGES.sicil.3.2'), keyed(switcher(txt('atlasAdmin.PAGES.sicil.3.3'), txt('atlasAdmin.PAGES.sicil.3.4'), s.reklam.kaldir, on => apply(tweak(getSave(), x => { x.reklam.kaldir = on; }), on ? txt('atlasAdmin.PAGES.sicil.3.5') : txt('atlasAdmin.PAGES.sicil.3.6'))), 'r-kaldir'),
           rows(left.map(id => [ADS[id].ad, txt('atlasAdmin.sicil.3.1', { a: adLeft(s, id), b: ADS[id].gunde }), adLeft(s, id) > 0])), acts('reklam', [txt('atlasAdmin.sicil.3.0'), () => apply(tweak(getSave(), resetAds), txt('atlasAdmin.sicil.3.1.2'))])),
-        block(txt('atlasAdmin.PAGES.sicil.4'), txt('atlasAdmin.PAGES.sicil.4.2'), keyed(switcher(txt('atlasAdmin.PAGES.sicil.4.3'), txt('atlasAdmin.PAGES.sicil.4.4'), keeping(), on => { setKeeping(on); lobby.refresh(); }), 'm-prova'), acts('magaza', [txt('atlasAdmin.sicil.4.0'), () => { hide(false); held = false; lobby.market(); }, 'primary']))
+        block(txt('atlasAdmin.PAGES.sicil.4'), txt('atlasAdmin.PAGES.sicil.4.2'), keyed(switcher(txt('atlasAdmin.PAGES.sicil.4.3'), txt('atlasAdmin.PAGES.sicil.4.4'), keeping(), on => { setKeeping(on); lobby.refresh(); }), 'm-prova'), keyed(switcher(txt('atlasAdmin.PAGES.sicil.4.5'), txt('atlasAdmin.PAGES.sicil.4.6'), s.magaza.length > 0, on => apply(tweak(getSave(), x => { x.magaza = []; if (on) for (const g of GOODS) giveGood(x, g.id); }), on ? txt('atlasAdmin.PAGES.sicil.4.7') : txt('atlasAdmin.PAGES.sicil.4.8'))), 'm-sahip'), acts('magaza', [txt('atlasAdmin.sicil.4.0'), () => { hide(false); held = false; lobby.market(); }, 'primary']))
       ];
     },
     sahne(s) {

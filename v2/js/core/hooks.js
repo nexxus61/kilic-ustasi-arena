@@ -7,6 +7,8 @@ const MOST = 240; // bir adımda dağıtılan en çok haber: birbirini doğuran 
 
 /* table: { olay: (w, haber) => {} } */
 export function listen(w, table) { for (const [type, fn] of Object.entries(table)) (w.hooks[type] ||= []).push(fn); }
+/* Kuralın iki haber arasında aklında tuttuğu düz sayaç. Kapanışta değil dünyada durur ki savaşın anlık kopyası (moment.js) onu da taşısın. */
+export const recall = (w, id, start) => (w.memo[id] ||= start);
 /* Haber, onu bekleyen varsa saklanır (combat.js → tell). Dağıtırken doğan haber de aynı adımda duyulur. */
 export function hear(w) {
   for (let i = 0; i < w.news.length && i < MOST; i++) for (const fn of w.hooks[w.news[i].type]) fn(w, w.news[i]);

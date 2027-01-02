@@ -120,13 +120,14 @@ function share(gold, waves) {
   const all = waves.flat(), total = all.reduce((s, r) => s + ROLES[r].cost, 0); let seen = 0, paid = 0;
   return waves.map(list => list.map(r => { seen += ROLES[r].cost; const now = Math.round(gold * seen / total) - paid; paid += now; return now; }));
 }
-export function roomPlan(n, enBolum = 0) {
+/* rich: takımın altın payı (yüzde). Yerde düşen, oda bitince ödenenle aynı olsun diye pay burada da işlenir */
+export function roomPlan(n, enBolum = 0, rich = 0) {
   const waves = wavesAt(n), traits = traitsAt(n, climb(CURVES.marks, n));
-  return { bolum: n, waves, coins: share(goldAt(n, n <= enBolum), waves), pressure: pressureAt(n), growth: growthAt(n), marks: traits.ids.length ? markWaves(waves, traits) : null, boss: isBoss(n), chief: chiefAt(n), traps: layTraps(trapsAt(n), n * 15485863 + 3), helpers: isBoss(n) ? helpersAt(actOf(n)) : [] };
+  return { bolum: n, waves, coins: share(Math.round(goldAt(n, n <= enBolum) * (1 + rich / 100)), waves), pressure: pressureAt(n), growth: growthAt(n), marks: traits.ids.length ? markWaves(waves, traits) : null, boss: isBoss(n), chief: chiefAt(n), traps: layTraps(trapsAt(n), n * 15485863 + 3), helpers: isBoss(n) ? helpersAt(actOf(n)) : [] };
 }
 /* Bir perdenin odaları. first: başlanan bölüm; yarıda kalan perde oradan sürer. */
-export function actPlan(act, enBolum = 0, first = (act - 1) * ACT + 1) {
+export function actPlan(act, enBolum = 0, first = (act - 1) * ACT + 1, rich = 0) {
   const rooms = [];
-  for (let n = first; n <= act * ACT; n++) rooms.push(roomPlan(n, enBolum));
+  for (let n = first; n <= act * ACT; n++) rooms.push(roomPlan(n, enBolum, rich));
   return { act, cag: epochOf(first).no, rooms, heal: HEAL };
 }

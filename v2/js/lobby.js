@@ -3,15 +3,16 @@
  * ve sonucunu kayda işler. Hikâyenin sahnelerini scenes.js oynatır. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, Sonsuz Çember endless-room.js'te, kostümler wardrobe.js'te, günlük görevler quests.js'te, Vitrin showroom.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
-import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
+import { garbOf } from './core/outfits.js';
+import { ACT, ACTS, OPEN, actGold, actOf, actPlan, lastAct } from './core/road.js';
 import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
-import { ask, asking, murmur, toast } from './shell/ui.js';
+import { ask, asking, murmur, onEarn, toast } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
-import { likeness, portrait, runMeeting, sealOf } from './practice.js';
+import { likeness, portrait, runMeeting, sealOf, swatch } from './practice.js';
 import { refugeOf, runSanctuary, runTab } from './refuge.js';
 import { createLoops } from './loops.js';
 import { startFight } from './fight.js';
@@ -25,11 +26,12 @@ import { createShowroom } from './showroom.js';
 import { createMarket } from './market.js';
 import { createAds } from './ads-room.js';
 import { createProfileRoom } from './profile-room.js';
+import { createPurse } from './purse.js';
 import { kitLook, worn } from './fitting.js';
 import { freshChance } from './core/ads.js';
 import { isGrand, recordLoss, recordRoom, reopenRoom } from './core/record.js';
 import { frameOf } from './core/goods.js';
-import { garbOf, styleOf, titleOf } from './core/showcase.js';
+import { SHELVES, perksOf, roadGold, styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { createScenes, bossName } from './scenes.js';
 import { kitOf } from './core/forge.js';
@@ -61,12 +63,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const ads = createAds({ getSave, persist, audio, today, play: playAd, log });
   const shop = createWorkshop({ ads, mark, getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const vitrine = createShowroom({ getSave, persist, audio, quality, visit, onward, onBack: open });
-  const market = createMarket({ visit, onBack: open, getSave, quality });
+  const market = createMarket({ visit, onBack: open, getSave, quality, ads, piece: swatch });
   const profile = createProfileRoom({ getSave, persist, audio, quality, visit, onBack: open });
   const closet = createWardrobe({ mark, getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
-  const circle = createEndlessRoom({ geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: circle.open }); return fight; }, onBack: open, log }); // görev, altın ve DNA bağlanmaz: Çember yola hiçbir şey yazmaz
+  const circle = createEndlessRoom({ geared, getSave, persist, quality, audio, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: circle.open }); return fight; }, onBack: open, log }); // görev, altın ve DNA bağlanmaz: Çember yola hiçbir şey yazmaz
   const quests = createQuests({ getSave, persist, audio, quality, visit, onBack: open, today: mirror.today, ads, log });
+
+  const purse = createPurse({ getSave, turn() { quests.turn(); ads.roll(); mirror.turn(); }, go: { yol: openRoad, gorev: quests.open, magaza: market.open, ayna: () => mirror.open(), ocak: shop.openForge, cember: circle.open } }); onEarn(purse.open);
 
   const past = createLoops({ getSave, quality, visit, onBack: open, probe, replay: id => tales.replay(id) });
   const tales = createScenes({ getSave, persist, audio, director, visit, quality, onLanguage, log });
@@ -74,8 +78,9 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. Görünmeyen yarının perdesi hiç sayılmaz. */
   const reach = s => Math.min(getVisibleProgressionCap(s).perde, lastAct(s.enBolum));
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : reach(s); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
+  /* Öteki sayfaların "savaşa dön"ü: yarıda kalan bölüm önce gelir, yol bittiyse sırada Sonsuz Çember vardır. */
   function onward(s) {
-    const { wait, act } = place(s);
+    const { wait, act } = place(s); if (!wait && getVisibleProgressionCap(s).sonsuz) return { text: txt('lobby.createLobby.onward.text.3'), run: circle.open };
     return wait ? { text: txt('lobby.createLobby.onward.text', { a: wait.bolum }), run: () => playRoad(act, wait.bolum, wait.can) } : { text: txt('lobby.createLobby.onward.text.2', { act }), run: () => fresh(act) };
   }
 
@@ -92,13 +97,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     /* Önce varsa hikâye sahnesi oynar, konuşma ondan sonra başlar. */
     function chat() { clearTimeout(timer); timer = setTimeout(() => { if (tales.active()) return; const x = speak(getSave(), moment); moment = ''; if (x) { persist(); home.talk.say(x.lines); } }, 700); }
     function show() {
-      const s = getSave(), { wait, act, at, life } = place(s), cap = getVisibleProgressionCap(s), over = s.enBolum >= OPEN && !wait, fresh = cap.sonsuz && !!circle.mark(s);
+      const s = getSave(), { wait, act, at, life } = place(s), cap = getVisibleProgressionCap(s), ring = cap.sonsuz ? circle.home(s) : null, due = !wait && endingDue(s), over = s.enBolum >= OPEN && !wait && !ring && !due;
       home.refuge(lobbyText(s)); home.show({
-        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan || titleOf(s), founder: s.kurucu, act: txt('lobby.open.show.act', { act }), range: `${s.enBolum} / ${cap.bolum}`, onRoad: openRoad,
-        rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
+        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan ? SHELVES.unvan.liste[worn().unvan].ad : titleOf(s), founder: s.kurucu, act: ring ? ring.title : txt('lobby.open.show.act', { act }), range: ring ? ring.range : `${s.enBolum} / ${cap.bolum}`, onRoad: ring ? circle.open : openRoad,
+        rooms: ring ? ring.steps : Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         quests: quests.strip(show),
-        notice: notice() || (fresh ? txt('lobby.open.show.notice') : over ? txt('lobby.open.show.notice.2') : ''),
-        main: wait ? { text: txt('lobby.show.main.text'), note: txt('lobby.show.main.note', { a: wait.bolum, life }), run: onward(s).run } : { text: txt('lobby.show.main.text.2'), note: s.enBolum ? txt('lobby.show.main.note.2', { act }) : txt('lobby.show.main.note.3'), run: onward(s).run },
+        notice: notice() || (ring?.fresh ? txt('lobby.open.show.notice') : over ? txt('lobby.open.show.notice.2') : ''),
+        main: ring ? { k: 'sonsuz', ico: 'sonsuz', ring: true, text: txt('lobby.8.0.ad'), note: ring.note, run: circle.open } : due ? { ico: 'kirik', text: txt('lobby.9.0.ad'), note: txt('lobby.show.main.note.4'), run: openSeal } : wait ? { text: txt('lobby.show.main.text'), note: txt('lobby.show.main.note', { a: wait.bolum, life }), run: onward(s).run } : { text: txt('lobby.show.main.text.2'), note: s.enBolum ? txt('lobby.show.main.note.2', { act }) : txt('lobby.show.main.note.3'), run: onward(s).run },
+        second: ring && wait ? { text: txt('lobby.createLobby.onward.text', { a: wait.bolum }), run: onward(s).run } : null,
         doors: [
           { k: 'bolumler', ico: 'yol', ad: txt('lobby.doors.0.ad'), note: txt('lobby.doors.0.note', { a: s.enBolum, b: cap.bolum }), run: openRoad },
           { k: 'demirci', ico: 'ors', ad: forgeName(s), note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
@@ -108,8 +114,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'kostumler', ico: 'kostum', ad: txt('lobby.doors.5.ad'), note: closet.note(s), badge: closet.mark(s), run: closet.open },
           { k: 'ayna', ico: 'ayna', ad: txt('lobby.doors.6.ad'), note: mirror.note(s), badge: mirror.mark(s), run: mirror.open },
           { k: 'vitrin', ico: 'vitrin', ad: txt('lobby.doors.7.ad'), note: vitrine.note(s), run: vitrine.open },
-          ...(cap.sonsuz ? [{ k: 'sonsuz', ico: 'sonsuz', ad: txt('lobby.8.0.ad'), note: circle.note(s), badge: circle.mark(s), run: circle.open }] : []),
-          ...(endingDue(s) ? [{ k: 'muhur', ico: 'kirik', ad: txt('lobby.9.0.ad'), note: txt('lobby.9.0.note'), badge: '!', run: openSeal }] : []),
+          ...(wait && endingDue(s) ? [{ k: 'muhur', ico: 'kirik', ad: txt('lobby.9.0.ad'), note: txt('lobby.9.0.note'), badge: '!', run: openSeal }] : []),
           { k: 'antrenman', ico: 'hedef', ad: txt('lobby.doors.10.ad'), note: txt('lobby.doors.10.note'), run: openTraining }
         ],
         shop: market.door(), online: market.online(s)
@@ -123,7 +128,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
 
     function show() {
       const s = getSave(), last = reach(s), cap = getVisibleProgressionCap(s), { wait } = place(s); if (chosen > last) chosen = last;
-      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.min(cap.cag, Math.ceil(last / 10)), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
+      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.min(cap.cag, Math.ceil(last / 10)), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = Math.round(actGold(chosen) * (1 + perksOf(s).etki.altin / 100));
       tab.renew(); road.show({
         gold: s.altin, picked: chosen, total: { at: s.enBolum, of: cap.bolum, text: `${s.enBolum} / ${cap.bolum}` },
         age: { no: age, ad: AGE_NAMES[age - 1], range: txt('lobby.show.age.range', { a: from * ACT + 1, b: (from + 10) * ACT }), back: age > 1 ? () => { chosen = from; show(); } : null, next: age < top ? () => { chosen = from + 11; show(); } : null },
@@ -196,10 +201,10 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const settle = () => { log(txt('lobby.createLobby.playRoad.settle', { a: getSave().enBolum, b: getSave().altin })); persist(); };
     fight = startFight({
       ...spare, title: () => txt('lobby.createLobby.playRoad.title', { act }), gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join, interlude: tales.interlude, hushed: tales.hushed, onEnter: tales.tune, bossOf: chief => bossName(getSave(), chief), wordsOf: (n, an) => bossLine(getSave(), n, an),
-      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = grand = false; if (first === firstOf(act) && life === 1) freshChance(s); return { plan: { ...withHazards(actPlan(act, s.enBolum, first)), dna: s.hikaye.dna }, kit: geared(), life }; },
+      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = grand = false; if (first === firstOf(act) && life === 1) freshChance(s); return { plan: { ...withHazards(actPlan(act, s.enBolum, first, perksOf(s).etki.altin)), dna: s.hikaye.dna }, kit: geared(), life }; },
       /* Bölüm, hikâye bayrakları ve Savaş DNA'sı tek yazmada kayda girer. */
       onRoom(w, n, iz) {
-        const s = getSave(), was = { ...s.hikaye }, won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
+        const s = getSave(), was = { ...s.hikaye }, won = roadGold(s, n), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
         earn(s, won); paid += won; if (n > s.enBolum && isGrand(n)) grand = true; recordRoom(s, w, n); clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal), iz); learned += pointsOf(s.enBolum) - points; dug += shardsOf(s.enBolum) - shards; settle();
         if (!was.ihanetGecildi && s.hikaye.ihanetGecildi) { still = true; news = txt('lobby.createLobby.playRoad.onRoom'); }
         else if (!was.ilkYuzlesmeGecildi && s.hikaye.ilkYuzlesmeGecildi) news = txt('lobby.createLobby.playRoad.onRoom.2');
@@ -263,6 +268,6 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     /* Sığınakta konuşma balonu; menü açık değilse false */
     say(lines) { if (!view?.say) return false; view.say(lines); return true; },
     busy: tales.active, quiet: () => tales.active() || !!fight?.quiet(), profile: at => profile.open(at), market: market.open,
-    stop() { window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
+    stop() { onEarn(null); window.removeEventListener('keydown', onKey); tales.stop(); fight?.stop(); shut(); fight = null; }
   };
 }

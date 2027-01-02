@@ -6,7 +6,7 @@
 import { HERO } from './tuning.js';
 import { ACT, CURVES } from './road.js';
 import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { GOLD_CAP } from './unlock.js';
 import { locale, percent, txt } from './i18n.js';
@@ -27,15 +27,15 @@ export const EMBER = Object.freeze({
 export const TIERS = 3, GATE = CURVES.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
 export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 10, 20]) });
-const pct = n => percent((Math.round(n * 1000) / 10).toLocaleString(locale())), sn = n => n.toLocaleString(locale()), cut = n => txt('embers.cut', { a: pct(n) });
-/* ne(k): k. kademenin cümlesi (0–2) */
-const rule = (id, ne) => Object.freeze({ id, get ad() { return txt(`embers.${id}.ad`); }, ne });
+const pct = n => percent((Math.round(n * 1000) / 10).toLocaleString(locale())), sn = n => n.toLocaleString(locale()), cut = n => txt('embers.cut', { a: pct(n) }), power = n => txt('embers.guc', { a: pct(n) });
+/* ne(k): k. kademenin kısa etkisi (0–2) • tam(k): kuralın kendisi */
+const rule = (id, ne, tam) => Object.freeze({ id, get ad() { return txt(`embers.${id}.ad`); }, ne, tam });
 export const EMBERS = Object.freeze({
-  namlu: Object.freeze([rule('infaz', k => txt('embers.namlu.0.2', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) })), rule('yanki', k => txt('embers.namlu.1.2', { a: pct(EMBER.yanki.share[k]) }))]),
-  agiz: Object.freeze([rule('kivilcimli', k => txt('embers.agiz.0.2', { a: pct(EMBER.kivilcimli.ult[k]) })), rule('sicrama', k => txt('embers.agiz.1.2', { a: cut(EMBER.sicrama.dmg[k]) }))]),
-  kabza: Object.freeze([rule('akis', k => txt('embers.kabza.0.2', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) })), rule('soluk', k => txt('embers.kabza.1.2', { a: sn(EMBER.soluk.dash[k]) }))]),
-  balcak: Object.freeze([rule('deprem', k => txt('embers.balcak.0.2', { a: cut(EMBER.deprem.dmg[k]) })), rule('ezici', k => txt('embers.balcak.1.2', { a: pct(EMBER.ezici.share[k]) }))]),
-  zirh: Object.freeze([rule('sonkoz', k => txt('embers.zirh.0.2', { a: pct(EMBER.sonkoz.guard[k]) })), rule('kulkabuk', k => txt('embers.zirh.1.2', { a: cut(EMBER.kulkabuk.dmg[k]) }))])
+  namlu: Object.freeze([rule('infaz', k => txt('embers.namlu.0.ne', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) }), k => txt('embers.namlu.0.tam', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) })), rule('yanki', k => txt('embers.namlu.1.ne', { a: pct(EMBER.yanki.share[k]) }), k => txt('embers.namlu.1.tam', { a: pct(EMBER.yanki.share[k]) }))]),
+  agiz: Object.freeze([rule('kivilcimli', k => txt('embers.agiz.0.ne', { a: pct(EMBER.kivilcimli.ult[k]) }), k => txt('embers.agiz.0.tam', { a: pct(EMBER.kivilcimli.ult[k]) })), rule('sicrama', k => txt('embers.agiz.1.ne', { a: power(EMBER.sicrama.dmg[k]) }), k => txt('embers.agiz.1.tam', { a: cut(EMBER.sicrama.dmg[k]) }))]),
+  kabza: Object.freeze([rule('akis', k => txt('embers.kabza.0.ne', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) }), k => txt('embers.kabza.0.tam', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) })), rule('soluk', k => txt('embers.kabza.1.ne', { a: sn(EMBER.soluk.dash[k]) }), k => txt('embers.kabza.1.tam', { a: sn(EMBER.soluk.dash[k]) }))]),
+  balcak: Object.freeze([rule('deprem', k => txt('embers.balcak.0.ne', { a: power(EMBER.deprem.dmg[k]) }), k => txt('embers.balcak.0.tam', { a: cut(EMBER.deprem.dmg[k]) })), rule('ezici', k => txt('embers.balcak.1.ne', { a: pct(EMBER.ezici.share[k]) }), k => txt('embers.balcak.1.tam', { a: pct(EMBER.ezici.share[k]) }))]),
+  zirh: Object.freeze([rule('sonkoz', k => txt('embers.zirh.0.ne', { a: pct(EMBER.sonkoz.guard[k]) }), k => txt('embers.zirh.0.tam', { a: pct(EMBER.sonkoz.guard[k]) })), rule('kulkabuk', k => txt('embers.zirh.1.ne', { a: power(EMBER.kulkabuk.dmg[k]) }), k => txt('embers.zirh.1.tam', { a: cut(EMBER.kulkabuk.dmg[k]) }))])
 });
 export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
 
@@ -96,13 +96,13 @@ const HOOKS = {
     if (e) { flare(w, 'sicrama', n.x, n.y, { to: [e.x, e.y] }); burn(w, e, dmg * (list[0] ? 1 : c.alone), 6, 0, n); }
   } }),
   akis: k => ({ kusursuz(w) { w.hero.surge = EMBER.akis.time[k]; flare(w, 'akis', w.hero.x, w.hero.y); } }),
-  soluk(k) { let last = -1; return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, n.step) || last === h.strike) return; last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k] * h.kit.pay.bitis); } }; },
-  deprem(k) {
-    let at = -9; const c = EMBER.deprem;
-    return { sersem(w, n) { if (w.time - at < c.rest) return; at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.base.dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
+  soluk(k, w) { const m = recall(w, 'soluk', { last: -1 }); return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, n.step) || m.last === h.strike) return; m.last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k] * h.kit.pay.bitis); } }; },
+  deprem(k, w) {
+    const m = recall(w, 'deprem', { at: -9 }), c = EMBER.deprem;
+    return { sersem(w, n) { if (w.time - m.at < c.rest) return; m.at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.base.dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
   },
   ezici: k => ({ isabet(w, n) { if (swung(n) && n.foe.state === 'stagger') burn(w, n.foe, n.dmg * EMBER.ezici.share[k], 0, 0, w.hero); } }),
   sonkoz: k => ({ olum(w) { const h = w.hero, c = EMBER.sonkoz; if (h.hp > 0 && h.hp < h.hpMax * c.at && guardUp(w, c.guard[k]) > 0) flare(w, 'sonkoz', h.x, h.y); } }),
   kulkabuk: k => ({ yara(w) { const h = w.hero, c = EMBER.kulkabuk; if (h.hp <= 0) return; flare(w, 'kulkabuk', h.x, h.y, { r: c.r }); for (const e of near(w, h.x, h.y, c.r)) burn(w, e, c.dmg[k] * h.kit.base.dmg, c.poise, c.push, h); } })
 };
-export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1)); }
+export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1, w)); }

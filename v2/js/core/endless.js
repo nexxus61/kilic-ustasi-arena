@@ -12,6 +12,7 @@ import { hazardOf } from './hazards.js';
 import { getEndlessEndingProfile } from './endless-ending.js';
 import { getVisibleProgressionCap } from './story.js';
 import { POWER_IDS, costOf, effectOf, freshPower, voidKit } from './void.js';
+import { cleanMoment } from './moment.js';
 import { txt } from './i18n.js';
 
 const own = o => Object.freeze(o);
@@ -62,33 +63,33 @@ export function endlessRoom(n, ending = getEndlessEndingProfile()) {
     hazards: { ids: n >= CIRCLE.iki ? [hazardOf(cag), hazardOf(secondAge(n))] : [hazardOf(cag)], pace: Math.min(tehlike[1], 1 + tehlike[0] * n) * carpan.tehlike, force: Math.min(tehlike[3], 1 + tehlike[2] * n) }
   };
 }
-/* Koşunun savaş planı. kit: gear.js'in çıplak takımı • guc: canlı seviyeler (kaydın kendi nesnesi). Oda numarası dalganın numarasıdır, sonraki dalga sırası gelince kurulur. */
+/* Koşunun savaş planı. an: dalganın yarıda kalan anı (moment.js), yoksa dalga baştan başlar • kit: gear.js'in çıplak takımı • guc: canlı seviyeler (kaydın kendi nesnesi). Oda numarası dalganın numarasıdır, sonraki dalga sırası gelince kurulur. */
 export function endlessSetup(save, kit) {
   const run = save.sonsuz.kosu, ending = getEndlessEndingProfile(save.hikaye.finalSecimi), at = run.dalga + 1, extra = ending.carpan.guc;
-  return { plan: { act: 0, cag: ageOfWave(at), rooms: [endlessRoom(at, ending)], heal: CIRCLE.heal, dna: null, more: i => endlessRoom(at + i, ending), sonsuz: { kit, guc: run.guc, extra, ending } }, kit: voidKit(kit, run.guc, extra), life: run.can };
+  return { an: run.an || null, plan: { act: 0, cag: ageOfWave(at), rooms: [endlessRoom(at, ending)], heal: CIRCLE.heal, dna: null, more: i => endlessRoom(at + i, ending), sonsuz: { kit, guc: run.guc, extra, ending } }, kit: voidKit(kit, run.guc, extra), life: run.can };
 }
 
 /* ==================== KAYIT ==================== */
-/* kosu: süren koşu { dalga: geçilen son dalga, guc, oz, kul, can } • tas: Mühür Taşı, koşunun çakıldığı andaki tam kopyası; en çok bir tanedir
+/* kosu: süren koşu { dalga: geçilen son dalga, guc, oz, kul, can, an: sıradaki dalganın yarıda kalan anı veya null } • tas: Mühür Taşı, koşunun çakıldığı andaki tam kopyası; en çok bir tanedir
  * oz: Hiçlik Özü • kul: Kül Mührü. Rekorlar ölümden ve sıfırlamadan etkilenmez. */
 export const freshEndless = () => ({ kosu: null, tas: null, sonsuzEnYuksekDalga: 0, sonsuzBoss: 0, muhurTasiCakmadanEnYuksekDalga: 0 });
-const freshRun = () => ({ dalga: 0, guc: freshPower(), oz: 0, kul: 0, can: 1 });
+const freshRun = () => ({ dalga: 0, guc: freshPower(), oz: 0, kul: 0, can: 1, an: null });
 export const endlessOpen = save => getVisibleProgressionCap(save).sonsuz;
 const copyOf = r => ({ dalga: r.dalga, guc: { ...r.guc }, oz: r.oz, kul: r.kul });
 /* Koşuyu açar: süren varsa o, yoksa taştaki an, o da yoksa sıfırdan. */
-export function openRun(save) { const s = save.sonsuz; return s.kosu ||= s.tas ? { ...copyOf(s.tas), can: 1 } : freshRun(); }
+export function openRun(save) { const s = save.sonsuz; return s.kosu ||= s.tas ? { ...copyOf(s.tas), can: 1, an: null } : freshRun(); }
 export const ozOf = (n, guc, ending = getEndlessEndingProfile()) => Math.floor(bounded(CIRCLE.oz[0] * rise(CIRCLE.oz[1], n - 1) * effectOf(guc).oz * (isThreshold(n) ? CIRCLE.ozEsik : 1) * ending.carpan.oz));
 export const sealsOf = n => (isThreshold(n) ? (endlessChief(n).yanki ? 2 : 1) : 0);
 /* Dalga geçildi. life: sıradakine girerken canın payı. Dönen: kazanılanlar */
 export function clearWave(save, n, life = 1) {
   const s = save.sonsuz, run = openRun(save); if (n !== run.dalga + 1) return { oz: 0, kul: 0, rekor: false };
   const oz = ozOf(n, run.guc, getEndlessEndingProfile(save.hikaye.finalSecimi)), kul = sealsOf(n), rekor = n > s.sonsuzEnYuksekDalga;
-  run.dalga = n; run.oz = bounded(run.oz + oz); run.kul += kul; run.can = isThreshold(n) ? 1 : Math.max(0.01, Math.min(1, life)); // Eşik dinlendirir
+  run.dalga = n; run.an = null; run.oz = bounded(run.oz + oz); run.kul += kul; run.can = isThreshold(n) ? 1 : Math.max(0.01, Math.min(1, life)); // Eşik dinlendirir
   if (rekor) s.sonsuzEnYuksekDalga = n; if (kul) s.sonsuzBoss++; if (!s.tas) s.muhurTasiCakmadanEnYuksekDalga = Math.max(s.muhurTasiCakmadanEnYuksekDalga, n);
   return { oz, kul, rekor };
 }
-/* Dalgadan çıkıldı: aynı dalgaya, en çok girdiği canla dönülür. */
-export function leaveRun(save, life) { const run = save.sonsuz.kosu; if (run) run.can = Math.max(0.01, Math.min(1, life)); }
+/* Dalgadan çıkıldı. an: savaşın o anki kopyası; dönünce dalga oradan sürer. Kopya açılamazsa aynı dalgaya, en çok girdiği canla dönülür. */
+export function leaveRun(save, life, an = null) { const run = save.sonsuz.kosu; if (run) { run.can = Math.max(0.01, Math.min(1, life)); run.an = an?.dalga === run.dalga + 1 ? an : null; } }
 export function buyPower(save, id) {
   const run = save.sonsuz.kosu; if (!run || !POWER_IDS.includes(id)) return false; const price = costOf(id, run.guc[id]); if (run.oz < price) return false;
   run.oz -= price; run.guc[id]++; return true;
@@ -97,12 +98,12 @@ export function buyPower(save, id) {
 /* ==================== MÜHÜR TAŞI ==================== */
 /* İlk çakış bedavadır; taşı ileri almak Kül Mührü ister. */
 export const sealPrice = save => (save.sonsuz.tas ? CIRCLE.tasima[0] + Math.floor(save.sonsuz.kosu.dalga / CIRCLE.tasima[1]) : 0);
-/* '' çakılır • 'esik' Eşik Odası'nda değilsin • 'burada' taş zaten bu eşikte • 'kul' mühür yetmiyor */
-export function sealBlock(save) { const { kosu, tas } = save.sonsuz; return !kosu || !isThreshold(kosu.dalga) ? 'esik' : tas && tas.dalga >= kosu.dalga ? 'burada' : kosu.kul < sealPrice(save) ? 'kul' : ''; }
+/* Taş her dalgada çakılır; son geçilen dalganın sonunu saklar. '' çakılır • 'bos' daha hiç dalga geçilmedi • 'burada' taş zaten bu dalgada • 'kul' mühür yetmiyor */
+export function sealBlock(save) { const { kosu, tas } = save.sonsuz; return !kosu?.dalga ? 'bos' : tas && tas.dalga >= kosu.dalga ? 'burada' : kosu.kul < sealPrice(save) ? 'kul' : ''; }
 /* Bedel önce düşer: taş, ödenmiş hâli saklar, geri dönünce mühür geri kazanılmaz. */
 export function sealStone(save) { if (sealBlock(save)) return false; const s = save.sonsuz; s.kosu.kul -= sealPrice(save); s.tas = copyOf(s.kosu); return true; }
 /* Ölüm. Taş varsa o anın birebir kopyasına döner, yoksa koşu biter: sıradaki 1. dalgadan ve sıfır güçle başlar. Dönen: { tas, dalga } */
-export function fallRun(save) { const s = save.sonsuz; s.kosu = s.tas ? { ...copyOf(s.tas), can: 1 } : null; return { tas: !!s.tas, dalga: s.tas?.dalga || 0 }; }
+export function fallRun(save) { const s = save.sonsuz; s.kosu = s.tas ? { ...copyOf(s.tas), can: 1, an: null } : null; return { tas: !!s.tas, dalga: s.tas?.dalga || 0 }; }
 /* Oyuncunun isteğiyle: taş kırılır, koşu temizlenir. Rekorlar kalır. */
 export function breakStone(save) { const s = save.sonsuz; if (!s.tas && !s.kosu) return false; s.tas = s.kosu = null; return true; }
 
@@ -112,6 +113,6 @@ function cleanRun(raw) { return isObject(raw) ? { dalga: whole(raw.dalga, WAVE),
 export function cleanEndless(save, raw) {
   const s = save.sonsuz = freshEndless(); if (!isObject(raw) || !endlessOpen(save)) return;
   for (const k of ['sonsuzEnYuksekDalga', 'sonsuzBoss', 'muhurTasiCakmadanEnYuksekDalga']) s[k] = whole(raw[k], WAVE);
-  const tas = cleanRun(raw.tas), kosu = cleanRun(raw.kosu); if (tas && isThreshold(tas.dalga)) s.tas = tas;
-  if (kosu && kosu.dalga >= (s.tas?.dalga || 0)) s.kosu = { ...kosu, can: raw.kosu.can > 0 ? Math.min(1, raw.kosu.can) : 1 };
+  const tas = cleanRun(raw.tas), kosu = cleanRun(raw.kosu); if (tas?.dalga) s.tas = tas;
+  if (kosu && kosu.dalga >= (s.tas?.dalga || 0)) s.kosu = { ...kosu, can: raw.kosu.can > 0 ? Math.min(1, raw.kosu.can) : 1, an: cleanMoment(raw.kosu.an ?? null, kosu.dalga + 1) };
 }

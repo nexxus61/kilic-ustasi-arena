@@ -6,9 +6,10 @@ export const GRAND = 50; // her kaçıncı bölüm büyük bosstur
 export const isGrand = n => n > 0 && n % GRAND === 0;
 /* zafer, yenilgi: yolun odaları • seri, enSeri: üst üste zafer • lekesiz: darbesiz zafer • buyuk, buyukLekesiz: kesilen büyük boss ve darbesizleri • bitirici: tamamlanan zincir
  * kacis: kusursuz kaçış • siyrilma: hasarsız atlatılan arena tehlikesi • pasif: tek savaşta en çok işleyen pasif • ayna: kazanılan düello • sure: savaşta geçen saniye
- * acik: kazanılan başarımlar • cerceve: profilin çerçevesi */
+ * acik: kazanılan başarımlar • cerceve: profilin çerçevesi • rozet: profil kartında öne çıkan dört başarım, boş yuva '' (feats.js → setBadge) */
 const COUNTERS = Object.freeze(['zafer', 'yenilgi', 'seri', 'enSeri', 'lekesiz', 'buyuk', 'buyukLekesiz', 'bitirici', 'kacis', 'siyrilma', 'pasif', 'ayna', 'sure']);
-export const freshRecord = () => ({ ...Object.fromEntries(COUNTERS.map(k => [k, 0])), acik: [], cerceve: 'sade' });
+export const BADGES = 4;
+export const freshRecord = () => ({ ...Object.fromEntries(COUNTERS.map(k => [k, 0])), acik: [], cerceve: 'sade', rozet: Array(BADGES).fill('') });
 const MOST = 1e9;
 
 /* Bu odada (iz: dna.js → freshTrace) ne kadar artmış */

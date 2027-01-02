@@ -1,29 +1,30 @@
 /* ============================================================================
- * goods.js — Mağaza'nın dört rafı, profil çerçeveleri ve Online kapısının kilidi. Satış ve sunucu yoktur: hepsi yalnızca görünür, hiçbiri kayda yazmaz.
- * Raftaki hiçbir şey güç, hasar, can, altın veya seviye vermez; yeni ürün de vermeyecek (tests/v2.magaza.test.mjs).
+ * goods.js — Mağaza'nın dört rafı, ürünlerin sahipliği, profil çerçeveleri ve Online kapısının kilidi. Satış ve sunucu yoktur: raf yalnızca gösterir.
+ * Vitrin'in premium parçaları küçük bir bonus taşır; sayısı burada değil core/showcase.js'tedir ve tavanlıdır. Geri kalan her ürün yalnızca görünüş veya kolaylıktır.
  * ==========================================================================*/
 import { txt } from './i18n.js';
 export const STORE_OPEN = false; // ödeme kurulmadan true yapılmaz
 export const SOON = () => txt('goods.SOON'), CLOSED = () => txt('goods.CLOSED');
 
-/* dene: Canlı Önizle'nin sığınağa ve profile giydirdiği. iz, parilti: styles.js • giysi: garb.js • kilic: blades.js • tema: THEMES • cerceve: FRAMES • vurus: son vuruşun ışığı • unvan: yazı • yuva: dizilim örneği */
+/* dene: Canlı Önizle'nin sığınağa ve profile giydirdiği. giysi: garb.js • kilic: blades.js • tema: THEMES • cerceve: FRAMES • vurus: son vuruşun ışığı • iz, parilti, amblem, unvan: Vitrin'in parçası (showcase.js) • yuva: dizilim örneği */
 const item = (id, ico, dene = null, { icinde = 0, ...more } = {}) => Object.freeze({
   id, ico, dene: dene && Object.freeze(dene), ...more, get ad() { return txt(`goods.${id}.ad`); }, get alt() { return txt(`goods.${id}.alt`); }, get ne() { return txt(`goods.${id}.ne`); },
   get icinde() { return Array.from({ length: icinde }, (_, i) => txt(`goods.${id}.icinde.${i}`, { unvan: TITLE_47() })); }
 });
-export const TITLE_47 = () => txt('goods.TITLE_47');
+const TITLE_47 = () => txt('goods.TITLE_47');
+/* Vitrin'in premium parçası: ürünün kimliği rafın ve parçanın adından kurulur, adını Vitrin de buradan okur. */
+const piece = (kind, id, ico) => item(`${kind}-${id}`, ico, { [kind]: id });
 export const SHOP = Object.freeze([
   Object.freeze({ id: 'konfor', get ad() { return txt('goods.0.ad'); }, get ne() { return txt('goods.0.ne'); }, liste: Object.freeze([
     item('reklamsiz', 'reklamsiz'),
-    item('kurucu47', 'kurucu', { iz: 'tutulma', cerceve: 'tutulma', tema: 'kanliay', get unvan() { return TITLE_47(); } }, { one: true, icinde: 5 }),
+    item('kurucu47', 'kurucu', { iz: 'tutulma', cerceve: 'tutulma', tema: 'kanliay', unvan: 'tanik47' }, { one: true, icinde: 5 }),
     item('dizilim', 'vitrin', { yuva: 3 })
   ]) }),
   Object.freeze({ id: 'izler', get ad() { return txt('goods.1.ad'); }, get ne() { return txt('goods.1.ne'); }, liste: Object.freeze([
-    item('iz-tutulma', 'agiz', { iz: 'tutulma' }),
-    item('iz-koryagmuru', 'agiz', { iz: 'koryagmuru', parilti: 'kor' }),
-    item('iz-kanliay', 'agiz', { iz: 'kanliay' }),
-    item('iz-kintsugi', 'agiz', { iz: 'kintsugi', parilti: 'kintsugi' }),
-    item('iz-hiclik', 'agiz', { iz: 'hiclik', parilti: 'hiclik' })
+    piece('iz', 'koryagmuru', 'agiz'), piece('iz', 'kintsugi', 'agiz'), piece('iz', 'hiclik', 'agiz'),
+    piece('parilti', 'supernova', 'oz'), piece('parilti', 'ejder', 'oz'), piece('parilti', 'gokkirigi', 'oz'),
+    piece('amblem', 'anka', 'vitrin'), piece('amblem', 'tac', 'vitrin'), piece('amblem', 'goz', 'vitrin'),
+    piece('unvan', 'efsane', 'unvan'), piece('unvan', 'efendi', 'unvan'), piece('unvan', 'varis', 'unvan')
   ]) }),
   Object.freeze({ id: 'zirhlar', get ad() { return txt('goods.2.ad'); }, get ne() { return txt('goods.2.ne'); }, liste: Object.freeze([
     item('set-kul', 'kostum', { giysi: 'kulGocebesi' }),
@@ -43,6 +44,15 @@ export const SHOP = Object.freeze([
 ]);
 export const GOODS = Object.freeze(SHOP.flatMap(s => s.liste));
 
+/* ==================== SAHİPLİK ==================== */
+/* Alınan ürünlerin kimlikleri: kayıttaki "magaza" listesi. Satış kapalıyken boştur. Ödeme kurulunca yapılacak tek iş, doğrulanan satın almadan sonra giveGood çağırmaktır:
+ * Vitrin, Kostümler, çerçeveler ve reklamlar sahipliği zaten buradan sorar. Paketin içindekiler ayrıca yazılmaz. */
+const INSIDE = Object.freeze({ kurucu47: Object.freeze(['reklamsiz', 'iz-tutulma', 'unvan-tanik47', 'tema-kanliay']) });
+export const freshGoods = () => [];
+export const ownsGood = (save, id) => save.magaza.some(x => x === id || INSIDE[x]?.includes(id));
+export const cleanGoods = list => (Array.isArray(list) ? GOODS.filter(x => list.includes(x.id)).map(x => x.id) : []);
+export function giveGood(save, id) { if (!GOODS.some(x => x.id === id) || save.magaza.includes(id)) return false; save.magaza = cleanGoods([...save.magaza, id]); return true; }
+
 /* Sığınak temaları: rengi ve havası refuge.js'ten geçer, yerleşim değişmez. */
 export const THEMES = Object.freeze({
   yagmur: Object.freeze({ ad: 'yagmur', duvar: '#33405a', zemin: '#242d40', isik: '150,184,226', hava: 'yagmur' }),
@@ -51,12 +61,12 @@ export const THEMES = Object.freeze({
 });
 
 /* ==================== PROFİL ÇERÇEVESİ ==================== */
-/* magaza: Mağaza açılınca gelecek; kurucu: Kurucu hesabın. İkisi de değilse herkesindir. */
+/* magaza: o ürünü alanın; kurucu: Kurucu hesabın. İkisi de değilse herkesindir. */
 export const FRAMES = Object.freeze({
-  sade: Object.freeze({ get ad() { return txt('goods.sade.ad'); } }), tutulma: Object.freeze({ get ad() { return txt('goods.tutulma.ad'); }, kurucu: true }), kor: Object.freeze({ get ad() { return txt('goods.kor.ad'); }, magaza: true }), buz: Object.freeze({ get ad() { return txt('goods.buz.ad'); }, magaza: true }), kintsugi: Object.freeze({ get ad() { return txt('goods.kintsugi.ad'); }, magaza: true })
+  sade: Object.freeze({ get ad() { return txt('goods.sade.ad'); } }), tutulma: Object.freeze({ get ad() { return txt('goods.tutulma.ad'); }, kurucu: true, magaza: 'kurucu47' }), kor: Object.freeze({ get ad() { return txt('goods.kor.ad'); }, magaza: 'cerceve-kor' }), buz: Object.freeze({ get ad() { return txt('goods.buz.ad'); }, magaza: 'cerceve-buz' }), kintsugi: Object.freeze({ get ad() { return txt('goods.kintsugi.ad'); }, magaza: 'cerceve-kintsugi' })
 });
 export const isFrame = id => typeof id === 'string' && Object.hasOwn(FRAMES, id);
-export const frameOwned = (save, id) => isFrame(id) && !FRAMES[id].magaza && (!FRAMES[id].kurucu || save.kurucu);
+export const frameOwned = (save, id) => { if (!isFrame(id)) return false; const { kurucu, magaza } = FRAMES[id]; return !kurucu && !magaza || !!kurucu && save.kurucu || !!magaza && ownsGood(save, magaza); };
 export const frameOf = save => (frameOwned(save, save.sicil.cerceve) ? save.sicil.cerceve : 'sade');
 export function setFrame(save, id) { if (!frameOwned(save, id)) return false; save.sicil.cerceve = id; return true; }
 

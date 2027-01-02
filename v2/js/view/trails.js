@@ -23,7 +23,7 @@ const MIRROR = ink('255,255,255', FOE, '120,84,214');
 
 /* ==================== HİLAL ==================== */
 /* Uçları incelen hilal: dış kenarı tam R'dedir, kalınlığı başa yakın en çoktur. Köşe sayısı yayın boyuna uyar. */
-function moon(g, x, y, R, thick, from, to) {
+export function moon(g, x, y, R, thick, from, to) {
   const n = Math.max(8, Math.ceil(Math.abs(to - from) * 9)); g.beginPath(); g.arc(x, y, R, from, to, to < from);
   for (let i = n - 1; i > 0; i--) { const u = i / n, a = mix(from, to, u), r = R - thick * Math.sin(u * Math.PI) ** 0.75 * (0.3 + 0.7 * u); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath();
 }
@@ -31,7 +31,7 @@ const arc = (g, x, y, r, from, to, w) => { g.lineWidth = w; g.beginPath(); g.arc
 /* Dört uçlu parıltı: kılıcın ucunda ve isabette. */
 export function glint(g, x, y, r, turn = 0) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = turn + i * TAU / 8, d = i % 2 ? r * 0.16 : i % 4 ? r * 0.62 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); }
 /* İzin iç kenarından yalayan alev dilleri; savuruşun gerisine doğru kıvrılırlar. */
-function tongues(g, x, y, R, from, to, n, clock) {
+export function tongues(g, x, y, R, from, to, n, clock) {
   const lag = to > from ? -1 : 1, span = Math.abs(to - from), w = Math.min(0.24, span / n * 0.8); g.beginPath();
   for (let i = 0; i < n; i++) {
     const u = (i + 0.7) / n, a = mix(from, to, u), long = R * (0.13 + 0.09 * Math.sin(clock * 26 + i * 2.3)) * (0.45 + u * 0.8), r = R * 0.9, low = r - long * 0.4, end = r - long * 1.7, q = a + lag * (0.16 + long / R * 0.9);
@@ -69,6 +69,21 @@ export const turnOf = (step, aim) => (step === 1 ? -1 : 1) * (Math.cos(aim) < -0
 /* Savuruşun ne kadarı kesildi: kılıç ve izi aynı eğriyi izler. */
 export const sweepOf = k => 1 - (1 - clamp(k, 0, 1)) ** 1.6;
 export const stabs = (kit, step) => kit.kahraman === 'sera' && step === 2; // Sera'nın üçüncüsü ileri uzanan bir saplamadır; kestiği yay aynıdır
+/* Süren kesiğin yeri: izin süsü (lustre.js) buradan okur. after: kesikten sonra kaç saniye daha görünür. Tek nesne yeniden kullanılır.
+ * from, to: kesilmiş yay • R: dış kenar • near: tanelerin başladığı pay • gone: kesikten sonra geçen pay (0–1) */
+const CUT = { on: false, from: 0, to: 0, R: 0, near: 0, gone: 0, fade: 0 };
+export function cutOf(h, after) {
+  const { kit } = h; CUT.on = false;
+  if (h.act === 'swing') {
+    const cut = kit.swing[h.step], live = cut.windup + cut.active; if (h.t < cut.windup || h.t > live + after) return CUT;
+    const k = Math.min(1, (h.t - cut.windup) / cut.active), side = turnOf(h.step, h.aim), stab = cut.thrust || stabs(kit, h.step), arc = stab ? 0.34 : cut.arc;
+    CUT.from = h.aim + side * arc / 2; CUT.to = CUT.from - side * arc * sweepOf(k); CUT.R = cut.reach * (stab ? ease(k) : 1); CUT.near = stab ? 0.22 : 0.58; CUT.gone = Math.max(0, (h.t - live) / after);
+  } else {
+    const s = kit.spin, k = (h.t - s.windup) / s.active; if (k < 0 || k > 1.6) return CUT; const n = s.tur || 1, i = Math.min(n - 1, Math.floor(k * n)), part = Math.min(1, k * n - i);
+    CUT.to = h.face + 2.3 - TAU * 1.3 * part; CUT.from = h.face + 2.3 - TAU * 1.3 * Math.max(0, part - 0.72); CUT.R = s.reach; CUT.near = 0.6; CUT.gone = Math.max(0, (k - 1) / 0.6);
+  }
+  CUT.fade = 1 - CUT.gone; CUT.on = true; return CUT;
+}
 export function drawSlash(g, h, x, y, clock = 0) {
   const { kit } = h, own = trailOf(kit), style = kit.kahraman === 'sera' ? 'ay' : 'kor';
   if (h.act === 'swing') {

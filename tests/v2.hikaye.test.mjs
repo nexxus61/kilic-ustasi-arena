@@ -130,7 +130,7 @@ test('uçtan uca: 1000 bölüm ve dört finalin her biri kayıtta gidip gelir', 
 test('final: yalnızca 1000 geçilince, bir kez seçilir; dört unvan Vitrin rafındadır, giysilerin kimliği Kostümler ile çakışmaz', () => {
   const s = at(999, { kitap: 2 }); assert.equal(chooseEnding(s, 'affet'), false); s.enBolum = THRONE; assert.equal(chooseEnding(s, 'yok'), false); assert.ok(chooseEnding(s, 'affet')); assert.equal(chooseEnding(s, 'infaz'), false); assert.equal(s.hikaye.finalSecimi, 'affet');
   assert.deepEqual(Object.keys(ENDINGS), ['affet', 'infaz', 'muhurle', 'reddet']); const ids = Object.values(ENDINGS).flatMap(e => [e.odul.unvan[0], e.odul.giysi[0]]); assert.equal(new Set(ids).size, 8);
-  for (const [final, { odul: { unvan: [id, ad], giysi: [suit] } }] of Object.entries(ENDINGS)) { assert.deepEqual(SHELVES.unvan.liste[id], { ad, final }); assert.ok(!Object.hasOwn(COSTUMES, suit), suit); }
+  for (const [final, { odul: { unvan: [id, ad], giysi: [suit] } }] of Object.entries(ENDINGS)) { const row = SHELVES.unvan.liste[id]; assert.deepEqual([row.ad, row.final], [ad, final]); assert.deepEqual(row.bonus, SHELVES.unvan.liste[ENDINGS.affet.odul.unvan[0]].bonus, 'karar güç kararı değildir'); assert.ok(!Object.hasOwn(COSTUMES, suit), suit); }
 });
 test('önizleme: istenen bölümün sahnesi bekler, öncekiler görülmüştür; gerçek kayıt bayt bayt aynı kalır', () => {
   const s = at(34), was = JSON.stringify(s);
@@ -190,9 +190,9 @@ test('Yemin: üç ultinin her birine giyilir; gölge yalnızca Birinci Kitap\'ta
     for (const x of [one, two]) { assert.equal(x.ulti, ulti); assert.equal(x.alt, ULTIS[ulti].ad); assert.ok(Object.values(x).flat().every(v => typeof v === 'string'), 'sayı yok'); } assert.notEqual(one.ad, two.ad); assert.notDeepEqual(one.renk, two.renk);
   }
 });
-test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, başarım, profil, ikinci şans, Mağaza provası, Sonsuz Çember, görünen tavanı soran sayfalar, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
+test('hikâyeyi yalnızca yol, bosslar, kayıt, takım, Vitrin, kozmetik kostüm, başarım, profil, ikinci şans, Mağaza provası, Sonsuz Çember, görünen tavanı soran sayfalar, Sahne Yönetmeni ve Motor Odası okur; savaş döngüsü, çizim ve ekran okumaz', () => {
   const walk = d => readdirSync(new URL(d, v2), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`]));
-  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/ads.js', 'js/core/bosses.js', 'js/core/endless-ending.js', 'js/core/endless.js', 'js/core/feats.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/profile.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/duel-room.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/market.js', 'js/refuge.js', 'js/scenes.js', 'js/showroom.js']);
+  const users = walk('js/').filter(f => !f.startsWith('js/atlas/') && /from '[^']*(story|fighter-kits)\.js'|data\/story/.test(read(f)) && !f.endsWith('core/story.js')); assert.deepEqual(users.sort(), ['js/atlas-admin.js', 'js/atlas-room.js', 'js/atlas-show.js', 'js/atlas-story.js', 'js/core/ads.js', 'js/core/bosses.js', 'js/core/endless-ending.js', 'js/core/endless.js', 'js/core/feats.js', 'js/core/fighter-kits.js', 'js/core/gear.js', 'js/core/lover.js', 'js/core/outfits.js', 'js/core/profile.js', 'js/core/road.js', 'js/core/save.js', 'js/core/showcase.js', 'js/core/testbed.js', 'js/director.js', 'js/duel-room.js', 'js/lines.js', 'js/lobby.js', 'js/lore.js', 'js/main.js', 'js/market.js', 'js/refuge.js', 'js/scenes.js', 'js/wardrobe.js']);
 });
 
 /* ==================== METİN VE MÜZİK ==================== */

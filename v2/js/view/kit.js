@@ -26,7 +26,7 @@ export function duskOf(pal) {
 
 /* ==================== YOLLAR ==================== */
 const paths = new Map();
-const pathOf = d => { let p = paths.get(d); if (!p) paths.set(d, p = new Path2D(d)); return p; };
+export const pathOf = d => { let p = paths.get(d); if (!p) paths.set(d, p = new Path2D(d)); return p; };
 /* SVG yol metniyle dolgu ve dış çizgi. line null ise çizgi yoktur. */
 export function ink(c, d, fill, line = EDGE, w = 1.7) {
   const p = pathOf(d);

@@ -21,7 +21,7 @@ const app = new Node('main'), make = tag => new Node(tag);
 Object.assign(globalThis, {
   window: globalThis,
   document: { getElementById: () => app, createElement: make, createElementNS: (_, tag) => make(tag), activeElement: null, addEventListener() {}, removeEventListener() {}, hidden: false, body: new Node('body'), documentElement: new Node('html') },
-  scrollTo() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1, innerWidth: 390, innerHeight: 844, addEventListener() {}, removeEventListener() {},
+  alert() {}, scrollTo() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), devicePixelRatio: 1, innerWidth: 390, innerHeight: 844, addEventListener() {}, removeEventListener() {},
   ResizeObserver: class { observe() {} disconnect() {} }, Path2D: class { addPath() {} }
 });
 
@@ -62,10 +62,38 @@ for (const page of ['openRunes', 'openBoons']) for (const [name, make] of Object
     for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 5, `${i}. düğmeden sonra sayfa boş`); }
   });
 }
+/* Her ekranda tek ana iş öne çıkar: altın düğme bir tanedir, basılabilir; sırada iş yoksa savaş düğmesidir. */
+const golden = () => app.all('button').filter(b => /(^| )primary( |$)/.test(b.className));
+for (const [name, make] of Object.entries(SAVES)) test(`altın düğme tektir: "${name}"`, () => {
+  const only = where => { const g = golden(); assert.equal(g.length, 1, `${where}: ${g.map(b => b.dataset.k)}`); assert.ok(!g[0].disabled, where); return g[0].dataset.k; };
+  const tour = (where, show) => { show(); only(where); const count = live().length; for (let i = 0; i < count; i++) { live()[i]?.onclick(); only(`${where}, ${i}. düğme`); } };
+  const bench = (save, page) => () => createWorkshop({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} })[page]();
+  const wise = Object.assign(make(), { enBolum: 560, kirik: 60 }); crossGate(wise);
+  for (const save of [make(), wise]) for (const page of ['openRunes', 'openBoons']) tour(page, () => open(page, save));
+  for (const save of [make(), wise]) { tour('Kostümler', () => closet(save).open()); tour('Demirci', bench(save, 'openForge')); tour('Ustalık', bench(save, 'openMastery')); }
+});
+test('kısa etki bir satıra sığar, kuralın tamamı ? düğmesinde durur: hiçbir açıklama kaybolmaz', async () => {
+  const { MASTERY } = await import('../v2/js/core/mastery.js'), { PARTS, WEIGHTS } = await import('../v2/js/core/forge.js'), { REACTIONS } = await import('../v2/js/core/runes.js'), { EMBERS } = await import('../v2/js/core/embers.js'), { WAKES } = await import('../v2/js/core/awaken.js');
+  const plain = [...Object.values(MASTERY).flatMap(b => b.kat.flat()), ...Object.values(PARTS).flatMap(p => p.damga), ...[REACTIONS, ELEMENTS, CHARMS, ULTIS, COSTUMES].flatMap(t => Object.values(t))].map(x => [x.ne, x.tam]);
+  for (const r of Object.values(EMBERS).flat()) for (const k of [0, 1, 2]) plain.push([r.ne(k), r.tam(k)]);
+  for (const [ne, tam] of plain) { assert.ok(ne.length <= 48, ne); assert.ok(tam.length >= 20 && /[.]$/.test(tam), tam); assert.ok(!/[.]$/.test(ne), ne); }
+  for (const w of Object.values(WAKES)) for (const r of Object.values(w.liste)) for (const k of [0, 1, 2]) assert.ok(r.ne(k, 'sera').length <= 76 && r.tam(k, 'sera').length > r.ne(k, 'sera').length - 20, r.ne(k, 'sera'));
+  /* ? düğmesinin penceresi: sahte sayfada uyarı penceresiyle aynı metni yazar */
+  const said = []; globalThis.alert = x => said.push(x); const ask = () => { const b = app.all('button').find(x => x.dataset.k === 'bilgi'); said.length = 0; b.onclick(); return said.join(''); }, s = Object.assign(SAVES['her şey takılı'](), { enBolum: 560 }); crossGate(s);
+  const bench = page => createWorkshop({ getSave: () => s, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} })[page]();
+  const tells = (page, list) => { const text = ask(); for (const x of list) assert.ok(text.includes(x), `${page}: ${x}`); };
+  bench('openMastery'); for (const b of ['vur', 'atil', 'don']) { live().find(x => x.dataset.k === `dal-${b}`).onclick(); tells('Ustalık', MASTERY[b].kat.flat().map(r => r.tam)); }
+  bench('openForge'); for (const [id, p] of Object.entries(PARTS)) { live().find(x => x.dataset.k === `parca-${id}`).onclick(); tells('Ocak', [p.ne, ...p.damga.map(d => d.tam), ...EMBERS[id].map(r => r.tam(0)), ...Object.values(WEIGHTS).map(w => w.tam || w.ne)]); }
+  open('openRunes', s); tells('Rünler', [...Object.values(ELEMENTS), ...Object.values(REACTIONS)].map(x => x.tam));
+  open('openBoons', s); const first = ask(); live().find(x => x.dataset.k === 'sekme-ulti').onclick(); const both = first + ask(); for (const x of [...Object.values(CHARMS), ...Object.values(ULTIS)]) assert.ok(both.includes(x.tam), x.tam);
+  closet(s).open(); tells('Kostümler', Object.values(COSTUMES).map(c => c.tam));
+});
 for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
   const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); const opens = Object.keys(COSTUMES).some(id => ['', 'kirik'].includes(costumeBlocked(save, id))); assert.equal(room.mark(save), kirik && opens ? '!' : '');
   for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); }
-  for (const id of Object.keys(COSTUMES)) for (const k of [`kostum-${id}`, 'tak']) live().find(b => b.dataset.k === k)?.onclick(); // kapalı olana dokununca düğmesi söner
+  const press = k => live().find(b => b.dataset.k === k)?.onclick(); press('raf-kozmetik'); const robes = live().map(b => b.dataset.k).filter(k => k?.startsWith('kostum-')); assert.equal(robes.length, 6); for (const k of robes) { press(k); press('tak'); assert.ok(!live().some(b => b.dataset.k === 'gorunum'), 'senin olmayan görünüş sabitlenmez'); } assert.equal(save.kostum.gorunum.giyili, '', 'kilitli kozmetik giyilmez');
+  press('raf-guc'); for (const id of Object.keys(COSTUMES)) for (const k of [`kostum-${id}`, 'tak']) press(k); // kapalı olana dokununca düğmesi söner
+  press('gorunum'); assert.equal(save.kostum.gorunum.sabit, save.kostum.seviye.sur ? 'sur' : ''); press('gorunum'); assert.equal(save.kostum.gorunum.sabit, '');
   assert.equal(save.kirik < kirik, kirik > 0 && opens); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
 });
 for (const [name, make] of Object.entries(SAVES)) for (const kurucu of [false, true]) test(`Vitrin: "${name}" kaydı${kurucu ? ', Kurucu' : ''}`, () => {
@@ -101,7 +129,7 @@ test('Demirci Büyük Kapı\'dan sonra Yasak Ocak olur; kırma ve kırılım dü
   const show = save => createWorkshop({ getSave: () => save, persist() {}, audio: { play() {} }, quality: { view: () => ({}), level: 'low' }, visit() {}, onward: () => ({ text: 'Savaş', run() {} }), onBack() {} }).openForge();
   const at = k => app.all('button').find(b => b.dataset.k === k), title = () => app.all('h1')[0].textContent, parts = ['namlu', 'agiz', 'kabza', 'balcak', 'zirh'];
   for (const n of [499, 500]) { show(saveAt(n, 99999)); assert.equal(title(), 'Demirci'); assert.ok(!at('kir-namlu')); }
-  const s = saveAt(550, 1e6, crossGate); show(s); assert.equal(title(), 'Yasak Ocak'); assert.ok(at('kirilim-infaz').disabled); assert.deepEqual(app.all('span').filter(n => /ember/.test(n.className)).length > 5, true);
+  const s = saveAt(550, 1e6, crossGate); show(s); assert.equal(title(), 'Yasak Ocak'); assert.ok(at('kirilim-infaz').disabled); assert.deepEqual(app.all('span').filter(n => /ember/.test(n.className)).length, 2, 'kese ve açık parçanın bedeli');
   at('kir-namlu').onclick(); assert.equal(s.kirilim.kademe.namlu, 1); at('kirilim-infaz').onclick(); assert.equal(s.kirilim.secim.namlu, 'infaz'); at('kirilim-yanki').onclick(); assert.equal(s.kirilim.secim.namlu, 'yanki');
-  for (const p of parts.slice(1)) { assert.ok(!at(`kir-${p}`).disabled); at(`kir-${p}`).onclick(); } assert.deepEqual(Object.values(s.kirilim.kademe), [1, 1, 1, 1, 1]); assert.ok(at('kir-zirh').disabled);
+  for (const p of parts.slice(1)) { assert.ok(!at(`kir-${p}`), 'kapalı parçanın kırılımı yazmaz'); at(`parca-${p}`).onclick(); assert.ok(!at(`kir-${p}`).disabled); at(`kir-${p}`).onclick(); } assert.deepEqual(Object.values(s.kirilim.kademe), [1, 1, 1, 1, 1]); assert.ok(at('kir-zirh').disabled);
 });

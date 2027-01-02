@@ -170,7 +170,7 @@ async function startShell(userId) {
   input.listen(window, () => !!lobby?.fight()?.active()); // menüde ve duraklatmada tuşlar sayfanındır
   bindLifecycle({
     onHide() { lobby?.fight()?.pause(); input.clear(); audio.suspend(); store.flush(); },
-    onLeave() { audio.suspend(); store.leave(); },
+    onLeave() { lobby?.fight()?.keep(); audio.suspend(); store.leave(); }, // önce savaşın ânı yazılır: yenilenen sayfa oradan sürer
     onShow() {
       if (!alive) return;
       if (!sameUser(storage, userId)) { reload(); return; } // bu sırada v1'de çıkış yapıldı

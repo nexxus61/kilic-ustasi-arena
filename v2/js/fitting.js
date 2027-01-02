@@ -13,6 +13,6 @@ export function wear(dene) { if (!keep || !dene) return; kept = { ...kept, ...de
 
 const pick = (from, keys) => Object.fromEntries(keys.filter(k => from[k]).map(k => [k, from[k]]));
 /* Sığınağın görünüşüne eklenen (refuge.js → refugeOf) */
-export const roomLook = (x = kept) => (x ? { ...pick(x, ['iz', 'parilti', 'giysi', 'kilic']), ...(x.tema && { fark: THEMES[x.tema] }) } : null);
+export const roomLook = (x = kept) => (x ? { ...pick(x, ['iz', 'parilti', 'amblem', 'giysi', 'kilic']), ...(x.tema && { fark: THEMES[x.tema] }) } : null);
 /* Savaşın takımına giden: yalnızca çizimin okuduğu alanlar */
-export const kitLook = (kit, x = kept) => (x ? { ...kit, ...pick(x, ['kilic']), style: { ...kit.style, ...pick(x, ['iz', 'parilti', 'giysi', 'vurus']) } } : kit);
+export const kitLook = (kit, x = kept) => (x ? { ...kit, ...pick(x, ['kilic']), style: { ...kit.style, ...pick(x, ['iz', 'parilti', 'amblem', 'unvan', 'giysi', 'vurus']) } } : kit);

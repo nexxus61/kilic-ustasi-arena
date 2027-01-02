@@ -57,6 +57,16 @@ export function page(name, title, onBack, ...children) {
   return slot;
 }
 
+/* Kesedeki para: basılınca nereden kazanıldığını açar. Ne açılacağını lobby.js bir kez bildirir (purse.js). para: altin | kirik | catlak | puan | oz | kul • node: sayının kendisi */
+let earning = null;
+export const onEarn = fn => { earning = fn; };
+export const stock = (para, node) => keyed(el('button', { type: 'button', className: 'stock', onclick: () => earning?.(para), title: txt('ui.stock') }, node, el('span', { className: 'more' }, icon('arti')), el('span', { className: 'sr', textContent: ` — ${txt('ui.stock')}` })), `kazan-${para}`);
+/* Gidilen sayfada basılacak düğmeyi ekrana getirir ve kısa süre parlatır. Basılamayan düğmede sayfa başında kalır. */
+export function beckon(k) { const b = [...app.querySelectorAll('[data-k]')].find(n => n.dataset.k === k); if (!b || b.disabled) return; b.scrollIntoView({ block: 'center' }); b.classList.add('beckon'); setTimeout(() => b.classList.remove('beckon'), 2200); }
+
+/* Başlığın sağı: paralar ve yanındakiler (? düğmesi). 'deep' sınıflı sayfada paralar dar ekranda başlığın altına iner. */
+export const corner = (slot, coins, ...rest) => slot.replaceChildren(el('div', { className: 'purse' }, ...coins.filter(Boolean)), ...rest);
+
 /* Başlığın altındaki ince fısıltı. Yeni söz eskisinin yerini alır; '' kaldırır. */
 export function murmur(text) { const bar = app.querySelector('.page > .bar'), old = app.querySelector('.page > .murmur'); if (old?.textContent === text) return; old?.remove(); if (bar && text) bar.after(line(text, 'murmur')); }
 
@@ -96,4 +106,19 @@ export async function tell(title, text, { ico, badge }) {
   if (!windowed()) { window.alert(`${title} (${badge})\n\n${text}`); return; }
   await popup(title, [el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon(ico)), el('h2', { textContent: title }), el('span', { className: 'soon' }, badge)), line(text)], [[txt('ui.tell.0.0'), '', 'btn primary']]);
 }
+/* Ekranda kısa etki yazar; kuralın tamamı isteyene, başlığın yanındaki küçük ? düğmesinin ardındadır. lines: [metin | [ad, metin] | [ara başlık]] • voice: sayfanın fısıltısı; dar ekranda yalnızca burada durur */
+export async function explain(title, lines, voice = '') {
+  const list = lines.filter(Boolean);
+  if (!windowed()) { window.alert([title, ...list.map(l => (Array.isArray(l) ? l.join(': ') : l))].join('\n\n')); return; }
+  await popup(title, [el('h2', { textContent: title }), el('div', { className: 'rules', tabIndex: 0 }, voice && line(voice, 'murmur'), ...list.map(l => (!Array.isArray(l) ? line(l) : l.length < 2 ? el('h3', { textContent: l[0] }) : el('p', { className: 'note' }, el('b', { textContent: `${l[0]}: ` }), l[1]))))], [[txt('ui.tell.0.0'), '', 'btn primary']]);
+}
+/* Bir paranın kaynakları. rows: [{ k, ico, ad, ne, tag, dim }] • Satıra basılınca pencere kapanır; dönen: seçilenin k'si, vazgeçilince '' */
+export async function routes(title, rows) {
+  if (!windowed()) { window.alert([title, ...rows.map(r => `${r.ad}: ${r.ne}`)].join('\n\n')); return ''; }
+  return popup(title, [el('h2', { textContent: title }), el('div', { className: 'routes' }, ...rows.map(r => keyed(el('button', { type: 'button', className: `plate route${r.dim ? ' dim' : ''}`, onclick: e => e.currentTarget.closest('dialog').close(r.k) }, icon(r.ico), el('b', { textContent: r.ad }), el('small', { textContent: r.ne }), r.tag ? el('span', { className: 'soon', textContent: r.tag }) : icon('geri', 'ico onward')), `yol-${r.k}`)))], [[txt('ui.routes.0.0'), '', 'btn']]);
+}
+/* lines, voice: metin veya o an okunacak işlev */
+export const hint = (title, lines, voice = '') => { const now = x => (typeof x === 'function' ? x() : x), b = keyed(tool('soru', txt('ui.hint', { a: title }), () => explain(title, now(lines), now(voice))), 'bilgi'); b.classList.add('hint'); return b; };
+/* Sayfanın savaş düğmesi. calm: o an öne çıkan başka bir iş var; altın düğme ekranda hep bir tanedir */
+export const battle = (f, calm = false) => keyed(button(f.text, f.run, `btn${calm ? '' : ' primary'}`, 'kilic'), 'savas');
 export const asking = () => !!document.querySelector('.ask[open]');

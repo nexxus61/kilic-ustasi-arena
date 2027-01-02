@@ -220,7 +220,7 @@ export const meeting = (role, kit = kitOf()) => perform(MEET[role], kit);
 function runShow(canvas, quality, pick, make, rounds, view = 400) {
   const once = calm(), worn = watchKit(() => pick().kit()); let run = null, seen = null, round = 0, rest = 0, debt = 0;
   return runScene(canvas, quality, { view }, (dt, scene) => {
-    const start = n => { round = n; run = make(pick(), n); rest = debt = 0; scene.snap(); }, { id, power = 1, tag = '' } = pick(), now = `${id}|${power}|${tag}|${worn()}`;
+    const start = n => { round = n; run = make(pick(), n); rest = debt = 0; scene.snap(); scene.hail(!!run.hail); }, { id, power = 1, tag = '' } = pick(), now = `${id}|${power}|${tag}|${worn()}`;
     if (now !== seen) { seen = now; start(0); }
     if (!run.done()) debt = stepAll(run.w, run.tick, debt + dt, scene);
     else if (!(once && round + 1 >= rounds) && (rest += dt) > 0.35) start(round + 1);
@@ -238,14 +238,15 @@ export const runBoon = (canvas, quality, pick) => runShow(canvas, quality, pick,
 /* power: kostümün basamağından gelen güç */
 export const posing = (id, kit, power = 1) => perform(GUISES[id], dressed(kit, { id, power }));
 export const runGuise = (canvas, quality, pick) => runShow(canvas, quality, pick, ({ id, kit, power }) => posing(id, kit(), power), 1);
-/* Vitrin: iz üç savuruş ve dönüşle, parıltı kaçış ve kritikle, amblem boş arenada görünür. */
+/* Vitrin: iz üç savuruş ve dönüşle, parıltı kaçış ve kritikle, amblem boş arenada, unvan girişteki kuşağıyla görünür. */
 const LOOKS = Object.freeze({
   iz: { len: k => chain(k, 2.2), hold: three, play: [[2.6, 'don']], put: [[H, 92, 0]] },
   vurus: { len: () => 2.4, hold: () => [0.4, 1], put: [[H, 86, 0, { hp: 1 }]] },
   parilti: { kritik: true, len: () => HIT + 1.8, play: [[HIT - 0.06, 'atil', 1, 0.12]], hold: () => [HIT + 0.1, HIT + 1.1], put: guard },
-  amblem: { at: [ARENA.w / 2 - 165, ARENA.h / 2 + 10], len: () => 4, play: [[1, 'yuru', 0, 1, 0.2], [2.6, 'yuru', 0, -1, 0.2]], put: [] }
+  amblem: { at: [ARENA.w / 2 - 62, ARENA.h / 2 + 34], len: () => 4, play: [[1, 'yuru', 0, 1, 0.2], [2.6, 'yuru', 0, -1, 0.2]], put: [] },
+  unvan: { len: () => 3.4, play: [[2.5, 'don']], put: [[H, 170, 30], [H, 176, -44]] }
 });
-export const modelling = (kind, kit) => perform(LOOKS[kind] || LOOKS.amblem, kit);
+export const modelling = (kind, kit) => ({ ...perform(LOOKS[kind] || LOOKS.amblem, kit), hail: kind === 'unvan' });
 export const runStyle = (canvas, quality, pick) => runShow(canvas, quality, pick, ({ id, kit }) => modelling(id, kit()), 1, 290);
 /* role(): gösterilecek rakibin rolü veya tuzağın türü */
 export const runMeeting = (canvas, quality, role, kit = () => kitOf()) => runShow(canvas, quality, () => ({ id: role(), kit }), ({ id, kit }) => meeting(id, kit()), 1);

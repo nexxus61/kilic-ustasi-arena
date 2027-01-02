@@ -28,9 +28,12 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
   const shown = s => { const { perde } = getVisibleProgressionCap(s); let n = tierCount(); while (n > 1 && tierOpensAt(n - 1) > perde) n--; return n; }; // yolun görünmeyen yarısının kademeleri söylenmez
   const why = (s, i) => (s.enBolum < tierOpensAt(i) * 10 ? txt('duelRoom.createDuelRoom.why', { a: tierOpensAt(i) }) : txt('duelRoom.createDuelRoom.why.2', { a: tierOf(i - 1).ad }));
 
+  /* Gün değiştiyse günlük Kırık payı yenilenir. */
+  function turn() { if (rollDuel(getSave(), today())) persist(); }
+
   function open(at = -1) {
     let chosen = at >= 0 ? at : next(getSave()); const screen = showDuel({ onBack });
-    if (rollDuel(getSave(), today())) persist();
+    turn();
     const tab = runTab(screen.canvas, quality, { getSave, more: () => ({ yer: 'ayna' }), flip: screen.flip, demo: () => runMeeting(screen.canvas, quality, () => 'ayna', () => plainOf(getSave())) });
     visit(show, tab.stop); show(); murmur(whisperOf(getSave(), 'ayna'));
 
@@ -64,7 +67,7 @@ export function createDuelRoom({ getSave, geared, mark = () => {}, persist, qual
     });
   }
   return {
-    open: () => open(), today,
+    open: () => open(), today, turn,
     note: s => (!tierOpen(s, 0) ? txt('duelRoom.createDuelRoom.note', { a: tierOpensAt(0) }) : tierOpen(s, s.ayna.gecti) ? txt('duelRoom.createDuelRoom.note.2', { a: tierOf(s.ayna.gecti).ad }) : txt('duelRoom.createDuelRoom.note.3', { a: s.kirik })),
     mark: s => (tierOpen(s, s.ayna.gecti) ? '!' : '')
   };
