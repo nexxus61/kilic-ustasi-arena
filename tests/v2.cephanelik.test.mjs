@@ -91,7 +91,9 @@ test('kısa etki bir satıra sığar, kuralın tamamı ? düğmesinde durur: hi�
 for (const [name, make] of Object.entries(SAVES)) for (const kirik of [0, 99]) test(`Kostümler: "${name}" kaydı, ${kirik} Kırık`, () => {
   const save = make(); save.kirik = kirik; const room = closet(save); room.open(); const count = live().length; assert.ok(count >= 8, `${count} düğme`); const opens = Object.keys(COSTUMES).some(id => ['', 'kirik'].includes(costumeBlocked(save, id))); assert.equal(room.mark(save), kirik && opens ? '!' : '');
   for (let i = 0; i < count; i++) { live()[i]?.onclick(); assert.ok(live().length >= 7); }
-  for (const id of Object.keys(COSTUMES)) for (const k of [`kostum-${id}`, 'tak']) live().find(b => b.dataset.k === k)?.onclick(); // kapalı olana dokununca düğmesi söner
+  const press = k => live().find(b => b.dataset.k === k)?.onclick(); press('raf-kozmetik'); const robes = live().map(b => b.dataset.k).filter(k => k?.startsWith('kostum-')); assert.equal(robes.length, 6); for (const k of robes) { press(k); press('tak'); assert.ok(!live().some(b => b.dataset.k === 'gorunum'), 'senin olmayan görünüş sabitlenmez'); } assert.equal(save.kostum.gorunum.giyili, '', 'kilitli kozmetik giyilmez');
+  press('raf-guc'); for (const id of Object.keys(COSTUMES)) for (const k of [`kostum-${id}`, 'tak']) press(k); // kapalı olana dokununca düğmesi söner
+  press('gorunum'); assert.equal(save.kostum.gorunum.sabit, save.kostum.seviye.sur ? 'sur' : ''); press('gorunum'); assert.equal(save.kostum.gorunum.sabit, '');
   assert.equal(save.kirik < kirik, kirik > 0 && opens); assert.ok(save.kostum.seviye[save.kostum.secili] > 0);
 });
 for (const [name, make] of Object.entries(SAVES)) for (const kurucu of [false, true]) test(`Vitrin: "${name}" kaydı${kurucu ? ', Kurucu' : ''}`, () => {

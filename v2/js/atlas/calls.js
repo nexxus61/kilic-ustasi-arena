@@ -578,6 +578,20 @@ export const CALLS = Object.freeze({
     'moment.momentOf': 'moment.unpack',
     'moment.openMoment': 'moment.cleanMoment moment.kitMark void.rearm combat.refit moment.unpack enemies.createEnemy geometry.createRandom'
   },
+  'core/outfits.js': {
+    'outfits.bought': '',
+    'outfits.earned': 'i18n.txt',
+    'outfits.isOutfit': '',
+    'outfits.outfitLock': 'goods.ownsGood feats.hasFeat',
+    'outfits.sealGarb': '',
+    'outfits.ownsLook': 'costumes.isCostume outfits.isOutfit outfits.outfitLock',
+    'outfits.lookName': '',
+    'outfits.visibleLook': 'outfits.ownsLook',
+    'outfits.garbOf': 'outfits.visibleLook',
+    'outfits.wearOutfit': 'outfits.isOutfit outfits.outfitLock',
+    'outfits.pinLook': 'outfits.ownsLook outfits.isOutfit',
+    'outfits.cleanLook': 'costumes.freshCostumes outfits.pinLook outfits.sealGarb outfits.wearOutfit outfits.ownsLook'
+  },
   'core/profile.js': {
     'profile.buildPlayerProfile': 'story.getVisibleProgressionCap wrist.readWrist story.namesOf showcase.titleOf goods.frameOf story.oathState goods.onlineOpen record.winRate feats.memoriesOf feats.scoreOf embers.forgeName i18n.txt dna.percentOf endless-ending.getEndlessEndingProfile',
     'profile.exportOnlineProfilePayload': 'profile.buildPlayerProfile'
@@ -653,7 +667,7 @@ export const CALLS = Object.freeze({
     'save.freshSave': 'save.whole forge.freshForge mastery.freshMastery runes.freshRunes charms.freshCharms ulti.freshUlti duel.freshDuel costumes.freshCostumes daily.freshDaily showcase.freshShowcase story.freshStory embers.freshEmbers endless.freshEndless record.freshRecord ads.freshAds goods.freshGoods',
     'save.keepLang': 'i18n.isLang',
     'save.resetSave': 'save.freshSave goods.cleanGoods save.keepLang',
-    'save.openSave': 'save.isObject save.freshSave save.resetSave save.keepLang goods.cleanGoods save.whole save.PAID9 forge.worthOf road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily story.cleanStory embers.cleanEmbers awaken.cleanAwake endless.cleanEndless record.cleanRecord feats.cleanFeats goods.setFrame ads.cleanAds showcase.cleanShowcase save.sameData i18n.txt',
+    'save.openSave': 'save.isObject save.freshSave save.resetSave save.keepLang goods.cleanGoods save.whole save.PAID9 forge.worthOf road.actOf road.lastAct mastery.isRule mastery.spentPoints mastery.pointsOf mastery.takeBack unlock.cleanOwned runes.isElement runes.activeRunes charms.isCharm charms.activeCharms ulti.isUlti ulti.ultiLock duel.tierCount unlock.passed duel.tierOpensAt costumes.isCostume costumes.wearCostume daily.cleanDaily story.cleanStory embers.cleanEmbers awaken.cleanAwake endless.cleanEndless record.cleanRecord feats.cleanFeats goods.setFrame ads.cleanAds outfits.cleanLook showcase.cleanShowcase save.sameData i18n.txt',
     'save.openBest': 'save.openSave',
     'save.sameData': 'save.isObject',
     'save.clearRoom': 'story.advanceStory dna.learn road.isBoss',
@@ -676,15 +690,12 @@ export const CALLS = Object.freeze({
     'showcase.pieceLock': 'goods.ownsGood feats.hasFeat unlock.passed',
     'showcase.buyPiece': 'showcase.isPiece showcase.pieceLock',
     'showcase.wearPiece': 'showcase.isPiece showcase.pieceLock',
-    'showcase.sealGarb': '',
-    'showcase.garbOf': 'showcase.sealGarb',
-    'showcase.wearGarb': 'showcase.sealGarb',
-    'showcase.styleOf': 'showcase.garbOf',
+    'showcase.styleOf': 'outfits.garbOf',
     'showcase.titleOf': '',
     'showcase.perksOf': '',
     'showcase.perked': '',
     'showcase.roadGold': 'road.goldAt showcase.perksOf',
-    'showcase.cleanShowcase': 'showcase.freshShowcase showcase.wearGarb showcase.wearPiece'
+    'showcase.cleanShowcase': 'showcase.freshShowcase showcase.wearPiece'
   },
   'core/sources.js': {
     'sources.nextBoss': '',
@@ -1105,6 +1116,8 @@ export const CALLS = Object.freeze({
     'garb.GARB.cloth': 'garb.both2 garb.cape',
     'garb.fitX': 'garb.squeeze',
     'garb.moon': 'kit.form kit.disc',
+    'garb.over': '',
+    'garb.horn': 'kit.form kit.seam kit.dark',
     'garb.armOf': 'garb.SLEEVE.upper garb.SLEEVE.fore garb.GARB.torso garb.GARB.pad garb.GARB.helm garb.GARB.cloth',
     'garb.legOf': 'garb.LEG.thigh garb.LEG.shank garb.GARB.torso garb.GARB.pad garb.GARB.helm garb.GARB.cloth',
     'garb.runes': 'kit.vein garb.fit garb.GARB.torso garb.GARB.pad garb.GARB.helm garb.GARB.cloth'
@@ -1722,7 +1735,7 @@ export const CALLS = Object.freeze({
     'lobby.openGuide': 'side-screens.showGuide lore.moveTexts lobby.open practice.portrait practice.sealOf refuge.runTab practice.runMeeting lobby.visit',
     'lobby.onMeet': '',
     'lobby.oathCall': 'story.oathState lines.oathText',
-    'lobby.badge': 'fitting.worn showcase.garbOf practice.likeness',
+    'lobby.badge': 'fitting.worn outfits.garbOf practice.likeness',
     'lobby.away': 'lobby.shut audio.unlock',
     'lobby.playRoad': 'lobby.away fight.startFight i18n.txt scenes.bossName lines.bossLine lobby.open quests.join',
     'lobby.settle': 'i18n.txt',
@@ -1896,7 +1909,7 @@ export const CALLS = Object.freeze({
     'quests.join': 'quests.turn daily.joinDaily ui.toast i18n.txt daily.taskText audio.play'
   },
   'refuge.js': {
-    'refuge.refugeOf': 'story.isHero gear.gearOf story.lobbyOf story.atHome lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
+    'refuge.refugeOf': 'story.isHero gear.gearOf story.lobbyOf story.atHome lines.lobbyText outfits.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
     'refuge.vowOf': 'story.isHero fighter-kits.oathOf story.oathState',
     'refuge.runSanctuary': 'sanctuary.createSanctuary practice.calm refuge.runSanctuary.frame',
     'refuge.runSanctuary.frame': 'practice.edition emblem.emblemArt quality.pixelRatio',
@@ -1957,13 +1970,10 @@ export const CALLS = Object.freeze({
     'showroom.createShowroom': 'showroom.open',
     'showroom.open': 'showcase-screen.showShowcase refuge.runTab showroom.show ui.murmur lines.whisperOf',
     'showroom.face': 'practice.swatch',
-    'showroom.more': '',
     'showroom.demo': 'practice.runStyle showcase.styleOf gear.gearOf',
-    'showroom.show': 'showcase.perksOf showcase.pieceLock showroom.finals showroom.gradeOf showroom.rules showcase.perkWords showcase.onShelf showroom.face showroom.needOf i18n.txt showroom.look showroom.leftOf showroom.buy showcase-screen.show',
-    'showroom.show.run': 'showroom.show',
+    'showroom.show': 'showcase.perksOf showcase.pieceLock showroom.gradeOf showroom.rules showcase.perkWords showcase.onShelf showroom.face showroom.needOf i18n.txt showroom.look showroom.leftOf showroom.buy showcase-screen.show',
+    'showroom.run': 'showroom.show',
     'showroom.rules': 'i18n.txt showcase.perkWords',
-    'showroom.finals': 'lines.sealShelf showcase.garbOf practice.likeness i18n.txt',
-    'showroom.createShowroom.open.finals.run': 'showroom.show audio.play showcase.wearGarb',
     'showroom.look': 'showcase.wearPiece showroom.show audio.play',
     'showroom.buy': 'showcase.buyPiece showcase.wearPiece showroom.show audio.play',
     'showroom.note': 'i18n.txt showcase.titleOf'
@@ -1971,14 +1981,22 @@ export const CALLS = Object.freeze({
   'wardrobe.js': {
     'wardrobe.createWardrobe': 'wardrobe.open wardrobe.ready',
     'wardrobe.ready': 'costumes.costumeBlocked awaken.awakeBlocked',
-    'wardrobe.open': 'wardrobe-screen.showWardrobe practice.likeness refuge.runTab wardrobe.show ui.murmur lines.whisperOf',
-    'wardrobe.more': 'awaken.awakeOpen',
-    'wardrobe.demo': 'practice.runGuise gear.plainOf costumes.costumePower',
-    'wardrobe.show': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken showcase.garbOf i18n.txt lines.whisperOf wardrobe.look costumes.costumeAct wardrobe.raise wardrobe-screen.show audio.play',
+    'wardrobe.open': 'wardrobe-screen.showWardrobe refuge.runTab wardrobe.demo wardrobe.show ui.murmur lines.whisperOf',
+    'wardrobe.face': 'practice.likeness costumes.isCostume',
+    'wardrobe.more': 'awaken.awakeOpen outfits.outfitLock',
+    'wardrobe.demo': 'practice.runGuise costumes.costumePower',
+    'wardrobe.kit': 'gear.plainOf',
+    'wardrobe.show': 'outfits.visibleLook wardrobe.powers wardrobe.outfits lines.whisperOf wardrobe.rules wardrobe.face i18n.txt wardrobe.turn outfits.lookName outfits.garbOf outfits.ownsLook wardrobe.pin wardrobe-screen.show',
+    'wardrobe.run': 'wardrobe.turn costumes.isCostume',
+    'wardrobe.powers': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken wardrobe.show wardrobe.face i18n.txt wardrobe.look costumes.costumeAct wardrobe.raise audio.play',
+    'wardrobe.outfits': 'outfits.outfitLock feats.featView lines.sealShelf wardrobe.face i18n.txt wardrobe.look wardrobe.put',
     'wardrobe.rules': 'i18n.txt arsenal.wakeRules',
-    'wardrobe.look': 'costumes.wearCostume wardrobe.show audio.play',
+    'wardrobe.turn': 'wardrobe.show',
+    'wardrobe.look': 'costumes.wearCostume outfits.wearOutfit wardrobe.show audio.play',
+    'wardrobe.put': 'outfits.wearOutfit wardrobe.show audio.play',
+    'wardrobe.pin': 'outfits.pinLook wardrobe.show audio.play',
     'wardrobe.raise': 'costumes.raiseCostume costumes.wearCostume wardrobe.show audio.play',
-    'wardrobe.note': 'wardrobe.ready i18n.txt'
+    'wardrobe.note': 'wardrobe.ready i18n.txt outfits.garbOf outfits.lookName outfits.visibleLook'
   },
   'workshop.js': {
     'workshop.tr': 'i18n.locale',
@@ -2268,10 +2286,9 @@ export const CALLS = Object.freeze({
   'shell/showcase-screen.js': {
     'showcase-screen.founder': 'ui.el icons.icon i18n.txt',
     'showcase-screen.showShowcase': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'showcase-screen.show': 'ui.corner ui.stock ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.pickable ui.button showcase-screen.founder ui.line showcase-screen.sum showcase-screen.piece rune-screen.deal showcase-screen.sealed',
+    'showcase-screen.show': 'ui.corner ui.stock ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.pickable ui.button showcase-screen.founder ui.line showcase-screen.sum showcase-screen.piece rune-screen.deal',
     'showcase-screen.sum': 'ui.keyed ui.el i18n.txt',
-    'showcase-screen.piece': 'ui.pickable ui.button icons.icon ui.el ui.coin',
-    'showcase-screen.sealed': 'ui.pickable ui.button ui.el icons.icon ui.keyed'
+    'showcase-screen.piece': 'ui.pickable ui.button icons.icon ui.el ui.coin'
   },
   'shell/side-screens.js': {
     'side-screens.showTraining': 'ui.el ui.keyed side-screens.showTraining.choose ui.button ui.vista i18n.txt ui.page ui.line side-screens.showTraining.show',
@@ -2390,7 +2407,10 @@ export const CALLS = Object.freeze({
   },
   'shell/wardrobe-screen.js': {
     'wardrobe-screen.showWardrobe': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'wardrobe-screen.show': 'ui.corner ui.stock ui.shard ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.line wardrobe-screen.robe rune-screen.bar rune-screen.deal rune-screen.stepRow',
-    'wardrobe-screen.robe': 'ui.pickable ui.button ui.el ui.shard'
+    'wardrobe-screen.show': 'ui.corner ui.stock ui.shard ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle wardrobe-screen.nest ui.pickable ui.button wardrobe-screen.robe ui.line rune-screen.bar rune-screen.deal wardrobe-screen.look rune-screen.stepRow wardrobe-screen.sealed',
+    'wardrobe-screen.nest': 'ui.pickable ui.button ui.el icons.icon',
+    'wardrobe-screen.look': 'ui.el ui.keyed ui.pickable ui.button',
+    'wardrobe-screen.robe': 'ui.pickable ui.button ui.el icons.icon ui.shard',
+    'wardrobe-screen.sealed': 'ui.pickable ui.button ui.el icons.icon'
   }
 });

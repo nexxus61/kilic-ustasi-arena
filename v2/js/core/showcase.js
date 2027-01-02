@@ -6,6 +6,7 @@
 import { passed } from './unlock.js';
 import { ENDINGS } from './story.js';
 import { FEATS, FEAT_TITLES, featShown, hasFeat } from './feats.js';
+import { garbOf } from './outfits.js';
 import { goldAt } from './road.js';
 import { ownsGood } from './goods.js';
 import { txt } from './i18n.js';
@@ -67,12 +68,7 @@ export function pieceLock(save, kind, id) {
 }
 export function buyPiece(save, kind, id) { if (!isPiece(kind, id) || pieceLock(save, kind, id) !== 'al') return false; save.altin -= SHELVES[kind].liste[id].altin; save.vitrin.acik[kind].push(id); return true; }
 export function wearPiece(save, kind, id) { if (!isPiece(kind, id) || pieceLock(save, kind, id)) return false; save.vitrin.secili[kind] = id; return true; }
-/* Son Mühür zırhı: seçtiğin finalin giysisi. Yalnızca görünüştür; altındaki kostüm hamlesini yapmayı sürdürür. Seçilmeyen üç yolunki hiç giyilmez.
- * Giyildiyse kayda vitrin.giysi yazılır, giyilmediyse alan hiç yoktur: eski kayıt değişmeden açılır. */
-export const sealGarb = ({ hikaye }) => (hikaye?.finalSecimi ? ENDINGS[hikaye.finalSecimi].odul.giysi[0] : '');
-export const garbOf = save => (save.vitrin.giysi ? sealGarb(save) : '');
-export function wearGarb(save, on) { if (!sealGarb(save)) return false; if (on) save.vitrin.giysi = true; else delete save.vitrin.giysi; return true; }
-/* Takıma giden görünüş */
+/* Takıma giden görünüş. giysi: kozmetik kostüm veya sabitlenen görünüş (outfits.js) */
 export const styleOf = save => { const { iz, parilti, amblem, unvan } = save.vitrin.secili, giysi = garbOf(save); return { iz, parilti, amblem, unvan, ...(giysi && { giysi }) }; };
 export const titleOf = save => SHELVES.unvan.liste[save.vitrin.secili.unvan].ad;
 
@@ -92,6 +88,6 @@ export const roadGold = (save, n, again = n <= save.enBolum) => Math.round(goldA
 
 /* Onarım: tanınmayan ve senin olmayan parça ilkine döner. save: yolu, Ayna'sı, görevleri, başarımları ve Mağaza'sı okunmuş kayıt */
 export function cleanShowcase(save, raw) {
-  const acik = raw?.acik, secili = raw?.secili; save.vitrin = freshShowcase(); if (raw?.giysi === true) wearGarb(save, true);
+  const acik = raw?.acik, secili = raw?.secili; save.vitrin = freshShowcase();
   for (const k of KINDS) { const list = acik?.[k]; if (Array.isArray(list)) save.vitrin.acik[k] = Object.keys(SHELVES[k].liste).filter(id => SHELVES[k].liste[id].altin && list.includes(id)); wearPiece(save, k, secili?.[k]); }
 }

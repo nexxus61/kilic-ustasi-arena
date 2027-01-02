@@ -14,6 +14,7 @@ import { freshDuel, tierCount, tierOpensAt } from './duel.js';
 import { COSTUMES, FIRST, STEPS, freshCostumes, isCostume, wearCostume } from './costumes.js';
 import { cleanDaily, freshDaily } from './daily.js';
 import { cleanShowcase, freshShowcase } from './showcase.js';
+import { cleanLook } from './outfits.js';
 import { advanceStory, cleanStory, freshStory } from './story.js';
 import { cleanAwake } from './awaken.js';
 import { learn } from './dna.js';
@@ -27,7 +28,7 @@ import { HAZARD_IDS } from './hazards.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 import { isLang, txt } from './i18n.js';
 
-export const SCHEMA = 14; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları • 14: her rün tek yuvada, Mağaza'dan alınanlar
+export const SCHEMA = 14; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları • 14: her rün tek yuvada, Mağaza'dan alınanlar ve kozmetik kostüm yuvası
 const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];  // ilerlemesi taşınan eski şemalar
 /* Şema 9'un Demirci fiyatları: o kayıtlar parçaya ne verdiğini yazmıyordu. Bugünkü fiyatla doldurulsaydı sökmek altın basardı. */
 const PAID9 = level => { let sum = 0; for (let l = 0; l < level; l++) sum += l < 20 ? 12 + 5 * l : l < 60 ? 160 + 21 * (l - 20) : 1000 + 30 * (l - 60); return sum; };
@@ -111,6 +112,7 @@ export function openSave(raw, now = 0) {
   if (raw.v >= 12) cleanEndless(save, raw.sonsuz); // final seçimine bakar
   const sicil = raw.v >= 13 && isObject(raw.sicil) ? raw.sicil : null; if (raw.v >= 3) { cleanRecord(save, sicil); cleanFeats(save, sicil); setFrame(save, sicil?.cerceve); } // başarımlar yukarıdakilerin hepsinden okunur
   if (raw.v >= 13) cleanAds(save, raw.reklam);
+  if (raw.v >= 6) cleanLook(save, isObject(raw.kostum) ? raw.kostum.gorunum : null, raw.v < 14 && raw.vitrin?.giysi === true);
   if (raw.v >= 6) cleanShowcase(save, isObject(raw.vitrin) ? raw.vitrin : {}); // yola, Ayna'ya, görevlere, başarımlara ve final seçimine bakar
   if (raw.v !== SCHEMA) return { durum: 'yukseldi', save, sorunlar: [] };
   const sorunlar = sameData(save, raw) ? [] : [txt('save.openSave.sorunlar.0')];

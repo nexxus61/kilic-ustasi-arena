@@ -3,6 +3,7 @@
  * ve sonucunu kayda işler. Hikâyenin sahnelerini scenes.js oynatır. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, Sonsuz Çember endless-room.js'te, kostümler wardrobe.js'te, günlük görevler quests.js'te, Vitrin showroom.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
+import { garbOf } from './core/outfits.js';
 import { ACT, ACTS, OPEN, actGold, actOf, actPlan, lastAct } from './core/road.js';
 import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
@@ -30,7 +31,7 @@ import { kitLook, worn } from './fitting.js';
 import { freshChance } from './core/ads.js';
 import { isGrand, recordLoss, recordRoom, reopenRoom } from './core/record.js';
 import { frameOf } from './core/goods.js';
-import { SHELVES, garbOf, perksOf, roadGold, styleOf, titleOf } from './core/showcase.js';
+import { SHELVES, perksOf, roadGold, styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { createScenes, bossName } from './scenes.js';
 import { kitOf } from './core/forge.js';

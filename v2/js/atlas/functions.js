@@ -510,15 +510,26 @@ const DEFTER = Object.freeze({
     'showcase.pieceLock': 'Parça senin mi, alınabilir mi, yoksa hangi koşulu veya Mağaza\'yı mı bekliyor?',
     'showcase.buyPiece': 'Bedelini keseden alır, parçayı senin yapar.',
     'showcase.wearPiece': 'Senin olan parçayı takar.',
-    'showcase.sealGarb': 'Seçtiğin finalin Son Mühür giysisini verir; final seçilmediyse boş.',
-    'showcase.garbOf': 'Son Mühür giysisi şu an üstünde mi?',
-    'showcase.wearGarb': 'Kazandığın Son Mühür giysisini giydirir veya çıkarır. Yalnızca görünüştür.',
     'showcase.styleOf': 'Takımla savaşa giden görünüş: iz, parıltı, amblem, unvan ve varsa zırh.',
     'showcase.titleOf': 'Takılı unvanın adı.',
     'showcase.perksOf': 'Takılı dört parçanın bonusunu toplar ve tavanda keser.',
     'showcase.perked': 'Tavanlı bonusu takımın can, hasar, kritik ve ulti dolumuna işler.',
     'showcase.roadGold': 'Temizlenen odanın altınını Vitrin payıyla verir.',
     'showcase.cleanShowcase': 'Bozuk veya senin olmayan parçayı ilkine döndürür.'
+  } },
+  'core/outfits.js': { ad: 'Kozmetik kostümler', ico: 'kostum', ne: 'Görünüş yuvası: kozmetik kostümler, son giyilen ve sabitlenen görünüm.', islev: {
+    'outfits.bought': 'Mağaza setini kozmetik rafa yazar.',
+    'outfits.earned': 'Başarımla açılan kozmetiği rafa yazar.',
+    'outfits.isOutfit': 'Bu kimlik bir kozmetik kostüm mü?',
+    'outfits.outfitLock': 'Kozmetiğin neyi beklediği: Mağaza, başarım ya da final.',
+    'outfits.sealGarb': 'Seçtiğin finalin zırhının kimliği.',
+    'outfits.ownsLook': 'Bu görünüş senin mi: güç kostümü de olabilir.',
+    'outfits.lookName': 'Görünüşün oyundaki adı.',
+    'outfits.visibleLook': 'Üstünde görüneni seçer: önce sabit, sonra en son giyilen.',
+    'outfits.garbOf': 'Çizime giden giysi; güç kostümün görünüyorsa boştur.',
+    'outfits.wearOutfit': 'Kozmetik kostümü giydirir veya çıkarır.',
+    'outfits.pinLook': 'Görünüşü sabitler; aynı görünüşte ikinci dokunuş çözer.',
+    'outfits.cleanLook': 'Kayıttaki görünüş yuvasını onarır, eski Son Mühür zırhını taşır.'
   } },
   'core/unlock.js': { ad: 'Kilitler', ico: 'kilit', ne: 'Rün, tılsım ve ultinin ortak açılma yolu.', islev: {
     'unlock.earn': 'Altını ekler, tavanı aşırmaz.',
@@ -1022,6 +1033,8 @@ const DEFTER = Object.freeze({
     'garb.GARB.cloth': 'Giysinin pelerini, atkısı ve eteği.',
     'garb.fitX': 'Bir noktayı giyenin bedenine göre kaydırır.',
     'garb.moon': 'Sera\'nın hilali.',
+    'garb.over': 'Hazır giysi kalıbının üstüne kozmetiğin işaretini çizer.',
+    'garb.horn': 'Dev Avcısı\'nın omzundaki tek boynuz.',
     'garb.armOf': 'Giysinin kol biçimini bulur.',
     'garb.legOf': 'Giysinin bacak biçimini bulur.',
     'garb.runes': 'Uyanan kostümün hatlarında yürüyen rün damarları.'
@@ -1791,11 +1804,19 @@ const DEFTER = Object.freeze({
     'wardrobe.createWardrobe': 'Kostümler sayfasını kurar.',
     'wardrobe.ready': 'Kırığın kaç kostüme yetiyor?',
     'wardrobe.open': 'Kostümler sayfasını açar, canlı sahneyi başlatır.',
-    'wardrobe.more': 'Sahneye baktığın kostümü ve uyanış kademesini söyler.',
-    'wardrobe.demo': 'Kostümün hamlesini gerçek savaşta gösterir.',
-    'wardrobe.show': 'Kostümlerin durumunu ve seçilenin basamağını yazar.',
+    'wardrobe.face': 'Kostümün küçük resmini bir kez çizip saklar.',
+    'wardrobe.more': 'Sahneye baktığın görünüşü ve uyanış kademesini söyler.',
+    'wardrobe.demo': 'Güç kostümünün hamlesini, denediğin görünüşle gerçek savaşta gösterir.',
+    'wardrobe.kit': 'Gösterimin takımı: güç kostümün, üstünde denediğin görünüş.',
+    'wardrobe.show': 'İki yuvayı, açık rafı ve seçilen kostümü yazar.',
+    'wardrobe.powers': 'Güç rafının kartlarını ve seçilenin basamağını hazırlar.',
+    'wardrobe.outfits': 'Kozmetik rafını ve Son Mühür zırhlarını hazırlar.',
     'wardrobe.rules': 'Kostümler sayfasının ? penceresini doldurur.',
+    'wardrobe.turn': 'Rafı değiştirir; yuvaya dokununca giyileni gösterir.',
+    'wardrobe.run': 'Yuvayı, rafı ya da görünüş düğmesini işler.',
     'wardrobe.look': 'Kostümü sahneye çıkarır; seninse giydirir.',
+    'wardrobe.put': 'Kozmetiği giydirir ya da çıkarır, kaydeder.',
+    'wardrobe.pin': 'Bakılan görünüşü sabitler ya da çözer, kaydeder.',
     'wardrobe.raise': 'Kostümü açıp giydirir veya güçlendirir, kaydeder.',
     'wardrobe.note': 'Ana menü düğmesinin alt yazısı.'
   } },
@@ -1921,13 +1942,10 @@ const DEFTER = Object.freeze({
     'showroom.createShowroom': 'Vitrin\'i kayda, sese ve canlı sahneye bağlar.',
     'showroom.open': 'Vitrin\'i Kılıç İzi rafıyla açar.',
     'showroom.face': 'Parçanın küçük resmini bir kez çizer, sonra saklar.',
-    'showroom.more': 'Sahneye baktığın parçayı veya Son Mühür zırhını söyler.',
     'showroom.demo': 'Baktığın görünüşü gerçek savaşta gösterir.',
     'showroom.show': 'Rafı, parçaların durumunu ve düğmeyi yeniden yazar.',
-    'showroom.show.run': 'Başka bir rafa geçer, orada takılı olanı seçer.',
-    'showroom.finals': 'Son Mühür rafını hazırlar: kazandığın zırh ve üç karanlık silüet.',
+    'showroom.run': 'Rafı değiştirir ve takılı parçayı sahneye koyar.',
     'showroom.rules': 'Bonusun tavanını ve dokunmadığı kuralları anlatır.',
-    'showroom.createShowroom.open.finals.run': 'Son Mühür zırhını sahneye çıkarır, giydirir veya çıkarır.',
     'showroom.look': 'Parçayı gösterir; seninse hemen takar.',
     'showroom.buy': 'Parçayı alır, takar ve kaydeder.',
     'showroom.note': 'Vitrin düğmesinin alt yazısı.'
@@ -2114,10 +2132,13 @@ const DEFTER = Object.freeze({
     'boon-screen.show': 'Açık sekmenin yuvalarını, listesini ve düğmelerini yeniler.',
     'boon-screen.boon': 'Bir tılsımın veya ultinin satırını çizer.'
   } },
-  'shell/wardrobe-screen.js': { ad: 'Kostümler ekranı', ico: 'kostum', ne: 'Canlı sahne, altı kostüm ve seçilenin basamakları.', islev: {
+  'shell/wardrobe-screen.js': { ad: 'Kostümler ekranı', ico: 'kostum', ne: 'Canlı sahne, iki yuva, iki raf ve seçilen kostümün işi.', islev: {
     'wardrobe-screen.showWardrobe': 'Kostümler sayfasını kurar.',
-    'wardrobe-screen.show': 'Sahneyi, altı kostümü ve seçileni ekrana koyar.',
-    'wardrobe-screen.robe': 'Tek kostümün kartı: resmi, tarzı ve durumu.'
+    'wardrobe-screen.show': 'Sahneyi, yuvaları, rafı ve seçileni ekrana koyar.',
+    'wardrobe-screen.nest': 'Üstteki yuva kartı: güç ya da görünüm.',
+    'wardrobe-screen.look': '"Görünüm olarak kullan" düğmesi ve sabit olanın adı.',
+    'wardrobe-screen.robe': 'Tek kostümün kartı: resmi, tarzı ve durumu.',
+    'wardrobe-screen.sealed': 'Son Mühür zırhının kartı; seçilmeyen yol silüettir.'
   } },
   'shell/duel-screen.js': { ad: 'Ayna Düellosu ekranı', ico: 'ayna', ne: 'Canlı gösterim, kademeler ve ödülleri.', islev: {
     'duel-screen.showDuel': 'Düello sayfasını kurar: canlı gösterim, düğme ve kademeler.',
@@ -2182,7 +2203,6 @@ const DEFTER = Object.freeze({
     'showcase-screen.show': 'Sayfayı yeni duruma göre çizer.',
     'showcase-screen.piece': 'Tek parçanın kartı: resmi, koşulu, durumu.',
     'showcase-screen.sum': 'Takılı parçaların toplam bonusunu gösterir.',
-    'showcase-screen.sealed': 'Son Mühür rafının bir satırı: seçilen açık, ötekiler siluet.'
   } },
   'shell/mastery-screen.js': { ad: 'Ustalık ekranı', ico: 'usta', ne: 'Canlı gösterim ve kurallar.', islev: {
     'mastery-screen.showMastery': 'Ustalık sayfasını çizer.',

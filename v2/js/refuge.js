@@ -6,7 +6,7 @@ import { actOf } from './core/road.js';
 import { gearOf } from './core/gear.js';
 import { HEROES, atHome, bladeOf, getVisibleProgressionCap, isHero, lobbyOf, oathState, smithOf } from './core/story.js';
 import { oathOf } from './core/fighter-kits.js';
-import { garbOf } from './core/showcase.js';
+import { garbOf } from './core/outfits.js';
 import { lobbyText } from './lines.js';
 import { createSanctuary } from './view/sanctuary.js';
 import { createPortrait } from './view/portraits.js';

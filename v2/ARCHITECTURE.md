@@ -51,7 +51,7 @@ js/workshop.js Demirci (501'den sonra Yasak Ocak) ve Ustalık sayfaları: kural�
 js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/duel-room.js Ayna Düellosu sayfası: kademe seçimi, düelloyu açma, Kırık
 js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası, Mühür Taşı ve yarıda kalan savaşın yazılması; ana menünün büyük düğmesinin sözlerini de verir
-js/wardrobe.js Kostümler sayfası
+js/wardrobe.js Kostümler sayfası: güç ve kozmetik rafı, görünümü sabitleme
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
 js/purse.js   kesedeki + düğmesi: paranın kaynaklarını listeler, seçilen ekranı açar
@@ -108,6 +108,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/mirror.js` | Ayna'nın aklı: gecikmeli göz, niyet puanları, ayaklar, atılış hakkı |
 | `core/duel.js` | Düello: altı kademe, dokuz yansıma, açılışları, takımdan türeyen güç, Kırık |
 | `core/costumes.js` | Kostümler: altı oynayış, sayıları, basamakları ve savaştaki kancaları |
+| `core/outfits.js` | Kozmetik kostümler ve görünüm kuralı: kilidi, son giyilen, sabitlenen (`visibleLook`, `garbOf`). Savaş sayısı taşımaz |
 | `core/daily.js` | Günlük Görevler: görev listesi, sayaçlar, ödül |
 | `core/day.js` | Takvim: gün yalnızca ileri gider. Düello ve görevler aynı kuralı kullanır |
 | `core/showcase.js` | Vitrin: raflar, nadirlik, bedel ve eşikler, tavanlı bonus (`PERK_TOP`, `perksOf`, `perked`, `roadGold`). Hiçbir savaş dosyası onu okumaz; bonus takıma yalnızca `gear.js`'te işlenir |
@@ -133,7 +134,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
 | `view/circle.js` | Sonsuz Çember'in dönen mührü: savaştaki halkalar ve sayfadaki Mühür Taşı |
 | `view/kit.js`, `rig.js`, `motion.js` | Çizim motoru: ortak fırçalar ve hazır parçalar; eklemli beden ve çok noktalı kumaş; hareketin dili |
-| `view/heroes.js`, `garb.js`, `blades.js` | İki kahramanın bedeni, altı kostüm ile dört Son Mühür zırhı, kılıçlar |
+| `view/heroes.js`, `garb.js`, `blades.js` | İki kahramanın bedeni, altı kostüm, altı kozmetik kostüm ve dört Son Mühür zırhı, kılıçlar |
 | `view/foes.js`, `chiefs.js`, `ages.js`, `arms.js` | Sekiz rakip, yüz boss, on çağın giyimi, taşıdıkları silahlar |
 | `view/figures.js`, `trails.js`, `ghosts.js`, `wisps.js`, `thrift.js` | Savaşan bedenin hamlesi, kılıç izi, gölge ve yeminin ruhu, çevresinde yaşayan süsler, Düşük seviyenin tutumlu çizimi |
 | `view/sanctuary.js`, `rooms.js`, `horizons.js` | Canlı Sığınak: her sekmenin sahnesi, duran eşya, kapının ardındaki on çağ |
@@ -403,6 +404,9 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 - **Bedel ve sıra.** İlki baştan senindir; ötekileri 2, 4, 6, 8 ve 10. perdenin bossu sırayla açar. Eski kayıttaki kostüm geri alınmaz. Açmak 3, sonraki dört basamak 4, 5, 6 ve 8 Kırık'tır; altısında da aynıdır. Dördüncü basamak 20., beşincisi 35. perdeyi bekler. Basamak yalnızca kostümün kendi darbesini büyütür.
 - **Sınırlar.** Kostüm yürüyüş hızına dokunmaz; can ve kalkan `heal` ve `guardUp`'tan geçer. Darbesi kritik, rün ve ulti dolumu tetiklemez.
+- **İki yuva.** Güç kostümü (`kostum.secili`) ile kozmetik kostüm (`kostum.gorunum.giyili`) aynı anda giyilir. Hamle, basamak ve uyanış güç kostümünündür; kozmetik takıma yalnızca `style.giysi` olarak girer. Birim testi iki takımın bütün savaş sayılarını karşılaştırır.
+- **Hangisi görünür** (`outfits.js` → `visibleLook`): sabitlenen → en son giyilen → güç kostümünün kendisi. "Görünüm olarak kullan" sahip olunan her görünüşü, başka bir güç kostümünü de sabitler; ikinci dokunuş çözer. Savaş, sığınak, ana menü rozeti, profil ve Ayna aynı `garbOf`'u okur.
+- **Kozmetikler.** Üçü Mağaza'nın seti, üçü başarımın (Dokunulmayan, Kırık Yansıma, Dev Avcısı), dördü Son Mühür zırhıdır. Son Mühür rafı seçimden önce hiç yoktur; seçilen finalin zırhı giyilir, öteki üçü silüettir. Yenisi `OUTFITS` satırı, `garb.js` kalıbı (`prestij: true`) ve `heroes.js` rengiyle gelir.
 - **Birini değiştirince altısı birlikte ölçülür.** Yenisi `practice.js` → `GUISES` sahnesi, `garb.js` giysisi ve `effects.js` → `GUISED` efektiyle gelir.
 
 ## Günlük Görevler
@@ -423,7 +427,6 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Açılış.** Her parçanın tek koşulu vardır: altın, geçilen perde, yenilen Ayna kademesi, biten görev sayısı, başarım, final veya Mağaza ürünü. Koşullu parça altınla satılmaz; premium parça altınla veya ilerlemeyle açılmaz.
 - **Savaşta görünen.** İz: `lustre.js` savuruşun üstüne katman ve tane bindirir, yerini `trails.js` → `cutOf`'tan okur ve menzilin dışına taşmaz. Parıltı: `effects.js` → `glitter` tanenin biçimini ve sayısını nadirliğe göre seçer.
   Amblem: `crest.js` zemindeki işareti ışıtır, premium olanı kahramanın ayağının altında da taşır. Unvan: savaşın ve boss odasının girişinde, bir de zaferde 2,6 saniyelik kuşaktır.
-- **Son Mühür.** Verilen kararın zırhı istenirse giyilir (`showcase.js` → `wearGarb`); savaşa hiçbir sayı taşımaz. Başka finalin zırhı giyilemez.
 - **Kurucu.** Kayıttaki `kurucu` bayrağı ana menüde ve Unvan rafında taçlı rozettir, "Kurucu" unvanını da açar. Satılmaz.
 - **Okunurluk.** İzler uyarının kırmızısına ve Ayna'nın moruna benzemez. Amblemin ışığı bütün uyarıların altına çizilir ve soluk kalır; Düşük kalitede ışıma ve taneler azalır.
 - **Yeni parça** `SHELVES`'e bir satır (nadirlik, koşul, bonus), `view/styles.js`'e rengi, süsü (`SHEEN` / `SPARK` / `CREST`) ve çizimiyle gelir. Premium parça ayrıca `goods.js`'e ürün olarak yazılır.
@@ -568,7 +571,8 @@ tilsim     { acik: [altınla alınan tılsımlar], yuva: [tılsım, tılsım] }
 ulti       { acik: [altınla alınan ultiler], secili: ulti veya '', altin: { ulti: 0–3 }, kirik: { ulti: 0–5 }, yemin: { ulti: 0–3 } }
 kirik      eldeki Kırık
 ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
-kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   0: senin değil
+kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 },   0: senin değil
+             gorunum: { giyili, onde, sabit } }   kozmetik yuvası • onde: güç kostümünden sonra giyildi • sabit: sabitlenen görünüş
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
 magaza     [Mağaza'dan alınan ürünlerin kimliği]   ödeme bağlanana dek yalnızca Admin yazar; sıfırlamada korunur
@@ -587,7 +591,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
 - Şema 13'te Çember'in yarıda kalan ânı yoktu: dalga baştan başlar, başka bir şey değişmez.
-- Şema 13'te `magaza` da yoktu: boş liste gelir.
+- Şema 13'te `magaza` da yoktu: boş liste gelir. `kostum.gorunum` da yoktu: boş gelir; o kayıtta Son Mühür zırhı giyilmişse (`vitrin.giysi`) sabitlenmiş görünüş olarak taşınır.
 - Şema 12'de sicil, reklam hakları ve yeni dört alışkanlık yoktu: her şey aynen taşınır. Zafer, büyük boss ve Ayna sayaçları yoldan bilinen kadarıyla dolar, hak edilmiş başarımlar sessizce açılır; ölçülmemiş hünerler sıfırdan, yeni alışkanlıklar nötrden başlar. Eski dört alışkanlık ve örnek sayısı korunur.
 - Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.

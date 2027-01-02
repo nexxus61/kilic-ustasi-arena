@@ -16,7 +16,8 @@ import { isComboFinisher, kitOf } from '../v2/js/core/forge.js';
 import { gearOf } from '../v2/js/core/gear.js';
 import { loverOf } from '../v2/js/core/lover.js';
 import { freshSave, openSave } from '../v2/js/core/save.js';
-import { garbOf, sealGarb, styleOf, wearGarb } from '../v2/js/core/showcase.js';
+import { styleOf } from '../v2/js/core/showcase.js';
+import { garbOf, outfitLock, sealGarb, wearOutfit } from '../v2/js/core/outfits.js';
 import { ENDINGS, EPOCHS, LOBBIES, bladeOf, chooseHero, smithOf } from '../v2/js/core/story.js';
 import { testSave } from '../v2/js/core/testbed.js';
 import { ROLES, TICK } from '../v2/js/core/tuning.js';
@@ -165,9 +166,9 @@ test('kostüm deneme: satın alınmamış kostüm bile sahnede hemen giyilir, ka
   assert.match(read('wardrobe.js'), /tarz: looked/); for (const f of ['wardrobe.js', 'showroom.js']) assert.match(read(f), /tab\.act\('savur'\)/);
 });
 test('Son Mühür zırhı: yalnızca kendi finalinin zırhı giyilir, güç vermez, kayıtta kalır; seçilmeyen yol silüettir', () => {
-  const s = at(1001); assert.equal(sealGarb(s), ''); assert.equal(wearGarb(s, true), false); assert.equal(garbOf(s), '');
-  for (const [id, { odul }] of Object.entries(ENDINGS)) { const c = testSave(player(), { kahraman: 'alaz', son: id }),  { style: _, ...bare } = gearOf(c); assert.ok(wearGarb(c, true)); assert.equal(garbOf(c), odul.giysi[0]); assert.equal(styleOf(c).giysi, odul.giysi[0]); const { style: __, ...worn } = gearOf(c); assert.deepEqual(worn, bare, 'savaş sayıları aynıdır'); const again = openSave(JSON.parse(JSON.stringify(c))).save; assert.equal(garbOf(again), odul.giysi[0]); assert.equal(refugeOf(c, c.hikaye.lobiDurumu).giysi, odul.giysi[0]); wearGarb(c, false); assert.ok(!('giysi' in c.vitrin), 'çıkarınca kayıt eski hâline döner'); }
-  const room = createSanctuary(sheet()); for (const giysi of GARBS) for (const kilitli of [false, true]) show(room, refugeOf(s, 'bos', { yer: 'vitrin', giysi, kilitli })); assert.match(read('showroom.js'), /kilitli: seal !== s\.hikaye\.finalSecimi/);
+  const s = at(1001); assert.equal(sealGarb(s), ''); for (const id of GARBS) assert.equal(wearOutfit(s, id), false); assert.equal(garbOf(s), '');
+  for (const [id, { odul }] of Object.entries(ENDINGS)) { const c = testSave(player(), { kahraman: 'alaz', son: id }),  { style: _, ...bare } = gearOf(c); assert.ok(wearOutfit(c, odul.giysi[0])); for (const other of GARBS) if (other !== odul.giysi[0]) assert.equal(outfitLock(c, other), 'final'); assert.equal(garbOf(c), odul.giysi[0]); assert.equal(styleOf(c).giysi, odul.giysi[0]); const { style: __, ...worn } = gearOf(c); assert.deepEqual(worn, bare, 'savaş sayıları aynıdır'); const again = openSave(JSON.parse(JSON.stringify(c))).save; assert.equal(garbOf(again), odul.giysi[0]); assert.equal(refugeOf(c, c.hikaye.lobiDurumu).giysi, odul.giysi[0]); wearOutfit(c, ''); assert.equal(garbOf(c), '', 'çıkarınca güç kostümü görünür'); }
+  const room = createSanctuary(sheet()); for (const giysi of GARBS) for (const kilitli of [false, true]) show(room, refugeOf(s, 'bos', { yer: 'kostum', giysi, kilitli })); assert.match(read('wardrobe.js'), /kilitli: outfitLock\(s, tried\) === 'final'/);
 });
 
 /* ==================== ADMIN ==================== */

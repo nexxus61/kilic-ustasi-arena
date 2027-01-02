@@ -37,7 +37,8 @@ export const STEPS = Object.freeze({ max: 5, per: 0.3, price: Object.freeze([3, 
 export const FIRST = 'kizil';
 
 /* ==================== KAYIT ==================== */
-export const freshCostumes = () => ({ secili: FIRST, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
+/* gorunum: kozmetik yuvası (outfits.js) { giyili: kozmetik kostüm, onde: güç kostümünden sonra mı giyildi, sabit: sabitlenen görünüş } */
+export const freshCostumes = () => ({ secili: FIRST, gorunum: { giyili: '', onde: false, sabit: '' }, seviye: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, id === FIRST ? 1 : 0])), uyanis: Object.fromEntries(Object.keys(COSTUMES).map(id => [id, 0])) }); // seviye 0: senin değil • uyanis: Kostüm Uyanışı'nın kademesi (awaken.js)
 export const isCostume = id => typeof id === 'string' && Object.hasOwn(COSTUMES, id);
 export const costumePower = level => 1 + (Math.max(1, level) - 1) * STEPS.per;
 /* Sıradaki basamağı açan perde. Kostümün kendi perdesi yalnızca açılışta sorulur: eskiden açılmış kostüm senin kalır ve güçlenmeye devam eder. */
@@ -45,7 +46,7 @@ export const costumeAct = (save, id) => { const n = save.kostum.seviye[id]; retu
 /* Dönen: '' alınır veya güçlenir • 'son' en üst basamakta • 'yol' perdesi geçilmedi • 'kirik' yetmiyor */
 export function costumeBlocked(save, id) { const n = save.kostum.seviye[id]; return n >= STEPS.max ? 'son' : passed(save) < costumeAct(save, id) ? 'yol' : save.kirik < STEPS.price[n] ? 'kirik' : ''; }
 export function raiseCostume(save, id) { if (!isCostume(id) || costumeBlocked(save, id)) return false; save.kirik -= STEPS.price[save.kostum.seviye[id]++]; return true; }
-export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; return true; }
+export function wearCostume(save, id) { if (!isCostume(id) || !save.kostum.seviye[id]) return false; save.kostum.secili = id; save.kostum.gorunum.onde = false; return true; } // son giyilen görünür; sabitlenmiş görünüş yerinde kalır
 /* Savaşa giren kostüm: { id, power } */
 export const activeCostume = save => { const { secili: id, seviye } = save.kostum; return { id, power: costumePower(seviye[id]) }; };
 
