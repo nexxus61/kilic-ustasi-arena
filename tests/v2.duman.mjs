@@ -3,7 +3,7 @@
  * hikâyenin üç kapısını (500, 750, 1000) ilk ve ikinci kez geçer, yedeğe döner ve yeni döngü başlatır; ayrıca canlı Sığınak'ı ve Admin'in görsel
  * denemesini gezer; son olarak görünen tavanı 500 → 1000 → Sonsuz Çember diye açar, on çağın arenasını ve tehlikesini çizer, Mühür Taşı'yla ölür. Oyuncu Profili, Bilek Karnesi, ödüllü reklamın dört yeri ve Mağaza önizlemeleri de gezilir. En sonda iki dil: cihaz dili, elle seçim, canlı geçiş ve üç ekran boyunda taşma.
  * Birim testleri çizimi ve sayfa akışını görmez; konsola düşen tek hata burada testi kırar.
- * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar, profil, dil, sans, tasma)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
+ * Çalıştırma: node tests/v2.duman.mjs; tek adım için sonuna adı (ilk, duello, ihanet, kacis, taht, siginak, sonsuz, caglar, profil, dil, sans, duzen, tasma)   (Playwright ister; depoya paket girmez, bu yüzden adı .test.mjs değildir ve node --test onu koşmaz.)
  * Yetki sahtedir, sunucuya istek gitmez: Supabase yanıtları burada üretilir, başka her dış adres kesilir ve hata sayılır.
  * ==========================================================================*/
 import assert from 'node:assert/strict';
@@ -255,9 +255,22 @@ async function secondChance() {
   await h.open('sonsuz'); await h.k('tehlike-lav').click(); await h.until(async () => /Lava Fissure/.test(await named(page)), 'tehlike adını söylemedi'); if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await page.locator('.pause').click(); await page.waitForSelector('.sheet .btn'); await page.locator('.sheet .btn', { hasText: 'Back to Menu' }).click(); await h.until(async () => { if (await page.locator('.ask[open]').count()) await page.locator('.ask[open] button').last().click(); return !!await page.locator('.camp .btn.primary').count(); }, 'lobiye dönülmedi'); assert.doesNotMatch(await page.locator('body').innerText(), /Lava Fissure/);
   await run.close('İkinci Şans'); console.log(`ok: İkinci Şans boss'u %${left} canda bıraktı; çıkışta tehlikenin adı silindi`);
 }
+/* iPad yatay ve telefon dikey: Motor Odası'nın biçimi indikten sonra da Mağaza'nın sağ sütunu dikey akar; sayfa gizlenip yeniden görününce ve ekran dönünce bozulmaz. */
+const PADS = { ipad: { width: 1180, height: 820 }, telefon: { width: 390, height: 844 } };
+async function layout() {
+  const s = fresh('alaz', 'Işıl'); s.enBolum = 120; s.altin = 50000; advanceStory(s); for (const id of Object.keys(SCENES)) seeScene(s, id);
+  for (const [name, size] of Object.entries(PADS)) {
+    const run = await open(s, '.camp .btn.primary', 'tr-TR', size), { page } = run, h = hand(page), home = async () => { await page.keyboard.press('Escape'); await page.waitForSelector('.camp .btn.primary'); };
+    await h.k('ayar').click(); await page.locator('.engine .btn').click(); await page.waitForSelector('.room'); await page.locator('.room-bar .btn').last().click(); await page.waitForSelector('.camp .btn.primary');
+    await h.k('magaza').click(); const column = async why => { const gaps = await page.locator('.shelf').evaluate(n => { const r = [...n.children].map(c => c.getBoundingClientRect()), w = n.getBoundingClientRect().width; return { dik: r.every((b, i) => !i || b.top >= r[i - 1].bottom - 1), dolu: r.every(b => b.width > w * 0.98), en: w }; }); assert.ok(gaps.dik && gaps.dolu && gaps.en > 300, `Mağaza ${name} ${why}: ${JSON.stringify(gaps)}`); assert.deepEqual(await spills(page), [], `Mağaza ${name} ${why}`); };
+    await column('açılış'); await page.evaluate(async () => { const n = document.querySelector('.page'); n.style.display = 'none'; await new Promise(r => setTimeout(r, 120)); n.style.display = ''; }); await column('gizlenip açılınca'); await page.setViewportSize({ width: size.height, height: size.width }); await page.waitForTimeout(200); await column('dönünce'); await page.setViewportSize(size); await page.waitForTimeout(200); await column('geri dönünce');
+    await home(); await run.close(`düzen ${name}`);
+  }
+  console.log('ok: Mağaza iPad yatayda ve telefonda dikey akar; gizlenip açılınca ve dönünce bozulmaz');
+}
 
 try {
   const only = process.argv[2], run = (list) => Promise.all(Object.entries(list).filter(([id]) => !only || id === only).map(([, go]) => go()));
   /* Önce oyunun kendi yolu; sonra Admin Modu'yla hikâyenin üç kapısı ve canlı Sığınak ayrı bağlamlarda birlikte yürür. */
-  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record }); await run({ dil: tongue, sans: secondChance }); await run({ tasma: fits });
+  await run({ ilk: firstRoom }); await run({ duello: apprentice }); await run({ ihanet: betrayal, kacis: escape, taht: throne, siginak: sanctuary }); await run({ sonsuz: endless, caglar: epochs, profil: record }); await run({ dil: tongue, sans: secondChance, duzen: layout }); await run({ tasma: fits });
 } finally { await browser.close(); server.close(); }

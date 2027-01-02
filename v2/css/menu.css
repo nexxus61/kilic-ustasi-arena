@@ -262,7 +262,8 @@ details { border-top: 1.5px solid var(--rim); margin-top: 4px; } details[open] {
 @media (max-height: 480px) and (min-width: 760px) { .road .act-detail { top: 134px; } }
 
 /* ==================== MAĞAZA ==================== */
-.shelf > .note { text-align: center; } .page.store .slot .soon, .page.profile .slot .soon { padding: 6px 12px 7px; font-size: 14.5px; }
+/* Sağ sütun her ekranda dikey akar: sekme şeridi kendi satırındadır, ürünler altına iner. Sütun daralsa da yan yana dizilmez. */
+.store .shelf { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; } .store .shelf > * { min-width: 0; width: 100%; } .store .shelf > .tabs { flex-shrink: 0; } .store .shelf > .note { text-align: center; } .page.store .slot .soon, .page.profile .slot .soon { padding: 6px 12px 7px; font-size: 14.5px; }
 .store-watch .told { display: grid; gap: 6px; } .store .watch.living > p, .store .told h3, .store .told p { display: block; min-height: 0; } .worn-title { font: 700 17px/1.1 var(--title); color: var(--gold-hi); }
 .goods { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; }
 .ware { --edge: #8a6a34; --fill: linear-gradient(120deg, #33262a, #1e1726 62%); grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px 14px; cursor: pointer; } .ware .words { display: grid; gap: 4px; } .ware .words small { color: var(--gold); font-size: 14px; } .ware h2 { line-height: 1.1; } .ware .words p { margin-top: 4px; font-size: 16px; line-height: 1.45; color: #ddd3e2; }
@@ -308,7 +309,7 @@ span.gem { width: 58px; height: 58px; display: grid; place-items: center; color:
 .tell { display: grid; justify-items: center; gap: 8px; text-align: center; } .tell + p { text-align: center; }
 
 /* ==================== YOLUN TAVANI ==================== */
-.far .fillbar { grid-column: auto; } .far { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-block: 10px; } .far b { font: 700 18px/1 var(--title); color: var(--gold-hi); }
+.road .far .fillbar { grid-column: auto; } .road .far { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-block: 10px; } .road .far b { font: 700 18px/1 var(--title); color: var(--gold-hi); }
 
 /* ==================== SONSUZ ÇEMBER ==================== */
 .void-badge { display: inline-flex; align-items: center; gap: 7px; font: 700 16px/1.1 var(--title); } .void-badge .ico { width: 20px; height: 20px; }
