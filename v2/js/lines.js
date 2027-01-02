@@ -10,7 +10,7 @@ import { ANILAR as RECALL_TR } from '../data/story/anilar.js';
 import { ANILAR as RECALL_EN } from '../data/story/en/anilar.js';
 import { LOBI as CHATS_TR } from '../data/story/lobi.js';
 import { LOBI as CHATS_EN } from '../data/story/en/lobi.js';
-import { BOOKS, EMBLEMS, ENDINGS, HEROES, LOBBIES, SHARDS, hearLine, lobbyOf, namesOf, oathState, phaseOf } from './core/story.js';
+import { BOOKS, EMBLEMS, ENDINGS, HEROES, LOBBIES, SHARDS, atHome, hearLine, lobbyOf, namesOf, oathState, phaseOf } from './core/story.js';
 import { oathOf } from './core/fighter-kits.js';
 import { lang, live, txt } from './core/i18n.js';
 
@@ -45,7 +45,8 @@ export function banterPool(save, an = '') {
   const last = (triggers.son_esik_450_499 || []).filter(x => within(n, x) && !s.sohbet.duyulan.includes(x.id)); // eşiğin sözleri bir kez ve ötekilerden önce
   return last.length ? last : [...triggers.bosta || [], ...BANTER.characterSpecific_1_499[s.seciliKarakter === 'alaz' ? 'player_alaz_partner_sera' : 'player_sera_partner_alaz']];
 }
-export const voiced = (save, lines) => { const n = namesOf(save); return lines.map(({ speaker, text }) => { const kim = VOICES[speaker] || 'anlatici'; return { kim, ad: kim === 'oyuncu' ? n.sen : kim === 'ortak' ? n.sevgili : '', text: fill(text, save) }; }); };
+/* uzak: 500'den sonra konuşan ortak sahnede değildir; sözü adıyla ama yankı balonunda gelir. */
+export const voiced = (save, lines) => { const n = namesOf(save); return lines.map(({ speaker, text }) => { const kim = VOICES[speaker] || 'anlatici', uzak = kim === 'ortak' && !atHome(save); return { kim: uzak ? 'yanki' : kim, ad: kim === 'oyuncu' ? n.sen : kim === 'ortak' ? n.sevgili : '', text: fill(text, save) }; }); };
 /* Söylenecek sözü seçer ve söylendi yazar; konuşma sırası değilse null. Tetikleyici beklemez, boşta söz için aradaki odalar geçmiş olmalıdır. */
 export function speak(save, an = '', rnd = Math.random) {
   const { duyulan, kalan } = save.hikaye.sohbet; let pool = banterPool(save, an); if (!pool.length) { if (!an) return null; an = ''; pool = banterPool(save); }

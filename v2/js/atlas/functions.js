@@ -586,6 +586,7 @@ const DEFTER = Object.freeze({
     'story.chooseEnding': 'Finali bir kez yazar; sonra değişmez.',
     'story.getVisibleProgressionCap': 'Yolun görünen sonu: önce 500, ihanetten sonra 1000, finalden sonra Sonsuz Çember.',
     'story.lobbyOf': 'Sığınağın altı hâlinden hangisi görünür?',
+    'story.atHome': 'Ortak hâlâ sığınakta mı? 500\'den sonra hiçbir yolda değildir.',
     'story.bladeOf': 'Hikâyenin o anında elindeki kılıç: çelik, obsidyen, altın dikişli veya mühürlü.',
     'story.smithOf': 'Örsün başında kim durur, kolu sargılı mı, hangi kılıcı döver ve kıvılcımı ne renktir?',
     'story.oathState': 'Yeminin simgesi: tam, kırık veya onarılmış.',
@@ -1022,6 +1023,7 @@ const DEFTER = Object.freeze({
     'rig.spare': 'Öteki kolu ve taşıdığını çizer.',
     'rig.left': 'Sol omuzluk ile kolun sırasını seçer.',
     'rig.reach': 'Omuzdan ele uzanan iki kemikli kol.',
+    'rig.fist': 'Aletin sapını tutan eli, aletin önüne yeniden çizer.',
     'rig.bind': 'Kolun üstündeki beyaz sargı.',
     'rig.pad': 'Omuzluğu yerine koyar.',
     'rig.leg': 'Kalçadan ayağa adım atan bacak.'

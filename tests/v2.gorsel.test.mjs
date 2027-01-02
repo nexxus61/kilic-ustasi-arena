@@ -33,7 +33,7 @@ const paper = () => {
 const sheet = (width = 1, height = 1) => { const c = { width, height, style: {}, clientWidth: 390, clientHeight: 220, setAttribute() {}, append() {}, addEventListener() {}, classList: { add() {}, toggle() {} }, dataset: {} }, g = paper(); g.canvas = c; c.getContext = () => g; return c; };
 globalThis.document = { body: sheet(), documentElement: sheet(), activeElement: null, getElementById: () => sheet(), querySelector: () => null, createElement: () => sheet(), createElementNS: () => sheet() }; globalThis.window ??= { matchMedia: () => ({ matches: false }), devicePixelRatio: 1 };
 
-const { drawEnemy, drawHero } = await import('../v2/js/view/figures.js'), { drawSlash, stabs, sweepOf } = await import('../v2/js/view/trails.js'), { sharpen, zoom } = await import('../v2/js/view/kit.js'), { GARB } = await import('../v2/js/view/garb.js');
+const { drawEnemy, drawHero } = await import('../v2/js/view/figures.js'), { drawSlash, stabs, sweepOf } = await import('../v2/js/view/trails.js'), { sharpen, zoom } = await import('../v2/js/view/kit.js'), { GARB } = await import('../v2/js/view/garb.js'), { figure, still } = await import('../v2/js/view/rig.js');
 const { lookOf, rigOf } = await import('../v2/js/view/heroes.js'), { TAVIRLAR, play } = await import('../v2/js/view/actor.js'), { BLOW, QUEUE, createHammer } = await import('../v2/js/view/hammer.js'), { FRESH, SHIFT, forget, leave, pending } = await import('../v2/js/view/veil.js');
 const { MOODS } = await import('../v2/js/view/rooms.js'), { PLACES, createSanctuary } = await import('../v2/js/view/sanctuary.js'), { bladeOf: steelOf } = await import('../v2/js/view/blades.js'), { refugeOf, vowOf } = await import('../v2/js/refuge.js');
 const { drilling, parading } = await import('../v2/js/practice.js'), { VIEWS } = await import('../v2/js/atlas-show.js'), { FRAME, createPortrait } = await import('../v2/js/view/portraits.js');
@@ -105,13 +105,28 @@ test('Düşük seviye: yürüyen rakip iki karede bir boyanır; vuran, darbe yiy
 });
 
 /* ==================== DEMİRCİ ==================== */
-test('örsün başı: sıcak sığınakta ve affedişte ortak, ötekilerde oyuncu döver; sargı, kılıç ve kıvılcım hikâyenindir', () => {
-  const WANT = { sicak: ['ortak', true, 'celik', 'sicak'], bos: ['oyuncu', false, 'obsidyen', 'soguk'], final_affet: ['ortak', false, 'altin', 'altin'], final_infaz: ['oyuncu', false, 'obsidyen', 'soguk'], final_muhurle: ['oyuncu', false, 'muhur', 'sicak'], final_reddet: ['oyuncu', false, 'obsidyen', 'soguk'] };
+test('örsün başı: 500\'e kadar ortak, sonra her yolda oyuncu döver; sargı, kılıç ve kıvılcım hikâyenindir', () => {
+  const WANT = { sicak: ['ortak', true, 'celik', 'sicak'], bos: ['oyuncu', false, 'obsidyen', 'soguk'], final_affet: ['oyuncu', false, 'altin', 'altin'], final_infaz: ['oyuncu', false, 'obsidyen', 'soguk'], final_muhurle: ['oyuncu', false, 'muhur', 'sicak'], final_reddet: ['oyuncu', false, 'obsidyen', 'soguk'] };
   assert.deepEqual([...LOBBIES], Object.keys(WANT)); assert.deepEqual(Object.keys(MOODS), Object.keys(WANT));
   for (const [state, [kim, sargi, kilic, kivilcim]] of Object.entries(WANT)) {
     assert.deepEqual({ ...smithOf(state) }, { kim, sargi, kilic, kivilcim }, state); assert.equal(MOODS[state].ortak, kim === 'ortak', state); assert.equal(!!MOODS[state].sargi, sargi, state);
     for (const hero of HEROES) { const s = at(state === 'sicak' ? 40 : 1001, hero), room = createSanctuary(sheet()); room.draw(refugeOf(s, state, { yer: 'demirci' }), null, 390, 220, { top: 0, left: 0, right: 0, bottom: 0 }, 1, 1, false, 5); const here = JSON.stringify(room.head('ortak', 1)) !== JSON.stringify(room.head('yok', 1)); assert.equal(here, kim === 'ortak', `${state}: ortak ${here ? 'burada' : 'yok'}`); assert.equal(refugeOf(s, state).usta, smithOf(state)); }
   }
+});
+test('500\'den sonra ortak sığınakta ve ocakta hiç görünmez: boş sığınakta, sahnesi borç kalınca ve dört finalde', () => {
+  const owing = hero => { const s = at(501, hero); assert.ok(s.hikaye.kopru, 'sahne borçtur'); return s; }, none = { top: 0, left: 0, right: 0, bottom: 0 };
+  for (const hero of HEROES) for (const [ad, s] of [['501', owing(hero)], ['502', at(502, hero)], ['999', at(999, hero)], ...Object.keys(ENDINGS).map(son => [son, testSave(player(hero), { bolum: 1000, kahraman: hero, son })])]) {
+    for (const yer of Object.keys(PLACES)) if (yer !== 'yemin') { const room = createSanctuary(sheet()); for (let i = 0; i < 4; i++) room.draw(refugeOf(s, '', { yer, ...vowOf(s) }), null, 390, 220, none, 1, i, false, 5); assert.ok(!room.framing().seen.es, `${ad}/${hero}/${yer}: ortak görünüyor`); } // yemin: ultinin gölgesi, kişinin kendisi değil
+    assert.equal(refugeOf(s, '').usta.kim, 'oyuncu', ad);
+  }
+  for (const hero of HEROES) { const room = createSanctuary(sheet()); room.draw(refugeOf(at(499, hero)), null, 390, 220, none, 1, 1, false, 5); assert.ok(room.framing().seen.es, '500\'den önce oradadır'); }
+});
+test('çekiç kolun, omuzluğun ve gövdenin önündedir; parmaklar sapın üstünde kalır. Kılıcın sırası değişmez', () => {
+  for (const who of HEROES) {
+    const pal = lookOf(who, 'kizil'), after = tool => { let n = 0; const on = paper(), p = { ...still(), hx: 11, hy: -9, ang: -0.9, front: true, tool }; const count = () => { n++; }; for (const k of ['drawImage', 'fill', 'stroke']) on[k] = count; figure(on, rigOf(pal), pal, p, () => { n = 0; }, null); return n; };
+    sharpen(1); zoom(false); const over = after(true), under = after(false); assert.ok(over > 0, 'sapı tutan el sonra çizilir'); assert.ok(under > over * 2, `${who}: çekiçten sonra ${over}, kılıçtan sonra ${under} parça`);
+  }
+  assert.match(read('view/actor.js'), /p\.tool = !!o\.tool/);
 });
 test('elindeki kılıç hikâyeyi izler: 500\'e dek çelik, ihanetten sonra obsidyen, affedince altın dikişli, mühürleyince eski kılıç', () => {
   assert.equal(bladeOf(at(1)), 'celik'); assert.equal(bladeOf(at(499)), 'celik'); assert.equal(bladeOf(at(501)), 'celik', 'ihanet sahnesi bitene dek'); assert.equal(bladeOf(at(502)), 'obsidyen'); assert.equal(bladeOf(at(1000)), 'obsidyen'); const end = id => bladeOf(testSave(player(), { kahraman: 'alaz', son: id })); assert.deepEqual(Object.keys(ENDINGS).map(end), ['altin', 'obsidyen', 'muhur', 'obsidyen']);
@@ -182,7 +197,7 @@ test('sığınakta hiç kimse kesilmez: her sekmede başı, kolları, pelerini v
       const { seen, frame: [left, top, right, low] } = room.framing(); assert.ok(seen.sen, `${id}: oyuncu yok`); met ||= !!seen.es;
       for (const [who, b] of Object.entries(seen)) assert.ok(b[0] >= left - 0.5 && b[1] >= top - 0.5 && b[2] <= right + 0.5 && b[3] <= low + 0.5, `${id}/${state}/${hero}/${who}: ${b.map(Math.round)} çerçeve ${[left, top, right, low].map(Math.round)}`);
     }
-    if (['ev', 'demirci', 'kostum'].includes(id)) assert.equal(met, state !== 'bos', `${id}/${state}: ortak ocak sıcakken yanındadır`);
+    if (['ev', 'demirci', 'kostum'].includes(id)) assert.equal(met, state === 'sicak', `${id}/${state}: ortak yalnızca 500'den önce yanındadır`);
   }
 });
 test('çekiç ustanın yüzünü örtmez: kalkan el başın önünden değil yanından geçer', () => {

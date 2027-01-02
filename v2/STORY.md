@@ -128,7 +128,7 @@ Büyük sahnelerin adımları, süreleri ve sözleri `data/story/scenes.json`'da
 **Anılar** (`MEMORIES`) çağın büyük bossundan sonra açılır: 550 kendi el yazın, 650 Döngü 1, 700 Döngü 14, 850 Döngü 32, 900 Döngü 41. Belge Döngüler için yalnızca çağı söyler; bölümler öneridir.
 Aynı bölümde hem anı hem çağ geçişi varsa önce anı oynar.
 
-**Sığınak** ana menünün kendisidir (`refuge.js`, `view/sanctuary.js`). Altı hâli vardır (`LOBBIES`): `sicak`, `bos` ve finalle gelen `final_affet`, `final_infaz`, `final_muhurle`, `final_reddet`.
+**Sığınak** ana menünün kendisidir (`refuge.js`, `view/sanctuary.js`). Altı hâli vardır (`LOBBIES`): `sicak`, `bos` ve finalle gelen `final_affet`, `final_infaz`, `final_muhurle`, `final_reddet`. **Sevgili 500'den sonra sığınakta ve ocakta görünmez**, affedilse bile: o yolda ocak yeniden sıcaktır ve sesi duyulur.
 
 - **Evreler** (`phaseOf`): 1–150 flört, 151–350 dil sürçmeleri, 351–500 gizli veda, ihanetten sonra boş sığınak ve yankılar.
 - **Konuşma** (`lines.js` → `speak`): Demirci, kostüm, yenilgi ve Ayna'dan dönünce o anın sözü; yoksa 3–5 odada bir boşta söz. Havuz bitmeden aynı söz gelmez (`sohbet`).

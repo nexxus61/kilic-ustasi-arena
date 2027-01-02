@@ -679,6 +679,7 @@ export const CALLS = Object.freeze({
     'story.chooseEnding': 'story.endingDue',
     'story.lobbyOf': '',
     'story.bladeOf': '',
+    'story.atHome': '',
     'story.smithOf': '',
     'story.oathState': '',
     'story.stranded': '',
@@ -1145,7 +1146,7 @@ export const CALLS = Object.freeze({
     'rig.settle': 'rig.chain rig.sway kit.mix',
     'rig.drape': 'kit.mix',
     'rig.still': '',
-    'rig.figure': 'geometry.clamp kit.mix rig.settle rig.cloth rig.slung rig.steel rig.main rig.leg rig.left kit.stamp rig.pad',
+    'rig.figure': 'geometry.clamp kit.mix rig.settle rig.cloth rig.slung rig.steel rig.main rig.leg rig.left kit.stamp rig.pad rig.fist',
     'rig.cloth': 'rig.drape',
     'rig.steel': '',
     'rig.main': 'rig.reach rig.steel rig.pad',
@@ -1153,6 +1154,7 @@ export const CALLS = Object.freeze({
     'rig.left': 'rig.spare rig.reach rig.bind',
     'rig.slung': '',
     'rig.reach': 'rig.bend rig.bone',
+    'rig.fist': 'rig.bend rig.bone',
     'rig.bind': 'rig.bend rig.bone kit.mix',
     'rig.pad': 'kit.stamp',
     'rig.leg': 'kit.mix rig.bend rig.bone kit.stamp'
@@ -1572,7 +1574,7 @@ export const CALLS = Object.freeze({
     'lines.clashText': '',
     'lines.lobbyText': 'story.lobbyOf',
     'lines.banterPool': 'lines.roomOf lines.within story.phaseOf',
-    'lines.voiced': 'story.namesOf lines.fill',
+    'lines.voiced': 'story.namesOf story.atHome lines.fill',
     'lines.speak': 'lines.banterPool story.hearLine lines.voiced',
     'lines.wakeText': '',
     'lines.whisperOf': 'lines.roomOf',
@@ -1771,7 +1773,7 @@ export const CALLS = Object.freeze({
     'quests.join': 'quests.turn daily.joinDaily ui.toast i18n.txt daily.taskText audio.play'
   },
   'refuge.js': {
-    'refuge.refugeOf': 'story.lobbyOf story.isHero gear.gearOf lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
+    'refuge.refugeOf': 'story.isHero gear.gearOf story.lobbyOf story.atHome lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
     'refuge.vowOf': 'story.isHero fighter-kits.oathOf story.oathState',
     'refuge.runSanctuary': 'sanctuary.createSanctuary practice.calm refuge.frame',
     'refuge.frame': 'practice.edition emblem.emblemArt quality.pixelRatio',

@@ -1435,10 +1435,10 @@ export const UI = {
   },
   "final_affet": {
    "label": "The Mended Sanctuary — Golden Crack",
-   "partnerSilhouette": true,
+   "partnerSilhouette": false,
    "partnerBandagedArm": false,
    "emblem": "onarilmis-yemin",
-   "atmosphere": "The hearth is warm again and true daylight seeps through the cracks; the two stand side by side beneath a gleaming seal veined with gold."
+   "atmosphere": "The hearth is warm again and true daylight seeps through the cracks; the seal gleams, veined with gold, and your partner's voice carries from beyond the gate."
   },
   "final_infaz": {
    "label": "The Silent Sanctuary — A Debt Closed",

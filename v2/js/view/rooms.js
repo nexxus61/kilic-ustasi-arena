@@ -10,14 +10,14 @@ import { EDGE, dark, disc, form, ink, mix, oval, pale, seam, vein } from './kit.
 
 export const noise = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 /* Altı hâl (story.js → LOBBIES). duvar, zemin: taşın rengi • isik: ortamın parıltısı • alev: ocağın renkleri • ates: 0 sönük, 1 közlü, 2 yanan, −1 yok • gok: duvarın arkası açık mı
- * hava: canlı katman (sanctuary.js → WEATHER) • ortak: ortak burada mı • sargi: sağ kolu sarılı mı • bez: yerde bıraktığı sargı mı var */
+ * hava: canlı katman (sanctuary.js → WEATHER) • ortak: ortak burada mı (yalnızca 500'den önce) • kara: ocak ve örs soğuk mu • sargi: sağ kolu sarılı mı • bez: yerde bıraktığı sargı mı var */
 export const MOODS = Object.freeze({
   sicak: { duvar: '#5a4048', zemin: '#4a343a', isik: '255,150,62', alev: ['#c8321b', '#ff8a2a', '#ffe08a'], ates: 2, hava: 'kor', ortak: true, sargi: 1 },
-  bos: { duvar: '#31333d', zemin: '#26272f', isik: '120,140,176', alev: ['#3a1512', '#8a3322', '#d9692e'], ates: 1, hava: 'soguk', ortak: false, sargi: 0, bez: true },
-  final_affet: { duvar: '#6b5148', zemin: '#584038', isik: '255,190,96', alev: ['#d9581c', '#ffa63a', '#fff0a8'], ates: 2, hava: 'gun', ortak: true, sargi: 0, gun: true },
-  final_infaz: { duvar: '#282c3a', zemin: '#1f222d', isik: '92,112,160', alev: ['#1c2438', '#33456e', '#6f8fc8'], ates: 0, hava: 'gece', ortak: false, sargi: 0, gok: 'gece', yarim: true },
-  final_muhurle: { duvar: '#2a2530', zemin: '#201c26', isik: '190,92,66', alev: ['#4a1a16', '#a8432a', '#ff9a5a'], ates: 1, hava: 'zincir', ortak: false, sargi: 0, taht: true },
-  final_reddet: { duvar: '#1d2029', zemin: '#1a1c24', isik: '150,160,184', alev: ['#2c2e38', '#5a5d6a', '#a9adba'], ates: -1, hava: 'kul', ortak: false, sargi: 0, gok: 'ruzgar' }
+  bos: { duvar: '#31333d', zemin: '#26272f', isik: '120,140,176', alev: ['#3a1512', '#8a3322', '#d9692e'], ates: 1, hava: 'soguk', ortak: false, kara: true, sargi: 0, bez: true },
+  final_affet: { duvar: '#6b5148', zemin: '#584038', isik: '255,190,96', alev: ['#d9581c', '#ffa63a', '#fff0a8'], ates: 2, hava: 'gun', ortak: false, sargi: 0, gun: true },
+  final_infaz: { duvar: '#282c3a', zemin: '#1f222d', isik: '92,112,160', alev: ['#1c2438', '#33456e', '#6f8fc8'], ates: 0, hava: 'gece', ortak: false, kara: true, sargi: 0, gok: 'gece', yarim: true },
+  final_muhurle: { duvar: '#2a2530', zemin: '#201c26', isik: '190,92,66', alev: ['#4a1a16', '#a8432a', '#ff9a5a'], ates: 1, hava: 'zincir', ortak: false, kara: true, sargi: 0, taht: true },
+  final_reddet: { duvar: '#1d2029', zemin: '#1a1c24', isik: '150,160,184', alev: ['#2c2e38', '#5a5d6a', '#a9adba'], ates: -1, hava: 'kul', ortak: false, kara: true, sargi: 0, gok: 'ruzgar' }
 });
 
 /* ==================== DUVAR VE ZEMİN ==================== */

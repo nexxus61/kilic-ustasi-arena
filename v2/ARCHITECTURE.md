@@ -367,8 +367,8 @@ Tek odalık, tuzaksız bir savaştır; rakip senin takımından doğar. Yenilgi 
 ## Canlı Sığınak
 
 - **Her sekme bir yerdir** (`sanctuary.js` → `PLACES`): kamera, ışık, eşya ve kişilerin tavrı ona göredir. Eşya bir kez boyanır (`rooms.js`), hareket eden her şey karede çizilir. Sahneyi `refuge.js` → `refugeOf` kayıttan tarif eder.
-- **Altı hâl** `lobiDurumu`'ndan gelir (`rooms.js` → `MOODS`). Ortak yalnızca `sicak` ve `final_affet`'te oradadır.
-- **Demirci** (`story.js` → `smithOf`): o iki hâlde çekiç ortağındır, ötekilerde oyuncunun. Kabul edilen her güçlendirme bir vuruştur (`act('dov')`): hızlı basınca sıraya girer, ses ve kıvılcım çekicin değdiği karede doğar.
+- **Altı hâl** `lobiDurumu`'ndan gelir (`rooms.js` → `MOODS`). Ortak yalnızca Birinci Kitap'ta oradadır (`story.js` → `atHome`): 500'den sonra boş sığınakta, sahnesi borç kalmış kayıtta ve dört finalin hiçbirinde sığınakta da ocakta da görünmez. Affedilen ortağın sözleri duyulur, kendisi çizilmez; yemin sahnesindeki gölge ultinin parçasıdır.
+- **Demirci** (`story.js` → `smithOf`): `sicak` hâlde çekiç ortağındır, ötekilerde oyuncunun. Elde tutulan alet (`rig.js` → `p.tool`) kolun, omuzluğun ve gövdenin önünde çizilir, parmaklar sapın üstünde kalır. Kabul edilen her güçlendirme bir vuruştur (`act('dov')`): hızlı basınca sıraya girer, ses ve kıvılcım çekicin değdiği karede doğar.
 - **Kostüm deneme.** Dokunulan kostüm kaydı değiştirmeden sahnede giyilir; giysi değişince veya kuşanınca kılıç çevirme bir kez oynar (`savur`). Son Mühür rafında ışık o finalindir, seçilmeyen yol silüettir.
 - **Geçiş** 0,3 sn'dir (`veil.js`): eski sahnenin son karesi yenisinin üstünde erir. Hareketi azaltan cihazda oynamaz.
 - **Hız.** Sahne menü hızında döner; çekiç, gösteri veya geçiş sürerken tam hıza çıkar. Yeni sekme `PLACES`'e bir satır, `rooms.js`'e eşyasıyla gelir.

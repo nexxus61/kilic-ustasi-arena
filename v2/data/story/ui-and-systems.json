@@ -66,10 +66,10 @@
     },
     "final_affet": {
       "label": "Onarılan Sığınak — Altın Çatlak",
-      "partnerSilhouette": true,
+      "partnerSilhouette": false,
       "partnerBandagedArm": false,
       "emblem": "onarilmis-yemin",
-      "atmosphere": "Ocak yeniden sıcak, çatlaklardan gerçek gün ışığı sızar; iki karakter yan yana, altın çatlaklı mühür parlar."
+      "atmosphere": "Ocak yeniden sıcak, çatlaklardan gerçek gün ışığı sızar; altın çatlaklı mühür parlar, ortağının sesi kapının ardından gelir."
     },
     "final_infaz": {
       "label": "Sessiz Sığınak — Kapanan Hesap",

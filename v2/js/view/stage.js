@@ -193,7 +193,7 @@ export function castOf({ who, es, look, kirik, giysi = '', uyanis = 0 }) {
 /* art(ad): 'tam' | 'kirik' | 'onarilmis' | 'sen' | 'es' simgesinin görüntüsü, inene kadar null • refuge: sığınağın görünüşü (refuge.js → refugeOf), 501 için */
 export function createStage(canvas, { cast, art, refuge, calm = false }) {
   const g = canvas.getContext('2d'), rooms = {}; let back = null, key = '', clock = 0, size = null; const keys = {}, s = { g, calm, cast, art, room: (id, a) => room(id, a), key: id => (keys[id] ||= {}) }; const drop = img => { if (img) img.width = img.height = 1; };
-  const LOOKS = { sicak: { yer: 'ev', state: 'sicak', kilic: 'celik', fark: { ad: 'bekler', ortak: false } }, soguk: { yer: 'ev', state: 'bos', kilic: 'celik', fark: { ad: 'sogur', bez: false } }, bos: { yer: 'demirci', state: 'bos', kilic: 'obsidyen', usta: null } };
+  const LOOKS = { sicak: { yer: 'ev', state: 'sicak', kilic: 'celik', fark: { ad: 'bekler', ortak: false, kara: true } }, soguk: { yer: 'ev', state: 'bos', kilic: 'celik', fark: { ad: 'sogur', bez: false } }, bos: { yer: 'demirci', state: 'bos', kilic: 'obsidyen', usta: null } };
   /* Sığınağın bir hâli, kendi tuvalinden kopyalanır */
   function room(id, alpha) {
     const { cw, ch, ratio } = size; if (!rooms[id]) { const node = document.createElement('canvas'); rooms[id] = { node, at: -1, room: createSanctuary(node) }; }

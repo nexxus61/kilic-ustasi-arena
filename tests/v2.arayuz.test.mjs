@@ -124,6 +124,10 @@ test('kullanılan her ikon çizilidir; Demirci parçalarının ikonu vardır', a
   used.delete('altin'); // altın bir öğedir, ikon değil
   for (const name of used) assert.ok(ICON_NAMES.includes(name), name);
 });
+test('sayfa açıkken altındaki katman sızmaz: zemini bütün ekranı örter, görünmeyen bildirim çizilmez', () => {
+  const menu = read('css/menu.css'), shell = read('css/shell.css'); assert.match(menu, /\.page \{ position: relative; isolation: isolate; min-height: 100vh;/); assert.match(menu, /\.page::before \{ content: ""; position: fixed; inset: -120px; z-index: -1; background: var\(--bg\)/);
+  assert.match(shell, /#toast \{[^}]*visibility: hidden/); assert.match(shell, /#toast\.show \{[^}]*visibility: visible/); assert.match(shell, /#band \{[^}]*visibility: hidden/);
+});
 test('arayüzde geliştirici dili, emoji ve satır içi stil yoktur', () => {
   for (const f of scripts.filter(f => !/config|gate|store|traces/.test(f))) {
     const text = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');

@@ -88,7 +88,9 @@
 @media (max-width: 700px) and (orientation: landscape) { .doors { gap: 5px; } .door { font-size: 12.5px; } }
 
 /* ==================== SAYFA ==================== */
-.page { max-width: 960px; margin: 0 auto; padding: 0 calc(16px + var(--pr)) calc(28px + var(--pb)) calc(16px + var(--pl)); }
+/* Sayfa açıkken altındaki hiçbir katman görünmez: zemini bütün ekranı, çentik payını ve esnemeyi de kaplar. Kendi katmanı vardır, çünkü iPad'de sökülen menünün sönen yazısı bir süre ekranda kalabiliyordu. */
+.page { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; max-width: 960px; margin: 0 auto; padding: 0 calc(16px + var(--pr)) calc(28px + var(--pb)) calc(16px + var(--pl)); }
+.page::before { content: ""; position: fixed; inset: -120px; z-index: -1; background: var(--bg); pointer-events: none; }
 .bar:is(header) { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; margin: 0 calc(-16px - var(--pr)) 14px calc(-16px - var(--pl)); padding: calc(10px + var(--pt)) calc(16px + var(--pr)) 10px calc(16px + var(--pl)); background: var(--bg); border-bottom: 1.5px solid var(--rim); }
 header.bar h1 { flex: 1; min-width: 0; font-size: clamp(22px, 7vw, 30px); } .slot:empty { display: none; }
 .body { display: grid; gap: 14px; align-items: start; min-width: 0; }

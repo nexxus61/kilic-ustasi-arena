@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { actOf } from './core/road.js';
 import { gearOf } from './core/gear.js';
-import { HEROES, bladeOf, getVisibleProgressionCap, isHero, lobbyOf, oathState, smithOf } from './core/story.js';
+import { HEROES, atHome, bladeOf, getVisibleProgressionCap, isHero, lobbyOf, oathState, smithOf } from './core/story.js';
 import { oathOf } from './core/fighter-kits.js';
 import { garbOf } from './core/showcase.js';
 import { lobbyText } from './lines.js';
@@ -14,11 +14,12 @@ import { emblemArt } from './shell/emblem.js';
 import { calm, edition } from './practice.js';
 import { roomLook } from './fitting.js';
 
+const GONE = Object.freeze({ ad: 'yok', ortak: false, sargi: 0 }); // 501'e sahnesi borçla geçen: ocak sıcak, başında kimse yok
 const NONE = Object.freeze({ top: 0, left: 0, right: 0, bottom: 0 });
-/* Kaydın sığınağı: hangi hâl, kim, üstünde ve elinde ne var. more: sekmenin eklediği (yer, sec, cag …) */
-export function refugeOf(save, state = lobbyOf(save), more = {}) {
-  const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', kit = gearOf(save), { armor, tier, long, wide } = kit.look, seal = lobbyText(save, state).emblem;
-  return { yer: 'ev', state, who, es: HEROES[who].es, ...save.vitrin.secili, tarz: save.kostum.secili, giysi: garbOf(save), uyanis: kit.uyanis?.kademe || 0, zirh: armor, kilicim: { tier, long, wide }, kilic: bladeOf(save), usta: smithOf(state), cag: Math.ceil(actOf(Math.min(getVisibleProgressionCap(save).bolum, save.enBolum + 1)) / 10), emblem: seal, ...roomLook(), ...more };
+/* Kaydın sığınağı: hangi hâl, kim, üstünde ve elinde ne var. hal: önizlemenin seçtiği hâl, boşsa kaydınki • more: sekmenin eklediği (yer, sec, cag …) */
+export function refugeOf(save, hal = '', more = {}) {
+  const who = isHero(save.hikaye.seciliKarakter) ? save.hikaye.seciliKarakter : 'alaz', kit = gearOf(save), state = hal || lobbyOf(save), home = !!hal || state !== 'sicak' || atHome(save), { armor, tier, long, wide } = kit.look, seal = lobbyText(save, state).emblem;
+  return { yer: 'ev', state, who, es: HEROES[who].es, ...save.vitrin.secili, tarz: save.kostum.secili, giysi: garbOf(save), uyanis: kit.uyanis?.kademe || 0, zirh: armor, kilicim: { tier, long, wide }, kilic: bladeOf(save), usta: smithOf(state, home), ...(!home && { fark: GONE }), cag: Math.ceil(actOf(Math.min(getVisibleProgressionCap(save).bolum, save.enBolum + 1)) / 10), emblem: seal, ...roomLook(), ...more };
 }
 /* Seçili ultinin yemini: hangi mühür döner, yanında ortağın gölgesi var mı */
 export function vowOf(save, ulti = save.ulti.secili || 'firtina') { const { seciliKarakter: who, kitap } = save.hikaye, oath = isHero(who) ? oathOf(who, kitap, ulti, oathState(save)) : null; return { sec: ulti, muhur: oath?.muhur || 'tam', golge: !!oath?.golge }; }
@@ -43,7 +44,7 @@ export function runSanctuary(canvas, quality, look, { inset = () => NONE, onHit 
  * more(kayıt): sekmenin o anki seçimi (yer dahil) • demo(): gösterimi başlatır, durduran işlevi döndürür • flip({ on, run }): düğmeyi çizer
  * Dönen: { stop, act(iş), renew(), demo(açık mı) } */
 export function runTab(canvas, quality, { getSave, more, demo = null, flip = () => {}, onHit }) {
-  let on = false, room = null, halt = null; const live = () => { room = runSanctuary(canvas, quality, () => { const s = getSave(); return refugeOf(s, undefined, more(s)); }, { onHit }); };
+  let on = false, room = null, halt = null; const live = () => { room = runSanctuary(canvas, quality, () => { const s = getSave(); return refugeOf(s, '', more(s)); }, { onHit }); };
   const stop = () => { room?.stop(); halt?.(); room = halt = null; };
   function show(want) { if (want !== on && demo) { on = want; stop(); if (on) halt = demo(); else live(); } if (demo) flip({ on, run: () => show(!on) }); }
   live(); show(false);

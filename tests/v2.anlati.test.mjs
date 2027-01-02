@@ -59,7 +59,7 @@ test('konuşma: havuz bitmeden söz tekrar etmez, boşta sözün arasında 3–5
     assert.deepEqual(openSave(copy(s)).save.hikaye.sohbet, s.hikaye.sohbet);
   }
   for (const an of ['demirci', 'kostum', 'yenilgi', 'ayna']) { const s = at(an === 'ayna' ? 200 : 100); s.hikaye.sohbet.kalan = 5; assert.ok(speak(s, an), an); }
-  for (const son of Object.keys(ENDINGS)) { const s = at(1000, 'sera', son); s.hikaye.sohbet.kalan = 0; assert.ok(speak(s), son); assert.equal(wakeText(s), ''); }
+  for (const son of Object.keys(ENDINGS)) { const s = at(1000, 'sera', son); s.hikaye.sohbet.kalan = 0; const told = speak(s); assert.ok(told, son); assert.ok(told.lines.every(l => l.kim !== 'ortak'), 'ortak sahnede değildir'); if (son === 'affet') assert.ok(told.lines.some(l => l.kim === 'yanki' && l.ad === HEROES.alaz.ad), 'sesi adıyla duyulur'); assert.equal(wakeText(s), ''); }
   const s = freshSave(1); assert.equal(speak(s), null); chooseHero(s, 'sera', 'Deniz'); assert.equal(fill('{OYUNCU} {ORTAK} {sen} {sevgili}', s), 'Deniz Alaz Deniz Alaz');
 });
 

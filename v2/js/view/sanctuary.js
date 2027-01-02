@@ -104,7 +104,7 @@ export const PLACES = {
     w: 324, h: 214, low: 24,
     paint(c, s) {
       const { m, look, box } = s; shell(c, m, box); if (m.gun) rifts(c); if (m.taht) throne(c, -58, 0.98); gate(c, m, 96, look.cag, 1.06); hearth(c, m, -52, m.taht ? 0.74 : 0.94); if (m.ates > 0 && !m.taht) crest(c, s.art, -52, -146, 31, { gold: !!m.gun, split: look.state === 'bos' ? 4 : 0, alpha: look.state === 'bos' ? 0.62 : 0.97 }); if (m.yarim) crest(c, s.art, -52, -140, 33, { split: 13, alpha: 0.95 });
-      if (!m.ortak && m.ates >= 0) { anvil(c, m, -124, -38, 0.92, true); }
+      if (!m.ortak && m.ates >= 0) { anvil(c, m, -124, -38, 0.92, !!m.kara); }
     },
     live(s) {
       const { g, m, t } = s; glow(g, s.dawn, 96, -46, 78, 0.34 + 0.06 * Math.sin(t * 0.9)); if (m.gun) glow(g, '255,214,120', -52, -146, 58, 0.5 + 0.16 * Math.sin(t * 1.6)); burn(s, -52, m.taht ? 0.74 : 0.94);
@@ -115,15 +115,15 @@ export const PLACES = {
   /* Bölümler: kapının eşiğinde, seçili çağa bakar. */
   yol: {
     w: 316, h: 190, low: 24, x: -32,
-    paint(c, s) { const { m, look, box } = s; shell(c, m, box); if (m.gun) rifts(c); pillar(c, m, -62, -178); pillar(c, m, 122, -178); gate(c, m, 32, look.cag, 1.2); if (m.ortak) brazier(c, -104, 6, 1); },
-    live(s) { const { g, m, t } = s; glow(g, s.dawn, 32, -50, 104, 0.42 + 0.08 * Math.sin(t * 0.9)); glow(g, s.dawn, 32, 10, 100, 0.3, 20); if (m.ortak) { glow(g, m.isik, -104, -46, 88, 0.6 * beat(s)); fire(g, t, m.alev, -104, -36, 0.62); rise(g, -104, -44, 7, 30, 100, t, m.alev[2], 1.5, 4, 0.3); mate(s, { x: -122, y: 12, k: 1.94, aim: 0 }); } me(s, { x: -34, y: 18, k: 2.12, aim: 0, act: 'harita' }); }
+    paint(c, s) { const { m, look, box } = s; shell(c, m, box); if (m.gun) rifts(c); pillar(c, m, -62, -178); pillar(c, m, 122, -178); gate(c, m, 32, look.cag, 1.2); if (!m.kara) brazier(c, -104, 6, 1); },
+    live(s) { const { g, m, t } = s; glow(g, s.dawn, 32, -50, 104, 0.42 + 0.08 * Math.sin(t * 0.9)); glow(g, s.dawn, 32, 10, 100, 0.3, 20); if (!m.kara) { glow(g, m.isik, -104, -46, 88, 0.6 * beat(s)); fire(g, t, m.alev, -104, -36, 0.62); rise(g, -104, -44, 7, 30, 100, t, m.alev[2], 1.5, 4, 0.3); mate(s, { x: -122, y: 12, k: 1.94, aim: 0 }); } me(s, { x: -34, y: 18, k: 2.12, aim: 0, act: 'harita' }); }
   },
   /* Demirci: örsün başı. Kimin dövdüğünü story.js → smithOf söyler. */
   demirci: {
     w: 306, h: 178, low: 26, x: 12,
-    paint(c, s) { const { m, box } = s, black = !m.ortak, warm = black ? { ...m, ates: 1, alev: m.ates < 1 ? MOODS.bos.alev : m.alev } : m; shell(c, m, box); if (m.gun) rifts(c); if (m.taht) throne(c, 108, 0.86); hearth(c, warm, -92, 1.12); if (!m.taht) rack(c, m, 58, -138); if (m.ortak) crest(c, s.art, -92, -158, 24, { gold: !!m.gun }); barrel(c, 142, 10, 0.92, black ? '90,60,90' : '120,180,220');  },
+    paint(c, s) { const { m, box } = s, black = !!m.kara, warm = black ? { ...m, ates: 1, alev: m.ates < 1 ? MOODS.bos.alev : m.alev } : m; shell(c, m, box); if (m.gun) rifts(c); if (m.taht) throne(c, 108, 0.86); hearth(c, warm, -92, 1.12); if (!m.taht) rack(c, m, 58, -138); if (!black) crest(c, s.art, -92, -158, 24, { gold: !!m.gun }); barrel(c, 142, 10, 0.92, black ? '90,60,90' : '120,180,220');  },
     live(s) {
-      const { g, m, t } = s, smith = s.smith, black = !m.ortak, b = beat(s), rgb = HEAT[smith.kivilcim][3], k = 2.18, X = 20, Y = -37; if (black && m.ates < 1) { const was = s.m; s.m = MOODS.bos; burn(s, -92, 1.12); s.m = was; } else burn(s, -92, 1.12);
+      const { g, m, t } = s, smith = s.smith, black = !!m.kara, b = beat(s), rgb = HEAT[smith.kivilcim][3], k = 2.18, X = 20, Y = -37; if (black && m.ates < 1) { const was = s.m; s.m = MOODS.bos; burn(s, -92, 1.12); s.m = was; } else burn(s, -92, 1.12);
       const strike = pulse(s, 'dov', 0.5), heat = clamp(0.36 + 0.1 * Math.sin(t * 2.4) + strike, 0, 1); if (m.ortak) me(s, { x: 110, y: 10, k: 2.1, aim: Math.PI, bare: true, act: 'onay', onay: s.at.dov - 0.2 });
       s.anvil(g); resting(s, s.cast.orste, s.cast.kizgin, X - 42, Y - 5, 0.015, 1.52, heat, rgb);
       const o = { x: X - 80, y: 15, k, aim: 0, act: 'dov', tool: 'cekic', t: s.calm ? BLOW.end : s.hammer.time(), bare: true }; // dövülen kılıç oyuncununkidir: örsün üstündedir, sırtında ikincisi olmaz
@@ -178,7 +178,7 @@ export const PLACES = {
     paint(c, s) { const { m, box } = s; shell(c, m, box); vignette(c, box, 0.72); c.strokeStyle = `rgba(${s.oath},0.4)`; c.lineWidth = 2; for (const r of [100, 84]) { c.beginPath(); c.ellipse(0, 12, r, r * 0.19, 0, 0, TAU); c.stroke(); } },
     live(s) {
       const { g, t, look, oath } = s, up = pulse(s, 'parla', 1.2), rgb = ULTI[look.sec] || oath; wheel(s, s.art, 0, -92, 82 + up * 8, t * 0.16, 0.86, oath); if (up) { ring(g, 0, -92, 82 + (1 - up) * 120, 1, rgb, up, 4); ring(g, 0, 12, 60 + (1 - up) * 150, 0.19, rgb, up, 4); } glow(g, rgb, 0, 8, 120, 0.4 + up * 0.5, 26);
-      if (look.golge && s.m.ortak) { const a = Math.max(0, Math.sin(t * 0.8)) * 0.6; if (a > 0.02) { glow(g, OWN[look.es], -58, -62, 70, a * 0.8, 92); s.spot.ortak = [-46, -130]; person(s, 'es', s.cast.es, s.cast.eskilic, { x: -46, y: 6, k: 2.2, aim: 0, act: 'rahat', alpha: a, dim: false, aura: false }); } }
+      if (look.golge) { const a = Math.max(0, Math.sin(t * 0.8)) * 0.6; if (a > 0.02) { glow(g, OWN[look.es], -58, -62, 70, a * 0.8, 92); s.spot.ortak = [-46, -130]; person(s, 'es', s.cast.es, s.cast.eskilic, { x: -46, y: 6, k: 2.2, aim: 0, act: 'rahat', alpha: a, dim: false, aura: false }); } }
       const o = { x: 26, y: 16, k: 2.3, aim: 0, act: look.tavir || 'guc', t: look.tavir === 'savur' ? t % 3.4 : t }, p = me(s, o); charge(s, p, o, rgb, up); if (look.sec === 'siginak') for (let i = 0; i < 2; i++) ring(g, 12, 6 - i * 60, 62, 0.22, rgb, 0.5, 1.8);
     }
   },
@@ -215,8 +215,8 @@ export const PLACES = {
   },
   /* Antrenman: saman hedefin karşısında talim. */
   antrenman: {
-    w: 316, h: 204, low: 26, paint(c, s) { const { m, box } = s; shell(c, m, box); rack(c, m, -104, -128); dummy(c, 78, 10, 1.34); dummy(c, 134, -2, 1.02); if (m.ortak) brazier(c, -138, 4, 0.9); vignette(c, box, 0.36); },
-    live(s) { const { g, t, m } = s, u = t % 2.7; if (m.ortak) { glow(g, m.isik, -138, -42, 74, 0.55 * beat(s)); fire(g, t, m.alev, -138, -33, 0.55); } me(s, { x: -18, y: 16, k: 2.24, aim: 0, act: u < FLOURISH ? 'savur' : 'gard', son: 'gard', t: u }); if (u > 0.55 && u < 0.85) { const k = (u - 0.55) / 0.3; g.save(); g.globalAlpha *= 1 - k; g.fillStyle = '#ffffff'; glint(g, 74, -78, 24 * (1 - k * 0.5), 0.5); g.restore(); rise(g, 78, -60, 9, 46, 40, t * 3, '#e6c070', 2, 0, 1); } }
+    w: 316, h: 204, low: 26, paint(c, s) { const { m, box } = s; shell(c, m, box); rack(c, m, -104, -128); dummy(c, 78, 10, 1.34); dummy(c, 134, -2, 1.02); if (!m.kara) brazier(c, -138, 4, 0.9); vignette(c, box, 0.36); },
+    live(s) { const { g, t, m } = s, u = t % 2.7; if (!m.kara) { glow(g, m.isik, -138, -42, 74, 0.55 * beat(s)); fire(g, t, m.alev, -138, -33, 0.55); } me(s, { x: -18, y: 16, k: 2.24, aim: 0, act: u < FLOURISH ? 'savur' : 'gard', son: 'gard', t: u }); if (u > 0.55 && u < 0.85) { const k = (u - 0.55) / 0.3; g.save(); g.globalAlpha *= 1 - k; g.fillStyle = '#ffffff'; glint(g, 74, -78, 24 * (1 - k * 0.5), 0.5); g.restore(); rise(g, 78, -60, 9, 46, 40, t * 3, '#e6c070', 2, 0, 1); } }
   },
   /* Nasıl Oynanır: kürsüdeki açık kitap. */
   rehber: {
@@ -251,13 +251,13 @@ export function createSanctuary(canvas) {
   /* Kişilerin takımı ve sahnenin ışığı; palet nesneleri kalıcıdır, aynı istek aynı nesneyi verir. */
   function cast(look) {
     const tier = look.kilicim || { tier: 0, long: false, wide: false }, robe = look.giysi || look.tarz, kind = look.kilic || 'celik', pal = lookOf(look.who, robe, look.zirh || 0, '', look.uyanis || 0), smith = look.usta || ALONE, lit = FINAL[look.giysi];
-    s.smith = smith; s.rgb = look.renk || lit || (look.yer === 'kostum' || look.yer === 'vitrin' ? s.m.isik === MOODS.bos.isik ? '176,196,236' : '255,214,150' : s.m.isik); s.color = `rgb(${s.rgb})`; s.drape = { affet: '#6b3f1c', infaz: '#5a1420', muhurle: '#232c52', reddet: '#34323e' }[COLD[look.giysi]] || (s.m.ortak ? '#6a1f2a' : '#2c3150'); s.oath = OATH[look.muhur] || OATH.tam; s.dawn = '255,206,140'; s.trace = tracing(traceBy(look.iz));
+    s.smith = smith; s.rgb = look.renk || lit || (look.yer === 'kostum' || look.yer === 'vitrin' ? s.m.isik === MOODS.bos.isik ? '176,196,236' : '255,214,150' : s.m.isik); s.color = `rgb(${s.rgb})`; s.drape = { affet: '#6b3f1c', infaz: '#5a1420', muhurle: '#232c52', reddet: '#34323e' }[COLD[look.giysi]] || (s.m.kara ? '#2c3150' : '#6a1f2a'); s.oath = OATH[look.muhur] || OATH.tam; s.dawn = '255,206,140'; s.trace = tracing(traceBy(look.iz));
     s.cast = { sen: look.kilitli ? maskOf(pal, s.rgb) : pal, kilic: bladeOf(look.who, tier, look.state === 'final_muhurle' && look.yer === 'ev' ? 'obsidyen' : kind), es: lookOf(look.es, 'kizil'), eskilic: bladeOf(look.es, { tier: 0 }, 'celik'), orste: bladeOf(look.who, tier, smith.kilic), kizgin: smith.kilic === 'celik' || smith.kilic === 'muhur' ? bladeOf(look.who, tier, smith.kilic, true) : null, ayna: lookOf(look.who, robe, look.zirh || 0, 'ayna'), aynak: bladeOf(look.who, tier, 'ayna') };
     if (look.kilitli) s.cast.kilic = null;
   }
   function build(look, W, H, v) {
     drop(back); drop(block?.img); block = null; back = document.createElement('canvas'); back.width = W; back.height = H; const c = back.getContext('2d'); c.lineJoin = c.lineCap = 'round'; c.setTransform(v.z, 0, 0, v.z, v.x, v.y); s.look = look; (PLACES[look.yer] || HOME).paint(c, s);
-    if (look.yer === 'demirci') { const z = v.z, w = 118, h = 86, img = document.createElement('canvas'); img.width = Math.ceil(w * z); img.height = Math.ceil(h * z); const q = img.getContext('2d'); q.lineJoin = q.lineCap = 'round'; q.setTransform(z, 0, 0, z, 62 * z, 10 * z); anvil(q, s.m, 0, 0, 0.98, !s.m.ortak); block = { img, x: 20 - 62, y: -35 - 10, w, h }; }
+    if (look.yer === 'demirci') { const z = v.z, w = 118, h = 86, img = document.createElement('canvas'); img.width = Math.ceil(w * z); img.height = Math.ceil(h * z); const q = img.getContext('2d'); q.lineJoin = q.lineCap = 'round'; q.setTransform(z, 0, 0, z, 62 * z, 10 * z); anvil(q, s.m, 0, 0, 0.98, !!s.m.kara); block = { img, x: 20 - 62, y: -35 - 10, w, h }; }
   }
   return {
     /* look: { yer: sekme, usta: örsün başındaki (story.js → smithOf), state, who, es, tarz, giysi, uyanis, zirh, kilicim, kilic, cag, muhur, golge, sec … } • art: mührün görüntüsü, inene kadar null • cw, ch: CSS pikseli • inset: başlığın ve menünün örttüğü pay • ms: şimdiki an */
