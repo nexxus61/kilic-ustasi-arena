@@ -27,8 +27,8 @@ import { HAZARD_IDS } from './hazards.js';
 import { OPEN, actOf, isBoss, lastAct } from './road.js';
 import { isLang, txt } from './i18n.js';
 
-export const SCHEMA = 13; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları
-const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];  // ilerlemesi taşınan eski şemalar
+export const SCHEMA = 14; // 1: boş iskelet • 2: yalnızca antrenman sonuçları • 3: yol, altın ve Demirci • 4: Ustalık • 5: rünler, tılsımlar, ulti ve Kırık • 6: Ayna Düellosu, Kostümler, Günlük Görevler, Vitrin • 7: hikâye • 8: 1000 bölümlük yol ve Yasak Ocak (şema 7'yi bilen sürüm 100'den ilerisini kırpardı) • 9: 110 seviyelik Demirci, Uyanış Katmanı ve Savaş DNA'sı • 10: parçaya verilen altın ve günün gerçek başlangıcı • 11: 750 ve 1000'in savaş içi sahneleri • 12: Sonsuz Çember • 13: sekiz alışkanlık, sicil, başarımlar ve ödüllü reklam hakları • 14: her rün tek yuvada
+const OLDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];  // ilerlemesi taşınan eski şemalar
 /* Şema 9'un Demirci fiyatları: o kayıtlar parçaya ne verdiğini yazmıyordu. Bugünkü fiyatla doldurulsaydı sökmek altın basardı. */
 const PAID9 = level => { let sum = 0; for (let l = 0; l < level; l++) sum += l < 20 ? 12 + 5 * l : l < 60 ? 160 + 21 * (l - 20) : 1000 + 30 * (l - 60); return sum; };
 const DAYS = 1e6; // gün sayısının üst sınırı
@@ -85,7 +85,7 @@ export function openSave(raw, now = 0) {
     const r = isObject(raw.runler) ? raw.runler : {}, slots = Array.isArray(r.yuva) ? r.yuva : [];
     save.runler.acik = cleanOwned(save, ELEMENTS, r.acik);
     save.runler.yuva = save.runler.yuva.map((_, i) => (isElement(slots[i]) ? slots[i] : ''));
-    save.runler.yuva = activeRunes(save); // kapalı yuva ve açılmamış element boşalır
+    save.runler.yuva = activeRunes(save); // kapalı yuva, açılmamış element ve ikinci kopya boşalır
     const c = isObject(raw.tilsim) ? raw.tilsim : {}, holes = Array.isArray(c.yuva) ? c.yuva : [];
     save.tilsim.acik = cleanOwned(save, CHARMS, c.acik);
     save.tilsim.yuva = save.tilsim.yuva.map((_, i) => (isCharm(holes[i]) ? holes[i] : ''));

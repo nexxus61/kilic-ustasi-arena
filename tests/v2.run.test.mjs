@@ -36,6 +36,18 @@ function stage(runes = ['kor', 'ayaz', 'simsek'], more = {}) {
 }
 const types = seen => new Set(seen.map(e => e.type));
 
+test('bir rün aynı anda tek yuvadadır: başka yuvadaki kopyalanmaz, taşınır ve yer değiştirir', () => {
+  const s = at(50, 9e3); for (const id of ['ayaz', 'simsek', 'pas', 'kul']) assert.ok(buy(s, ELEMENTS[id], id, s.runler.acik)); const yuva = () => [...s.runler.yuva];
+  assert.ok(setRune(s, 0, 'kor') && setRune(s, 1, 'ayaz')); assert.ok(setRune(s, 1, 'kor')); assert.deepEqual(yuva(), ['ayaz', 'kor', ''], 'yer değiştirir'); assert.ok(setRune(s, 2, 'kor')); assert.deepEqual(yuva(), ['ayaz', '', 'kor'], 'boş yuvaya taşınınca eskisi boşalır');
+  assert.ok(setRune(s, 2, 'kor')); assert.deepEqual(yuva(), ['ayaz', '', 'kor'], 'kendi yuvasına takmak bir şey değiştirmez'); assert.ok(setRune(s, 0, '') && setRune(s, 1, '')); assert.deepEqual(yuva(), ['', '', 'kor']);
+  const ids = ['', ...Object.keys(ELEMENTS)]; let n = 7; for (let i = 0; i < 600; i++) { n = n * 48271 % 2147483647; setRune(s, n % 3, ids[n % 7 % ids.length]); const on = s.runler.yuva.filter(Boolean); assert.equal(new Set(on).size, on.length, `${i}: ${on}`); assert.deepEqual(activeRunes(s), s.runler.yuva); }
+});
+test('eski kayıttaki yinelenen rün açılırken tek yuvaya iner; ilki kalır, öteki yuvalar boşalır', () => {
+  const s = at(50, 9e3); s.runler.acik = ['ayaz', 'simsek']; const back = (yuva, v) => openSave({ ...copy(s), v, runler: { ...copy(s.runler), yuva } });
+  for (const v of [5, 12, SCHEMA - 1, SCHEMA]) for (const [was, now] of [[['kor', 'kor', 'kor'], ['kor', '', '']], [['ayaz', 'kor', 'ayaz'], ['ayaz', 'kor', '']], [['', 'simsek', 'simsek'], ['', 'simsek', '']], [['kor', 'ayaz', 'simsek'], ['kor', 'ayaz', 'simsek']]]) {
+    const o = back(was, v); assert.deepEqual(o.save.runler.yuva, now, `v${v} ${was}`); assert.deepEqual(gearOf(o.save).runes, now); assert.equal(openSave(copy(o.save)).durum, 'tamam', 'ikinci açılış bir şey değiştirmez'); assert.deepEqual(o.save.runler.acik, s.runler.acik, 'sahip olunan rün silinmez');
+  }
+});
 test('beş element, on tepkime: her çift tek bir tepkime verir ve sırası önemsizdir', () => {
   assert.equal(ELS.length, 5); assert.equal(IDS.length, 10); assert.equal(SLOTS.length, 3); const seen = new Set();
   for (const a of ELS) for (const b of ELS) { const id = reactionOf(a, b); if (a === b) { assert.equal(id, ''); continue; } assert.ok(REACTIONS[id], `${a}+${b}`); assert.equal(id, reactionOf(b, a)); seen.add(id); }
@@ -101,9 +113,9 @@ test('kural ekrana bağlı değildir: olayları hiç boşaltılmayan savaş da a
 
 /* ==================== KAYIT VE EKONOMİ ==================== */
 const at = (n, gold = 0) => Object.assign(freshSave(), { enBolum: n, altin: gold });
-test('yuva perdeyle, element perde ve altınla açılır; aynı element iki yuvaya takılabilir', () => {
+test('yuva perdeyle, element perde ve altınla açılır; alınmamış element takılmaz', () => {
   const s = at(9, 500); assert.ok(!slotOpen(s, 0) && !setRune(s, 0, 'kor')); s.enBolum = 10; assert.ok(slotOpen(s, 0) && setRune(s, 0, 'kor')); assert.ok(!setRune(s, 1, 'kor')); assert.equal(runeLock(s, 'ayaz'), 'yol');
-  s.enBolum = 20; assert.equal(runeLock(s, 'ayaz'), 'al'); assert.ok(!setRune(s, 1, 'ayaz'), 'almadan takılmaz'); assert.ok(buy(s, ELEMENTS.ayaz, 'ayaz', s.runler.acik)); assert.equal(s.altin, 440); assert.ok(!buy(s, ELEMENTS.ayaz, 'ayaz', s.runler.acik), 'iki kez alınmaz'); assert.ok(setRune(s, 1, 'ayaz') && setRune(s, 1, 'kor') && setRune(s, 1, ''));
+  s.enBolum = 20; assert.equal(runeLock(s, 'ayaz'), 'al'); assert.ok(!setRune(s, 1, 'ayaz'), 'almadan takılmaz'); assert.ok(buy(s, ELEMENTS.ayaz, 'ayaz', s.runler.acik)); assert.equal(s.altin, 440); assert.ok(!buy(s, ELEMENTS.ayaz, 'ayaz', s.runler.acik), 'iki kez alınmaz'); assert.ok(setRune(s, 1, 'ayaz') && setRune(s, 1, ''));
   s.altin = 5; s.enBolum = 30; assert.equal(runeLock(s, 'simsek'), 'altin'); assert.ok(!buy(s, ELEMENTS.simsek, 'simsek', s.runler.acik)); assert.ok(!setRune(s, 0, 'yok') && !setRune(s, 7, 'kor') && !setRune(s, 0, 'constructor')); assert.deepEqual(gearOf(s).runes, ['kor', '', '']);
 });
 test('her perde yeni bir şey açar ve bedelleri yolun altınına oranla küçüktür', () => {
@@ -117,7 +129,7 @@ test('şema 5: eski kayıt kayıpsız taşınır, bozuk rün alanı onarılır',
   const fix = (runler, n = 60) => { const s = copy(at(n)); s.runler = runler; const o = openSave(s); assert.equal(o.durum, 'onarildi'); assert.equal(openSave(copy(o.save)).durum, 'tamam'); return o.save.runler; };
   for (const junk of [undefined, null, 5, 'x', [], { acik: 'ayaz', yuva: 'kor' }, { acik: [null, 3], yuva: [1, {}, null] }]) assert.deepEqual(fix(junk), freshRunes());
   assert.deepEqual(fix({ acik: ['ayaz', 'ayaz', 'zehir', '__proto__'], yuva: ['ayaz', 'kul', 'toString', 'kor'] }), { ...freshRunes(), acik: ['ayaz'], yuva: ['ayaz', '', ''] }, 'alınmamış element takılı kalmaz');
-  assert.deepEqual(fix({ acik: ['kul'], yuva: ['kor', 'kor', 'kor'] }, 20), { ...freshRunes(), yuva: ['kor', 'kor', ''] }, 'perdesi geçilmemiş yuva ve element kapanır'); assert.deepEqual(resetSave(good).runler, freshRunes());
+  assert.deepEqual(fix({ acik: ['kul'], yuva: ['kor', 'kor', 'kor'] }, 20), { ...freshRunes(), yuva: ['kor', '', ''] }, 'perdesi geçilmemiş element ve ikinci kopya kapanır'); assert.deepEqual(fix({ acik: ['ayaz'], yuva: ['', 'ayaz', 'kor'] }, 20), { ...freshRunes(), acik: ['ayaz'], yuva: ['', 'ayaz', ''] }, 'perdesi geçilmemiş yuva kapanır'); assert.deepEqual(resetSave(good).runler, freshRunes());
 });
 
 /* ==================== EKRAN ==================== */

@@ -279,7 +279,7 @@ Finalden sonra açılır. Yolun altınına, takımına, görevlerine, DNA'sına 
 
 Savuruş rakipte **iz** bırakır; ize başka bir element değince iz tükenir ve **tepkime** olur. Sayıları `runes.js` başındaki `ELEMENTS` ve `REACTIONS` tablolarındadır.
 
-- **Yuva.** Savuruşların ve DÖN'ün üç yuvası (Perde 1, 2 ve 4 bitince açılır). DÖN üçüncü yuvanın elementini taşır; iki vuruşluk zincirde o yuva yalnızca DÖN'ündür (`kit.yuva`). Aynı element birden çok yuvaya takılabilir.
+- **Yuva.** Savuruşların ve DÖN'ün üç yuvası (Perde 1, 2 ve 4 bitince açılır). DÖN üçüncü yuvanın elementini taşır; iki vuruşluk zincirde o yuva yalnızca DÖN'ündür (`kit.yuva`). Bir element aynı anda tek yuvadadır: başka yuvadaki seçilince taşınır, iki yuva yer değiştirir (`setRune`). Eski kayıttaki ikinci kopya açılırken boşalır (`activeRunes`).
 - **Element.** Kor yakar, Ayaz ağırlaştırır, Şimşek dengeyi, Pas savunmayı, Kül darbeyi zayıflatır. İz tek başına küçük bir iştir, 4 sn sürer. Biri bedava, ötekiler perdesi geçilince 60–150 altındır.
 - **Tepkime.** Her element çifti ayrı bir iş yapar; hiçbiri düz hasar çarpanı değildir:
 
@@ -529,7 +529,7 @@ Test sürümünde (`shell/config.js` → `ADMIN_MODE`) Ayarlar'daki **Admin Pane
 Cihazda `{ damga, veri }` zarfıyla durur; zarf kabuğun, veri çekirdeğindir.
 
 ```
-v          şema sürümü (13)
+v          şema sürümü (14)
 basladi    kaydın açıldığı an
 kurucu     true / false: v1 oyuncusunun kozmetik rozeti (Vitrin); hiçbir güce bağlanmaz, sıfırlamada korunur
 altin      eldeki altın

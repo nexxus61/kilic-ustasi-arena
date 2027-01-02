@@ -43,12 +43,14 @@ export const freshRunes = () => ({ acik: [], yuva: SLOTS.map(() => ''), asim: Ob
 export const isElement = id => typeof id === 'string' && Object.hasOwn(ELEMENTS, id);
 export const runeLock = (save, id) => lockOf(save, ELEMENTS[id], id, save.runler.acik);
 export const slotOpen = (save, i) => passed(save) >= SLOTS[i];
-/* id: '' yuvayı boşaltır. Aynı element birden çok yuvaya takılabilir. */
+/* id: '' yuvayı boşaltır. Bir element aynı anda tek yuvadadır: başka yuvada takılıysa buraya taşınır, buradaki onun yerine geçer. Kopyası olsaydı üç yuva tek rünle dolar, tepkime kurmanın anlamı kalmazdı. */
 export function setRune(save, i, id) {
   if (!(i in SLOTS) || !slotOpen(save, i) || id && (!isElement(id) || runeLock(save, id))) return false;
-  save.runler.yuva[i] = id; return true;
+  const { yuva } = save.runler, from = id ? yuva.indexOf(id) : -1; if (from >= 0) yuva[from] = yuva[i];
+  yuva[i] = id; return true;
 }
-export const activeRunes = save => save.runler.yuva.map((id, i) => (id && slotOpen(save, i) && !runeLock(save, id) ? id : ''));
+/* Yinelenen elementin yalnızca ilki sayılır: eski kayıtlardaki kopyalar açılırken böyle temizlenir. */
+export const activeRunes = save => save.runler.yuva.map((id, i, all) => (id && all.indexOf(id) === i && slotOpen(save, i) && !runeLock(save, id) ? id : ''));
 /* Takılı rünlerin kendi aralarında verdiği tepkimeler. */
 export const reachable = runes => Object.keys(REACTIONS).filter(id => REACTIONS[id].of.every(e => runes.includes(e)));
 

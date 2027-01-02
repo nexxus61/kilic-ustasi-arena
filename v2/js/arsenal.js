@@ -51,16 +51,16 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
     visit(show, tab.stop); show(); murmur(whisperOf(getSave(), 'run'));
 
     function show() {
-      const s = getSave(), { yuva } = s.runler, live = reachable(activeRunes(s)), kit = gearOf(s), lock = runeLock(s, looked), e = ELEMENTS[looked], open = slotOpen(s, slot), here = yuva[slot] === looked;
+      const s = getSave(), { yuva } = s.runler, live = reachable(activeRunes(s)), kit = gearOf(s), lock = runeLock(s, looked), e = ELEMENTS[looked], open = slotOpen(s, slot), here = yuva[slot] === looked, at = yuva.indexOf(looked), moves = at >= 0 && !here;
       const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); if (sound !== 'dokun') tab.act('parla'); } show(); };
       screen.show({
         fight: onward(s), shards: s.kirik, wake: wakeRow(s, 'run', looked, () => change(awaken(getSave(), 'run', looked), 'dovme')), watch: { ad: REACTIONS[watched].ad, ne: REACTIONS[watched].ne, of: REACTIONS[watched].of }, gold: s.altin,
         slots: yuva.map((id, i) => ({ id: i, el: id, ad: slotName(kit, i), text: !slotOpen(s, i) ? txt('arsenal.show.slots.text', { a: SLOTS[i] }) : id ? ELEMENTS[id].ad : txt('arsenal.show.slots.text.2'), open: slotOpen(s, i), on: i === slot, run() { slot = i; if (id) looked = id; tab.renew(); show(); } })),
-        elements: Object.entries(ELEMENTS).map(([id, x]) => { const l = runeLock(s, id); return { id, ad: x.ad, on: id === looked, worn: yuva.includes(id), lock: l, price: x.altin, text: l === 'yol' ? txt('arsenal.show.elements.text', { a: x.perde }) : l ? '' : yuva.includes(id) ? txt('arsenal.show.elements.text.2') : txt('arsenal.show.elements.text.3'), run: () => look(id, l) }; }),
+        elements: Object.entries(ELEMENTS).map(([id, x]) => { const l = runeLock(s, id); return { id, ad: x.ad, on: id === looked, worn: yuva.includes(id), lock: l, price: x.altin, text: l === 'yol' ? txt('arsenal.show.elements.text', { a: x.perde }) : l ? '' : yuva.includes(id) ? slotName(kit, yuva.indexOf(id)) : txt('arsenal.show.elements.text.3'), run: () => look(id, l) }; }),
         pick: {
           ad: e.ad, ne: e.ne, price: lock === 'al' || lock === 'altin' ? e.altin : 0, off: !open || lock === 'yol' || lock === 'altin',
-          quiet: here, text: !open || lock === 'yol' ? txt('arsenal.show.pick.text') : lock ? txt('arsenal.show.pick.text.2') : here ? txt('arsenal.show.pick.text.3') : txt('arsenal.show.pick.text.4'),
-          why: !open ? txt('arsenal.show.pick.why', { a: SLOTS[slot] }) : lock === 'yol' ? txt('arsenal.show.pick.why.2', { a: e.ad, b: e.perde }) : lock === 'altin' ? txt('arsenal.show.pick.why.3', { a: tr(e.altin - s.altin) }) : '',
+          quiet: here, text: !open || lock === 'yol' ? txt('arsenal.show.pick.text') : lock ? txt('arsenal.show.pick.text.2') : here ? txt('arsenal.show.pick.text.3') : moves ? txt('arsenal.show.pick.text.5') : txt('arsenal.show.pick.text.4'),
+          why: !open ? txt('arsenal.show.pick.why', { a: SLOTS[slot] }) : lock === 'yol' ? txt('arsenal.show.pick.why.2', { a: e.ad, b: e.perde }) : lock === 'altin' ? txt('arsenal.show.pick.why.3', { a: tr(e.altin - s.altin) }) : moves ? txt('arsenal.show.pick.why.4', { a: slotName(kit, at) }) : '',
           run: take
         },
         reactions: Object.entries(REACTIONS).map(([id, r]) => ({ id, ad: r.ad, ne: r.ne, of: r.of, live: live.includes(id), on: id === watched, run() { watched = id; tab.demo(true); show(); } })),

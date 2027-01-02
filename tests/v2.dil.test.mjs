@@ -90,7 +90,7 @@ test('dil önceliği: elle seçilen dil cihazın dilini ezer', () => {
   const main = read('js/main.js'); assert.match(main, /setLang\(detect\(chosen\(\), navigator\.languages/); assert.match(main, /store\.settings\.set\('dil', id\)/); assert.match(main, /dilTercihi = id/);
 });
 test('kayıt: dilTercihi yalnızca elle seçilince vardır; açılışta ve sıfırlamada korunur, bozuğu düşer, şema değişmez', () => {
-  const s = freshSave(1); assert.ok(!('dilTercihi' in s)); assert.equal(SCHEMA, 13); const back = x => openSave(JSON.parse(JSON.stringify(x))).save;
+  const s = freshSave(1); assert.ok(!('dilTercihi' in s)); assert.equal(SCHEMA, 14); const back = x => openSave(JSON.parse(JSON.stringify(x))).save;
   assert.ok(!('dilTercihi' in back(s)));
   for (const id of LANGS) { const x = { ...s, dilTercihi: id }; assert.equal(back(x).dilTercihi, id); assert.equal(resetSave(back(x), 2).dilTercihi, id); }
   for (const bad of ['de', '', 5, null, { a: 1 }]) assert.ok(!('dilTercihi' in back({ ...s, dilTercihi: bad })), String(bad));

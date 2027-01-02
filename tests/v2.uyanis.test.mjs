@@ -149,7 +149,7 @@ test('Kostüm Uyanışı: altısının da işi savaşta ölçülür', () => {
 });
 test('Rün Aşımı: izi derinleştirir, ikinci kademede koşullu tetik açar; bitiriciye bakan tetik iki kahramanda da çalışır', () => {
   const burn = n => { const b = bout({ ...gearOf(woken(n)), costume: null }); afflict(b.e, 'kor', 9); for (let i = 0; i < 60; i++) wear(b.w, TICK); return 1e6 - b.e.hp; }; near(burn(1) / burn(0), 1.15, 0.01, 'iz'); assert.ok(burn(3) > burn(1));
-  for (const hero of IDS) for (const el of ['ayaz', 'pas']) { const slots = [el, el, el], on = n => { const b = bout({ ...gearOf(woken(n, { hero, runes: slots })), costume: null, crit: 0 }); b.run(8, hands({ tut: { vur: true } })); return b.count('uyanis', el); }; const s = woken(1, { hero, runes: slots }); assert.equal(gearOf(s).uyanis.asim[el] >= 1, true); assert.ok(on(3) > 0, `${hero} ${el}`); }
+  for (const hero of IDS) for (const el of ['ayaz', 'pas']) for (const slots of [[el, '', ''], hero === 'alaz' ? ['', el, ''] : ['', '', el]]) { const on = n => { const b = bout({ ...gearOf(woken(n, { hero, runes: slots })), costume: null, crit: 0 }); b.run(8, hands({ tut: { vur: true } })); return b.count('uyanis', el); }; const s = woken(1, { hero, runes: slots }); assert.equal(gearOf(s).uyanis.asim[el] >= 1, true); assert.ok(on(3) > 0, `${hero} ${el} ${slots}`); }
   const b = bout({ ...gearOf(woken(2)), costume: null }), other = b.put('hamleci', 130); afflict(b.e, 'kor', 5); b.e.hp = 0; kill(b.w, b.e, 'vur'); b.run(TICK * 2); assert.ok(other.tags.kor > 0, 'yanarken düşen, izi yanındakine sıçratır');
 });
 test('Kırık Yemin: ulti daha çabuk dolar, ikinci kademe zırhı parçalar, üçüncüsü arkasında etki bırakır', () => {
