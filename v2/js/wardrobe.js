@@ -4,7 +4,7 @@
  * ==========================================================================*/
 import { COSTUMES, STEPS, costumeAct, costumeBlocked, costumePower, raiseCostume, wearCostume } from './core/costumes.js';
 import { awakeBlocked, awakeOpen, awaken } from './core/awaken.js';
-import { wakeRow } from './arsenal.js';
+import { wakeRow, wakeRules } from './arsenal.js';
 import { plainOf } from './core/gear.js';
 import { garbOf } from './core/showcase.js';
 import { whisperOf } from './lines.js';
@@ -27,7 +27,8 @@ export function createWardrobe({ getSave, mark = () => {}, persist, audio, quali
     function show() {
       const s = getSave(), { secili, seviye } = s.kostum, c = COSTUMES[looked], n = seviye[looked], stop = costumeBlocked(s, looked), price = STEPS.price[n], now = c.guc(costumePower(n));
       screen.show({
-        shards: s.kirik, gold: s.altin, wake: wakeRow(s, 'kostum', looked, () => { if (awaken(getSave(), 'kostum', looked)) { persist(); audio.play('dovme'); tab.act('savur'); } show(); }), fight: onward(s), watch: { ad: c.ad, ne: c.ne }, note: garbOf(s) ? txt('wardrobe.open.show.note', { NOTE: NOTE() }) : NOTE(),
+        shards: s.kirik, gold: s.altin, wake: wakeRow(s, 'kostum', looked, () => { if (awaken(getSave(), 'kostum', looked)) { persist(); audio.play('dovme'); tab.act('savur'); } show(); }), fight: onward(s), watch: { ad: c.ad, ne: c.ne }, note: garbOf(s) ? txt('wardrobe.open.show.note') : '', voice: () => whisperOf(getSave(), 'kostum'),
+        rules: () => [NOTE(), ...Object.values(COSTUMES).map(x => [x.ad, x.tam]), [txt('workshop.forgeRules.guc'), txt('workshop.forgeRules.guc.2')], ...wakeRules(getSave(), 'kostum', looked)],
         items: Object.entries(COSTUMES).map(([id, x]) => ({ id, face: faces[id], ad: x.ad, tarz: x.tarz, text: id === secili ? txt('wardrobe.show.items.text') : seviye[id] ? txt('wardrobe.show.items.text.2') : txt('wardrobe.show.items.text.3', { a: x.perde }), price: seviye[id] || costumeBlocked(s, id) === 'yol' ? 0 : STEPS.price[0], worn: id === secili, on: id === looked, run: () => look(id) })),
         pick: {
           ad: c.ad, ne: c.ne, steps: Array.from({ length: STEPS.max }, (_, i) => i < n), gain: now,

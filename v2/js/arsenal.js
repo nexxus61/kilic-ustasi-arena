@@ -28,8 +28,12 @@ export function wakeRow(s, kol, id, run) {
   if (!awakeOpen(s)) return null;
   const w = WAKES[kol], n = w.of(s)[id], stop = awakeBlocked(s, kol, id), end = n >= RANKS, { ad } = w.liste[id], ne = k => w.liste[id].ne(k, s.hikaye.seciliKarakter);
   const why = end ? txt('arsenal.wakeRow.why') : stop === 'kilit' ? txt('arsenal.wakeRow.why.2') : stop === 'yol' ? txt('arsenal.wakeRow.why.3', { a: RANK_AT[n] + 1 }) : stop === 'altin' ? short(s, w.altin[n]) : stop === 'kirik' ? short(s, w.kirik[n], 'kirik') : n ? txt('arsenal.wakeRow.why.4', { a: ne(n) }) : txt('arsenal.wakeRow.why.5');
-  return { k: `uyanis-${kol}`, ad: `${w.ad} • ${ad}`, steps: Array.from({ length: RANKS }, (_, i) => i < n), ne: ne(Math.max(0, n - 1)), why, text: end ? txt('arsenal.wakeRow.text') : n ? txt('arsenal.wakeRow.text.2') : txt('arsenal.wakeRow.text.3'), price: end ? 0 : w.kirik[n], gold: end ? 0 : w.altin[n], shard: true, off: !!stop, done: end, run };
+  return { k: `uyanis-${kol}`, ad, steps: Array.from({ length: RANKS }, (_, i) => i < n), ne: ne(Math.max(0, n - 1)), why, text: end ? txt('arsenal.wakeRow.text') : n ? txt('arsenal.wakeRow.text.2') : txt('arsenal.wakeRow.text.3'), price: end ? 0 : w.kirik[n], gold: end ? 0 : w.altin[n], shard: true, off: !!stop, done: end, run };
 }
+
+/* Uyanışın ? düğmesindeki karşılığı: bugünkü kademenin tam kuralı */
+export const wakeRules = (s, kol, id) => { if (!awakeOpen(s)) return []; const w = WAKES[kol]; return [[w.ad], txt('arsenal.wakeRules'), [w.liste[id].ad, w.liste[id].tam(Math.max(0, w.of(s)[id] - 1), s.hikaye.seciliKarakter)]]; };
+const told = table => Object.values(table).map(x => [x.ad, x.tam]), power = () => [txt('workshop.forgeRules.guc'), txt('workshop.forgeRules.guc.2')];
 
 /* Listenin bir satırı: tılsım veya ulti */
 const row = (table, id, lock, worn, on, run) => ({ id, ad: table[id].ad, ne: table[id].ne, lock, price: table[id].altin, worn, on, run, text: lock === 'yol' ? txt('arsenal.row.text', { a: table[id].perde }) : worn ? txt('arsenal.row.text.2') : txt('arsenal.row.text.3') });
@@ -54,6 +58,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       const s = getSave(), { yuva } = s.runler, live = reachable(activeRunes(s)), kit = gearOf(s), lock = runeLock(s, looked), e = ELEMENTS[looked], open = slotOpen(s, slot), here = yuva[slot] === looked, at = yuva.indexOf(looked), moves = at >= 0 && !here;
       const change = (ok, sound) => { if (ok) { persist(); audio.play(sound); if (sound !== 'dokun') tab.act('parla'); } show(); };
       screen.show({
+        voice: () => whisperOf(getSave(), 'run'), rules: () => [txt('arsenal.runeRules'), ...told(ELEMENTS), [txt('runeScreen.showRunes.show.textContent.2')], txt('runeScreen.showRunes.show'), ...told(REACTIONS), [txt('runeScreen.showRunes.show.textContent.3')], txt('runeScreen.showRunes.show.2'), ...wakeRules(getSave(), 'run', looked), awakeOpen(getSave()) && power()],
         fight: onward(s), shards: s.kirik, wake: wakeRow(s, 'run', looked, () => change(awaken(getSave(), 'run', looked), 'dovme')), watch: { ad: REACTIONS[watched].ad, ne: REACTIONS[watched].ne, of: REACTIONS[watched].of }, gold: s.altin,
         slots: yuva.map((id, i) => ({ id: i, el: id, ad: slotName(kit, i), text: !slotOpen(s, i) ? txt('arsenal.show.slots.text', { a: SLOTS[i] }) : id ? ELEMENTS[id].ad : txt('arsenal.show.slots.text.2'), open: slotOpen(s, i), on: i === slot, run() { slot = i; if (id) looked = id; tab.renew(); show(); } })),
         elements: Object.entries(ELEMENTS).map(([id, x]) => { const l = runeLock(s, id); return { id, ad: x.ad, on: id === looked, worn: yuva.includes(id), lock: l, price: x.altin, text: l === 'yol' ? txt('arsenal.show.elements.text', { a: x.perde }) : l ? '' : yuva.includes(id) ? slotName(kit, yuva.indexOf(id)) : txt('arsenal.show.elements.text.3'), run: () => look(id, l) }; }),
@@ -91,6 +96,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
     function draw() {
       const s = getSave(), isUlti = tab === 'ulti', id = isUlti ? ulti : charm, x = (isUlti ? ULTIS : CHARMS)[id];
       screen.show({
+        voice: () => whisperOf(getSave(), isUlti ? 'ulti' : 'tilsim'), rules: () => (isUlti ? [txt('arsenal.openBoons.ultiPage.note'), ...told(ULTIS), ...wakeRules(getSave(), 'yemin', ulti)] : [CAPS(), ...told(CHARMS)]),
         gold: s.altin, shards: isUlti ? s.kirik : null, fight: onward(s), watch: { ico: id, ad: x.ad, ne: x.ne },
         tabs: [['tilsim', txt('arsenal.tabs.0.1')], ['ulti', txt('arsenal.tabs.1.1')]].map(([t, ad]) => ({ id: t, ad, on: t === tab, run() { tab = t; scene.renew(); draw(); } })),
         oath: isUlti && s.hikaye.seciliKarakter ? oathText(s, ulti) : null, ...(isUlti ? ultiPage(s, x) : charmPage(s, x))
@@ -103,7 +109,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       function put(id, sound) { const ok = setCharm(s, hole, id), next = id && ok ? freeHole(s) : -1; if (next >= 0) hole = next; settle(ok, sound || (id ? 'kritik' : 'dokun')); }
       function touch(id, locked) { charm = id; scene.renew(); if (locked || !open) draw(); else put(yuva[hole] === id ? '' : id); }
       return {
-        title: txt('arsenal.openBoons.charmPage.title'), note: CAPS(), ranks: [],
+        title: txt('arsenal.openBoons.charmPage.title'), ranks: [],
         slots: yuva.map((id, i) => { const free = charmSlotOpen(s, i); return { id: i, el: id, ad: txt('arsenal.charmPage.slots.ad', { a: i + 1 }), text: !free ? txt('arsenal.charmPage.slots.text', { a: CHARM_SLOTS[i] }) : id ? CHARMS[id].ad : txt('arsenal.charmPage.slots.text.2'), open: free, on: i === hole, run() { hole = i; if (id) charm = id; scene.renew(); draw(); } }; }),
         items: Object.keys(CHARMS).map(id => { const l = charmLock(s, id); return row(CHARMS, id, l, yuva.includes(id), id === charm, () => touch(id, l)); }),
         pick: { ...offer(s, x, lock, open, here, () => { if (lock === 'al' && !buy(s, x, charm, s.tilsim.acik)) return; put(here ? '' : charm, lock === 'al' ? 'dovme' : ''); }), ...(open ? {} : { why: txt('arsenal.charmPage.pick.why', { a: CHARM_SLOTS[hole] }) }) }
@@ -113,7 +119,7 @@ export function createArsenal({ getSave, persist, audio, quality, visit, onward,
       const lock = ultiLock(s, ulti), worn = s.ulti.secili === ulti, { altin, kirik } = s.ulti, now = powerOf(altin[ulti], kirik[ulti]);
       const put = (id, sound) => settle(setUlti(s, id), sound || (id ? 'kritik' : 'dokun'));
       return {
-        title: txt('arsenal.openBoons.ultiPage.title'), slots: null, note: txt('arsenal.openBoons.ultiPage.note'),
+        title: txt('arsenal.openBoons.ultiPage.title'), slots: null,
         items: Object.keys(ULTIS).map(id => { const l = ultiLock(s, id); return row(ULTIS, id, l, s.ulti.secili === id, id === ulti, () => { ulti = id; scene.renew(); if (l) draw(); else put(id); }); }),
         pick: offer(s, x, lock, true, worn, () => { if (lock === 'al' && !buy(s, x, ulti, s.ulti.acik)) return; put(worn ? '' : ulti, lock === 'al' ? 'dovme' : ''); }),
         ranks: lock ? [] : ['altin', 'kirik'].map(para => {

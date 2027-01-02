@@ -57,6 +57,9 @@ export function page(name, title, onBack, ...children) {
   return slot;
 }
 
+/* Başlığın sağı: paralar ve yanındakiler (? düğmesi). 'deep' sınıflı sayfada paralar dar ekranda başlığın altına iner. */
+export const corner = (slot, coins, ...rest) => slot.replaceChildren(el('div', { className: 'purse' }, ...coins.filter(Boolean)), ...rest);
+
 /* Başlığın altındaki ince fısıltı. Yeni söz eskisinin yerini alır; '' kaldırır. */
 export function murmur(text) { const bar = app.querySelector('.page > .bar'), old = app.querySelector('.page > .murmur'); if (old?.textContent === text) return; old?.remove(); if (bar && text) bar.after(line(text, 'murmur')); }
 
@@ -96,11 +99,14 @@ export async function tell(title, text, { ico, badge }) {
   if (!windowed()) { window.alert(`${title} (${badge})\n\n${text}`); return; }
   await popup(title, [el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon(ico)), el('h2', { textContent: title }), el('span', { className: 'soon' }, badge)), line(text)], [[txt('ui.tell.0.0'), '', 'btn primary']]);
 }
-/* Ekranda kısa etki yazar; kuralın tamamı isteyene, başlığın yanındaki küçük ? düğmesinin ardındadır. lines: [metin | [ad, metin]] */
-export async function explain(title, lines) {
-  if (!windowed()) { window.alert([title, ...lines.map(l => (Array.isArray(l) ? l.join(': ') : l))].join('\n\n')); return; }
-  await popup(title, [el('h2', { textContent: title }), el('div', { className: 'rules' }, ...lines.filter(Boolean).map(l => (Array.isArray(l) ? el('p', { className: 'note' }, el('b', { textContent: l[0] }), ` ${l[1]}`) : line(l))))], [[txt('ui.tell.0.0'), '', 'btn primary']]);
+/* Ekranda kısa etki yazar; kuralın tamamı isteyene, başlığın yanındaki küçük ? düğmesinin ardındadır. lines: [metin | [ad, metin] | [ara başlık]] • voice: sayfanın fısıltısı; dar ekranda yalnızca burada durur */
+export async function explain(title, lines, voice = '') {
+  const list = lines.filter(Boolean);
+  if (!windowed()) { window.alert([title, ...list.map(l => (Array.isArray(l) ? l.join(': ') : l))].join('\n\n')); return; }
+  await popup(title, [el('h2', { textContent: title }), el('div', { className: 'rules', tabIndex: 0 }, voice && line(voice, 'murmur'), ...list.map(l => (!Array.isArray(l) ? line(l) : l.length < 2 ? el('h3', { textContent: l[0] }) : el('p', { className: 'note' }, el('b', { textContent: `${l[0]}: ` }), l[1]))))], [[txt('ui.tell.0.0'), '', 'btn primary']]);
 }
-/* lines: dizi veya o an okunacak işlev */
-export const hint = (title, lines) => { const b = keyed(tool('soru', txt('ui.hint', { a: title }), () => explain(title, typeof lines === 'function' ? lines() : lines)), 'bilgi'); b.classList.add('hint'); return b; };
+/* lines, voice: metin veya o an okunacak işlev */
+export const hint = (title, lines, voice = '') => { const now = x => (typeof x === 'function' ? x() : x), b = keyed(tool('soru', txt('ui.hint', { a: title }), () => explain(title, now(lines), now(voice))), 'bilgi'); b.classList.add('hint'); return b; };
+/* Sayfanın savaş düğmesi. calm: o an öne çıkan başka bir iş var; altın düğme ekranda hep bir tanedir */
+export const battle = (f, calm = false) => keyed(button(f.text, f.run, `btn${calm ? '' : ' primary'}`, 'kilic'), 'savas');
 export const asking = () => !!document.querySelector('.ask[open]');

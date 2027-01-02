@@ -13,27 +13,27 @@ import { txt } from './i18n.js';
 
 /* perde: geçilince açılır • altin: bedeli */
 export const ELEMENTS = Object.freeze({
-  kor: Object.freeze({ get ad() { return txt('runes.kor.ad'); }, get ne() { return txt('runes.kor.ne'); }, perde: 1, altin: 0 }),
-  ayaz: Object.freeze({ get ad() { return txt('runes.ayaz.ad'); }, get ne() { return txt('runes.ayaz.ne'); }, perde: 2, altin: 60 }),
-  simsek: Object.freeze({ get ad() { return txt('runes.simsek.ad'); }, get ne() { return txt('runes.simsek.ne'); }, perde: 3, altin: 90 }),
-  pas: Object.freeze({ get ad() { return txt('runes.pas.ad'); }, get ne() { return txt('runes.pas.ne'); }, perde: 4, altin: 120 }),
-  kul: Object.freeze({ get ad() { return txt('runes.kul.ad'); }, get ne() { return txt('runes.kul.ne'); }, perde: 5, altin: 150 })
+  kor: Object.freeze({ get ad() { return txt('runes.kor.ad'); }, get ne() { return txt('runes.kor.ne'); }, get tam() { return txt('runes.kor.tam'); }, perde: 1, altin: 0 }),
+  ayaz: Object.freeze({ get ad() { return txt('runes.ayaz.ad'); }, get ne() { return txt('runes.ayaz.ne'); }, get tam() { return txt('runes.ayaz.tam'); }, perde: 2, altin: 60 }),
+  simsek: Object.freeze({ get ad() { return txt('runes.simsek.ad'); }, get ne() { return txt('runes.simsek.ne'); }, get tam() { return txt('runes.simsek.tam'); }, perde: 3, altin: 90 }),
+  pas: Object.freeze({ get ad() { return txt('runes.pas.ad'); }, get ne() { return txt('runes.pas.ne'); }, get tam() { return txt('runes.pas.tam'); }, perde: 4, altin: 120 }),
+  kul: Object.freeze({ get ad() { return txt('runes.kul.ad'); }, get ne() { return txt('runes.kul.ne'); }, get tam() { return txt('runes.kul.tam'); }, perde: 5, altin: 150 })
 });
 export const SLOTS = Object.freeze([1, 2, 4]);                                                    // yuvanın açıldığı perde • üçüncüsü DÖN'e de işler
 export const TRAP_RUNE = Object.freeze({ ates: 'kor', buz: 'ayaz', yildirim: 'simsek', diken: 'pas' }); // tuzağın elementi
 export const MARK = 4, COOL = 1.1;                                                                 // izin ömrü • aynı rakipte iki tepkime arası
 /* dmg: ortak ölçünün katı (forge.js → base) • poise: Balçak ile büyür • r: yayıldığı alan • time: süresi. Her biri düz hasar değil, ayrı bir iş yapar. */
 export const REACTIONS = Object.freeze({
-  buhar: Object.freeze({ get ad() { return txt('runes.buhar.ad'); }, of: ['kor', 'ayaz'], get ne() { return txt('runes.buhar.ne'); }, r: 125, dmg: 0.8, poise: 14, push: 330 }),
-  kivilcim: Object.freeze({ get ad() { return txt('runes.kivilcim.ad'); }, of: ['kor', 'simsek'], get ne() { return txt('runes.kivilcim.ne'); }, r: 230, dmg: 0.9, poise: 12, push: 40, jumps: 2 }),
-  erime: Object.freeze({ get ad() { return txt('runes.erime.ad'); }, of: ['kor', 'pas'], get ne() { return txt('runes.erime.ne'); }, time: 4 }),
-  koz: Object.freeze({ get ad() { return txt('runes.koz.ad'); }, of: ['kor', 'kul'], get ne() { return txt('runes.koz.ne'); } }),
-  kirilma: Object.freeze({ get ad() { return txt('runes.kirilma.ad'); }, of: ['ayaz', 'simsek'], get ne() { return txt('runes.kirilma.ne'); }, dmg: 0.5, poise: 52, push: 60 }),
-  kiragi: Object.freeze({ get ad() { return txt('runes.kiragi.ad'); }, of: ['ayaz', 'pas'], get ne() { return txt('runes.kiragi.ne'); }, time: 0.9 }),
-  sis: Object.freeze({ get ad() { return txt('runes.sis.ad'); }, of: ['ayaz', 'kul'], get ne() { return txt('runes.sis.ne'); }, r: 160, time: 1.1 }),
-  miknatis: Object.freeze({ get ad() { return txt('runes.miknatis.ad'); }, of: ['simsek', 'pas'], get ne() { return txt('runes.miknatis.ne'); }, r: 220, pull: 6.4 }),
-  cakim: Object.freeze({ get ad() { return txt('runes.cakim.ad'); }, of: ['simsek', 'kul'], get ne() { return txt('runes.cakim.ne'); }, time: 1.2 }),
-  curume: Object.freeze({ get ad() { return txt('runes.curume.ad'); }, of: ['pas', 'kul'], get ne() { return txt('runes.curume.ne'); }, r: 140, time: 5 })
+  buhar: Object.freeze({ get ad() { return txt('runes.buhar.ad'); }, of: ['kor', 'ayaz'], get ne() { return txt('runes.buhar.ne'); }, get tam() { return txt('runes.buhar.tam'); }, r: 125, dmg: 0.8, poise: 14, push: 330 }),
+  kivilcim: Object.freeze({ get ad() { return txt('runes.kivilcim.ad'); }, of: ['kor', 'simsek'], get ne() { return txt('runes.kivilcim.ne'); }, get tam() { return txt('runes.kivilcim.tam'); }, r: 230, dmg: 0.9, poise: 12, push: 40, jumps: 2 }),
+  erime: Object.freeze({ get ad() { return txt('runes.erime.ad'); }, of: ['kor', 'pas'], get ne() { return txt('runes.erime.ne'); }, get tam() { return txt('runes.erime.tam'); }, time: 4 }),
+  koz: Object.freeze({ get ad() { return txt('runes.koz.ad'); }, of: ['kor', 'kul'], get ne() { return txt('runes.koz.ne'); }, get tam() { return txt('runes.koz.tam'); } }),
+  kirilma: Object.freeze({ get ad() { return txt('runes.kirilma.ad'); }, of: ['ayaz', 'simsek'], get ne() { return txt('runes.kirilma.ne'); }, get tam() { return txt('runes.kirilma.tam'); }, dmg: 0.5, poise: 52, push: 60 }),
+  kiragi: Object.freeze({ get ad() { return txt('runes.kiragi.ad'); }, of: ['ayaz', 'pas'], get ne() { return txt('runes.kiragi.ne'); }, get tam() { return txt('runes.kiragi.tam'); }, time: 0.9 }),
+  sis: Object.freeze({ get ad() { return txt('runes.sis.ad'); }, of: ['ayaz', 'kul'], get ne() { return txt('runes.sis.ne'); }, get tam() { return txt('runes.sis.tam'); }, r: 160, time: 1.1 }),
+  miknatis: Object.freeze({ get ad() { return txt('runes.miknatis.ad'); }, of: ['simsek', 'pas'], get ne() { return txt('runes.miknatis.ne'); }, get tam() { return txt('runes.miknatis.tam'); }, r: 220, pull: 6.4 }),
+  cakim: Object.freeze({ get ad() { return txt('runes.cakim.ad'); }, of: ['simsek', 'kul'], get ne() { return txt('runes.cakim.ne'); }, get tam() { return txt('runes.cakim.tam'); }, time: 1.2 }),
+  curume: Object.freeze({ get ad() { return txt('runes.curume.ad'); }, of: ['pas', 'kul'], get ne() { return txt('runes.curume.ne'); }, get tam() { return txt('runes.curume.tam'); }, r: 140, time: 5 })
 });
 const PAIR = Object.fromEntries(Object.entries(REACTIONS).map(([id, r]) => [[...r.of].sort().join(), id]));
 export const reactionOf = (a, b) => PAIR[[a, b].sort().join()] || '';

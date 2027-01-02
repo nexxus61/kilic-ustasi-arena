@@ -52,7 +52,7 @@ test('beş element, on tepkime: her çift tek bir tepkime verir ve sırası öne
   assert.equal(ELS.length, 5); assert.equal(IDS.length, 10); assert.equal(SLOTS.length, 3); const seen = new Set();
   for (const a of ELS) for (const b of ELS) { const id = reactionOf(a, b); if (a === b) { assert.equal(id, ''); continue; } assert.ok(REACTIONS[id], `${a}+${b}`); assert.equal(id, reactionOf(b, a)); seen.add(id); }
   assert.equal(seen.size, 10); assert.equal(new Set(IDS.map(id => REACTIONS[id].ad)).size, 10);
-  for (const id of IDS) assert.match(REACTIONS[id].ne, /^[A-ZÇĞİÖŞÜ].{12,80}\.$/u, id);
+  for (const id of IDS) assert.match(REACTIONS[id].tam, /^[A-ZÇĞİÖŞÜ].{12,80}\.$/u, id);
 });
 test('her savuruş kendi yuvasının izini bırakır, DÖN üçüncü yuvanınkini; başka element değince tepkime olur ve iz tükenir', () => {
   const { w, h, put, run } = stage(), e = put('hamleci', 490, 500), i = hands('vur'); const seen = run(3, i, () => w.tally.reactions || w.time > 3);

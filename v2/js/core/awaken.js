@@ -28,42 +28,43 @@ export const WAKE = Object.freeze({
   yemin: Object.freeze({ tempo: [1.12, 1.18, 1.25], erit: [0, 2, 3], after: 2.5 })
 });
 const at = (list, n) => (n > 0 ? list[Math.min(RANKS, n) - 1] : 0);
-const sn = n => n.toLocaleString(locale(), { maximumFractionDigits: 2 }), pct = n => percent(sn(Math.round(n * 1000) / 10)), power = n => txt('awaken.power', { a: pct(n) });
-const row = (id, ne) => Object.freeze({ get ad() { return txt(`awaken.${id}.ad`); }, ne });
-/* Sütunlar. alan: kaydın neresinde durur • ne(k, kahraman): k. kademenin cümlesi (0–2); kahraman seçilmediyse pasiften söz edilmez */
+const sn = n => n.toLocaleString(locale(), { maximumFractionDigits: 2 }), pct = n => percent(sn(Math.round(n * 1000) / 10)), power = n => txt('awaken.power', { a: pct(n) }), brief = n => txt('embers.guc', { a: pct(n) });
+const row = (id, ne, tam) => Object.freeze({ get ad() { return txt(`awaken.${id}.ad`); }, ne, tam });
+/* Sütunlar. alan: kaydın neresinde durur • ne(k, kahraman): k. kademenin kısa etkisi (0–2) • tam: kuralın kendisi; kahraman seçilmediyse pasiften söz edilmez */
 export const WAKES = Object.freeze({
   kostum: Object.freeze({
     get ad() { return txt('awaken.kostum.ad'); }, altin: Object.freeze([1400, 2800, 4900]), kirik: Object.freeze([6, 9, 14]), of: save => save.kostum.uyanis, own: (save, id) => save.kostum.seviye[id] > 0,
     liste: Object.freeze({
-      kizil: row('kizil', k => txt('awaken.kostum.liste.kizil.2', { a: power(WAKE.kizil.dmg[k]) })),
-      gece: row('gece', k => txt('awaken.kostum.liste.gece.2', { a: pct(WAKE.gece.rest[k]) })),
-      dag: row('dag', k => txt('awaken.kostum.liste.dag.2', { a: pct(WAKE.dag.trap[k]) })),
-      simya: row('simya', k => txt('awaken.kostum.liste.simya.2', { a: pct(WAKE.simya.cool[k]) })),
-      kaftan: row('kaftan', (k, hero) => txt('awaken.kostum.liste.kaftan.2', { a: pct(WAKE.kaftan.recover[k]), b: hero ? txt('awaken.kostum.liste.kaftan.3', { a: pct(WAKE.kaftan.pasif[k]) }) : '' })),
-      sur: row('sur', k => txt('awaken.kostum.liste.sur.2', { a: sn(WAKE.sur.safe[k]) }))
+      kizil: row('kizil', k => txt('awaken.kostum.liste.kizil.ne', { a: brief(WAKE.kizil.dmg[k]) }), k => txt('awaken.kostum.liste.kizil.tam', { a: power(WAKE.kizil.dmg[k]) })),
+      gece: row('gece', k => txt('awaken.kostum.liste.gece.ne', { a: pct(WAKE.gece.rest[k]) }), k => txt('awaken.kostum.liste.gece.tam', { a: pct(WAKE.gece.rest[k]) })),
+      dag: row('dag', k => txt('awaken.kostum.liste.dag.ne', { a: pct(WAKE.dag.trap[k]) }), k => txt('awaken.kostum.liste.dag.tam', { a: pct(WAKE.dag.trap[k]) })),
+      simya: row('simya', k => txt('awaken.kostum.liste.simya.ne', { a: pct(WAKE.simya.cool[k]) }), k => txt('awaken.kostum.liste.simya.tam', { a: pct(WAKE.simya.cool[k]) })),
+      kaftan: row('kaftan', (k, hero) => txt('awaken.kostum.liste.kaftan.ne', { a: pct(WAKE.kaftan.recover[k]), b: hero ? txt('awaken.kostum.liste.kaftan.ne.2', { a: pct(WAKE.kaftan.pasif[k]) }) : '' }), (k, hero) => txt('awaken.kostum.liste.kaftan.tam', { a: pct(WAKE.kaftan.recover[k]), b: hero ? txt('awaken.kostum.liste.kaftan.tam.2', { a: pct(WAKE.kaftan.pasif[k]) }) : '' })),
+      sur: row('sur', k => txt('awaken.kostum.liste.sur.ne', { a: sn(WAKE.sur.safe[k]) }), k => txt('awaken.kostum.liste.sur.tam', { a: sn(WAKE.sur.safe[k]) }))
     })
   }),
   run: Object.freeze({
     get ad() { return txt('awaken.run.ad'); }, altin: Object.freeze([1100, 2200, 4100]), kirik: Object.freeze([4, 7, 11]), of: save => save.runler.asim, own: (save, id) => !runeLock(save, id),
     liste: Object.freeze({
-      kor: row('kor', k => txt('awaken.run.liste.kor.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kor.3', { a: sn(WAKE.asim.kor[k]) }) : '' })),
-      ayaz: row('ayaz', k => txt('awaken.run.liste.ayaz.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.ayaz.3', { a: sn(WAKE.asim.ayaz[k]) }) : '' })),
-      simsek: row('simsek', k => txt('awaken.run.liste.simsek.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.simsek.3', { a: power(WAKE.asim.simsek[k]) }) : '' })),
-      pas: row('pas', k => txt('awaken.run.liste.pas.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.pas.3', { a: power(WAKE.asim.pas[k]) }) : '' })),
-      kul: row('kul', k => txt('awaken.run.liste.kul.2', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kul.3', { a: sn(WAKE.asim.kul[k]) }) : '' }))
+      kor: row('kor', k => txt('awaken.run.liste.kor.ne', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kor.ne.2', { a: sn(WAKE.asim.kor[k]) }) : '' }), k => txt('awaken.run.liste.kor.tam', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kor.tam.2', { a: sn(WAKE.asim.kor[k]) }) : '' })),
+      ayaz: row('ayaz', k => txt('awaken.run.liste.ayaz.ne', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.ayaz.ne.2', { a: sn(WAKE.asim.ayaz[k]) }) : '' }), k => txt('awaken.run.liste.ayaz.tam', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.ayaz.tam.2', { a: sn(WAKE.asim.ayaz[k]) }) : '' })),
+      simsek: row('simsek', k => txt('awaken.run.liste.simsek.ne', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.simsek.ne.2', { a: brief(WAKE.asim.simsek[k]) }) : '' }), k => txt('awaken.run.liste.simsek.tam', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.simsek.tam.2', { a: power(WAKE.asim.simsek[k]) }) : '' })),
+      pas: row('pas', k => txt('awaken.run.liste.pas.ne', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.pas.ne.2', { a: brief(WAKE.asim.pas[k]) }) : '' }), k => txt('awaken.run.liste.pas.tam', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.pas.tam.2', { a: power(WAKE.asim.pas[k]) }) : '' })),
+      kul: row('kul', k => txt('awaken.run.liste.kul.ne', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kul.ne.2', { a: sn(WAKE.asim.kul[k]) }) : '' }), k => txt('awaken.run.liste.kul.tam', { a: pct(WAKE.asim.iz[k] - 1), b: k ? txt('awaken.run.liste.kul.tam.2', { a: sn(WAKE.asim.kul[k]) }) : '' }))
     })
   }),
   yemin: Object.freeze({
     get ad() { return txt('awaken.yemin.ad'); }, altin: Object.freeze([1400, 3000, 5500]), kirik: Object.freeze([6, 10, 15]), of: save => save.ulti.yemin, own: (save, id) => !ultiLock(save, id),
     liste: Object.freeze({
-      firtina: row('firtina', k => oath(k, txt('awaken.yemin.liste.firtina.2'), txt('awaken.yemin.liste.firtina.3', { a: sn(WAKE.yemin.after) }))),
-      yargi: row('yargi', k => oath(k, txt('awaken.yemin.liste.yargi.2'), txt('awaken.yemin.liste.yargi.3'))),
-      siginak: row('siginak', k => oath(k, txt('awaken.yemin.liste.siginak.2'), txt('awaken.yemin.liste.siginak.3')))
+      firtina: row('firtina', k => vow(k, txt('awaken.yemin.liste.firtina.ne', { a: sn(WAKE.yemin.after) })), k => oath(k, txt('awaken.yemin.liste.firtina.2'), txt('awaken.yemin.liste.firtina.3', { a: sn(WAKE.yemin.after) }))),
+      yargi: row('yargi', k => vow(k, txt('awaken.yemin.liste.yargi.ne')), k => oath(k, txt('awaken.yemin.liste.yargi.2'), txt('awaken.yemin.liste.yargi.3'))),
+      siginak: row('siginak', k => vow(k, txt('awaken.yemin.liste.siginak.ne')), k => oath(k, txt('awaken.yemin.liste.siginak.2'), txt('awaken.yemin.liste.siginak.3')))
     })
   })
 });
 /* Üç kademe üç ayrı iş: tempo, zırh parçalama, sonrasında kalan etki. */
 function oath(k, who, after) { return txt('awaken.oath', { a: pct(WAKE.yemin.tempo[k] - 1), b: k ? txt('awaken.oath.2', { who, b: sn(WAKE.yemin.erit[k]) }) : '', c: k > 1 ? ` ${after}` : '' }); }
+function vow(k, after) { return txt('awaken.vow', { a: pct(WAKE.yemin.tempo[k] - 1), b: k ? txt('awaken.vow.2', { b: sn(WAKE.yemin.erit[k]) }) : '', c: k > 1 ? ` • ${after}` : '' }); }
 
 /* ==================== KAYIT ==================== */
 export const awakeOpen = save => save.hikaye.kitap === 2;

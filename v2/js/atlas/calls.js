@@ -32,6 +32,7 @@ export const CALLS = Object.freeze({
     'awaken.pct': 'i18n.percent awaken.sn',
     'awaken.row': 'i18n.txt',
     'awaken.oath': 'i18n.txt awaken.pct awaken.sn',
+    'awaken.vow': 'i18n.txt awaken.pct awaken.sn',
     'awaken.awakeOpen': '',
     'awaken.awakeBlocked': 'awaken.awakeOpen',
     'awaken.awaken': 'awaken.awakeBlocked',
@@ -365,6 +366,7 @@ export const CALLS = Object.freeze({
   },
   'core/forge.js': {
     'forge.tr': 'i18n.locale',
+    'forge.pct': 'i18n.percent forge.tr',
     'forge.faded': '',
     'forge.gainOf': 'forge.faded',
     'forge.lifeAt': 'forge.gainOf',
@@ -1474,6 +1476,9 @@ export const CALLS = Object.freeze({
     'arsenal.priced': '',
     'arsenal.short': 'i18n.txt arsenal.tr',
     'arsenal.wakeRow': 'awaken.awakeOpen awaken.awakeBlocked i18n.txt arsenal.short',
+    'arsenal.wakeRules': 'awaken.awakeOpen i18n.txt',
+    'arsenal.told': '',
+    'arsenal.power': 'i18n.txt',
     'arsenal.row': 'i18n.txt',
     'arsenal.offer': 'arsenal.priced i18n.txt arsenal.short',
     'arsenal.createArsenal': 'arsenal.openRunes arsenal.openBoons arsenal.emptySlot arsenal.onSale',
@@ -1482,8 +1487,9 @@ export const CALLS = Object.freeze({
     'arsenal.openRunes': 'practice.portrait arsenal.emptySlot runes.runeLock runes.reachable runes.activeRunes rune-screen.showRunes refuge.runTab arsenal.show ui.murmur lines.whisperOf',
     'arsenal.openRunes.more': 'runes.activeRunes',
     'arsenal.openRunes.demo': 'practice.runRune gear.plainOf',
-    'arsenal.show': 'runes.reachable runes.activeRunes gear.gearOf runes.runeLock runes.slotOpen arsenal.wakeRow arsenal.change awaken.awaken arsenal.slotName i18n.txt arsenal.look arsenal.tr arsenal.take rune-screen.show',
+    'arsenal.show': 'runes.reachable runes.activeRunes gear.gearOf runes.runeLock runes.slotOpen lines.whisperOf arsenal.wakeRow arsenal.change awaken.awaken arsenal.slotName i18n.txt arsenal.look arsenal.tr arsenal.take rune-screen.show',
     'arsenal.change': 'arsenal.show audio.play',
+    'arsenal.show.rules': 'i18n.txt arsenal.told arsenal.wakeRules awaken.awakeOpen arsenal.power',
     'arsenal.show.run': 'arsenal.show',
     'arsenal.look': 'arsenal.show arsenal.show.put',
     'arsenal.take': 'unlock.buy arsenal.show.put',
@@ -1496,6 +1502,8 @@ export const CALLS = Object.freeze({
     'arsenal.openBoons.more': 'refuge.vowOf',
     'arsenal.openBoons.demo': 'practice.runBoon gear.plainOf ulti.powerOf',
     'arsenal.draw': 'i18n.txt lines.oathText arsenal.ultiPage arsenal.charmPage ui.murmur lines.whisperOf boon-screen.show',
+    'arsenal.voice': 'lines.whisperOf',
+    'arsenal.draw.rules': 'i18n.txt arsenal.told arsenal.wakeRules',
     'arsenal.settle': 'arsenal.draw audio.play',
     'arsenal.charmPage': 'charms.charmSlotOpen charms.charmLock i18n.txt arsenal.row arsenal.touch arsenal.offer unlock.buy arsenal.charmPage.put',
     'arsenal.charmPage.put': 'charms.setCharm arsenal.freeHole arsenal.settle',
@@ -1895,7 +1903,8 @@ export const CALLS = Object.freeze({
     'wardrobe.open': 'wardrobe-screen.showWardrobe practice.likeness refuge.runTab wardrobe.show ui.murmur lines.whisperOf',
     'wardrobe.more': 'awaken.awakeOpen',
     'wardrobe.demo': 'practice.runGuise gear.plainOf costumes.costumePower',
-    'wardrobe.show': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken showcase.garbOf i18n.txt wardrobe.look costumes.costumeAct wardrobe.raise wardrobe-screen.show audio.play',
+    'wardrobe.show': 'costumes.costumeBlocked costumes.costumePower arsenal.wakeRow awaken.awaken showcase.garbOf i18n.txt lines.whisperOf wardrobe.look costumes.costumeAct wardrobe.raise wardrobe-screen.show audio.play',
+    'wardrobe.rules': 'i18n.txt arsenal.wakeRules',
     'wardrobe.look': 'costumes.wearCostume wardrobe.show audio.play',
     'wardrobe.raise': 'costumes.raiseCostume costumes.wearCostume wardrobe.show audio.play',
     'wardrobe.note': 'wardrobe.ready i18n.txt'
@@ -1906,19 +1915,22 @@ export const CALLS = Object.freeze({
     'workshop.createWorkshop': 'workshop.openForge workshop.openMastery workshop.ready',
     'workshop.cracks': 'embers.emberOpen embers.emberBlocked',
     'workshop.idle': '',
+    'workshop.undone': '',
     'workshop.ready': 'forge.blocked workshop.cracks',
-    'workshop.openForge': 'forge-screen.showForge embers.forgeName refuge.runTab workshop.openForge.show ui.murmur lines.whisperOf audio.play',
-    'workshop.openForge.show': 'gear.gearOf forge.capOf forge.spentOn forge.shardsIn embers.emberOpen embers.shardsLeft i18n.txt workshop.tr i18n.percent workshop.secs workshop.openForge.show.change forge.setWeight workshop.refund forge.blocked forge.priceOf forge.shardPrice forge.opensAt forge.upgrade forge.setStamp workshop.fracture forge-screen.show ads-room.spark',
+    'workshop.openForge': 'forge-screen.showForge embers.forgeName refuge.runTab workshop.undone forge.blocked workshop.openForge.show ui.murmur lines.whisperOf audio.play',
+    'workshop.openForge.show': 'gear.gearOf forge.capOf forge.spentOn forge.shardsIn embers.emberOpen forge.blocked embers.emberBlocked workshop.forgeRules lines.whisperOf embers.shardsLeft i18n.txt workshop.tr i18n.percent workshop.secs workshop.openForge.show.change forge.setWeight workshop.refund forge.priceOf forge.shardPrice workshop.undone forge.opensAt forge.upgrade forge.setStamp workshop.fracture forge-screen.show ads-room.spark',
     'workshop.openForge.show.change': 'workshop.openForge.show audio.play',
     'workshop.fracture': 'embers.emberBlocked i18n.txt workshop.tr embers.forgeEmber embers.setEmber',
+    'workshop.forgeRules': 'embers.emberOpen i18n.txt',
     'workshop.refund': 'ui.ask i18n.txt embers.emberOpen forge.takeApart ui.toast workshop.tr workshop.openForge.show',
     'workshop.openMastery': 'workshop.waits workshop.pickOf mastery-screen.showMastery refuge.runTab workshop.openMastery.show ui.murmur lines.whisperOf',
     'workshop.waits': 'mastery.gateOpen',
     'workshop.pickOf': '',
     'workshop.more': 'refuge.vowOf',
     'workshop.demo': 'practice.runDemo gear.plainOf i18n.txt mastery-screen.pass',
-    'workshop.openMastery.show': 'mastery.pointsLeft mastery.pointsOf i18n.txt mastery.pointAct mastery.spentPoints mastery.takeBack ui.toast workshop.waits mastery.givePoint workshop.openMastery.show.change mastery.gateOpen mastery.setRule mastery-screen.show',
+    'workshop.openMastery.show': 'mastery.pointsLeft mastery.pointsOf workshop.masteryRules lines.whisperOf i18n.txt mastery.pointAct mastery.spentPoints mastery.takeBack ui.toast workshop.waits mastery.givePoint workshop.openMastery.show.change mastery.gateOpen mastery.setRule mastery-screen.show',
     'workshop.openMastery.show.change': 'workshop.openMastery.show audio.play',
+    'workshop.masteryRules': 'i18n.txt',
     'workshop.forgeNote': 'workshop.ready workshop.cracks i18n.txt workshop.idle',
     'workshop.masteryNote': 'mastery.pointsLeft i18n.txt mastery.unchosen mastery.pointsOf',
     'workshop.masteryMark': 'mastery.pointsLeft mastery.unchosen'
@@ -1972,8 +1984,8 @@ export const CALLS = Object.freeze({
   },
   'shell/boon-screen.js': {
     'boon-screen.charm': 'icons.icon',
-    'boon-screen.showBoons': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'boon-screen.show': 'ui.shard ui.coin boon-screen.charm ui.el ui.swap ui.keyed ui.button i18n.txt ui.pickable rune-screen.socket emblem.emblem ui.line boon-screen.boon rune-screen.deal rune-screen.stepRow',
+    'boon-screen.showBoons': 'ui.el i18n.txt ui.stageBox ui.page',
+    'boon-screen.show': 'ui.corner ui.shard ui.coin ui.hint boon-screen.charm ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button rune-screen.socket emblem.emblem boon-screen.boon rune-screen.deal rune-screen.stepRow',
     'boon-screen.boon': 'ui.pickable ui.button boon-screen.charm ui.el icons.icon ui.coin'
   },
   'shell/duel-screen.js': {
@@ -1994,7 +2006,7 @@ export const CALLS = Object.freeze({
     'endless-screen.stone': 'ui.el icons.icon ui.line ui.keyed ui.off ui.button',
     'endless-screen.medals': 'ui.el i18n.txt icons.icon',
     'endless-screen.showEndless': 'ui.vista i18n.txt ui.el ui.page',
-    'endless-screen.showEndless.show': 'ui.el icons.icon endless-screen.purseOf ui.hint i18n.txt ui.swap ui.keyed endless-screen.medals endless-screen.stone ui.line endless-screen.powers',
+    'endless-screen.showEndless.show': 'ui.el icons.icon ui.corner endless-screen.purseOf ui.hint i18n.txt ui.swap ui.keyed endless-screen.medals endless-screen.stone ui.line endless-screen.powers',
     'endless-screen.showBreak': 'ui.el endless-screen.showBreak.show ui.line ui.keyed ui.button i18n.txt',
     'endless-screen.showBreak.show': 'ui.swap endless-screen.purseOf endless-screen.powers endless-screen.stone'
   },
@@ -2036,10 +2048,12 @@ export const CALLS = Object.freeze({
   },
   'shell/forge-screen.js': {
     'forge-screen.showForge': 'ui.el i18n.txt ui.page',
-    'forge-screen.show': 'ui.ember ui.shard ui.coin ui.el ui.swap i18n.txt ui.pickable ui.button ui.line ui.keyed forge-screen.part ad-screen.adButton',
-    'forge-screen.part': 'ui.keyed ui.off ui.el i18n.txt ui.coin ui.shard icons.icon ui.line forge-screen.pair forge-screen.fracture',
+    'forge-screen.show': 'ui.corner ui.ember ui.shard ui.coin ui.hint ui.el ui.swap i18n.txt ui.pickable ui.button ui.line ui.battle forge-screen.part ad-screen.adButton ui.keyed',
+    'forge-screen.pay': 'ui.keyed ui.off ui.el',
+    'forge-screen.part': 'forge-screen.pay ui.el i18n.txt ui.coin ui.shard icons.icon ui.pickable forge-screen.inside',
+    'forge-screen.inside': 'ui.line ui.el i18n.txt forge-screen.pair forge-screen.fracture',
     'forge-screen.pair': 'ui.el ui.off ui.pickable ui.button',
-    'forge-screen.fracture': 'ui.keyed ui.off ui.el i18n.txt ui.ember ui.coin ui.shard icons.icon forge-screen.pair ui.line'
+    'forge-screen.fracture': 'forge-screen.pay ui.el i18n.txt ui.ember ui.coin ui.shard icons.icon ui.line forge-screen.pair'
   },
   'shell/gate.js': {
     'gate.readSession': '',
@@ -2083,7 +2097,7 @@ export const CALLS = Object.freeze({
   'shell/mastery-screen.js': {
     'mastery-screen.showMastery': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
     'mastery-screen.pass': '',
-    'mastery-screen.show': 'ui.el i18n.txt ui.swap ui.keyed ui.button ui.pickable ui.off icons.icon'
+    'mastery-screen.show': 'ui.el i18n.txt ui.hint ui.swap ui.battle ui.pickable ui.button ui.keyed ui.off ui.line icons.icon'
   },
   'shell/music.js': {
     'music.createMusic': 'music.prepare music.stop',
@@ -2143,10 +2157,11 @@ export const CALLS = Object.freeze({
   'shell/rune-screen.js': {
     'rune-screen.rune': 'icons.icon',
     'rune-screen.showRunes': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'rune-screen.show': 'ui.shard ui.coin rune-screen.rune ui.el ui.swap ui.keyed ui.button i18n.txt rune-screen.socket rune-screen.gem rune-screen.deal ui.line rune-screen.stepRow rune-screen.meld',
+    'rune-screen.show': 'ui.corner ui.shard ui.coin ui.hint i18n.txt rune-screen.rune ui.el rune-screen.leadOf ui.swap ui.battle rune-screen.socket rune-screen.gem rune-screen.deal ui.line rune-screen.stepRow rune-screen.meld ui.keyed ui.button',
     'rune-screen.socket': 'rune-screen.rune ui.pickable ui.button icons.icon ui.el',
     'rune-screen.gem': 'ui.pickable ui.button rune-screen.rune ui.el icons.icon ui.coin',
     'rune-screen.bar': 'ui.el i18n.txt',
+    'rune-screen.leadOf': '',
     'rune-screen.stepRow': 'rune-screen.bar ui.el rune-screen.deal',
     'rune-screen.deal': 'ui.keyed ui.off ui.el icons.icon ui.coin ui.shard',
     'rune-screen.meld': 'ui.pickable ui.button ui.el rune-screen.rune i18n.txt'
@@ -2181,9 +2196,9 @@ export const CALLS = Object.freeze({
   'shell/showcase-screen.js': {
     'showcase-screen.founder': 'ui.el icons.icon i18n.txt',
     'showcase-screen.showShowcase': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'showcase-screen.show': 'ui.coin icons.icon ui.el ui.swap ui.keyed ui.button i18n.txt ui.pickable showcase-screen.founder ui.line showcase-screen.piece rune-screen.deal showcase-screen.sealed',
+    'showcase-screen.show': 'ui.coin icons.icon ui.el rune-screen.leadOf ui.swap ui.battle i18n.txt ui.pickable ui.button showcase-screen.founder ui.line showcase-screen.piece rune-screen.deal showcase-screen.sealed',
     'showcase-screen.piece': 'ui.pickable ui.button icons.icon ui.el ui.coin',
-    'showcase-screen.sealed': 'ui.pickable ui.button ui.el icons.icon ui.keyed'
+    'showcase-screen.sealed': 'ui.pickable ui.button ui.el icons.icon'
   },
   'shell/side-screens.js': {
     'side-screens.showTraining': 'ui.el ui.keyed side-screens.showTraining.choose ui.button ui.vista i18n.txt ui.page ui.line side-screens.showTraining.show',
@@ -2277,6 +2292,7 @@ export const CALLS = Object.freeze({
     'ui.switcher': 'ui.el',
     'ui.tongues': 'ui.el i18n.txt ui.button ui.pickable',
     'ui.page': 'ui.el ui.keyed ui.tool i18n.txt',
+    'ui.corner': 'ui.el',
     'ui.murmur': 'ui.line',
     'ui.stageBox': 'ui.keyed ui.el icons.icon i18n.txt',
     'ui.vista': 'ui.el',
@@ -2288,6 +2304,7 @@ export const CALLS = Object.freeze({
     'ui.tell': 'ui.windowed ui.popup ui.el icons.icon ui.line i18n.txt',
     'ui.explain': 'ui.windowed ui.popup ui.el ui.line i18n.txt',
     'ui.hint': 'ui.keyed ui.tool i18n.txt ui.explain',
+    'ui.battle': 'ui.keyed ui.button',
     'ui.asking': ''
   },
   'shell/wait.js': {
@@ -2295,7 +2312,7 @@ export const CALLS = Object.freeze({
   },
   'shell/wardrobe-screen.js': {
     'wardrobe-screen.showWardrobe': 'ui.el i18n.txt ui.stageBox ui.line ui.page',
-    'wardrobe-screen.show': 'ui.shard ui.coin icons.icon ui.el ui.swap ui.keyed ui.button i18n.txt ui.line wardrobe-screen.robe rune-screen.bar rune-screen.deal rune-screen.stepRow',
+    'wardrobe-screen.show': 'ui.corner ui.shard ui.coin ui.hint i18n.txt icons.icon ui.el rune-screen.leadOf ui.swap ui.battle ui.line wardrobe-screen.robe rune-screen.bar rune-screen.deal rune-screen.stepRow',
     'wardrobe-screen.robe': 'ui.pickable ui.button ui.el ui.shard'
   }
 });

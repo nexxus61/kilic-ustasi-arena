@@ -2,7 +2,7 @@
  * endless-screen.js — Sonsuz Çember'in ekranları: lobideki sayfası ve iki dalga arasında açılan yükseltme penceresi. Yalnızca DOM kurar;
  * sayıları ve metinleri endless-room.js verir. Beş gücün listesi iki yerde de aynı parçadır.
  * ==========================================================================*/
-import { button, el, hint, keyed, line, off, page, swap, vista } from './ui.js';
+import { button, corner, el, hint, keyed, line, off, page, swap, vista } from './ui.js';
 import { icon } from './icons.js';
 import { txt } from '../core/i18n.js';
 
@@ -19,13 +19,13 @@ const medals = list => el('ul', { className: 'void-medals', 'aria-label': txt('e
 
 /* Lobideki sayfa. Sahne dönen mühürdür (view/circle.js); üstündeki büyük sayı sıradaki dalgadır. rules(): ? düğmesinin açtığı kurallar */
 export function showEndless({ onBack, rules }) {
-  const { canvas, box } = vista(txt('endlessScreen.showEndless')), now = el('div', { className: 'void-now' }), crest = el('div', {}), go = el('div', { className: 'go' }), side = el('div', { className: 'side' }, box, go), main = el('div', { className: 'branch' }), slot = page('mastery endless', txt('endlessScreen.showEndless.slot'), onBack, side, main);
+  const { canvas, box } = vista(txt('endlessScreen.showEndless')), now = el('div', { className: 'void-now' }), crest = el('div', {}), go = el('div', { className: 'go' }), side = el('div', { className: 'side' }, box, go), main = el('div', { className: 'branch' }), slot = page('mastery endless deep', txt('endlessScreen.showEndless.slot'), onBack, side, main);
   box.classList.add('seal'); box.append(now, crest);
   return {
     canvas,
     /* v: { wave, badge: { ico, ad, renk }, go: { text, note, run }, purse, stone, powers, records, note } */
     show(v) {
-      const badge = el('span', { className: 'void-badge' }, icon(v.badge.ico), el('b', { textContent: v.badge.ad })); badge.style.color = v.badge.renk; slot.replaceChildren(purseOf(v.purse), hint(txt('endlessScreen.showEndless.slot'), rules));
+      const badge = el('span', { className: 'void-badge' }, icon(v.badge.ico), el('b', { textContent: v.badge.ad })); badge.style.color = v.badge.renk; corner(slot, [purseOf(v.purse)], hint(txt('endlessScreen.showEndless.slot'), rules));
       now.replaceChildren(el('small', { textContent: txt('endlessScreen.showEndless.wave') }), el('b', { className: 'num', textContent: v.wave })); crest.replaceChildren(badge);
       swap(go, keyed(el('button', { type: 'button', className: 'btn primary enter', onclick: v.go.run }, icon('sonsuz'), el('span', {}, el('b', { textContent: v.go.text }), el('small', { textContent: v.go.note }))), 'savas'));
       swap(main, medals(v.records), stone(v.stone), el('section', { className: 'card' }, el('h2', { textContent: txt('endlessScreen.showEndless.show.textContent') }), v.note && line(v.note), powers(v.powers)));

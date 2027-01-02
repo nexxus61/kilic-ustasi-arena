@@ -70,7 +70,7 @@ test('kayıt: öz fazlaysa yalnızca fazla olan kademe düşer, altını ve Kır
 
 test('her kırılımın iki seçeneği, üç büyüyen kademesi, düz bir cümlesi ve sesi vardır', () => {
   assert.equal(RULES.length, 10); assert.equal(new Set(RULES).size, 10);
-  for (const p of EMBER_PARTS) { assert.equal(EMBERS[p].length, 2); for (const r of EMBERS[p]) { const says = [0, 1, 2].map(r.ne); assert.equal(new Set(says).size, 3, r.id); for (const t of says) assert.match(t, /^[A-ZÇĞİÖŞÜ].{30,140}\.$/u, t); } }
+  for (const p of EMBER_PARTS) { assert.equal(EMBERS[p].length, 2); for (const r of EMBERS[p]) { const says = [0, 1, 2].map(r.tam); assert.equal(new Set(says).size, 3, r.id); for (const t of says) assert.match(t, /^[A-ZÇĞİÖŞÜ].{30,140}\.$/u, t); } }
   for (const c of Object.values(EMBER)) for (const list of Object.values(c)) if (Array.isArray(list)) assert.ok(list.length === 3 && list[0] < list[1] && list[1] < list[2]);
   const src = readFileSync(new URL('../v2/js/core/embers.js', import.meta.url), 'utf8'), shown = new Set([...src.matchAll(/flare\(w, '(\w+)'/g)].map(m => m[1])); assert.equal(shown.size, 7);
   for (const id of shown) assert.ok(soundOf({ type: 'kirilim', id }), id); assert.equal(freezeOf({ type: 'isabet', kind: 'kirilim' }), 0);

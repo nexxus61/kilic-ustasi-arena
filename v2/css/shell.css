@@ -52,7 +52,7 @@ h1:focus { outline: none; }
 .btn.small { width: auto; min-height: 44px; padding: 6px 16px 7px; font-size: 16px; } .btn.quiet { --fill: var(--stone); --edge: var(--rim); color: var(--dim); }
 .btn:disabled { --fill: #1b1521; --edge: #372c3b; color: #a39486; cursor: default; }
 .seg { --c: 7px; --fill: #271e2f; min-height: 46px; padding: 7px 8px 8px; font: 700 17px/1.1 var(--title); }
-.seg.on { --fill: linear-gradient(#ffdc82, #edb843); --edge: #fff0b8; color: #2b1a03; }
+.seg.on { --fill: #3a2b41; --edge: var(--gold); --w: 2.5px; color: var(--gold-hi); } /* seçili olan çerçevesiyle ayrılır: altın dolgu sayfadaki tek ana düğmenindir */
 .tool { --c: 8px; --fill: rgba(30, 23, 38, .94); --edge: #6b5866; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; flex: none; font-size: 19px; }
 .btn:not(:disabled):active, .seg:not(:disabled):active, .tool:active { filter: brightness(.8); transform: translateY(1px); }
 @media (hover: hover) { .btn:not(:disabled):hover, .seg:hover, .tool:hover { filter: brightness(1.12); } }
@@ -86,7 +86,8 @@ h1:focus { outline: none; }
 /* ==================== PENCERE VE BİLDİRİM ==================== */
 .ask { width: min(420px, calc(100vw - 32px)); padding: 0; color: var(--text); background: none; border: 0; }
 .ask .card { --edge: var(--gold); padding: 20px; gap: 14px; }
-.hint { --edge: var(--trim); color: var(--gold-hi); } .rules { display: grid; gap: 10px; max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; } .rules .note { color: #dccfc2; line-height: 1.45; } .rules b { color: var(--gold-hi); }
+.hint { --edge: var(--trim); color: var(--gold-hi); } .rules { display: grid; gap: 10px; max-height: min(100vh - 200px, 460px); max-height: min(100dvh - 200px, 460px); padding-bottom: 20px; overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); outline: none; } .rules .note { color: #dccfc2; line-height: 1.45; } .rules b { color: var(--gold-hi); } .rules h3 { margin-top: 6px; padding-bottom: 5px; font-size: 18px; border-bottom: 1.5px solid var(--rim); } .rules h3:first-child { margin-top: 0; }
+@media (max-width: 699px), (max-height: 600px) { .brief > .murmur { display: none; } } /* dar ekranda fısıltı ? penceresindedir */
 .ask::backdrop { background: rgba(6, 3, 8, .78); }
 /* iPad ve iPhone'da yüklü uygulamanın en altındaki pay pencere karartmasının dışında kalır, orada sayfanın kendi rengi görünür. */
 html:has(.ask[open]), html:has(.ask[open]) .page::before { background: #050407; }

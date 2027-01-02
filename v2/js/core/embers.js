@@ -27,15 +27,15 @@ export const EMBER = Object.freeze({
 export const TIERS = 3, GATE = CURVES.gate; // ocak, yolun ikinci yarısıyla birlikte yanar
 /* Bir kademenin bedeli. Öz yalnızca 501 sonrasının bosslarından gelir ve harcanan yer geri alınmaz; seçim ise bedava değişir. */
 export const COST = Object.freeze({ oz: Object.freeze([1, 3, 8]), altin: Object.freeze([3000, 6500, 11000]), kirik: Object.freeze([0, 10, 20]) });
-const pct = n => percent((Math.round(n * 1000) / 10).toLocaleString(locale())), sn = n => n.toLocaleString(locale()), cut = n => txt('embers.cut', { a: pct(n) });
-/* ne(k): k. kademenin cümlesi (0–2) */
-const rule = (id, ne) => Object.freeze({ id, get ad() { return txt(`embers.${id}.ad`); }, ne });
+const pct = n => percent((Math.round(n * 1000) / 10).toLocaleString(locale())), sn = n => n.toLocaleString(locale()), cut = n => txt('embers.cut', { a: pct(n) }), power = n => txt('embers.guc', { a: pct(n) });
+/* ne(k): k. kademenin kısa etkisi (0–2) • tam(k): kuralın kendisi */
+const rule = (id, ne, tam) => Object.freeze({ id, get ad() { return txt(`embers.${id}.ad`); }, ne, tam });
 export const EMBERS = Object.freeze({
-  namlu: Object.freeze([rule('infaz', k => txt('embers.namlu.0.2', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) })), rule('yanki', k => txt('embers.namlu.1.2', { a: pct(EMBER.yanki.share[k]) }))]),
-  agiz: Object.freeze([rule('kivilcimli', k => txt('embers.agiz.0.2', { a: pct(EMBER.kivilcimli.ult[k]) })), rule('sicrama', k => txt('embers.agiz.1.2', { a: cut(EMBER.sicrama.dmg[k]) }))]),
-  kabza: Object.freeze([rule('akis', k => txt('embers.kabza.0.2', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) })), rule('soluk', k => txt('embers.kabza.1.2', { a: sn(EMBER.soluk.dash[k]) }))]),
-  balcak: Object.freeze([rule('deprem', k => txt('embers.balcak.0.2', { a: cut(EMBER.deprem.dmg[k]) })), rule('ezici', k => txt('embers.balcak.1.2', { a: pct(EMBER.ezici.share[k]) }))]),
-  zirh: Object.freeze([rule('sonkoz', k => txt('embers.zirh.0.2', { a: pct(EMBER.sonkoz.guard[k]) })), rule('kulkabuk', k => txt('embers.zirh.1.2', { a: cut(EMBER.kulkabuk.dmg[k]) }))])
+  namlu: Object.freeze([rule('infaz', k => txt('embers.namlu.0.ne', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) }), k => txt('embers.namlu.0.tam', { a: pct(EMBER.infaz.foe[k]), b: pct(EMBER.infaz.boss[k]) })), rule('yanki', k => txt('embers.namlu.1.ne', { a: pct(EMBER.yanki.share[k]) }), k => txt('embers.namlu.1.tam', { a: pct(EMBER.yanki.share[k]) }))]),
+  agiz: Object.freeze([rule('kivilcimli', k => txt('embers.agiz.0.ne', { a: pct(EMBER.kivilcimli.ult[k]) }), k => txt('embers.agiz.0.tam', { a: pct(EMBER.kivilcimli.ult[k]) })), rule('sicrama', k => txt('embers.agiz.1.ne', { a: power(EMBER.sicrama.dmg[k]) }), k => txt('embers.agiz.1.tam', { a: cut(EMBER.sicrama.dmg[k]) }))]),
+  kabza: Object.freeze([rule('akis', k => txt('embers.kabza.0.ne', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) }), k => txt('embers.kabza.0.tam', { a: sn(EMBER.akis.time[k]), b: pct(EMBER.akis.pace) })), rule('soluk', k => txt('embers.kabza.1.ne', { a: sn(EMBER.soluk.dash[k]) }), k => txt('embers.kabza.1.tam', { a: sn(EMBER.soluk.dash[k]) }))]),
+  balcak: Object.freeze([rule('deprem', k => txt('embers.balcak.0.ne', { a: power(EMBER.deprem.dmg[k]) }), k => txt('embers.balcak.0.tam', { a: cut(EMBER.deprem.dmg[k]) })), rule('ezici', k => txt('embers.balcak.1.ne', { a: pct(EMBER.ezici.share[k]) }), k => txt('embers.balcak.1.tam', { a: pct(EMBER.ezici.share[k]) }))]),
+  zirh: Object.freeze([rule('sonkoz', k => txt('embers.zirh.0.ne', { a: pct(EMBER.sonkoz.guard[k]) }), k => txt('embers.zirh.0.tam', { a: pct(EMBER.sonkoz.guard[k]) })), rule('kulkabuk', k => txt('embers.zirh.1.ne', { a: power(EMBER.kulkabuk.dmg[k]) }), k => txt('embers.zirh.1.tam', { a: cut(EMBER.kulkabuk.dmg[k]) }))])
 });
 export const EMBER_PARTS = Object.freeze(Object.keys(EMBERS));
 
