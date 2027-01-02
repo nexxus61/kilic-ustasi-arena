@@ -13,7 +13,7 @@ import { heal, guardUp } from '../v2/js/core/combat.js';
 import { HERO } from '../v2/js/core/tuning.js';
 import { createBattle, isOver, step } from '../v2/js/core/battle.js';
 import { gearOf } from '../v2/js/core/gear.js';
-import { ENDINGS } from '../v2/js/core/story.js';
+import { ENDINGS, advanceStory } from '../v2/js/core/story.js';
 import { FEATS, FEAT_IDS } from '../v2/js/core/feats.js';
 import { TIERS } from '../v2/js/core/duel.js';
 import { ACT, ACTS, OPEN, actPlan } from '../v2/js/core/road.js';
@@ -71,6 +71,7 @@ test('premium: Mağaza\'dan alınmadıkça takılamaz, altınla veya ilerlemeyle
   const s = full(); s.magaza = []; for (const [k, id, x] of all) if (x.magaza) { assert.equal(pieceLock(s, k, id), 'magaza', id); assert.equal(buyPiece(s, k, id), false); assert.equal(wearPiece(s, k, id), false); }
   giveGood(s, 'iz-hiclik'); assert.ok(wearPiece(s, 'iz', 'hiclik')); const back = openSave(copy(s)).save; assert.deepEqual(back.magaza, ['iz-hiclik']); assert.equal(back.vitrin.secili.iz, 'hiclik'); assert.equal(openSave({ ...copy(s), magaza: [] }).save.vitrin.secili.iz, 'gumus');
   for (const bad of [null, 'iz-hiclik', { 0: 'iz-hiclik' }, ['yok', 7, null, '__proto__']]) assert.deepEqual(openSave({ ...copy(s), magaza: bad }).save.magaza, [], JSON.stringify(bad)); assert.deepEqual(resetSave(s).magaza, ['iz-hiclik']);
+  { const has = x => onShelf(x, 'iz').some(([id]) => id === 'hiclik' || id === 'kanliay'), early = Object.assign(freshSave(), { enBolum: 120 }), half = Object.assign(freshSave(), { enBolum: 620 }); advanceStory(half); assert.deepEqual([has(early), has(half)], [false, true], 'adı ikinci yarıyı söyleyen iz 500\'den önce rafta yoktur'); giveGood(early, 'iz-hiclik'); assert.ok(has(early), 'alınan parça her zaman raftadır'); }
   assert.ok(!onShelf(s, 'iz').some(([id]) => id === 'tutulma')); giveGood(s, 'kurucu47'); assert.ok(onShelf(s, 'iz').some(([id]) => id === 'tutulma')); assert.ok(wearPiece(s, 'iz', 'tutulma')); assert.ok(wearPiece(s, 'unvan', 'tanik47')); assert.equal(s.kurucu, true);
 });
 

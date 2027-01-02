@@ -20,18 +20,18 @@ export const PERK_TOP = Object.freeze({ hasar: 10, kritik: 6, can: 10, ulti: 12,
 export const perkWords = perk => PERKS.filter(k => perk[k]).map(k => txt(`showcase.bonus.${k}`, { a: perk[k] }));
 
 /* ==================== RAFLAR ==================== */
-/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • basarim: kazandıran başarım (feats.js) • magaza: o ürünü alanın (goods.js) • hiçbiri yoksa baştan senindir */
+/* altin: bedel • perde, ayna, gorev: geçilen perde, yenilen kademe, biten görev • kurucu: yalnızca Kurucu'nun • final: 1000'deki seçimin; öteki üçü o kayıtta hiç açılmaz • basarim: kazandıran başarım (feats.js) • magaza: o ürünü alanın (goods.js) • kitap: 2, adı ikinci yarıyı söylediğinden rafta o açılınca görünür • hiçbiri yoksa baştan senindir */
 const shelf = rows => Object.freeze(Object.fromEntries(rows.map(([id, x, perk]) => [id, Object.freeze(Object.defineProperty(x, 'bonus', { value: Object.freeze(perk), enumerable: true }))])));
 const row = (id, nadir, perk = {}, need = {}, key = id) => [id, { get ad() { return txt(`showcase.liste.${key}.ad`); }, nadir, ...need }, perk];
 /* Mağaza'nın parçası. Adı ürünün adıdır; paketle gelenin ürünü ayrıdır. */
-const paid = (kind, id, perk, magaza = `${kind}-${id}`) => [id, { get ad() { return txt(`goods.${kind}-${id}.ad`); }, nadir: PREMIUM, magaza }, perk];
+const paid = (kind, id, perk, magaza = `${kind}-${id}`, more = {}) => [id, { get ad() { return txt(`goods.${kind}-${id}.ad`); }, nadir: PREMIUM, magaza, ...more }, perk];
 /* Başarım unvanlarının bonusu. Nadirliği başarımın puanından gelir. */
 const EARNED = { cukurdan: { can: 2 }, kirikYeminli: { hasar: 3 }, tahtYargici: { hasar: 3 }, ciziksiz: { kritik: 2 }, kulYuruyen: { can: 3 }, sircaKiran: { kritik: 1 }, korDemirci: { hasar: 2 }, sonsuzluk: { ulti: 3 }, hiclikKiran: { ulti: 3 }, sonSoz: { hasar: 2 }, gumusRuzgar: { ulti: 2 }, sogukKan: { can: 2 } };
 const byPoints = p => (p >= 40 ? 3 : p >= 25 ? 2 : 1);
 export const SHELVES = Object.freeze({
   iz: Object.freeze({ get ad() { return txt('showcase.iz.ad'); }, get ne() { return txt('showcase.iz.ne'); }, liste: shelf([
-    row('gumus', 0), row('kor', 1, { hasar: 2 }, { altin: 250 }), row('zumrut', 1, { can: 2 }, { altin: 600 }), row('firtina', 1, { ulti: 2 }, { perde: 3 }), row('ayna', 2, { kritik: 1 }, { ayna: 3 }), row('gunes', 2, { altin: 3 }, { gorev: 15 }), row('kanliay', 3, { hasar: 3 }, { perde: 40 }),
-    paid('iz', 'koryagmuru', { hasar: 5, kritik: 2 }), paid('iz', 'kintsugi', { altin: 8, can: 4 }), paid('iz', 'hiclik', { ulti: 6, kritik: 3 }), paid('iz', 'tutulma', { can: 5, ulti: 5 }, 'kurucu47')
+    row('gumus', 0), row('kor', 1, { hasar: 2 }, { altin: 250 }), row('zumrut', 1, { can: 2 }, { altin: 600 }), row('firtina', 1, { ulti: 2 }, { perde: 3 }), row('ayna', 2, { kritik: 1 }, { ayna: 3 }), row('gunes', 2, { altin: 3 }, { gorev: 15 }), row('kanliay', 3, { hasar: 3 }, { perde: 80, kitap: 2 }),
+    paid('iz', 'koryagmuru', { hasar: 5, kritik: 2 }), paid('iz', 'kintsugi', { altin: 8, can: 4 }), paid('iz', 'hiclik', { ulti: 6, kritik: 3 }, undefined, { kitap: 2 }), paid('iz', 'tutulma', { can: 5, ulti: 5 }, 'kurucu47')
   ]) }),
   parilti: Object.freeze({ get ad() { return txt('showcase.parilti.ad'); }, get ne() { return txt('showcase.parilti.ne'); }, liste: shelf([
     row('sade', 0), row('kiraz', 1, { can: 2 }, { altin: 300 }), row('yildiz', 2, { altin: 3 }, { altin: 800 }), row('kiragi', 1, { ulti: 2 }, { perde: 5 }), row('golge', 2, { kritik: 2 }, { ayna: 5 }), row('bayram', 3, { altin: 4 }, { gorev: 30 }),
@@ -54,7 +54,7 @@ const KINDS = Object.keys(SHELVES), first = kind => Object.keys(SHELVES[kind].li
 /* ==================== KAYIT ==================== */
 export const freshShowcase = () => ({ secili: Object.fromEntries(KINDS.map(k => [k, first(k)])), acik: Object.fromEntries(KINDS.map(k => [k, []])) }); // acik: altınla alınanlar
 /* Final unvanları seçimden önce, başarım unvanları da başarımın sırrı açılmadan rafta görünmez. Paketle gelen yalnızca paketi alanın rafındadır. */
-export const onShelf = (save, kind) => Object.entries(SHELVES[kind].liste).filter(([, x]) => (!x.final || save.hikaye.finalSecimi) && (!x.basarim || featShown(save, x.basarim)) && (x.magaza !== 'kurucu47' || ownsGood(save, x.magaza)));
+export const onShelf = (save, kind) => Object.entries(SHELVES[kind].liste).filter(([, x]) => (!x.final || save.hikaye.finalSecimi) && (!x.basarim || featShown(save, x.basarim)) && ((x.magaza !== 'kurucu47' && (!x.kitap || save.hikaye.kitap >= x.kitap)) || ownsGood(save, x.magaza)));
 export const isPiece = (kind, id) => typeof id === 'string' && Object.hasOwn(SHELVES, kind) && Object.hasOwn(SHELVES[kind].liste, id);
 /* Dönen: '' senin • 'al' alınabilir • 'altin' yetmiyor • 'perde' | 'ayna' | 'gorev' | 'kurucu' | 'final' | 'basarim' | 'magaza' koşulu bekliyor */
 export function pieceLock(save, kind, id) {

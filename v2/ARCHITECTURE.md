@@ -23,6 +23,7 @@ gerçek oyuncunun oynayışına göre ayarlanır. Bu belge yalnızca **yazılmı
 | 14 | Mağaza ve Online kapısı: yalnızca arayüz ve kilit, ikisi de etkin değil. Yeni kural yok | Yazıldı |
 | 15 | Faz 5A: aşamalı görünürlük, on çağ arenası ve tehlikesi, ortam sesleri, Sonsuz Çember | Yazıldı |
 | 16 | Faz 5B: sekiz ölçütlü Savaş DNA'sı ve Bilek Karnesi, başarımlar ve unvanlar, Oyuncu Profili, isteğe bağlı ödüllü reklam altyapısı (Test Modu), dört raflı Mağaza | Yazıldı |
+| 17 | Bakım: yatay Mağaza, tek açıklamalı ekranlar ve üst bardaki `+`, yavaşlatılmış ara sahneler, Sonsuz Çember'in kaldığı andan dönmesi, günlük ödül zincirleri, Vitrin Premium'un pasifleri, görünüşü güçten ayrılan kostümler, rozetli kimlik kartı ve rakip gözü | Yazıldı |
 
 ## Kilitli kararlar
 
@@ -437,7 +438,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 - **Satılan tek güç Vitrin Premium'un tavanlı bonusudur.** Dört raf vardır (`SHOP`: paketler ve konfor, Vitrin Premium, zırh ve silah, sığınak ve profil); ötekiler görünüş ve kolaylıktır. Ürün satırında bedel veya bonus alanı yoktur, bonus Vitrin'in satırından okunur. Dizilim yuvaları yeni bir özellik eklemez, sahip olduklarını saklar.
 - **Sahiplik hazırdır.** Alınan ürünün kimliği kayıttaki `magaza` listesine girer (`giveGood`); Vitrin'in premium parçaları, çerçeveler ve Reklamları Kaldır yalnızca `ownsGood`'a bakar. Ödeme bağlanınca çağrılacak tek işlev odur, bugün yalnızca Admin'in "Mağaza'nın hepsi bende" denemesi çağırır. Baştan başlatmak satın alınanı silmez.
 - **Canlı Önizle çalışır.** Zırh ve silah kahramanın üstünde, iz ve son vuruş gerçek motorun savaşında, tema sığınağın kendisinde, çerçeve profil kartında görünür. Görünüş `fitting.js`'te, yalnızca bellektedir; sayfadan çıkınca biter. Admin'in anahtarı açıksa oyun yenilenene kadar sürer.
-- **Vitrin Premium iki yerden görünür:** Vitrin'in kendi rafında kilitli durur, Mağaza'da ürün olarak. İkisinde de **Savaşta Göster** çalışır. Son vuruş ışıkları (`STORE_SPARK`) yalnızca Mağaza'dadır, Vitrin'in rafına girmez.
+- **Vitrin Premium iki yerden görünür:** Vitrin'in kendi rafında kilitli durur, Mağaza'da ürün olarak. Adı ikinci yarıyı söyleyen parça (`kitap: 2`) Vitrin'de ancak İkinci Kitap açılınca veya alınınca görünür. İkisinde de **Savaşta Göster** çalışır. Son vuruş ışıkları (`STORE_SPARK`) yalnızca Mağaza'dadır, Vitrin'in rafına girmez.
 - **Online** 100. bölüm geçilince (`enBolum >= 100`) kilitten "Yakında"ya döner. Kilit her menü çiziminde kayıttan okunur, ayrı bir alan tutulmaz: Admin yolu değiştirince düğme de anında değişir.
 
 ## Oyuncu Profili, Bilek Karnesi ve başarımlar
