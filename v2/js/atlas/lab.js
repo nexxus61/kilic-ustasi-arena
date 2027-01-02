@@ -249,6 +249,7 @@ export const measureStyle = (kit, style) => measureHit({ ...kit, style }, { inde
 /* Parçayı alan kesenin eksileni; ikinci alışta bir şey gitmez. */
 export function measurePiece(kind, id) { const s = Object.assign(freshSave(), { altin: 5000 }); buyPiece(s, kind, id); buyPiece(s, kind, id); return 5000 - s.altin; }
 /* Vitrin'den kuşanılan izin savaşa giden adı */
+export function measurePerk(id) { const s = freshSave(); s.vitrin.secili.iz = id; return measureHit(gearOf(s), { index: 0 }).dmg; }
 export const measureTrace = id => { const s = freshSave(); s.vitrin.secili.iz = id; return bench({ kit: gearOf(s) }).hero.kit.style.iz; };
 
 /* ==================== RAKİP ==================== */

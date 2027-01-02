@@ -130,7 +130,7 @@ test('uçtan uca: 1000 bölüm ve dört finalin her biri kayıtta gidip gelir', 
 test('final: yalnızca 1000 geçilince, bir kez seçilir; dört unvan Vitrin rafındadır, giysilerin kimliği Kostümler ile çakışmaz', () => {
   const s = at(999, { kitap: 2 }); assert.equal(chooseEnding(s, 'affet'), false); s.enBolum = THRONE; assert.equal(chooseEnding(s, 'yok'), false); assert.ok(chooseEnding(s, 'affet')); assert.equal(chooseEnding(s, 'infaz'), false); assert.equal(s.hikaye.finalSecimi, 'affet');
   assert.deepEqual(Object.keys(ENDINGS), ['affet', 'infaz', 'muhurle', 'reddet']); const ids = Object.values(ENDINGS).flatMap(e => [e.odul.unvan[0], e.odul.giysi[0]]); assert.equal(new Set(ids).size, 8);
-  for (const [final, { odul: { unvan: [id, ad], giysi: [suit] } }] of Object.entries(ENDINGS)) { assert.deepEqual(SHELVES.unvan.liste[id], { ad, final }); assert.ok(!Object.hasOwn(COSTUMES, suit), suit); }
+  for (const [final, { odul: { unvan: [id, ad], giysi: [suit] } }] of Object.entries(ENDINGS)) { const row = SHELVES.unvan.liste[id]; assert.deepEqual([row.ad, row.final], [ad, final]); assert.deepEqual(row.bonus, SHELVES.unvan.liste[ENDINGS.affet.odul.unvan[0]].bonus, 'karar güç kararı değildir'); assert.ok(!Object.hasOwn(COSTUMES, suit), suit); }
 });
 test('önizleme: istenen bölümün sahnesi bekler, öncekiler görülmüştür; gerçek kayıt bayt bayt aynı kalır', () => {
   const s = at(34), was = JSON.stringify(s);

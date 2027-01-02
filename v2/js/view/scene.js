@@ -20,6 +20,8 @@ import { drawFields, drawSign, drawTags } from './auras.js';
 import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
 import { createEffects } from './effects.js';
+import { HAIL, drawCrest, drawSigil, drawTitle } from './crest.js';
+import { drawLustre } from './lustre.js';
 import { shakeOf } from './reactions.js';
 
 const PLAIN = Object.freeze({}), FALL = 1.1; // yenilen kahraman bu kadar saniyede yere çöker ve silinir
@@ -28,7 +30,7 @@ const PLAIN = Object.freeze({}), FALL = 1.1; // yenilen kahraman bu kadar saniye
 export function createScene(canvas, { calm = false, steady = () => calm, view, focus = null, floor: dressOf = () => PLAIN } = {}) {
   const g = canvas.getContext('2d', { alpha: false }), camera = createCamera(view), fx = createEffects();
   const ghosts = createGhosts(), thrift = createThrift();
-  let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], hurt = 0, snap = true, air = null, oda = 0;
+  let floor = null, floorKey = '', stretch = 1, area = WHOLE, ratio = 1, profile = null, edge = null, clock = 0, order = [], hurt = 0, snap = true, air = null, oda = 0, hail = 99;
   const at = (o, k) => { o.dx_ = o.px + (o.x - o.px) * k; o.dy_ = o.py + (o.y - o.py) * k; };
 
   /* Ekran kenarı kararması: bir kez çizilir, renge göre saydamlığı değişir. */
@@ -51,6 +53,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
     },
     restyle(quality) { profile = quality; fx.setQuality(quality); }, // savaş sırasında yalnızca efektler iner
     release() { canvas.width = canvas.height = 1; ghosts.drop(); thrift.drop(); if (floor) floor.width = floor.height = 1; }, // iOS bırakılan tuvalin belleğini geç verir
+    hail(on = true) { hail = on ? 0 : 99; }, // unvan kuşağı: savaşın ve boss odasının girişinde, zaferde açılır
     snap() { snap = true; }, // kamera sonraki karede yumuşatmadan yerine geçer
     react(e) { fx.react(e); if (!steady()) camera.shake = Math.min(1, camera.shake + shakeOf(e)); if (e.type === 'yara') hurt = 1; },
     /* k: son iki adım arasındaki yer (0–1) • dt: ekranda geçen süre */
@@ -65,11 +68,11 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       const left = ox + Math.round(area.x * scale), top = oy + Math.round(area.y * scale); if (stretch === 1) g.drawImage(floor, left, top); else g.drawImage(floor, left, top, floor.width * stretch, floor.height * stretch);
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      const see = air && camera.sight(); if (air) drawGlow(g, air, oda, profile, clock, see); if (w.plan?.sonsuz) drawCircle(g, w, profile, clock, calm);
+      const see = camera.sight(), look = h.kit.style; if (look) drawCrest(g, look.amblem, profile, clock, see, calm); if (air) drawGlow(g, air, oda, profile, clock, see); if (w.plan?.sonsuz) drawCircle(g, w, profile, clock, calm);
       drawTraps(g, w, profile, clock); drawPeril(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, clock); drawOrbs(g, w, clock);
       drawOmen(g, h, h.dx_, h.dy_);
       for (const e of w.enemies) { drawSpawn(g, e, clock); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }
-      fx.drawFloor(g); fx.drawCoins(g); if (h.act === 'dash') castGhost(ghosts, h, h.dx_, h.dy_, clock, scale, dt); drawGhosts(g, ghosts, dt);
+      fx.drawFloor(g); fx.drawCoins(g); if (look && h.hp > 0) drawSigil(g, look.amblem, h.dx_, h.dy_, profile, clock, calm); if (h.act === 'dash') castGhost(ghosts, h, h.dx_, h.dy_, clock, scale, dt); drawGhosts(g, ghosts, dt);
       if (h.act === 'spin' && h.t < h.kit.spin.windup) { g.strokeStyle = h.kit.kahraman === 'sera' ? 'rgba(180,228,255,0.6)' : 'rgba(255,196,110,0.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h.dx_, h.dy_, h.kit.has.girdap ? RULES.pull.range + (h.kit.spin.reach - RULES.pull.range) * h.t / h.kit.spin.windup : h.kit.spin.reach * (0.5 + 0.5 * h.t / h.kit.spin.windup), 0, TAU); g.stroke(); }
       order.length = 0; for (const e of w.enemies) order.push(e); order.push(h);
       order.sort((a, b) => a.dy_ - b.dy_);
@@ -79,12 +82,12 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       if (h.rhythm > 0 && h.hp > 0) { const s = h.rhythm / RULES.rhythm.max * 1.25; g.beginPath(); g.arc(h.dx_, h.dy_, 34, Math.PI / 2 - s, Math.PI / 2 + s); g.strokeStyle = 'rgba(255,209,102,0.85)'; g.lineWidth = 3.5; g.stroke(); }
       if (h.riposte > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 27 + 2 * Math.sin(clock * 14), 0, TAU); g.strokeStyle = 'rgba(255,240,190,0.8)'; g.lineWidth = 2; g.stroke(); }
       if (h.guise > 0 && h.kit.costume?.id === 'gece') { g.beginPath(); g.arc(h.dx_, h.dy_, 30, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.guise / GUISE.gece.time)); g.strokeStyle = 'rgba(127,212,255,0.8)'; g.lineWidth = 2.5; g.stroke(); }
-      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_, clock); drawSurge(g, h, h.dx_, h.dy_, profile, clock); for (const e of w.enemies) { drawEcho(g, e, e.dx_, e.dy_, clock); drawShell(g, e, e.dx_, e.dy_); }
+      drawReady(g, h, h.dx_, h.dy_, clock); drawSlash(g, h, h.dx_, h.dy_, clock); drawLustre(g, h, h.dx_, h.dy_, clock, profile); drawSurge(g, h, h.dx_, h.dy_, profile, clock); for (const e of w.enemies) { drawEcho(g, e, e.dx_, e.dy_, clock); drawShell(g, e, e.dx_, e.dy_); }
       for (const a of w.arrows) drawArrow(g, a, a.dx_, a.dy_);
       drawPerilSky(g, w, profile, clock); if (h.kure > 0) { g.beginPath(); g.arc(h.dx_, h.dy_, 38, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, h.kure / 8)); g.strokeStyle = 'rgba(190,160,255,0.9)'; g.lineWidth = 3; g.stroke(); }
       fx.draw(g, profile.light); if (air) drawAir(g, air, profile, clock, see, calm);
       for (const e of w.enemies) { drawTags(g, e, e.dx_, e.dy_, profile, clock); drawTrait(g, e, e.dx_, e.dy_); drawBars(g, e, e.dx_, e.dy_); }
-      fx.drawWords(g);
+      fx.drawWords(g); if (hail < HAIL) { if (look && h.hp > 0) drawTitle(g, look.unvan, h.dx_, h.dy_ - 96, hail, calm); hail += dt; }
 
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       pointers(w);

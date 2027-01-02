@@ -96,6 +96,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
       const sound = soundOf(e); if (sound) audio.play(sound);
       if (!calm) freeze = Math.max(freeze, freezeOf(e));
       slow = slowOf(e) || slow;
+      if (e.type === 'zafer') scene.hail();
       if (e.type === 'yara') feel.buzz(35); if (e.type === 'ulti_hazir') feel.buzz(20);
       if (e.type === 'oda') enter(e.room);
       if (e.type === 'ulti') { const vow = oathOf(e.id, true); if (vow && !screen.banner.busy()) screen.banner.show({ emblem: vow.emblem, ad: `${vow.yemin}: ${vow.ad}`, text: vow.soz }, 2200); }
@@ -112,7 +113,7 @@ export function startFight({ title, setup, gold = null, lessons = {}, known, onM
   function enter(room) {
     const look = `${dressOf(w).cag}/${dressOf(w).oda}`; if (dressed !== look) { dressed = look; layout(); } ambience.play(epochSound(ageOf(w), w.plan.duel)); // zemin yalnızca çağ değişince yeniden kurulur
     const { bolum, boss, sonsuz } = w.plan.rooms[room], chief = boss && w.rooms[room][0][0], first = w.act ? (w.plan.rooms[0].bolum - 1) % 10 : 0, name = sonsuz ? boss ? txt('fight.startFight.enter.name', { bolum }) : txt('fight.startFight.enter.name.2', { bolum }) : bolum ? txt('fight.startFight.enter.name.3', { bolum }) : txt('fight.startFight.enter.name.4', { a: room + 1 });
-    onEnter(bolum); if (sonsuz) screen.rooms(name, (bolum - 1) % 10, 10, boss); else screen.rooms(name, room + first, w.rooms.length + first, boss);
+    onEnter(bolum); if (!room || boss) scene.hail(); if (sonsuz) screen.rooms(name, (bolum - 1) % 10, 10, boss); else screen.rooms(name, room + first, w.rooms.length + first, boss);
     const here = [...new Set([...w.rooms[room].flat(), ...w.traps.map(t => t.kind)])], stranger = here.find(id => !known(id)), fresh = here.find(id => !met.has(id));
     here.forEach(id => met.add(id));
     const opening = sonsuz ? room > 0 && w.plan.rooms[room - 1].cag !== ageOf(w) : bolum > 100 && bolum % 100 === 1; // yeni çağın ilk odası

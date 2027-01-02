@@ -110,8 +110,8 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/costumes.js` | Kostümler: altı oynayış, sayıları, basamakları ve savaştaki kancaları |
 | `core/daily.js` | Günlük Görevler: görev listesi, sayaçlar, ödül |
 | `core/day.js` | Takvim: gün yalnızca ileri gider. Düello ve görevler aynı kuralı kullanır |
-| `core/showcase.js` | Vitrin: raflar, bedel ve eşikler. Hiçbir savaş dosyası onu okumaz |
-| `core/goods.js` | Mağaza'nın dört rafı, sığınak temaları, profil çerçeveleri ve Online'ın kilidi (`onlineOpen`). Bedel ve güç alanı taşımaz |
+| `core/showcase.js` | Vitrin: raflar, nadirlik, bedel ve eşikler, tavanlı bonus (`PERK_TOP`, `perksOf`, `perked`, `roadGold`). Hiçbir savaş dosyası onu okumaz; bonus takıma yalnızca `gear.js`'te işlenir |
+| `core/goods.js` | Mağaza'nın dört rafı, satın alınanların sahipliği (`ownsGood`, `giveGood`, `cleanGoods`), sığınak temaları, profil çerçeveleri ve Online'ın kilidi (`onlineOpen`). Bedel ve bonus alanı taşımaz |
 | `core/ads.js` | Ödüllü reklamın kuralları: ödüller, günlük haklar, kapalı olduğu yerler |
 | `core/sources.js` | Kaynakların haritası: hangi para nereden, şu an ne kadar gelir. Yalnızca okur |
 | `core/record.js` | Sicil: bütün savaşlardan kalan sayaçlar |
@@ -141,7 +141,9 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `view/stage.js` | Hikâye sahnelerinin görüntüsü. Zemini, kişileri ve sığınağı kendi dosyalarına çizdirir: savaşın çizimi yenilenince sahneler de yenilenir |
 | `view/arena.js`, `epochs.js`, `weather.js`, `perils.js` | Arenanın saklanan resmi; on çağın zemini ve kenarı; havası ve canlı ışığı; tehlikelerin uyarısı ve vuruşu |
 | `view/badges.js` | Niteliklerin mühürleri: savaşta rakibin başında, rehberde satırın başında |
-| `view/styles.js` | Vitrin'in ve Mağaza'nın renkleri, amblemler |
+| `view/styles.js` | Vitrin'in ve Mağaza'nın renkleri, süslerin gücü, amblemler |
+| `view/lustre.js` | Nadir kılıç izinin katmanları ve havada kalan taneleri |
+| `view/crest.js` | Amblemin zemindeki ışığı, premium mühür ve unvan kuşağı |
 | `view/reactions.js` | Olayın karşılığı: ses, donma, ağır çekim, sarsıntı. Savaş ve Motor Odası aynı tabloyu okur |
 | `shell/ui.js` | Arayüzün parçaları: sayfa, kart, düğme, anahtar, soru penceresi, bildirim |
 | `shell/icons.js` | Oyunun kendi ikonları. Emoji kullanılmaz: eski cihazda boş kutu görünür |
@@ -413,19 +415,26 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Vitrin
 
-- **Sıfır stat.** Dört raf vardır: kılıç izi, parıltı, amblem, unvan. İlk üçü takımda `kit.style` olarak taşınır ve yalnızca `view/` okur; unvan savaşa hiç gitmez. Birim testi aynı tohumlu savaşı her parçayla oynatır, sonuç bire bir aynı çıkmalıdır.
-- **Açılış.** Her parçanın tek koşulu vardır: altın, geçilen perde, yenilen Ayna kademesi veya biten görev sayısı. Koşullu parça satılmaz.
+- **Görünüş sayıya dokunmaz.** Dört raf vardır: kılıç izi, parıltı, amblem, unvan. Dördü de takımda `kit.style` olarak taşınır ve yalnızca `view/` okur. Birim testi aynı tohumlu savaşı her parçayla oynatır, sonuç bire bir aynı çıkmalıdır.
+- **Bonus görünüşten ayrıdır.** Her parçanın `bonus` alanı yüzdedir (hasar, kritik, can, ulti dolumu, yol altını). Takılı dört parçanınki toplanır ve `PERK_TOP`'ta kesilir: hasar 10, kritik 6, can 10, ulti dolumu 12, yol altını 15.
+  Takıma tek kapıdan girer: `gearOf` en sonda `perked` çağırır. Yolda, Ayna Düellosu'nda ve Sonsuz Çember'de işler; Ayna bonusuna göre de güçlenir. Antrenmanda işlemez.
+- **Merkezi tavanlara dokunmaz.** Oda içi iyileşme (%25), anlık kalkan (%20) ve koşu hızı (240) için bonus yoktur ve eklenmez; birim testi en güçlü premium takımla bu üç tavanı ölçer.
+- **Nadirlik** beş basamaktır (`RARITIES`): kartın çerçevesi, savaştaki süs ve bonus birlikte artar. Renkler `styles.js` → `RARITY` ile `menu.css` → `.rar-N`'dedir.
+- **Açılış.** Her parçanın tek koşulu vardır: altın, geçilen perde, yenilen Ayna kademesi, biten görev sayısı, başarım, final veya Mağaza ürünü. Koşullu parça altınla satılmaz; premium parça altınla veya ilerlemeyle açılmaz.
+- **Savaşta görünen.** İz: `lustre.js` savuruşun üstüne katman ve tane bindirir, yerini `trails.js` → `cutOf`'tan okur ve menzilin dışına taşmaz. Parıltı: `effects.js` → `glitter` tanenin biçimini ve sayısını nadirliğe göre seçer.
+  Amblem: `crest.js` zemindeki işareti ışıtır, premium olanı kahramanın ayağının altında da taşır. Unvan: savaşın ve boss odasının girişinde, bir de zaferde 2,6 saniyelik kuşaktır.
 - **Son Mühür.** Verilen kararın zırhı istenirse giyilir (`showcase.js` → `wearGarb`); savaşa hiçbir sayı taşımaz. Başka finalin zırhı giyilemez.
 - **Kurucu.** Kayıttaki `kurucu` bayrağı ana menüde ve Unvan rafında taçlı rozettir, "Kurucu" unvanını da açar. Satılmaz.
-- **Okunurluk.** İzler uyarının kırmızısına ve Ayna'nın moruna benzemez, amblem taştan yalnızca bir ton koyudur.
-- **Yeni parça** `SHELVES`'e bir satır, `view/styles.js`'e rengi veya çizimiyle gelir.
+- **Okunurluk.** İzler uyarının kırmızısına ve Ayna'nın moruna benzemez. Amblemin ışığı bütün uyarıların altına çizilir ve soluk kalır; Düşük kalitede ışıma ve taneler azalır.
+- **Yeni parça** `SHELVES`'e bir satır (nadirlik, koşul, bonus), `view/styles.js`'e rengi, süsü (`SHEEN` / `SPARK` / `CREST`) ve çizimiyle gelir. Premium parça ayrıca `goods.js`'e ürün olarak yazılır.
 
 ## Mağaza ve Online
 
 - **Etkin değildir.** Satın alma düğmeleri sönüktür ve "Yakında" der; dokunmak yalnızca bilgi penceresi açar (`ui.js` → `tell`). Ödeme, ağ ve kayıt yazımı yoktur; `STORE_OPEN` ödeme kurulmadan açılmaz.
-- **Güç satılmaz.** Dört raf (`SHOP`: paketler ve konfor, izler ve vuruşlar, zırh ve silah, sığınak ve profil) yalnızca görünüş ve kolaylıktır; birim testi güç, hasar, can ve altın vaadini reddeder. Dizilim yuvaları yeni bir özellik eklemez, sahip olduklarını saklar.
+- **Satılan tek güç Vitrin Premium'un tavanlı bonusudur.** Dört raf vardır (`SHOP`: paketler ve konfor, Vitrin Premium, zırh ve silah, sığınak ve profil); ötekiler görünüş ve kolaylıktır. Ürün satırında bedel veya bonus alanı yoktur, bonus Vitrin'in satırından okunur. Dizilim yuvaları yeni bir özellik eklemez, sahip olduklarını saklar.
+- **Sahiplik hazırdır.** Alınan ürünün kimliği kayıttaki `magaza` listesine girer (`giveGood`); Vitrin'in premium parçaları, çerçeveler ve Reklamları Kaldır yalnızca `ownsGood`'a bakar. Ödeme bağlanınca çağrılacak tek işlev odur, bugün yalnızca Admin'in "Mağaza'nın hepsi bende" denemesi çağırır. Baştan başlatmak satın alınanı silmez.
 - **Canlı Önizle çalışır.** Zırh ve silah kahramanın üstünde, iz ve son vuruş gerçek motorun savaşında, tema sığınağın kendisinde, çerçeve profil kartında görünür. Görünüş `fitting.js`'te, yalnızca bellektedir; sayfadan çıkınca biter. Admin'in anahtarı açıksa oyun yenilenene kadar sürer.
-- **Mağaza görünüşleri Vitrin'in değildir:** renkleri `STORE_TRACE` ve `STORE_SPARK`'tadır, Vitrin'in raflarına ve kayda girmez.
+- **Vitrin Premium iki yerden görünür:** Vitrin'in kendi rafında kilitli durur, Mağaza'da ürün olarak. İkisinde de **Savaşta Göster** çalışır. Son vuruş ışıkları (`STORE_SPARK`) yalnızca Mağaza'dadır, Vitrin'in rafına girmez.
 - **Online** 100. bölüm geçilince (`enBolum >= 100`) kilitten "Yakında"ya döner. Kilit her menü çiziminde kayıttan okunur, ayrı bir alan tutulmaz: Admin yolu değiştirince düğme de anında değişir.
 
 ## Oyuncu Profili, Bilek Karnesi ve başarımlar
@@ -451,7 +460,7 @@ Altı kostüm eşit güçtedir; her biri tek bir oynayışı ödüllendirir. Say
 
 ## Altın ve Demirci
 
-- **Altın** temizlenen odadan ve günlük görevden gelir. Odada düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `240 + 120 × perde` altındır. Altın çarpanı yoktur ve eklenmez.
+- **Altın** temizlenen odadan ve günlük görevden gelir. Odada düşen altın yerde durur, oda bitince toplanır. Geçilmiş bölüm yarısını verir. Bir perde `240 + 120 × perde` altındır. Tek çarpanı Vitrin'in en çok %15'lik yol altını payıdır (`roadGold`); görev, reklam ve günlük zincir altını büyümez.
 - **Parçalar.** Namlu hasar, Ağız kritik, Kabza savuruş hızı, Balçak denge kırma, Zırh can verir. Her parça 110 seviyedir. İlk yirmisi ilk çağındır (perde başına iki, bedel `16 + 6 × seviye`); sonra perde başına bir seviye gelir, payı yaklaşık üçte bire iner (`gainOf`), bedeli `420 + 36 × (seviye − 20)` olur. 500'den sonra (61. seviyeden başlayarak) her seviye bir öncekinin %97'si kadar güç verir, bedeli `1850 + 6 × (seviye − 60)` olur; 70, 80, 90, 100 ve 110. seviyeye çıkmak Kırık da ister (`SHARD_STEPS`). Son seviye 991'de açılır. İlk geçişin altını, o dilimde açılan her şeyin bedelinin 1–100'de %61'i, 101–500'de %70'i, 501–1000'de %64'üdür (toplam %66): hepsi birden alınmaz, seçilir; kalanını tekrar ve günlük görev kapatır (`tests/v2.ekonomi.test.mjs`). Can bu yüzden 60. seviyeden sonra ondalıklı büyür: her seviye bir şey verir. Seviye sınırı yolla açılır (`capOf`); ekran hangi bölümde açılacağını yazar, güç gizlice kırpılmaz.
 - **Damga.** 5. seviyede iki seçenekten biri. Güçte denktirler, oynayışı değiştirirler; değiştirmek bedavadır. Yeni damga eklenince ötekilerle birlikte ölçülür.
 - **Ağırlık** bedavadır ve güç satmaz: hafif hızlı, ağır sersemletici. Üçünün saniyedeki hasarı en çok %5 ayrışır; isabet başına işleyen kurallar `kit.pay` ile süreye göre ödenir.
@@ -562,6 +571,7 @@ ayna       { gecti: 0–15, gun, bugun: [ödülü alınan kademeler], kac }
 kostum     { secili, seviye: { kostüm: 0–5 }, uyanis: { kostüm: 0–3 } }   0: senin değil
 gunluk     { gun, gorev: [üç ad], sayac: [üç sayı], alindi: [üç işaret], toplam }
 vitrin     { secili: { raf: parça }, acik: { raf: [altınla alınan parçalar] } }
+magaza     [Mağaza'dan alınan ürünlerin kimliği]   ödeme bağlanana dek yalnızca Admin yazar; sıfırlamada korunur
 sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitirici, kacis, siyrilma, pasif, ayna, sure, acik: [kazanılan başarımlar], cerceve }   sayaçların anlamı record.js'te
 reklam     { gun, an, sayac: { gorev, ocak, kivilcim, altinZinciri, kirikZinciri }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
@@ -577,6 +587,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
 - Şema 13'te Çember'in yarıda kalan ânı yoktu: dalga baştan başlar, başka bir şey değişmez.
+- Şema 13'te `magaza` da yoktu: boş liste gelir.
 - Şema 12'de sicil, reklam hakları ve yeni dört alışkanlık yoktu: her şey aynen taşınır. Zafer, büyük boss ve Ayna sayaçları yoldan bilinen kadarıyla dolar, hak edilmiş başarımlar sessizce açılır; ölçülmemiş hünerler sıfırdan, yeni alışkanlıklar nötrden başlar. Eski dört alışkanlık ve örnek sayısı korunur.
 - Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.

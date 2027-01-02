@@ -1,8 +1,9 @@
 /* ============================================================================
  * showroom.js — Vitrin'in aklı: rafları ekran diline çevirir, alınan ve takılan görünüşü kayda işler.
- * Neyin nasıl açıldığı core/showcase.js'te, renkler view/styles.js'tedir. Burada satılan hiçbir şey güç vermez.
+ * Neyin nasıl açıldığı ve bonuslar core/showcase.js'te, renkler view/styles.js'tedir. Premium parça burada da satılmaz: Mağaza açılana dek yalnızca gösterilir.
  * ==========================================================================*/
-import { SHELVES, buyPiece, garbOf, onShelf, pieceLock, styleOf, titleOf, wearGarb, wearPiece } from './core/showcase.js';
+import { PERKS, PERK_TOP, PREMIUM, SHELVES, buyPiece, garbOf, onShelf, perkWords, perksOf, pieceLock, rarityName, styleOf, titleOf, wearGarb, wearPiece } from './core/showcase.js';
+import { SOON } from './core/goods.js';
 import { FEATS } from './core/feats.js';
 import { gearOf } from './core/gear.js';
 import { showShowcase } from './shell/showcase-screen.js';
@@ -15,25 +16,30 @@ import { locale, txt } from './core/i18n.js';
 
 const tr = n => n.toLocaleString(locale());
 /* Koşulun kart ve düğme metni */
-export const needOf = x => (x.altin ? txt('showroom.needOf') : x.perde ? txt('showroom.needOf.2', { a: x.perde }) : x.ayna ? txt('showroom.needOf.3', { a: x.ayna }) : x.gorev ? txt('showroom.needOf.4', { a: x.gorev }) : x.kurucu ? txt('showroom.needOf.5') : x.final ? txt('showroom.needOf.6') : x.basarim ? txt('showroom.needOf.7', { a: FEATS[x.basarim].ad }) : txt('showroom.needOf.8'));
-const leftOf = (s, x, stop) => (stop === 'altin' ? txt('showroom.leftOf', { a: tr(x.altin - s.altin) }) : stop === 'gorev' ? txt('showroom.leftOf.2', { a: s.gunluk.toplam }) : stop === 'kurucu' ? txt('showroom.leftOf.3') : stop === 'final' ? txt('showroom.leftOf.4') : stop === 'al' ? txt('showroom.leftOf.5') : stop === 'basarim' ? txt('showroom.leftOf.6', { a: FEATS[x.basarim].ne }) : txt('showroom.leftOf.7', { a: needOf(x) }));
+export const needOf = x => (x.altin ? txt('showroom.needOf') : x.perde ? txt('showroom.needOf.2', { a: x.perde }) : x.ayna ? txt('showroom.needOf.3', { a: x.ayna }) : x.gorev ? txt('showroom.needOf.4', { a: x.gorev }) : x.kurucu ? txt('showroom.needOf.5') : x.final ? txt('showroom.needOf.6') : x.basarim ? txt('showroom.needOf.7', { a: FEATS[x.basarim].ad }) : x.magaza ? txt('showroom.needOf.9') : txt('showroom.needOf.8'));
+const leftOf = (s, x, stop) => (stop === 'altin' ? txt('showroom.leftOf', { a: tr(x.altin - s.altin) }) : stop === 'gorev' ? txt('showroom.leftOf.2', { a: s.gunluk.toplam }) : stop === 'kurucu' ? txt('showroom.leftOf.3') : stop === 'final' ? txt('showroom.leftOf.4') : stop === 'al' ? txt('showroom.leftOf.5') : stop === 'basarim' ? txt('showroom.leftOf.6', { a: FEATS[x.basarim].ne }) : stop === 'magaza' ? txt('showroom.leftOf.8') : txt('showroom.leftOf.7', { a: needOf(x) }));
+
+/* Parçanın tek satırı: nadirliği ve bonusu */
+export const gradeOf = x => [rarityName(x.nadir), ...perkWords(x.bonus)].join(' • ');
 
 export function createShowroom({ getSave, persist, audio, quality, visit, onward, onBack }) {
   function open() {
     let kind = 'iz', looked = getSave().vitrin.secili.iz, seal = ''; const screen = showShowcase({ onBack }), faces = {}, garbs = {};
     const face = id => (kind === 'unvan' ? null : faces[kind + id] ||= swatch(kind, id, 46));
-    const tab = runTab(screen.canvas, quality, { getSave, more: s => ({ yer: 'vitrin', ...(kind !== 'unvan' && { [kind]: looked }), ...(seal && { giysi: ENDINGS[seal].odul.giysi[0], kilitli: seal !== s.hikaye.finalSecimi }) }), flip: screen.flip, demo: () => runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); if (kind !== 'unvan') style[kind] = looked; return { ...gearOf(s), style }; } })) });
+    const tab = runTab(screen.canvas, quality, { getSave, more: s => ({ yer: 'vitrin', [kind]: looked, ...(seal && { giysi: ENDINGS[seal].odul.giysi[0], kilitli: seal !== s.hikaye.finalSecimi }) }), flip: screen.flip, demo: () => runStyle(screen.canvas, quality, () => ({ id: kind, tag: looked, kit() { const s = getSave(), style = styleOf(s); style[kind] = looked; return { ...gearOf(s), style }; } })) });
     visit(show, tab.stop); show(); murmur(whisperOf(getSave(), 'altin_ekonomi'));
 
     function show() {
-      const s = getSave(), { ad, ne, liste } = SHELVES[kind], x = liste[looked], stop = pieceLock(s, kind, looked), worn = s.vitrin.secili[kind] === looked;
+      const s = getSave(), { ad, ne, liste } = SHELVES[kind], x = liste[looked], { ham, etki } = perksOf(s), stop = pieceLock(s, kind, looked), worn = s.vitrin.secili[kind] === looked;
       screen.show({
-        gold: s.altin, seal: finals(s), fight: onward(s), watch: { ad: x.ad, ne: txt('showroom.show.watch.ne') }, founder: s.kurucu && kind === 'unvan', title: ad, note: ne,
+        gold: s.altin, seal: finals(s), fight: onward(s), watch: { ad: x.ad, ne: gradeOf(x), nadir: x.nadir }, rules: rules(), bonus: PERKS.filter(k => etki[k]).map(k => ({ k, text: perkWords({ [k]: etki[k] })[0], full: ham[k] >= PERK_TOP[k] })), founder: s.kurucu && kind === 'unvan', title: ad, note: ne,
         tabs: Object.entries(SHELVES).map(([id, t]) => ({ id, ad: t.ad, on: id === kind, run() { kind = id; looked = getSave().vitrin.secili[id]; seal = ''; tab.renew(); show(); } })),
-        items: onShelf(s, kind).map(([id, p]) => { const lock = pieceLock(s, kind, id), mine = !lock, on = s.vitrin.secili[kind] === id; return { id, face: face(id), ad: p.ad, need: needOf(p), text: on ? txt('showroom.show.items.text') : mine ? txt('showroom.show.items.text.2') : '', price: mine ? 0 : p.altin || 0, worn: on, shut: !mine && !p.altin, on: id === looked, run: () => look(id) }; }),
-        pick: { ad: x.ad, why: worn ? txt('showroom.show.pick.why') : leftOf(s, x, stop), text: worn ? txt('showroom.show.pick.text') : x.altin ? txt('showroom.show.pick.text.2') : txt('showroom.show.pick.text.3'), price: stop === 'al' || stop === 'altin' ? x.altin : 0, off: stop !== 'al', done: worn, run: buy }
+        items: onShelf(s, kind).map(([id, p]) => { const lock = pieceLock(s, kind, id), mine = !lock, on = s.vitrin.secili[kind] === id; return { id, face: face(id), ad: p.ad, nadir: p.nadir, grade: gradeOf(p), premium: p.nadir === PREMIUM, need: mine ? '' : needOf(p), text: on ? txt('showroom.show.items.text') : mine ? txt('showroom.show.items.text.2') : '', price: mine ? 0 : p.altin || 0, worn: on, shut: !mine && !p.altin, on: id === looked, run: () => look(id) }; }),
+        pick: { ad: x.ad, nadir: x.nadir, grade: gradeOf(x), why: worn ? txt('showroom.show.pick.why') : leftOf(s, x, stop), text: worn ? txt('showroom.show.pick.text') : stop === 'magaza' ? SOON() : x.altin ? txt('showroom.show.pick.text.2') : txt('showroom.show.pick.text.3'), price: stop === 'al' || stop === 'altin' ? x.altin : 0, off: stop !== 'al', done: worn, run: buy }
       });
     }
+    /* Bonusun kuralı ve tavanı, sayfanın ? düğmesinde */
+    function rules() { return [txt('showroom.rules.0'), [txt('showroom.rules.1'), perkWords(PERK_TOP).join(', ')], [txt('showroom.rules.2'), txt('showroom.rules.3')], [txt('showroom.rules.4'), txt('showroom.rules.5')]]; }
     /* Son Mühür rafı: kendi yolunun zırhı giyilir; öteki üçü yalnızca karanlık bir silüet olarak görünür. */
     function finals(s) {
       const shelf = sealShelf(s); if (!shelf) return null; const on = !!garbOf(s);

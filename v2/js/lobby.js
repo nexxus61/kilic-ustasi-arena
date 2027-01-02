@@ -3,7 +3,7 @@
  * ve sonucunu kayda işler. Hikâyenin sahnelerini scenes.js oynatır. Demirci ile Ustalık workshop.js'te, rünler, tılsımlar ve ulti arsenal.js'te, Ayna Düellosu duel-room.js'te, Sonsuz Çember endless-room.js'te, kostümler wardrobe.js'te, günlük görevler quests.js'te, Vitrin showroom.js'tedir; kapıyı, kaydın yazılmasını ve ayarları main.js getirir.
  * ==========================================================================*/
 import { LEVELS, ROLES, TRAPS, TRIALS } from './core/tuning.js';
-import { ACT, ACTS, OPEN, actGold, actOf, actPlan, goldAt, lastAct } from './core/road.js';
+import { ACT, ACTS, OPEN, actGold, actOf, actPlan, lastAct } from './core/road.js';
 import { chiefAt } from './core/bosses.js';
 import { pointsLeft, pointsOf } from './core/mastery.js';
 import { clearRoom, leaveRoom, recordKey, recordResult } from './core/save.js';
@@ -11,7 +11,7 @@ import { ask, asking, murmur, onEarn, toast } from './shell/ui.js';
 import { showHome } from './shell/home-screen.js';
 import { showRoad } from './shell/road-screen.js';
 import { showGuide, showTraining } from './shell/side-screens.js';
-import { likeness, portrait, runMeeting, sealOf } from './practice.js';
+import { likeness, portrait, runMeeting, sealOf, swatch } from './practice.js';
 import { refugeOf, runSanctuary, runTab } from './refuge.js';
 import { createLoops } from './loops.js';
 import { startFight } from './fight.js';
@@ -30,7 +30,7 @@ import { kitLook, worn } from './fitting.js';
 import { freshChance } from './core/ads.js';
 import { isGrand, recordLoss, recordRoom, reopenRoom } from './core/record.js';
 import { frameOf } from './core/goods.js';
-import { garbOf, styleOf, titleOf } from './core/showcase.js';
+import { SHELVES, garbOf, perksOf, roadGold, styleOf, titleOf } from './core/showcase.js';
 import { earn } from './core/unlock.js';
 import { createScenes, bossName } from './scenes.js';
 import { kitOf } from './core/forge.js';
@@ -62,7 +62,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const ads = createAds({ getSave, persist, audio, today, play: playAd, log });
   const shop = createWorkshop({ ads, mark, getSave, persist, audio, quality, visit, onward, onBack: open }), arms = createArsenal({ getSave, persist, audio, quality, visit, onward, onBack: open });
   const vitrine = createShowroom({ getSave, persist, audio, quality, visit, onward, onBack: open });
-  const market = createMarket({ visit, onBack: open, getSave, quality, ads });
+  const market = createMarket({ visit, onBack: open, getSave, quality, ads, piece: swatch });
   const profile = createProfileRoom({ getSave, persist, audio, quality, visit, onBack: open });
   const closet = createWardrobe({ mark, getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
@@ -98,7 +98,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     function show() {
       const s = getSave(), { wait, act, at, life } = place(s), cap = getVisibleProgressionCap(s), ring = cap.sonsuz ? circle.home(s) : null, due = !wait && endingDue(s), over = s.enBolum >= OPEN && !wait && !ring && !due;
       home.refuge(lobbyText(s)); home.show({
-        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan || titleOf(s), founder: s.kurucu, act: ring ? ring.title : txt('lobby.open.show.act', { act }), range: ring ? ring.range : `${s.enBolum} / ${cap.bolum}`, onRoad: ring ? circle.open : openRoad,
+        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan ? SHELVES.unvan.liste[worn().unvan].ad : titleOf(s), founder: s.kurucu, act: ring ? ring.title : txt('lobby.open.show.act', { act }), range: ring ? ring.range : `${s.enBolum} / ${cap.bolum}`, onRoad: ring ? circle.open : openRoad,
         rooms: ring ? ring.steps : Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         quests: quests.strip(show),
         notice: notice() || (ring?.fresh ? txt('lobby.open.show.notice') : over ? txt('lobby.open.show.notice.2') : ''),
@@ -127,7 +127,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
 
     function show() {
       const s = getSave(), last = reach(s), cap = getVisibleProgressionCap(s), { wait } = place(s); if (chosen > last) chosen = last;
-      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.min(cap.cag, Math.ceil(last / 10)), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = actGold(chosen);
+      const cleared = n => Math.min(ACT, Math.max(0, s.enBolum - firstOf(n) + 1)), done = cleared(chosen), age = Math.ceil(chosen / 10), top = Math.min(cap.cag, Math.ceil(last / 10)), from = (age - 1) * 10, chief = chiefAt(chosen * ACT), resume = wait && actOf(wait.bolum) === chosen, full = Math.round(actGold(chosen) * (1 + perksOf(s).etki.altin / 100));
       tab.renew(); road.show({
         gold: s.altin, picked: chosen, total: { at: s.enBolum, of: cap.bolum, text: `${s.enBolum} / ${cap.bolum}` },
         age: { no: age, ad: AGE_NAMES[age - 1], range: txt('lobby.show.age.range', { a: from * ACT + 1, b: (from + 10) * ACT }), back: age > 1 ? () => { chosen = from; show(); } : null, next: age < top ? () => { chosen = from + 11; show(); } : null },
@@ -200,10 +200,10 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     const settle = () => { log(txt('lobby.createLobby.playRoad.settle', { a: getSave().enBolum, b: getSave().altin })); persist(); };
     fight = startFight({
       ...spare, title: () => txt('lobby.createLobby.playRoad.title', { act }), gold: () => getSave().altin, lessons: LESSONS, onBegin: quests.join, interlude: tales.interlude, hushed: tales.hushed, onEnter: tales.tune, bossOf: chief => bossName(getSave(), chief), wordsOf: (n, an) => bossLine(getSave(), n, an),
-      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = grand = false; if (first === firstOf(act) && life === 1) freshChance(s); return { plan: { ...withHazards(actPlan(act, s.enBolum, first)), dna: s.hikaye.dna }, kit: geared(), life }; },
+      setup() { const s = getSave(); paid = learned = dug = 0; news = ''; still = grand = false; if (first === firstOf(act) && life === 1) freshChance(s); return { plan: { ...withHazards(actPlan(act, s.enBolum, first, perksOf(s).etki.altin)), dna: s.hikaye.dna }, kit: geared(), life }; },
       /* Bölüm, hikâye bayrakları ve Savaş DNA'sı tek yazmada kayda girer. */
       onRoom(w, n, iz) {
-        const s = getSave(), was = { ...s.hikaye }, won = goldAt(n, n <= s.enBolum), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
+        const s = getSave(), was = { ...s.hikaye }, won = roadGold(s, n), points = pointsOf(s.enBolum), shards = shardsOf(s.enBolum);
         earn(s, won); paid += won; if (n > s.enBolum && isGrand(n)) grand = true; recordRoom(s, w, n); clearRoom(s, n, Math.min(1, w.hero.hp / w.hero.hpMax + w.plan.heal), iz); learned += pointsOf(s.enBolum) - points; dug += shardsOf(s.enBolum) - shards; settle();
         if (!was.ihanetGecildi && s.hikaye.ihanetGecildi) { still = true; news = txt('lobby.createLobby.playRoad.onRoom'); }
         else if (!was.ilkYuzlesmeGecildi && s.hikaye.ilkYuzlesmeGecildi) news = txt('lobby.createLobby.playRoad.onRoom.2');

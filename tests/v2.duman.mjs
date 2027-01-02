@@ -132,7 +132,7 @@ async function sanctuary() {
   if (await page.locator('.adm').isVisible()) await page.keyboard.press('Escape'); await h.k('online').click(); assert.match(await tell.innerText(), /Online[\s\S]*Yakında[\s\S]*çevrimiçi arena/); await tell.locator('button').click();
   await h.k('magaza').click(); assert.match(await page.locator('.closed').innerText(), /Şu An Etkin Değil/); const kept = JSON.stringify(await run.saved()); let wares = 0;
   for (const raf of ['konfor', 'izler', 'zirhlar', 'siginak']) { await h.k(`raf-${raf}`).click(); const ids = await page.locator('[data-k^="urun-"][aria-disabled="true"]').evaluateAll(l => l.map(b => b.dataset.k.slice(5))); wares += ids.length; await h.k(`urun-${ids[0]}`).click({ force: true }); assert.match(await tell.innerText(), /henüz etkin değil/); await tell.locator('button').click(); for (const id of ids) if (await h.k(`bak-${id}`).count()) { await h.k(`bak-${id}`).click(); await page.waitForTimeout(260); assert.equal(await tell.count(), 0); assert.match(await page.locator('.ware.on').innerText(), /Canlı Önizle/); } await moves(`Mağaza ${raf}`); }
-  assert.equal(wares, 19); assert.equal(JSON.stringify(await run.saved()), kept, 'Mağaza kayda yazdı'); await back();
+  assert.equal(wares, 26); assert.equal(JSON.stringify(await run.saved()), kept, 'Mağaza kayda yazdı'); await back();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ekran taştı'); await run.close('canlı Sığınak'); console.log(`ok: canlı Sığınak, dövme, kostüm deneme, ${all.length} görsel, ${parts.length} hikâye bölümü, Mağaza ve Online`);
 }
 

@@ -8,6 +8,7 @@ import { turnDay } from './day.js';
 import { earn } from './unlock.js';
 import { isGrand } from './record.js';
 import { BETRAYAL } from './story.js';
+import { ownsGood } from './goods.js';
 import { txt } from './i18n.js';
 
 /* gunde: günlük hak; zincirde adım sayısı, 0: güne bağlı değil • pay: altının payı • can: ayağa kalkınca canın payı • kirik: Kırık ödülü */
@@ -35,8 +36,8 @@ export function cleanAds(save, raw) {
 }
 
 /* ==================== KURAL ==================== */
-/* Reklamları Kaldır'ı veya Kurucu Paketi'ni taşıyan hesap ödülü beklemeden alır; günlük haklar aynı kalır. */
-export const adFree = save => save.reklam.kaldir || save.kurucu;
+/* Reklamları Kaldır'ı veya Kurucu Paketi'ni alan, Kurucu olan hesap ödülü beklemeden alır; günlük haklar aynı kalır. */
+export const adFree = save => save.reklam.kaldir || save.kurucu || ownsGood(save, 'reklamsiz');
 export const adLeft = (save, id) => (ADS[id].gunde ? ADS[id].gunde - save.reklam.sayac[id] : 1);
 /* play(): reklamı gösterir; sonuna kadar izlendiyse true döner. Erken kapanan, açılamayan veya hata veren reklam ödül vermez. */
 export async function watchAd(save, play) { if (adFree(save)) return true; try { return await play() === true; } catch { return false; } }

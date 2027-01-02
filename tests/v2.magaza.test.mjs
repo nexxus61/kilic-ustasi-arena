@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CLOSED, FRAMES, GOODS, ONLINE_AT, SHOP, SOON, STORE_OPEN, THEMES, onlineOpen } from '../v2/js/core/goods.js';
 import { gearOf } from '../v2/js/core/gear.js';
-import { styleOf } from '../v2/js/core/showcase.js';
-import { FOE, STORE_TRACE, sparkBy } from '../v2/js/view/styles.js';
+import { PREMIUM, SHELVES, styleOf } from '../v2/js/core/showcase.js';
+import { CREST, TRACE, sparkBy } from '../v2/js/view/styles.js';
 import { GARB } from '../v2/js/view/garb.js';
 import { freshSave } from '../v2/js/core/save.js';
 import { testSave } from '../v2/js/core/testbed.js';
@@ -34,10 +34,10 @@ const read = f => readFileSync(new URL(`../v2/js/${f}`, import.meta.url), 'utf8'
 const shut = async () => { popup().all().find(n => n.tag === 'button').click(); await null; assert.equal(popup(), undefined, 'pencere kapanmadı'); };
 
 /* ==================== MAĞAZA ==================== */
-test('Mağaza etkin değildir: dört rafın hiçbir ürünü güç satmaz, düğmesi sönüktür ve yalnızca bilgi verir; Canlı Önizle çalışır', async () => {
-  assert.equal(STORE_OPEN, false); assert.deepEqual(SHOP.map(s => [s.id, s.liste.length]), [['konfor', 3], ['izler', 5], ['zirhlar', 4], ['siginak', 7]]); assert.equal(new Set(GOODS.map(x => x.id)).size, 19);
-  for (const name of ['Reklamları Kaldır', '47. Döngü Kurucu Paketi', 'Usta Dizilim Yuvaları', 'Ay Tutulması İzi', 'Kor Yağmuru İzi', 'Kanlı Ay Kesimi', 'Altın Kintsugi Parıltısı', 'Hiçlik Alevi', 'Kül Göçebesi Seti', 'Karanlık Saray Muhafızı Seti', 'Ay Işığı Düellocusu Seti', 'Obsidyen Mühür Kılıcı', 'Yağmurlu Gece Sığınağı', 'Kanlı Ay Ocağı', 'Altın Şafak Harabeleri', 'Kor Alevi Çerçevesi', 'Buz Kristali Çerçevesi', 'Kintsugi Altını Çerçevesi', 'Son Vuruş Efekt Paketi']) assert.ok(GOODS.some(x => x.ad === name), name);
-  for (const x of GOODS) { assert.ok(ICON_NAMES.includes(x.ico), x.ico); for (const k of Object.keys(x)) assert.ok(['ad', 'alt', 'dene', 'icinde', 'ico', 'id', 'ne', 'one'].includes(k), `${x.id}: fiyat, güç veya bedel alanı yoktur (${k})`); for (const k of Object.keys(x.dene || {})) assert.ok(['iz', 'parilti', 'giysi', 'kilic', 'tema', 'cerceve', 'vurus', 'unvan', 'yuva'].includes(k), k); assert.doesNotMatch(`${x.ad} ${x.ne} ${x.icinde.join(' ')}`, /hasar|can\b|altın (kazan|ver)|güç|₺|\btl\b/i); }
+test('Mağaza etkin değildir: bedel ve bonus alanı taşımaz, düğmesi sönüktür ve yalnızca bilgi verir; Canlı Önizle çalışır', async () => {
+  assert.equal(STORE_OPEN, false); assert.deepEqual(SHOP.map(s => [s.id, s.liste.length]), [['konfor', 3], ['izler', 12], ['zirhlar', 4], ['siginak', 7]]); assert.equal(new Set(GOODS.map(x => x.id)).size, 26);
+  for (const name of ['Reklamları Kaldır', '47. Döngü Kurucu Paketi', 'Usta Dizilim Yuvaları', 'Kor Yağmuru İzi', 'Altın Kintsugi İzi', 'Hiçlik Alevi', 'Süpernova', 'Ejder Nefesi', 'Gök Kırığı', 'Anka', 'Hükümdar Tacı', 'Ejder Gözü', 'Yaşayan Efsane', 'Kılıçların Efendisi', 'Tutulmanın Varisi', 'Kül Göçebesi Seti', 'Karanlık Saray Muhafızı Seti', 'Ay Işığı Düellocusu Seti', 'Obsidyen Mühür Kılıcı', 'Yağmurlu Gece Sığınağı', 'Kanlı Ay Ocağı', 'Altın Şafak Harabeleri', 'Kor Alevi Çerçevesi', 'Buz Kristali Çerçevesi', 'Kintsugi Altını Çerçevesi', 'Son Vuruş Efekt Paketi']) assert.ok(GOODS.some(x => x.ad === name), name);
+  for (const x of GOODS) { assert.ok(ICON_NAMES.includes(x.ico), x.ico); for (const k of Object.keys(x)) assert.ok(['ad', 'alt', 'dene', 'icinde', 'ico', 'id', 'ne', 'one'].includes(k), `${x.id}: fiyat, güç veya bedel alanı yoktur (${k})`); for (const k of Object.keys(x.dene || {})) assert.ok(['iz', 'parilti', 'giysi', 'kilic', 'tema', 'cerceve', 'vurus', 'unvan', 'amblem', 'yuva'].includes(k), k); assert.doesNotMatch(`${x.ad} ${x.ne} ${x.icinde.join(' ')}`, /hasar|can\b|altın (kazan|ver)|güç|₺|\btl\b/i); }
   let page = null; createMarket({ visit(show) { page = show; }, onBack() {} }).open(); assert.equal(typeof page, 'function', 'geri tuşu sayfayı bilir'); assert.match(app.textContent, new RegExp(CLOSED())); assert.equal(app.find('odul-altinZinciri'), undefined, 'kaydı olmayan yerde zincir kurulmaz'); let seen = 0;
   for (const shelf of SHOP) {
     app.find(`raf-${shelf.id}`).click();
@@ -47,7 +47,7 @@ test('Mağaza etkin değildir: dört rafın hiçbir ürünü güç satmaz, düğ
       if (look) { look.onclick({ target: look }); assert.equal(popup(), undefined); assert.match(app.find(`raf-${shelf.id}`).up.up.up.textContent, new RegExp(x.ad)); assert.match(app.find(`bak-${x.id}`).up.up.className, / on/); seen++; }
     }
   }
-  assert.equal(seen, 18); assert.equal(worn(), null, 'prova sayfadan dışarı taşmaz'); assert.deepEqual(touched, [], 'ağa, ödemeye veya depoya dokunuldu');
+  assert.equal(seen, 25); assert.equal(worn(), null, 'prova sayfadan dışarı taşmaz'); assert.deepEqual(touched, [], 'ağa, ödemeye veya depoya dokunuldu');
   for (const f of ['market.js', 'fitting.js', 'core/goods.js', 'shell/store-screen.js']) assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, ''), /persist|fetch|http|PaymentRequest|supabase|\baltin\s*[-+]?=/i, f);
 });
 test('Mağaza görünüşü savaşın takımında yalnızca çizimin okuduğu alanlara girer; Admin anahtarı kapanınca söner', () => {
@@ -55,10 +55,9 @@ test('Mağaza görünüşü savaşın takımında yalnızca çizimin okuduğu al
   for (const x of GOODS.filter(x => x.dene)) { const { style: a, kilic: k, ...one } = kitLook(kit, x.dene), { style: b, kilic: l, ...two } = kit; assert.deepEqual(one, two, x.id); }
   wear({ iz: 'kor' }); assert.equal(worn(), null, 'anahtar kapalıyken hiçbir şey giyilmez'); setKeeping(true); wear({ iz: 'hiclik' }); wear({ giysi: 'kulGocebesi' }); assert.deepEqual(worn(), { iz: 'hiclik', giysi: 'kulGocebesi' }); setKeeping(false); assert.equal(worn(), null);
 });
-test('Mağaza izleri uyarı ve rakip renklerinden ayrıdır; her ürünün çizimi vardır', () => {
-  const far = (a, b) => Math.hypot(...a.split(',').map((v, i) => v - b.split(',')[i]));
-  for (const { dene } of GOODS) { if (!dene) continue; if (dene.iz) assert.ok(STORE_TRACE[dene.iz], dene.iz); if (dene.parilti) assert.ok(sparkBy(dene.parilti), dene.parilti); if (dene.tema) assert.ok(THEMES[dene.tema]); if (dene.cerceve) assert.ok(FRAMES[dene.cerceve]); if (dene.giysi) assert.ok(Object.hasOwn(GARB, dene.giysi), dene.giysi); }
-  for (const [id, list] of Object.entries(STORE_TRACE)) { assert.equal(list.length, 3); for (const c of list) { assert.ok(far(c, '255,75,58') > 80, `${id} uyarıya benziyor`); assert.ok(far(c, FOE) > 45, `${id} Ayna'ya benziyor`); } }
+test('her ürünün çizimi vardır; premium ürünün her parçası Vitrin\'in premium satırıdır ve bonusu oradan okunur', () => {
+  for (const { dene } of GOODS) { if (!dene) continue; if (dene.iz) assert.ok(TRACE[dene.iz], dene.iz); if (dene.amblem) assert.ok(CREST[dene.amblem], dene.amblem); if (dene.unvan) assert.ok(SHELVES.unvan.liste[dene.unvan], dene.unvan); if (dene.parilti) assert.ok(sparkBy(dene.parilti), dene.parilti); if (dene.tema) assert.ok(THEMES[dene.tema]); if (dene.cerceve) assert.ok(FRAMES[dene.cerceve]); if (dene.giysi) assert.ok(Object.hasOwn(GARB, dene.giysi), dene.giysi); }
+  for (const x of SHOP[1].liste) { const [kind] = Object.keys(x.dene), id = x.dene[kind], row = SHELVES[kind].liste[id]; assert.equal(row.magaza, x.id); assert.equal(row.nadir, PREMIUM); assert.equal(row.ad, x.ad); }
 });
 
 test('günlük zincirler yalnızca ilk raftadır; adımı, ödülü ve sıçramayı gösterir, kese üstte durur, kapıdaki söz zincirle değişir', () => {
