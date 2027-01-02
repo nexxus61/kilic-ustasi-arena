@@ -90,7 +90,7 @@ export const CALLS = Object.freeze({
     'charms.tuy': 'combat.heal',
     'charms.kan': 'combat.heal',
     'charms.cark': 'combat.guardUp',
-    'charms.nefes': 'combat.guardUp',
+    'charms.nefes': 'hooks.recall combat.guardUp',
     'charms.joinCharms': 'hooks.listen charms.muska charms.tuy charms.kan charms.cark charms.nefes'
   },
   'core/combat.js': {
@@ -136,10 +136,10 @@ export const CALLS = Object.freeze({
     'costumes.strike': 'combat.hitEnemy',
     'costumes.shock': 'combat.alive costumes.strike',
     'costumes.show': 'combat.tell',
-    'costumes.kizil': 'forge.isComboFinisher costumes.show combat.alive geometry.lineDistance costumes.strike',
+    'costumes.kizil': 'hooks.recall forge.isComboFinisher costumes.show combat.alive geometry.lineDistance costumes.strike',
     'costumes.gece': 'costumes.show combat.alive costumes.strike',
     'costumes.dag': 'costumes.show costumes.shock',
-    'costumes.simya': 'combat.alive costumes.show runes.imbue costumes.strike',
+    'costumes.simya': 'hooks.recall combat.alive costumes.show runes.imbue costumes.strike',
     'costumes.kaftan': 'combat.alive costumes.strike costumes.show',
     'costumes.sur': 'combat.guardUp costumes.show costumes.shock',
     'costumes.joinCostume': 'hooks.listen costumes.kizil costumes.gece costumes.dag costumes.simya costumes.kaftan costumes.sur'
@@ -231,8 +231,8 @@ export const CALLS = Object.freeze({
     'embers.kivilcimli': 'embers.swung',
     'embers.sicrama': 'embers.swung embers.near combat.alive embers.flare embers.burn',
     'embers.akis': 'embers.flare',
-    'embers.soluk': 'forge.isComboFinisher',
-    'embers.deprem': 'embers.flare embers.near embers.burn',
+    'embers.soluk': 'hooks.recall forge.isComboFinisher',
+    'embers.deprem': 'hooks.recall embers.flare embers.near embers.burn',
     'embers.ezici': 'embers.swung embers.burn',
     'embers.sonkoz': 'combat.guardUp embers.flare',
     'embers.kulkabuk': 'embers.flare embers.near embers.burn',
@@ -264,14 +264,14 @@ export const CALLS = Object.freeze({
     'endless.leaveRun': '',
     'endless.buyPower': 'void.costOf',
     'endless.sealPrice': '',
-    'endless.sealBlock': 'endless.isThreshold endless.sealPrice',
+    'endless.sealBlock': 'endless.sealPrice',
     'endless.sealStone': 'endless.sealBlock endless.sealPrice endless.copyOf',
     'endless.fallRun': 'endless.copyOf',
     'endless.breakStone': '',
     'endless.whole': '',
     'endless.isObject': '',
     'endless.cleanRun': 'endless.isObject endless.whole',
-    'endless.cleanEndless': 'endless.freshEndless endless.isObject endless.endlessOpen endless.whole endless.cleanRun endless.isThreshold'
+    'endless.cleanEndless': 'endless.freshEndless endless.isObject endless.endlessOpen endless.whole endless.cleanRun moment.cleanMoment'
   },
   'core/enemies.js': {
     'enemies.createEnemy': 'traits.wearTrait',
@@ -396,7 +396,8 @@ export const CALLS = Object.freeze({
     'geometry.lineDistance': 'geometry.clamp',
     'geometry.touches': 'geometry.lineDistance geometry.turnTo',
     'geometry.ahead': '',
-    'geometry.createRandom': ''
+    'geometry.createRandom': 'geometry.roll',
+    'geometry.roll': ''
   },
   'core/goods.js': {
     'goods.item': 'i18n.txt',
@@ -465,6 +466,7 @@ export const CALLS = Object.freeze({
   },
   'core/hooks.js': {
     'hooks.listen': '',
+    'hooks.recall': '',
     'hooks.hear': ''
   },
   'core/i18n.js': {
@@ -486,8 +488,8 @@ export const CALLS = Object.freeze({
     'instinct.swung': '',
     'instinct.show': 'combat.tell',
     'instinct.power': '',
-    'instinct.kalkanKir': 'instinct.swung instinct.show combat.alive combat.breakGuard combat.hitEnemy instinct.power',
-    'instinct.gumusKanama': 'instinct.show forge.isComboFinisher combat.alive instinct.power',
+    'instinct.kalkanKir': 'hooks.recall instinct.swung instinct.show combat.alive combat.breakGuard combat.hitEnemy instinct.power',
+    'instinct.gumusKanama': 'hooks.recall instinct.show forge.isComboFinisher combat.alive instinct.power',
     'instinct.joinPassive': 'hooks.listen instinct.kalkanKir instinct.gumusKanama'
   },
   'core/lover.js': {
@@ -546,6 +548,24 @@ export const CALLS = Object.freeze({
     'mirror.chain': '',
     'mirror.attack': 'enemies.startWindup',
     'mirror.stepMirror': 'mirror.mindOf mirror.wake mirror.look enemies.pulse mirror.read mirror.dangerOf mirror.follow mirror.react enemies.slide mirror.decide mirror.rangeFor mirror.walk geometry.turnBy mirror.chain mirror.attack combat.setState mirror.pick geometry.clamp enemies.prepare enemies.steer enemies.land mirror.hop'
+  },
+  'core/moment.js': {
+    'moment.own': '',
+    'moment.copy': '',
+    'moment.isObject': '',
+    'moment.plain': '',
+    'moment.pack': '',
+    'moment.unpack': '',
+    'moment.moveOf': '',
+    'moment.kitMark': '',
+    'moment.takeMoment': 'moment.copy moment.kitMark moment.plain moment.pack moment.moveOf',
+    'moment.sound': '',
+    'moment.flat': '',
+    'moment.few': 'moment.isObject',
+    'moment.fits': 'moment.flat moment.isObject',
+    'moment.cleanMoment': 'moment.isObject moment.sound moment.flat moment.unpack moment.fits moment.few moment.copy',
+    'moment.momentOf': 'moment.unpack',
+    'moment.openMoment': 'moment.cleanMoment moment.kitMark void.rearm combat.refit moment.unpack enemies.createEnemy geometry.createRandom'
   },
   'core/profile.js': {
     'profile.buildPlayerProfile': 'story.getVisibleProgressionCap wrist.readWrist story.namesOf showcase.titleOf goods.frameOf story.oathState goods.onlineOpen record.winRate feats.memoriesOf feats.scoreOf embers.forgeName i18n.txt dna.percentOf endless-ending.getEndlessEndingProfile',
@@ -769,7 +789,7 @@ export const CALLS = Object.freeze({
     'void.effectOf': 'big.rise',
     'void.voidKit': 'void.effectOf big.bounded',
     'void.rearm': 'combat.refit void.voidKit big.bounded void.effectOf',
-    'void.joinVoid': 'hooks.listen combat.voidShield',
+    'void.joinVoid': 'hooks.recall hooks.listen combat.voidShield',
     'void.echo': 'combat.alive combat.hitEnemy',
     'void.wave': 'forge.isComboFinisher combat.tell combat.alive combat.hitEnemy',
     'void.isabet': 'void.echo void.wave',
@@ -914,6 +934,22 @@ export const CALLS = Object.freeze({
     'chiefs.wield': 'kit.stamp trails.glint',
     'chiefs.chiefMotion': 'motion.phase kit.ease motion.reset kit.mix',
     'chiefs.chief': 'chiefs.palOf motion.strain chiefs.chiefMotion motion.pose wisps.flames kit.dark wisps.rise rig.figure chiefs.rigOf chiefs.wield'
+  },
+  'view/circle.js': {
+    'circle.seed': '',
+    'circle.ring': '',
+    'circle.at': '',
+    'circle.around': '',
+    'circle.risen': '',
+    'circle.spin': 'kit.pathOf',
+    'circle.pips': '',
+    'circle.sparks': 'circle.seed',
+    'circle.drawCircle': 'circle.risen circle.spin circle.pips circle.sparks',
+    'circle.gem': 'kit.pathOf',
+    'circle.soft': '',
+    'circle.createSeal': 'circle.soft',
+    'circle.backdrop': 'circle.seed',
+    'circle.draw': 'circle.risen circle.backdrop circle.spin circle.pips circle.sparks circle.gem'
   },
   'view/effects.js': {
     'effects.tag': 'big.formatBig',
@@ -1247,7 +1283,7 @@ export const CALLS = Object.freeze({
     'scene.restyle': 'effects.setQuality',
     'scene.release': '',
     'scene.react': 'reactions.shakeOf',
-    'scene.draw': 'kit.sharpen scene.at weather.drawGlow snares.drawTraps perils.drawPeril auras.drawFields snares.drawSeals perils.drawOrbs surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign ghosts.castGhost ghosts.drawGhosts ghosts.oathSpirit figures.drawEnemy figures.drawHero surges.drawReady surges.drawSurge figures.drawShell figures.drawArrow perils.drawPerilSky weather.drawAir auras.drawTags badges.drawTrait figures.drawBars scene.pointers effects.wear effects.step camera.follow camera.sight effects.drawFloor effects.drawCoins effects.draw effects.drawWords',
+    'scene.draw': 'kit.sharpen scene.at weather.drawGlow circle.drawCircle snares.drawTraps perils.drawPeril auras.drawFields snares.drawSeals perils.drawOrbs surges.drawOmen warnings.drawSpawn warnings.drawWarning auras.drawSign ghosts.castGhost ghosts.drawGhosts ghosts.oathSpirit figures.drawEnemy figures.drawHero surges.drawReady surges.drawSurge figures.drawShell figures.drawArrow perils.drawPerilSky weather.drawAir auras.drawTags badges.drawTrait figures.drawBars scene.pointers effects.wear effects.step camera.follow camera.sight effects.drawFloor effects.drawCoins effects.draw effects.drawWords',
     'scene.pointers': 'geometry.clamp'
   },
   'view/snares.js': {
@@ -1503,49 +1539,54 @@ export const CALLS = Object.freeze({
     'endless-room.pct': 'i18n.percent big.formatBig',
     'endless-room.tempo': 'i18n.txt endless-room.pct endless-room.times',
     'endless-room.akis': 'i18n.txt endless-room.times endless-room.pct',
-    'endless-room.createEndlessRoom': 'i18n.txt endless-room.open endless-room.play',
+    'endless-room.createEndlessRoom': 'endless-room.open endless-room.play endless-room.home',
     'endless-room.purse': 'big.formatBig',
     'endless-room.powers': 'void.freshPower void.effectOf void.costOf big.formatBig endless-room.tempo endless-room.akis',
     'endless-room.powers.run': 'endless.buyPower',
-    'endless-room.thresholdStone': 'endless.sealBlock endless.sealPrice i18n.txt',
-    'endless-room.thresholdStone.run': 'endless.sealStone i18n.txt',
-    'endless-room.open': 'endless.endlessOpen endless-screen.showEndless refuge.runTab endless-room.show',
-    'endless-room.more': 'endless.ageOfWave',
-    'endless-room.show': 'endless.endlessOpen endless-ending.getEndlessEndingProfile i18n.txt endless-room.play endless-room.purse endless-room.powers endless-room.smash big.formatBig endless-screen.showEndless.show endless-screen.showBreak.show',
+    'endless-room.paused': 'moment.momentOf i18n.txt i18n.percent',
+    'endless-room.nextOf': '',
+    'endless-room.planting': 'endless.sealBlock endless.sealPrice endless-room.nextOf i18n.txt',
+    'endless-room.planting.run': 'endless.sealStone i18n.txt ui.toast audio.play',
+    'endless-room.stoneOf': 'endless-room.planting i18n.txt endless-room.smash',
+    'endless-room.rules': 'i18n.txt',
+    'endless-room.open': 'endless.endlessOpen endless-screen.showEndless endless-room.rules refuge.runSeal endless-room.nextOf endless-room.show',
+    'endless-room.show': 'endless.endlessOpen endless-ending.getEndlessEndingProfile endless-room.nextOf big.formatBig i18n.txt endless-room.paused endless-room.play endless-room.purse endless-room.powers endless-room.stoneOf endless-screen.showEndless.show endless-screen.showBreak.show',
     'endless-room.smash': 'ui.ask i18n.txt endless.breakStone ui.toast endless-room.open',
     'endless-room.play': 'endless.openRun i18n.txt',
     'endless-room.setup': 'endless.openRun endless.endlessSetup',
     'endless-room.onRoom': 'record.recordWave endless.clearWave endless.isThreshold i18n.txt',
-    'endless-room.onPause': 'endless.leaveRun',
+    'endless-room.onPause': 'endless.leaveRun moment.takeMoment',
+    'endless-room.extra': 'endless-room.planting',
     'endless-room.onLost': 'endless.fallRun i18n.txt',
     'endless-room.interlude': 'endless-room.rest',
     'endless-room.onResult': 'i18n.txt big.formatBig endless-room.open',
     'endless-room.rest': 'endless.isThreshold void.rearm endless-screen.showBreak endless-room.view',
-    'endless-room.view': 'i18n.txt big.formatBig endless.ageOfWave endless.isThreshold endless.endlessChief endless-room.purse endless-room.powers endless-room.thresholdStone',
-    'endless-room.note': 'i18n.txt big.formatBig'
+    'endless-room.view': 'i18n.txt big.formatBig endless.ageOfWave endless.isThreshold endless.endlessChief endless-room.purse endless-room.powers endless-room.stoneOf',
+    'endless-room.home': 'endless-room.nextOf i18n.txt big.formatBig endless-room.paused'
   },
   'fight.js': {
     'fight.nameOf': '',
-    'fight.startFight': 'fight-screen.showFight fight.pause big.formatBig scene.createScene fight.dressOf fight.layout fight.onKey fight.begin fight.hushPeril fight.resume fight.stop fight.back fight.leave feel.on scene.restyle',
+    'fight.startFight': 'fight-screen.showFight fight.pause big.formatBig scene.createScene fight.dressOf fight.layout fight.onKey fight.begin fight.hushPeril fight.keep fight.resume fight.stop fight.back fight.leave feel.on scene.restyle',
     'fight.dressOf': '',
-    'fight.begin': 'battle.createBattle fight.layout fight.startFight.run input.clear fight-screen.close fight-screen.unsay fight-screen.gold fight-screen.ulti',
+    'fight.begin': 'battle.createBattle moment.openMoment fight.layout fight.startFight.run input.clear fight-screen.close fight-screen.unsay fight-screen.gold fight-screen.ulti',
     'fight.layout': 'quality.settle scene.resize fight-screen.insets quality.pixelRatio scene.draw',
     'fight.startFight.run': 'fight.frame',
     'fight.halt': '',
-    'fight.frame': 'battle.step fight.react fight.show fight.aside battle.isOver fight.finish quality.frame scene.draw',
+    'fight.frame': 'battle.isOver battle.step fight.react fight.show fight.aside fight.finish quality.frame scene.draw',
     'fight.show': 'fight.showBoss fight-screen.life fight-screen.cool fight-screen.steps',
     'fight.showBoss': 'fight.bossName fight-screen.boss',
     'fight.bossName': '',
     'fight.calledOf': 'fight.bossName fight.nameOf',
     'fight.react': 'fight.settle fight.startFight.run reactions.soundOf reactions.freezeOf reactions.slowOf fight.enter battle.isOver fight.layout fight-screen.unsay fight-screen.say scene.react audio.play feel.buzz fight-screen.gold quality.settle',
     'fight.enter': 'fight.dressOf fight.layout ambience.epochSound i18n.txt fight.aside fight.startFight.run fight.meet fight-screen.rooms',
-    'fight.greet': 'lore.habitLine lore.bossTip fight.nameOf fight.bossName fight-screen.say',
+    'fight.greet': 'i18n.txt lore.habitLine lore.bossTip fight.nameOf fight.bossName fight-screen.say',
     'fight.meet': 'fight.introduce fight.greet',
     'fight.hushPeril': 'hazards.clearHazards fight-screen.unsay',
     'fight.aside': 'fight.halt fight.hushPeril fight.show input.clear',
     'fight.introduce': 'fight.halt fight.show i18n.txt fight.nameOf lore.moveTexts practice.runMeeting fight.layout fight-screen.unsay input.clear fight-screen.meet',
     'fight.onStart': 'fight.startFight.run fight-screen.close input.clear',
-    'fight.pause': 'battle.isOver fight.halt i18n.txt fight.resume fight.again fight.leave fight.layout input.clear fight-screen.paused feel.on feel.set',
+    'fight.pause': 'battle.isOver fight.halt fight.layout fight.board input.clear',
+    'fight.board': 'i18n.txt fight.resume fight.again fight.leave fight-screen.paused feel.on feel.set',
     'fight.resume': 'fight.startFight.run fight-screen.close input.clear',
     'fight.again': 'fight.halt fight.begin',
     'fight.rise': 'battle.revive fight.hushPeril fight.layout fight.startFight.run fight-screen.close input.clear',
@@ -1556,6 +1597,7 @@ export const CALLS = Object.freeze({
     'fight.verdict.run': 'fight-screen.gold',
     'fight.stop': 'fight.halt fight.hushPeril fight.onKey input.clear fight-screen.leave',
     'fight.onKey': 'fight.pause',
+    'fight.keep': 'battle.isOver',
     'fight.back': 'fight.pause fight.leave'
   },
   'fitting.js': {
@@ -1600,10 +1642,10 @@ export const CALLS = Object.freeze({
     'lobby.createLobby.fight': 'lobby.away fight.startFight quests.join duel-room.open',
     'lobby.reach': 'story.getVisibleProgressionCap road.lastAct',
     'lobby.place': 'road.actOf lobby.reach',
-    'lobby.onward': 'lobby.place i18n.txt lobby.playRoad lobby.fresh',
+    'lobby.onward': 'lobby.place story.getVisibleProgressionCap i18n.txt lobby.playRoad lobby.fresh',
     'lobby.open': 'lobby.shut home-screen.showHome lobby.openGuide lobby.visit lobby.open.show refuge.runSanctuary refuge.refugeOf lobby.chat profile-room.open feel.set feel.on home-screen.sound home-screen.inset',
     'lobby.chat': 'lines.speak',
-    'lobby.open.show': 'lobby.place story.getVisibleProgressionCap lines.lobbyText lobby.badge fitting.worn goods.frameOf showcase.titleOf i18n.txt lobby.openRoad lobby.onward embers.forgeName story.endingDue lobby.openSeal lobby.openTraining home-screen.refuge home-screen.show quests.strip workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open showroom.note showroom.open market.door market.online',
+    'lobby.open.show': 'lobby.place story.getVisibleProgressionCap story.endingDue lines.lobbyText lobby.badge fitting.worn goods.frameOf showcase.titleOf i18n.txt lobby.openRoad lobby.openSeal lobby.onward embers.forgeName lobby.openTraining home-screen.refuge home-screen.show quests.strip workshop.forgeNote workshop.ready workshop.openForge workshop.masteryNote workshop.masteryMark workshop.openMastery arsenal.runeNote arsenal.openRunes arsenal.boonNote arsenal.boonMark arsenal.openBoons wardrobe.note wardrobe.open duel-room.note duel-room.open showroom.note showroom.open market.door market.online',
     'lobby.openRoad': 'lobby.place road-screen.showRoad lobby.open refuge.runTab lobby.visit lobby.openRoad.show ui.murmur lines.whisperOf',
     'lobby.openRoad.show': 'lobby.reach story.getVisibleProgressionCap lobby.place lobby.cleared bosses.chiefAt road.actOf road.actGold i18n.txt lobby.face scenes.bossName lore.bossTip mastery.pointsOf lobby.playRoad lobby.fresh road-screen.show',
     'lobby.cleared': '',
@@ -1654,7 +1696,7 @@ export const CALLS = Object.freeze({
     'main.enter': 'screens.showChecking i18n.txt main.reload gate.checkAdmin main.lock main.startShell',
     'main.lock': 'screens.showLocked traces.hasTraces main.lock.remove',
     'main.lock.remove': 'main.askRemove screens.showRemoved traces.wipeTraces main.reload',
-    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel ambience.createAmbience music.createMusic director.createDirector save.openBest i18n.txt ui.toast ui.ask main.lock main.reload main.take feat-band.createBand story.stranded save.resetSave main.persist i18n.isLang i18n.setLang back.createBack lobby.createLobby main.chooseLang main.openSettingsPage ad-screen.previewAd main.startAdmin emblem.emblemArt lifecycle.bindLifecycle gate.sameUser store.write feel.on fight.hushPeril store.load store.setAside store.keep store.leave audio.play lobby.back lobby.open input.listen audio.suspend audio.unlock store.checkExternal',
+    'main.startShell': 'traces.installWorker store.createStore audio.createAudio input.createInput quality.createQuality feel.createFeel ambience.createAmbience music.createMusic director.createDirector save.openBest i18n.txt ui.toast ui.ask main.lock main.reload main.take feat-band.createBand story.stranded save.resetSave main.persist i18n.isLang i18n.setLang back.createBack lobby.createLobby main.chooseLang main.openSettingsPage ad-screen.previewAd main.startAdmin emblem.emblemArt lifecycle.bindLifecycle gate.sameUser store.write feel.on fight.hushPeril store.load store.setAside store.keep store.leave audio.play lobby.back lobby.open input.listen audio.unlock store.checkExternal',
     'main.onExternal': 'main.adopt ui.toast i18n.txt',
     'main.onWiped': 'main.stop screens.showRemoved main.reload',
     'main.onChange': 'settings.showQuality',
@@ -1678,6 +1720,7 @@ export const CALLS = Object.freeze({
     'main.stop': 'feat-band.stop lobby.stop audio.suspend',
     'main.notice': 'i18n.txt',
     'main.onHide': 'fight.pause input.clear audio.suspend',
+    'main.onLeave': 'fight.keep audio.suspend store.leave',
     'main.onShow': 'gate.sameUser main.reload store.checkExternal'
   },
   'market.js': {
@@ -1778,8 +1821,8 @@ export const CALLS = Object.freeze({
   'refuge.js': {
     'refuge.refugeOf': 'story.isHero gear.gearOf story.lobbyOf story.atHome lines.lobbyText showcase.garbOf story.bladeOf story.smithOf road.actOf story.getVisibleProgressionCap fitting.roomLook',
     'refuge.vowOf': 'story.isHero fighter-kits.oathOf story.oathState',
-    'refuge.runSanctuary': 'sanctuary.createSanctuary practice.calm refuge.frame',
-    'refuge.frame': 'practice.edition emblem.emblemArt quality.pixelRatio',
+    'refuge.runSanctuary': 'sanctuary.createSanctuary practice.calm refuge.runSanctuary.frame',
+    'refuge.runSanctuary.frame': 'practice.edition emblem.emblemArt quality.pixelRatio',
     'refuge.runSanctuary.stop': '',
     'refuge.runSanctuary.act': '',
     'refuge.runTab': 'refuge.live refuge.show refuge.runTab.stop',
@@ -1787,6 +1830,8 @@ export const CALLS = Object.freeze({
     'refuge.runTab.stop': '',
     'refuge.show': 'refuge.runTab.stop refuge.live',
     'refuge.runTab.act': '',
+    'refuge.runSeal': 'circle.createSeal practice.calm refuge.runSeal.frame',
+    'refuge.runSeal.frame': 'quality.pixelRatio',
     'refuge.heroFace': 'portraits.createPortrait practice.calm refuge.paint',
     'refuge.paint': 'emblem.emblemArt quality.pixelRatio'
   },
@@ -1947,10 +1992,11 @@ export const CALLS = Object.freeze({
     'endless-screen.power': 'ui.keyed ui.off ui.el icons.icon i18n.txt',
     'endless-screen.powers': 'ui.el i18n.txt endless-screen.power',
     'endless-screen.stone': 'ui.el icons.icon ui.line ui.keyed ui.off ui.button',
+    'endless-screen.medals': 'ui.el i18n.txt icons.icon',
     'endless-screen.showEndless': 'ui.vista i18n.txt ui.el ui.page',
-    'endless-screen.showEndless.show': 'ui.el icons.icon endless-screen.purseOf ui.swap ui.keyed ui.button ui.line endless-screen.stone i18n.txt endless-screen.powers ui.card',
+    'endless-screen.showEndless.show': 'ui.el icons.icon endless-screen.purseOf ui.hint i18n.txt ui.swap ui.keyed endless-screen.medals endless-screen.stone ui.line endless-screen.powers',
     'endless-screen.showBreak': 'ui.el endless-screen.showBreak.show ui.line ui.keyed ui.button i18n.txt',
-    'endless-screen.showBreak.show': 'ui.swap endless-screen.stone endless-screen.purseOf endless-screen.powers'
+    'endless-screen.showBreak.show': 'ui.swap endless-screen.purseOf endless-screen.powers endless-screen.stone'
   },
   'shell/feat-band.js': {
     'feat-band.createBand': 'ui.el feat-band.next',
@@ -1980,7 +2026,7 @@ export const CALLS = Object.freeze({
     'fight-screen.say': 'ui.el',
     'fight-screen.unsay': '',
     'fight-screen.meet': 'ui.el fight-screen.open ui.line side-screens.moveList ui.button i18n.txt',
-    'fight-screen.paused': 'ui.keyed ui.tool fight-screen.paused.show fight-screen.open i18n.txt ui.el ui.line ui.button',
+    'fight-screen.paused': 'ui.keyed ui.tool fight-screen.paused.show fight-screen.open i18n.txt ui.el ui.line ui.button ui.off',
     'fight-screen.paused.show': 'icons.icon',
     'fight-screen.result': 'fight-screen.open ui.el icons.icon ui.line ui.coin fight-screen.offered ui.button',
     'fight-screen.pane': 'fight-screen.open',
@@ -2008,7 +2054,7 @@ export const CALLS = Object.freeze({
     'home-screen.refuge': '',
     'home-screen.inset': '',
     'home-screen.sound': 'icons.icon',
-    'home-screen.show': 'ui.coin ui.shard showcase-screen.founder ui.el ui.swap ui.keyed home-screen.steps icons.icon home-screen.gate i18n.txt'
+    'home-screen.show': 'ui.coin ui.shard showcase-screen.founder ui.el ui.swap ui.keyed home-screen.steps icons.icon ui.button home-screen.gate i18n.txt'
   },
   'shell/icons.js': {
     'icons.icon': ''
@@ -2240,6 +2286,8 @@ export const CALLS = Object.freeze({
     'ui.windowed': '',
     'ui.ask': 'ui.windowed ui.popup ui.el ui.line i18n.txt',
     'ui.tell': 'ui.windowed ui.popup ui.el icons.icon ui.line i18n.txt',
+    'ui.explain': 'ui.windowed ui.popup ui.el ui.line i18n.txt',
+    'ui.hint': 'ui.keyed ui.tool i18n.txt ui.explain',
     'ui.asking': ''
   },
   'shell/wait.js': {

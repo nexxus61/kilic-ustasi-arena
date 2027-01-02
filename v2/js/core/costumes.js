@@ -7,7 +7,7 @@ import { HERO } from './tuning.js';
 import { lineDistance } from './geometry.js';
 import { alive, guardUp, hitEnemy, tell } from './combat.js';
 import { ELEMENTS, TRAP_RUNE, imbue } from './runes.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { passed } from './unlock.js';
 import { locale, percent, txt } from './i18n.js';
@@ -72,10 +72,10 @@ function shock(w, x, y, c) {
 const show = (w, x, y, data) => tell(w, 'kostum', x, y, { id: w.hero.kit.costume.id, ...data });
 /* Her savaş kendi sayacını tutar. hero.guise: kostümün saati (Gece'nin avı, Dağ'ın dinlenmesi) */
 const HOOKS = {
-  kizil() {
-    let last = -1; const c = GUISE.kizil;
+  kizil(w) {
+    const m = recall(w, 'kizil', { last: -1 }), c = GUISE.kizil;
     const wave = (w, n) => {
-      const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, h.step) || last === h.strike) return; last = h.strike;
+      const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, h.step) || m.last === h.strike) return; m.last = h.strike;
       const dx = Math.cos(h.aim), dy = Math.sin(h.aim), x = h.x + dx * c.len, y = h.y + dy * c.len; show(w, h.x, h.y, { a: h.aim, len: c.len });
       for (const e of w.enemies) if (alive(e) && lineDistance(h.x + dx * c.from, h.y + dy * c.from, x, y, e.x, e.y) < c.half + e.r) strike(w, e, c, h, false, h.kit.pay.bitis);
     };
@@ -92,13 +92,13 @@ const HOOKS = {
     const c = GUISE.dag;
     return { sersem(w, n) { const h = w.hero; if (h.guise > 0) return; h.guise = c.rest; show(w, n.x, n.y, { r: c.r }); shock(w, n.x, n.y, c); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
   },
-  simya() {
-    let hits = 0, next = 0; const c = GUISE.simya, bottles = Object.keys(ELEMENTS);
+  simya(w) {
+    const m = recall(w, 'simya', { hits: 0, next: 0 }), c = GUISE.simya, bottles = Object.keys(ELEMENTS);
     const pour = (w, n) => {
-      if (n.kind !== 'vur' || (hits += n.pay) < c.every - 1e-9) return;
-      hits -= c.every; if (!alive(n.foe)) return;
-      if (n.foe.sign === bottles[next]) next = (next + 1) % bottles.length; // aynı element tepkime vermez
-      const el = bottles[next]; next = (next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
+      if (n.kind !== 'vur' || (m.hits += n.pay) < c.every - 1e-9) return;
+      m.hits -= c.every; if (!alive(n.foe)) return;
+      if (n.foe.sign === bottles[m.next]) m.next = (m.next + 1) % bottles.length; // aynı element tepkime vermez
+      const el = bottles[m.next]; m.next = (m.next + 1) % bottles.length; show(w, n.foe.x, n.foe.y, { el }); imbue(w, n.foe, el);
     };
     return {
       isabet(w, n) { pour(w, n); if (n.kind === 'tuzak' && !w.hero.kit.runes.some(Boolean)) imbue(w, n.foe, TRAP_RUNE[n.trap]); }, blok: pour,
@@ -120,4 +120,4 @@ const HOOKS = {
     };
   }
 };
-export function joinCostume(w) { const { costume } = w.hero.kit; if (costume) listen(w, HOOKS[costume.id]()); }
+export function joinCostume(w) { const { costume } = w.hero.kit; if (costume) listen(w, HOOKS[costume.id](w)); }

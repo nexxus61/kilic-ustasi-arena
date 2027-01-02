@@ -86,6 +86,7 @@ h1:focus { outline: none; }
 /* ==================== PENCERE VE BİLDİRİM ==================== */
 .ask { width: min(420px, calc(100vw - 32px)); padding: 0; color: var(--text); background: none; border: 0; }
 .ask .card { --edge: var(--gold); padding: 20px; gap: 14px; }
+.hint { --edge: var(--trim); color: var(--gold-hi); } .rules { display: grid; gap: 10px; max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; } .rules .note { color: #dccfc2; line-height: 1.45; } .rules b { color: var(--gold-hi); }
 .ask::backdrop { background: rgba(6, 3, 8, .78); }
 /* iPad ve iPhone'da yüklü uygulamanın en altındaki pay pencere karartmasının dışında kalır, orada sayfanın kendi rengi görünür. */
 html:has(.ask[open]), html:has(.ask[open]) .page::before { background: #050407; }

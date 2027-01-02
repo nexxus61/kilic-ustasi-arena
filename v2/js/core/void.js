@@ -6,7 +6,7 @@ import { HERO } from './tuning.js';
 import { bounded, rise } from './big.js';
 import { alive, hitEnemy, refit, tell, voidShield } from './combat.js';
 import { isComboFinisher } from './forge.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { txt } from './i18n.js';
 
 const own = o => Object.freeze(o);
@@ -53,12 +53,12 @@ export function voidKit(kit, guc, extra = 1) {
 export function rearm(w) { const s = w.plan.sonsuz; refit(w.hero, voidKit(s.kit, s.guc, bounded((s.extra ?? 1) * (w.hero.kure > 0 ? effectOf(s.guc).kure : 1)))); }
 
 export function joinVoid(w) {
-  let waved = -1; w.hero.kure = 0;
+  const m = recall(w, 'sok', { waved: -1 }); w.hero.kure = 0;
   /* Yankı kendi haberini 'yanki' diye verir, yankının yankısı olmaz. */
   const echo = (w, n) => { const { yanki } = w.hero.kit.sonsuz; if (yanki > 0 && alive(n.foe)) hitEnemy(w, n.foe, { dmg: n.dmg * yanki, poise: 0, push: 0, x: w.hero.x, y: w.hero.y, kind: 'yanki', heavy: false, through: true }); };
   const wave = (w, n) => {
-    const h = w.hero, { sok } = h.kit.sonsuz; if (!sok || n.kind !== 'vur' || waved === h.strike || !isComboFinisher(h.kit, n.step)) return;
-    waved = h.strike; tell(w, 'sok', n.x, n.y, { r: VOID.waveR });
+    const h = w.hero, { sok } = h.kit.sonsuz; if (!sok || n.kind !== 'vur' || m.waved === h.strike || !isComboFinisher(h.kit, n.step)) return;
+    m.waved = h.strike; tell(w, 'sok', n.x, n.y, { r: VOID.waveR });
     for (const e of w.enemies) if (e !== n.foe && alive(e) && Math.hypot(e.x - n.x, e.y - n.y) < VOID.waveR + e.r) hitEnemy(w, e, { dmg: h.kit.base.dmg * sok, poise: 8, push: 60, x: n.x, y: n.y, kind: 'yanki', heavy: false, through: true });
   };
   listen(w, {

@@ -3,7 +3,7 @@
  * tavanı burada da serttir, iki tılsım üst üste gelse de aşılmaz. Savaşa yalnızca hooks.js üzerinden bağlanır.
  * ==========================================================================*/
 import { guardUp, heal } from './combat.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { lockOf, passed } from './unlock.js';
 import { locale, percent, txt } from './i18n.js';
 
@@ -39,9 +39,9 @@ const HOOKS = {
   tuy: () => ({ kusursuz: w => heal(w, CHARM.feather) }),
   kan: () => ({ olum: w => heal(w, CHARM.blood) }),
   cark: () => ({ isabet: (w, n) => { if (n.kind === 'don') guardUp(w, CHARM.wheel * n.pay); } }),
-  nefes() {
-    let left = true; const { at, shield, safe } = CHARM.last;
-    return { oda() { left = true; }, yara(w) { const h = w.hero; if (left && h.hp > 0 && h.hp < h.hpMax * at) { left = false; guardUp(w, shield); h.safe = Math.max(h.safe, safe); } } };
+  nefes(w) {
+    const m = recall(w, 'nefes', { left: true }), { at, shield, safe } = CHARM.last;
+    return { oda() { m.left = true; }, yara(w) { const h = w.hero; if (m.left && h.hp > 0 && h.hp < h.hpMax * at) { m.left = false; guardUp(w, shield); h.safe = Math.max(h.safe, safe); } } };
   }
 };
-export function joinCharms(w) { for (const id of new Set(w.hero.kit.charms)) if (id) listen(w, HOOKS[id]()); }
+export function joinCharms(w) { for (const id of new Set(w.hero.kit.charms)) if (id) listen(w, HOOKS[id](w)); }

@@ -96,4 +96,11 @@ export async function tell(title, text, { ico, badge }) {
   if (!windowed()) { window.alert(`${title} (${badge})\n\n${text}`); return; }
   await popup(title, [el('div', { className: 'tell' }, el('span', { className: 'gem' }, icon(ico)), el('h2', { textContent: title }), el('span', { className: 'soon' }, badge)), line(text)], [[txt('ui.tell.0.0'), '', 'btn primary']]);
 }
+/* Ekranda kısa etki yazar; kuralın tamamı isteyene, başlığın yanındaki küçük ? düğmesinin ardındadır. lines: [metin | [ad, metin]] */
+export async function explain(title, lines) {
+  if (!windowed()) { window.alert([title, ...lines.map(l => (Array.isArray(l) ? l.join(': ') : l))].join('\n\n')); return; }
+  await popup(title, [el('h2', { textContent: title }), el('div', { className: 'rules' }, ...lines.filter(Boolean).map(l => (Array.isArray(l) ? el('p', { className: 'note' }, el('b', { textContent: l[0] }), ` ${l[1]}`) : line(l))))], [[txt('ui.tell.0.0'), '', 'btn primary']]);
+}
+/* lines: dizi veya o an okunacak işlev */
+export const hint = (title, lines) => { const b = keyed(tool('soru', txt('ui.hint', { a: title }), () => explain(title, typeof lines === 'function' ? lines() : lines)), 'bilgi'); b.classList.add('hint'); return b; };
 export const asking = () => !!document.querySelector('.ask[open]');

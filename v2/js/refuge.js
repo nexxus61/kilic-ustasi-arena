@@ -10,6 +10,7 @@ import { garbOf } from './core/showcase.js';
 import { lobbyText } from './lines.js';
 import { createSanctuary } from './view/sanctuary.js';
 import { createPortrait } from './view/portraits.js';
+import { createSeal } from './view/circle.js';
 import { emblemArt } from './shell/emblem.js';
 import { calm, edition } from './practice.js';
 import { roomLook } from './fitting.js';
@@ -49,6 +50,15 @@ export function runTab(canvas, quality, { getSave, more, demo = null, flip = () 
   function show(want) { if (want !== on && demo) { on = want; stop(); if (on) halt = demo(); else live(); } if (demo) flip({ on, run: () => show(!on) }); }
   live(); show(false);
   return { stop, act(id) { if (room) room.act(id); else if (id === 'dov') onHit?.(); }, renew: () => room?.renew(), demo: show };
+}
+/* Sonsuz Çember'in sahnesi: dönen mühür ve Mühür Taşı. look(): { dalga, tas } • Dönen: durduran işlev */
+export function runSeal(canvas, quality, look) {
+  const seal = createSeal(canvas), still = calm(); let raf = 0, last = 0;
+  function frame(ms) {
+    raf = requestAnimationFrame(frame); if (last && ms - last < 1000 / (quality.profile().body ? 60 : quality.profile().menuFps) - 4) return; last = ms; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    const { top, bottom } = canvas.getBoundingClientRect(); if (bottom < 0 || top > window.innerHeight) return; const ratio = quality.pixelRatio(w, h, window.devicePixelRatio || 1); seal.draw(look(), Math.round(w * ratio), Math.round(h * ratio), ms / 1000, still);
+  }
+  raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf);
 }
 /* Seçim kartındaki canlı önizleme; run() sayfaya konunca başlatır, sayfadan kalkınca kendiliğinden durur. emblem: ardında parlayan simge */
 export function heroFace(who, emblem, quality) {

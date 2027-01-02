@@ -37,7 +37,7 @@ test('Admin önizlemesi üç tavanı da tek adımda kurar, geri dönebilir ve ka
 });
 test('ekranlar tavanı tek yerden okur; ikinci yarı ve Çember kilitli düğme olarak bile kurulmaz', () => {
   for (const f of ['lobby.js', 'refuge.js', 'duel-room.js']) assert.match(read(f), /getVisibleProgressionCap\(/, f);
-  assert.match(read('lobby.js'), /cap\.sonsuz \? \[\{ k: 'sonsuz'/); assert.doesNotMatch(read('shell/home-screen.js') + read('shell/road-screen.js'), /1000|Sonsuz/);
+  assert.match(read('lobby.js'), /ring = cap\.sonsuz \? circle\.home\(s\) : null/); assert.doesNotMatch(read('lobby.js'), /cap\.kademe/); assert.doesNotMatch(read('shell/home-screen.js') + read('shell/road-screen.js'), /1000|Sonsuz/);
 });
 
 /* ==================== TEHLİKELER ==================== */

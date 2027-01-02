@@ -6,7 +6,7 @@
 import { HERO } from './tuning.js';
 import { ACT, CURVES } from './road.js';
 import { alive, guardUp, hitEnemy, kill, tell } from './combat.js';
-import { listen } from './hooks.js';
+import { listen, recall } from './hooks.js';
 import { isComboFinisher } from './forge.js';
 import { GOLD_CAP } from './unlock.js';
 import { locale, percent, txt } from './i18n.js';
@@ -96,13 +96,13 @@ const HOOKS = {
     if (e) { flare(w, 'sicrama', n.x, n.y, { to: [e.x, e.y] }); burn(w, e, dmg * (list[0] ? 1 : c.alone), 6, 0, n); }
   } }),
   akis: k => ({ kusursuz(w) { w.hero.surge = EMBER.akis.time[k]; flare(w, 'akis', w.hero.x, w.hero.y); } }),
-  soluk(k) { let last = -1; return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, n.step) || last === h.strike) return; last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k] * h.kit.pay.bitis); } }; },
-  deprem(k) {
-    let at = -9; const c = EMBER.deprem;
-    return { sersem(w, n) { if (w.time - at < c.rest) return; at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.base.dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
+  soluk(k, w) { const m = recall(w, 'soluk', { last: -1 }); return { isabet(w, n) { const h = w.hero; if (n.kind !== 'vur' || !isComboFinisher(h.kit, n.step) || m.last === h.strike) return; m.last = h.strike; h.dashRest = Math.max(0, h.dashRest - EMBER.soluk.dash[k] * h.kit.pay.bitis); } }; },
+  deprem(k, w) {
+    const m = recall(w, 'deprem', { at: -9 }), c = EMBER.deprem;
+    return { sersem(w, n) { if (w.time - m.at < c.rest) return; m.at = w.time; flare(w, 'deprem', n.x, n.y, { r: c.r }); for (const e of near(w, n.x, n.y, c.r, n.foe)) burn(w, e, c.dmg[k] * w.hero.kit.base.dmg, c.poise[k], 60, n); } }; // rest: sarsıntının sersemlettiği yeniden sarsmaz
   },
   ezici: k => ({ isabet(w, n) { if (swung(n) && n.foe.state === 'stagger') burn(w, n.foe, n.dmg * EMBER.ezici.share[k], 0, 0, w.hero); } }),
   sonkoz: k => ({ olum(w) { const h = w.hero, c = EMBER.sonkoz; if (h.hp > 0 && h.hp < h.hpMax * c.at && guardUp(w, c.guard[k]) > 0) flare(w, 'sonkoz', h.x, h.y); } }),
   kulkabuk: k => ({ yara(w) { const h = w.hero, c = EMBER.kulkabuk; if (h.hp <= 0) return; flare(w, 'kulkabuk', h.x, h.y, { r: c.r }); for (const e of near(w, h.x, h.y, c.r)) burn(w, e, c.dmg[k] * h.kit.base.dmg, c.poise, c.push, h); } })
 };
-export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1)); }
+export function joinEmbers(w) { for (const [id, tier] of Object.entries(w.hero.kit.embers || {})) listen(w, HOOKS[id](tier - 1, w)); }

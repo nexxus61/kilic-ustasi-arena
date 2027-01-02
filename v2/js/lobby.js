@@ -65,7 +65,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   const profile = createProfileRoom({ getSave, persist, audio, quality, visit, onBack: open });
   const closet = createWardrobe({ mark, getSave, persist, audio, quality, visit, onward, onBack: open });
   const mirror = createDuelRoom({ mark, geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onBegin: quests.join, onPause: () => persist(), onLeave: mirror.open }); }, onBack: open, log });
-  const circle = createEndlessRoom({ geared, getSave, persist, quality, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: circle.open }); return fight; }, onBack: open, log }); // görev, altın ve DNA bağlanmaz: Çember yola hiçbir şey yazmaz
+  const circle = createEndlessRoom({ geared, getSave, persist, quality, audio, visit, fight(set) { away(); fight = startFight({ ...spare, ...set, onLeave: circle.open }); return fight; }, onBack: open, log }); // görev, altın ve DNA bağlanmaz: Çember yola hiçbir şey yazmaz
   const quests = createQuests({ getSave, persist, audio, quality, visit, onBack: open, today: mirror.today, ads, log });
 
   const past = createLoops({ getSave, quality, visit, onBack: open, probe, replay: id => tales.replay(id) });
@@ -74,8 +74,9 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
   /* Savaşa giriş: yarıda kalan oda, yoksa açık olan son perde. Görünmeyen yarının perdesi hiç sayılmaz. */
   const reach = s => Math.min(getVisibleProgressionCap(s).perde, lastAct(s.enBolum));
   const place = s => { const wait = s.kosu, act = wait ? actOf(wait.bolum) : reach(s); return { wait, act, at: wait ? wait.bolum : firstOf(act), life: wait ? Math.max(1, Math.round(wait.can * 100)) : 100 }; };
+  /* Öteki sayfaların "savaşa dön"ü: yarıda kalan bölüm önce gelir, yol bittiyse sırada Sonsuz Çember vardır. */
   function onward(s) {
-    const { wait, act } = place(s);
+    const { wait, act } = place(s); if (!wait && getVisibleProgressionCap(s).sonsuz) return { text: txt('lobby.createLobby.onward.text.3'), run: circle.open };
     return wait ? { text: txt('lobby.createLobby.onward.text', { a: wait.bolum }), run: () => playRoad(act, wait.bolum, wait.can) } : { text: txt('lobby.createLobby.onward.text.2', { act }), run: () => fresh(act) };
   }
 
@@ -92,13 +93,14 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
     /* Önce varsa hikâye sahnesi oynar, konuşma ondan sonra başlar. */
     function chat() { clearTimeout(timer); timer = setTimeout(() => { if (tales.active()) return; const x = speak(getSave(), moment); moment = ''; if (x) { persist(); home.talk.say(x.lines); } }, 700); }
     function show() {
-      const s = getSave(), { wait, act, at, life } = place(s), cap = getVisibleProgressionCap(s), over = s.enBolum >= OPEN && !wait, fresh = cap.sonsuz && !!circle.mark(s);
+      const s = getSave(), { wait, act, at, life } = place(s), cap = getVisibleProgressionCap(s), ring = cap.sonsuz ? circle.home(s) : null, due = !wait && endingDue(s), over = s.enBolum >= OPEN && !wait && !ring && !due;
       home.refuge(lobbyText(s)); home.show({
-        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan || titleOf(s), founder: s.kurucu, act: txt('lobby.open.show.act', { act }), range: `${s.enBolum} / ${cap.bolum}`, onRoad: openRoad,
-        rooms: Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
+        face: badge(s), frame: worn()?.cerceve || frameOf(s), gold: s.altin, shards: s.kirik, title: worn()?.unvan || titleOf(s), founder: s.kurucu, act: ring ? ring.title : txt('lobby.open.show.act', { act }), range: ring ? ring.range : `${s.enBolum} / ${cap.bolum}`, onRoad: ring ? circle.open : openRoad,
+        rooms: ring ? ring.steps : Array.from({ length: ACT }, (_, i) => { const n = firstOf(act) + i; return n < at ? 'done' : n === at ? 'now' : n <= s.enBolum ? 'seen' : ''; }),
         quests: quests.strip(show),
-        notice: notice() || (fresh ? txt('lobby.open.show.notice') : over ? txt('lobby.open.show.notice.2') : ''),
-        main: wait ? { text: txt('lobby.show.main.text'), note: txt('lobby.show.main.note', { a: wait.bolum, life }), run: onward(s).run } : { text: txt('lobby.show.main.text.2'), note: s.enBolum ? txt('lobby.show.main.note.2', { act }) : txt('lobby.show.main.note.3'), run: onward(s).run },
+        notice: notice() || (ring?.fresh ? txt('lobby.open.show.notice') : over ? txt('lobby.open.show.notice.2') : ''),
+        main: ring ? { k: 'sonsuz', ico: 'sonsuz', ring: true, text: txt('lobby.8.0.ad'), note: ring.note, run: circle.open } : due ? { ico: 'kirik', text: txt('lobby.9.0.ad'), note: txt('lobby.show.main.note.4'), run: openSeal } : wait ? { text: txt('lobby.show.main.text'), note: txt('lobby.show.main.note', { a: wait.bolum, life }), run: onward(s).run } : { text: txt('lobby.show.main.text.2'), note: s.enBolum ? txt('lobby.show.main.note.2', { act }) : txt('lobby.show.main.note.3'), run: onward(s).run },
+        second: ring && wait ? { text: txt('lobby.createLobby.onward.text', { a: wait.bolum }), run: onward(s).run } : null,
         doors: [
           { k: 'bolumler', ico: 'yol', ad: txt('lobby.doors.0.ad'), note: txt('lobby.doors.0.note', { a: s.enBolum, b: cap.bolum }), run: openRoad },
           { k: 'demirci', ico: 'ors', ad: forgeName(s), note: shop.forgeNote(s), badge: shop.ready(s) || '', run: shop.openForge },
@@ -108,8 +110,7 @@ export function createLobby({ getSave, persist, notice = () => '', settings, inp
           { k: 'kostumler', ico: 'kostum', ad: txt('lobby.doors.5.ad'), note: closet.note(s), badge: closet.mark(s), run: closet.open },
           { k: 'ayna', ico: 'ayna', ad: txt('lobby.doors.6.ad'), note: mirror.note(s), badge: mirror.mark(s), run: mirror.open },
           { k: 'vitrin', ico: 'vitrin', ad: txt('lobby.doors.7.ad'), note: vitrine.note(s), run: vitrine.open },
-          ...(cap.sonsuz ? [{ k: 'sonsuz', ico: 'sonsuz', ad: txt('lobby.8.0.ad'), note: circle.note(s), badge: circle.mark(s), run: circle.open }] : []),
-          ...(endingDue(s) ? [{ k: 'muhur', ico: 'kirik', ad: txt('lobby.9.0.ad'), note: txt('lobby.9.0.note'), badge: '!', run: openSeal }] : []),
+          ...(wait && endingDue(s) ? [{ k: 'muhur', ico: 'kirik', ad: txt('lobby.9.0.ad'), note: txt('lobby.9.0.note'), badge: '!', run: openSeal }] : []),
           { k: 'antrenman', ico: 'hedef', ad: txt('lobby.doors.10.ad'), note: txt('lobby.doors.10.note'), run: openTraining }
         ],
         shop: market.door(), online: market.online(s)

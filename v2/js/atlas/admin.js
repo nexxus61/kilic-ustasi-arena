@@ -17,7 +17,7 @@ import { ELEMENTS, SLOTS, activeRunes, freshRunes, runeLock, setRune } from '../
 import { openSave } from '../core/save.js';
 import { BETRAYAL, ENDINGS, LOVER_AT, MEMORIES, NAME, SCENES, THRONE, chooseHero, cleanName, isHero, nameClash } from '../core/story.js';
 import { TICK } from '../core/tuning.js';
-import { breakStone, endlessOpen, fallRun, isThreshold, openRun, sealStone } from '../core/endless.js';
+import { breakStone, endlessOpen, fallRun, openRun, sealStone } from '../core/endless.js';
 import { HAZARDS, fireHazard } from '../core/hazards.js';
 import { freshPower } from '../core/void.js';
 import { RANK, ULTIS, freshUlti, setUlti, ultiLock } from '../core/ulti.js';
@@ -121,7 +121,7 @@ export const WAVES = Object.freeze([10, 30, 50, 100, 250]);
 export const toWave = (save, n, guclu = true) => circled(save, (s, x) => { const by = k => (guclu ? Math.ceil((n - 1) * k) : 0), run = x.kosu; if (x.tas && x.tas.dalga >= n) x.tas = null; x.kosu = { dalga: n - 1, guc: { ...freshPower(), celik: by(0.85), tempo: by(0.16), zirh: by(0.8), yanki: by(0.16), akis: by(0.12) }, oz: run?.oz || 0, kul: run?.kul || 0, can: 1 }; });
 export const grant = (save, oz, kul) => circled(save, s => { const run = openRun(s); run.oz += oz; run.kul += kul; });
 /* Mühür Taşı yalnızca eşikte çakılır: koşu son geçtiği eşiğe alınır, kural esnetilmez. Çakılamazsa null */
-export function plantStone(save) { let done = false; const s = circled(save, (s, x) => { const run = openRun(s); if (!isThreshold(run.dalga)) run.dalga = Math.max(10, run.dalga - run.dalga % 10); done = sealStone(s); }); return done ? s : null; }
+export function plantStone(save) { let done = false; const s = circled(save, (s, x) => { const run = openRun(s); run.dalga ||= 1; done = sealStone(s); }); return done ? s : null; }
 export const dropRun = save => circled(save, s => { openRun(s); fallRun(s); });
 export const smashStone = save => circled(save, s => { breakStone(s); });
 /* [kimlik, ad, çağ] */

@@ -50,7 +50,7 @@ js/lobby.js   savaş dışındaki oyun: menü, yol, antrenman. Savaşı açar, s
 js/workshop.js Demirci (501'den sonra Yasak Ocak) ve Ustalık sayfaları: kuralı çekirdekten okur, seçimi kayda işler
 js/arsenal.js Rünler ile Tılsım ve Ulti sayfaları: aynı görev, öteki güçler için
 js/duel-room.js Ayna Düellosu sayfası: kademe seçimi, düelloyu açma, Kırık
-js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası ve Mühür Taşı
+js/endless-room.js Sonsuz Çember: sayfası, koşusu, dalga arası, Mühür Taşı ve yarıda kalan savaşın yazılması; ana menünün büyük düğmesinin sözlerini de verir
 js/wardrobe.js Kostümler sayfası
 js/quests.js Günlük Görevler: günü çevirir, savaşa bağlar, ödülü toplar
 js/showroom.js Vitrin sayfası
@@ -96,6 +96,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/ground.js` | Tuzakların yeri: tohumlu yerleşim ve uzaklıklar |
 | `core/hazards.js` | On çağ tehlikesi: bekle, uyar, vur. Yol da Çember de buradan oynar |
 | `core/endless.js`, `void.js`, `endless-ending.js`, `big.js` | Sonsuz Çember: dalgalar, kayıt ve Mühür Taşı; Hiçlik Gücü; finalin nötr kancası; büyük sayılar |
+| `core/moment.js` | Savaşın anlık kopyası: yazar, denetler, taze savaşın üstüne açar. Yalnızca Sonsuz Çember kullanır |
 | `core/traps.js` | Tuzakların saati: bekle, uyar, yak; rakiplerin tuzaktan çekilişi |
 | `core/combat.js` | Darbenin sonucu: hasar, denge, kalkan, itilme, sersemleme, kusursuz kaçınma. Kahramanın canı ve kalkanı, rakibin canı (`wound`) yalnızca burada değişir |
 | `core/hooks.js` | Kuralın olaya bağlandığı tek yer: `listen` ve her adımın sonunda `hear` |
@@ -128,6 +129,7 @@ Rünler, Tılsım ve Ulti, Kostümler, Vitrin ve Ayna Düellosu sayfalarını `t
 | `core/save.js` | Kayıt şeması, onarım, yolun ilerlemesi, antrenman sonuçları |
 | `core/timeline.js` | Sahnenin zaman çizelgesi: süre dolunca veya dokununca ilerler, "Atla" kuralı |
 | `view/scene.js` | Bir kareyi çizer; diğer `view/` dosyaları onun parçalarıdır |
+| `view/circle.js` | Sonsuz Çember'in dönen mührü: savaştaki halkalar ve sayfadaki Mühür Taşı |
 | `view/kit.js`, `rig.js`, `motion.js` | Çizim motoru: ortak fırçalar ve hazır parçalar; eklemli beden ve çok noktalı kumaş; hareketin dili |
 | `view/heroes.js`, `garb.js`, `blades.js` | İki kahramanın bedeni, altı kostüm ile dört Son Mühür zırhı, kılıçlar |
 | `view/foes.js`, `chiefs.js`, `ages.js`, `arms.js` | Sekiz rakip, yüz boss, on çağın giyimi, taşıdıkları silahlar |
@@ -269,9 +271,15 @@ Finalden sonra açılır. Yolun altınına, takımına, görevlerine, DNA'sına 
 
 - **Dalga** yalnızca numarasından kurulur (`endlessRoom`), oyuncunun gücüne bakmaz. Can, hasar ve denge katlanarak, tavansız büyür. Ekrandaki gövde sayısı ve kilit süresi sınırlıdır: biri 60 kare, öteki insanın tepkisi içindir.
   Arena 5 dalgada bir değişir, 50'den sonra iki çağın tehlikesi sırayla gelir. Elit mutasyonlar var olan niteliklerdir (`MUTATIONS`).
-- **Eşik Odası** her 10. dalgadır: yirmi büyük boss sırayla, her beşincisi ve ikinci tur Taçlı yankıdır. Geçilince dinlendirir ve Mühür Taşı'nı sorar.
+- **Ana düğme.** Son Mühür'den sonra ana menünün altın düğmesi Çember'dir; üstünde sıradaki dalga, rekor ve taş yazar (`endless-room.js` → `home`). Yol Bölümler'den, süren yol koşusu küçük ikinci düğmeden açılır.
+- **Görünüş** (`view/circle.js`): sayfada dönen mühür ve kaidedeki taş, savaşta arenanın ortasında dönen halkalar. On işaret bu on dalganın kaçının geçildiğini gösterir; halka sayısı, hız ve ışık 100. dalgaya kadar artar (`risen`). Renk mor ve altındır, kırmızı uyarılarındır.
+- **Eşik Odası** her 10. dalgadır: yirmi büyük boss sırayla, her beşincisi ve ikinci tur Taçlı yankıdır. Geçilince dinlendirir.
 - **Hiçlik Gücü** (`void.js`): sonu olmayan beş yükseltme. Takımı büyüten tek yer `voidKit`'tir, onu yalnızca `endlessSetup` çağırır; `gear.js` bilmez. Yol, Ayna ve antrenman bu gücü göremez.
-- **Mühür Taşı** tektir ve yalnızca eşikte çakılır; o anın tam kopyasını saklar. İlki bedavadır, ileri taşımak Kül Mührü ister. Ölünce taş varsa o ana (dalga, güç, öz) dönülür, yoksa 1. dalgadan ve sıfırdan başlanır. Rekorlar ikisinde de kalır.
+- **Mühür Taşı** tektir ve her dalgada çakılır: sayfada, dalga arasında veya duraklatınca. Koşunun o dalgadaki kopyasını (güç, öz) saklar; ekranda yazan dalga, ölünce sürülecek dalgadır (`tas.dalga + 1`). İlki bedavadır, ileri taşımak Kül Mührü ister; aynı dalgaya ikinci kez çakılmaz. Ölünce taş varsa oraya dönülür, yoksa 1. dalgadan ve sıfırdan başlanır. Rekorlar ikisinde de kalır.
+- **Tam anlık devam** (`moment.js`): dalganın ortasında çıkan oyuncu aynı yerde, aynı canla, aynı rakiplerin karşısına döner. Duraklatınca, menüye dönünce, sayfa kapanırken ve savaş sürerken 5 saniyede bir `kosu.an`'a yazılır (`fight.js` → `keeps`). Dönüşte savaş 1,6 sn durur, sonra sürer.
+  Yazılan: kahraman (konum, can, kalkan, ulti, beklemeler), her rakip (konum, can, hamle, sersemleme, iz), oklar, tuzaklar, alanlar, mühürler, küreler, çağın tehlikesi ve zar. Aynı andan süren iki savaş bir adım bile ayrılmaz.
+  Takım yazılmaz: arada kostüm, ulti veya rün değiştiyse kopya yeni takımla açılır, yalnızca yarım kalan savuruş düşer. Bir kuralın sayacı kendi işlevinin değişkeninde değil `w.memo`'da durur (`hooks.js` → `recall`), yoksa kopyaya girmez.
+  Kopya `cleanMoment`'tan geçer; bir alanı bile bozuksa hiç açılmaz ve dalga baştan oynanır. Savaşın alanlarının anlamı değişirse `MOMENT` artırılır.
 - **Final kancası** (`endless-ending.js` → `getEndlessEndingProfile`): şimdilik yalnızca rozet ve renk taşır, bütün çarpanları 1'dir. Finale özel kural ileride yalnızca bu dosyaya yazılır.
 - **Büyük sayı** `big.js`'ten geçer: `NaN` ve `Infinity` üretilmez, ekranda 12.4K, 3.8M, 1.2B yazar.
 
@@ -549,7 +557,7 @@ sicil      { zafer, yenilgi, seri, enSeri, lekesiz, buyuk, buyukLekesiz, bitiric
 reklam     { gun, an, sayac: { gorev, ocak, kivilcim }, sans, kaldir }   sayac: bugün kullanılan hak; sans: ikinci şansını kullanan perde, 0: yok; kaldir: Reklamları Kaldır
 hikaye     { seciliKarakter, oyuncuAdi, oyuncuAdiKilitli, kitap, lobiDurumu, acilanAnilar, finalSecimi, kopru, ihanetGecildi, ilkYuzlesmeGecildi, sahne, sohbet, yalnizUlti, dna }   alanları STORY.md'de
 kirilim    { kademe: { parça: 0–3 }, secim: { parça: kural kimliği } }   Çatlak Özü yazılmaz, enBolum'dan hesaplanır
-sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can }; tas: Mühür Taşı, koşunun can'sız kopyası
+sonsuz     { kosu, tas, sonsuzEnYuksekDalga, sonsuzBoss, muhurTasiCakmadanEnYuksekDalga }   kosu: null veya { dalga, guc: { güç: seviye }, oz, kul, can, an }; an: yarıda kalan dalganın kopyası veya null (moment.js); tas: Mühür Taşı, koşunun can'sız ve an'sız kopyası
 tanidik    tanıtılmış rakipler, tuzaklar, tehlikeler ve nitelikler; kart "Savaşa Başla" ile kapanınca yazılır
 dilTercihi 'en' veya 'tr'; yalnızca oyuncu dili elle seçtiyse vardır, sıfırlamada korunur. Şemayı değiştirmez
 deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi süre (ms, 0 = bitmedi), kaç kez denendi
@@ -559,6 +567,7 @@ deneme     { "<deneme>_<zorluk>": { oda, sure, kac } }   en iyi oda, en iyi sür
 - **Bozuk alan yalnızca kendisi onarılır** ve günlüğe yazılır.
 - **Hikâye.** Kahraman, on üç sahnenin bayrağı, anılar ve 1000'deki dört final kayıtta durur. İkinci Kitap'ı 500 zaferi açar (`story.js` → `advanceStory`): Yasak Ocak ve Uyanış Katmanı da onunla yanar.
 - **Açılamayan kayıt silinmez.** En yeni kopya bozuksa sıradaki sağlam kopya açılır. Hiçbiri açılmazsa ham hâli `kua2_bozuk`'ta saklanır ve oyuncuya sorulur; `load` yalnızca okur, hiçbir kopyanın üstüne yazmaz.
+- Şema 13'te Çember'in yarıda kalan ânı yoktu: dalga baştan başlar, başka bir şey değişmez.
 - Şema 12'de sicil, reklam hakları ve yeni dört alışkanlık yoktu: her şey aynen taşınır. Zafer, büyük boss ve Ayna sayaçları yoldan bilinen kadarıyla dolar, hak edilmiş başarımlar sessizce açılır; ölçülmemiş hünerler sıfırdan, yeni alışkanlıklar nötrden başlar. Eski dört alışkanlık ve örnek sayısı korunur.
 - Şema 11'de Sonsuz Çember yoktu: her şey aynen taşınır, Çember boş başlar.
 - Şema 9'da ödenen altın yazılmıyordu: ilk açılışta o günkü bedelden doldurulur.

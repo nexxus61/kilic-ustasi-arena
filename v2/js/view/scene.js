@@ -15,6 +15,7 @@ import { drawSpawn, drawWarning } from './warnings.js';
 import { drawSeals, drawTraps } from './snares.js';
 import { drawOrbs, drawPeril, drawPerilSky } from './perils.js';
 import { airOf, drawAir, drawGlow } from './weather.js';
+import { drawCircle } from './circle.js';
 import { drawFields, drawSign, drawTags } from './auras.js';
 import { drawTrait } from './badges.js';
 import { drawOmen, drawReady, drawSurge } from './surges.js';
@@ -64,7 +65,7 @@ export function createScene(canvas, { calm = false, steady = () => calm, view, f
       const left = ox + Math.round(area.x * scale), top = oy + Math.round(area.y * scale); if (stretch === 1) g.drawImage(floor, left, top); else g.drawImage(floor, left, top, floor.width * stretch, floor.height * stretch);
       g.setTransform(scale, 0, 0, scale, ox, oy);
 
-      const see = air && camera.sight(); if (air) drawGlow(g, air, oda, profile, clock, see);
+      const see = air && camera.sight(); if (air) drawGlow(g, air, oda, profile, clock, see); if (w.plan?.sonsuz) drawCircle(g, w, profile, clock, calm);
       drawTraps(g, w, profile, clock); drawPeril(g, w, profile, clock); drawFields(g, w, profile, clock); drawSeals(g, w, clock); drawOrbs(g, w, clock);
       drawOmen(g, h, h.dx_, h.dy_);
       for (const e of w.enemies) { drawSpawn(g, e, clock); drawWarning(g, w, e); drawSign(g, e, e.dx_, e.dy_); }

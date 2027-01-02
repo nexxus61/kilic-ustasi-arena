@@ -3,7 +3,7 @@
  * sayıyı gösterir. Her öğe yalnızca değeri değişince güncellenir.
  * ==========================================================================*/
 import { adButton } from './ad-screen.js';
-import { app, button, coin, el, keyed, line, tool } from './ui.js';
+import { app, button, coin, el, keyed, line, off, tool } from './ui.js';
 import { icon } from './icons.js';
 import { emblem } from './emblem.js';
 import { createBanner } from './speech.js';
@@ -98,12 +98,12 @@ export function showFight({ input, onPause, gold, short = String }) {
       ], [button(txt('fightScreen.showFight.meet.0'), onStart, 'btn primary', 'kilic')], true);
       onShut = play(stage);
     },
-    /* feel: [{ k, on, icons: [açık, kapalı], label, flip }] */
-    paused({ title, note, feel, onResume, onRestart, onLeave, onAdmin }) {
+    /* feel: [{ k, on, icons: [açık, kapalı], label, flip }] • extra: { text, ico, off, run } veya null */
+    paused({ title, note, feel, extra, onResume, onRestart, onLeave, onAdmin }) {
       resume = onResume;
       const quick = feel.map(f => { let on = f.on; const b = keyed(tool(f.icons[on ? 0 : 1], f.label, () => { on = !on; f.flip(on); show(); }), f.k); const show = () => { b.replaceChildren(icon(f.icons[on ? 0 : 1])); b.setAttribute('aria-pressed', on); b.classList.toggle('mute', !on); }; show(); return b; });
       open('rest', txt('fightScreen.showFight.paused'), [el('div', { className: 'headline' }, el('h2', { textContent: txt('fightScreen.paused.0.textContent') }), el('div', { className: 'quick' }, ...quick)), line(title, 'ver'), note && line(note)],
-        [button(txt('fightScreen.showFight.paused.0'), onResume, 'btn primary', 'oyna'), onRestart && button(txt('fightScreen.showFight.paused.1'), onRestart, 'btn', 'yenile'), button(txt('fightScreen.showFight.paused.2'), onLeave), onAdmin && keyed(button(txt('fightScreen.showFight.paused.3'), onAdmin, 'btn', 'ayar'), 'admin')]);
+        [button(txt('fightScreen.showFight.paused.0'), onResume, 'btn primary', 'oyna'), extra && keyed(off(button(extra.text, extra.run, 'btn', extra.ico), extra.off), 'ek'), onRestart && button(txt('fightScreen.showFight.paused.1'), onRestart, 'btn', 'yenile'), button(txt('fightScreen.showFight.paused.2'), onLeave), onAdmin && keyed(button(txt('fightScreen.showFight.paused.3'), onAdmin, 'btn', 'ayar'), 'admin')]);
     },
     resume() { if (sheet) resume?.(); },
     /* Son darbeden sonra ekran kararır; kutlama yoktur. */
